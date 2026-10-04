@@ -8,11 +8,8 @@ Can LLM agents play Mafia better when they talk through latent channels (hidden 
 
 ## Running mafia_table
 
-The current version runs the game engine from [bastoscostadavi/llm-mafia-game](https://github.com/bastoscostadavi/llm-mafia-game), cloned next to `mafia_table/` (not included here):
-
 ```
 Project/
-  llm-mafia-game/      # git clone of the benchmark repo, with models/Qwen3-4B-Q4_K_M.gguf
   mafia_table/
 ```
 
