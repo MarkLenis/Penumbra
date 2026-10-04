@@ -1,0 +1,191 @@
+diff --git a/methods/latent_mas.py b/methods/latent_mas.py
+index 8036367..9d481cc 100644
+--- a/methods/latent_mas.py
++++ b/methods/latent_mas.py
+@@ -1,12 +1,15 @@
+ from typing import Dict, List, Optional, Tuple
+ 
+ from . import default_agents
+-from models import ModelWrapper, _past_length
++from models import ModelWrapper, _past_length, _cache_summary
+ from prompts import build_agent_message_sequential_latent_mas, build_agent_message_hierarchical_latent_mas
+ from utils import extract_gsm8k_answer, normalize_answer, extract_markdown_python_block, run_with_timeout
+ import torch
+ import argparse
+-from vllm import SamplingParams
++try:
++    from vllm import SamplingParams
++except ImportError:  # HF-only backend (e.g. Windows, no vLLM wheel)
++    SamplingParams = None
+ import pdb
+ 
+ try:
+@@ -47,7 +50,7 @@ class LatentMASMethod:
+             temperature=temperature,
+             top_p=top_p,
+             max_tokens=args.max_new_tokens,
+-        )
++        ) if SamplingParams is not None else None
+         self.task = args.task
+ 
+     @staticmethod
+@@ -138,6 +141,9 @@ class LatentMASMethod:
+                     tokens_added = new_past_len - prev_past_len
+                     tokens_to_keep = self.latent_steps if self.latent_only else tokens_added
+                     past_kv = self._truncate_past(past_kv, tokens_to_keep)
++                print(f"[smoke] handoff {agent.name}: own_prompt_tokens={wrapped_ids.shape[1]} "
++                      f"(non-pad row0={int(wrapped_mask[0].sum())}) latent_steps={self.latent_steps} "
++                      f"past_len {prev_past_len}->{_past_length(past_kv)} {_cache_summary(past_kv)}", flush=True)
+ 
+                 for idx in range(batch_size):
+                     mask = wrapped_mask[idx].bool()
+@@ -156,6 +162,7 @@ class LatentMASMethod:
+             else:
+ 
+                 past_for_decoding = past_kv if self.latent_steps > 0 else None
++                print(f"[smoke] judger receives past: {_cache_summary(past_for_decoding)}", flush=True)
+ 
+                 if self.args.think:
+                         judger_prompts = [f"{prompt}<think>" for prompt in prompts]
+diff --git a/models.py b/models.py
+index 1003da6..63bfd3c 100644
+--- a/models.py
++++ b/models.py
+@@ -1,5 +1,6 @@
+ import os
+ import csv
++import time
+ import torch
+ import matplotlib.pyplot as plt
+ from typing import Dict, List, Optional, Tuple
+@@ -27,6 +28,26 @@ def _past_length(past_key_values: Optional[Tuple]) -> int:
+     return k.shape[-2]
+ 
+ 
++# [smoke] shapes + size of a KV cache (legacy tuple or transformers Cache)
++def _cache_summary(past_key_values) -> str:
++    if past_key_values is None:
++        return "None"
++    if hasattr(past_key_values, "layers"):
++        kv = [(l.keys, l.values) for l in past_key_values.layers]
++    elif hasattr(past_key_values, "key_cache"):
++        kv = list(zip(past_key_values.key_cache, past_key_values.value_cache))
++    else:
++        kv = [(l[0], l[1]) for l in past_key_values]
++    k, v = kv[0]
++    nbytes = sum(t.numel() * t.element_size() for pair in kv for t in pair)
++    return (f"type={type(past_key_values).__name__} layers={len(kv)} K={tuple(k.shape)} V={tuple(v.shape)} "
++            f"dtype={k.dtype} size={nbytes / 2**20:.1f}MB")
++
++
++def _peak_gib() -> float:
++    return torch.cuda.max_memory_allocated() / 2**30 if torch.cuda.is_available() else 0.0
++
++
+ class ModelWrapper:
+     def __init__(self, model_name: str, device: torch.device, use_vllm: bool = False, args = None):
+         self.model_name = model_name
+@@ -36,6 +57,7 @@ class ModelWrapper:
+         self.latent_space_realign = bool(getattr(args, "latent_space_realign", False)) if args else False
+         self._latent_realign_matrices: Dict[int, Tuple[torch.Tensor, torch.Tensor]] = {}
+         self.args = args
++        self.smoke_stats = {"gen_calls": 0, "gen_tokens": 0, "gen_time": 0.0, "latent_calls": 0, "latent_time": 0.0}
+ 
+         # for ablation
+         self.pre_aligned = None
+@@ -244,6 +266,8 @@ class ModelWrapper:
+                     device=attention_mask.device,
+                 )
+                 attention_mask = torch.cat([past_mask, attention_mask], dim=-1)
++        t0 = time.time()
++        past_in = _past_length(past_key_values)  # read before generate() grows the cache in place
+         outputs = self.model.generate(
+             input_ids=input_ids,
+             attention_mask=attention_mask,
+@@ -258,6 +282,16 @@ class ModelWrapper:
+             cache_position=cache_position,
+         )
+         sequences = outputs.sequences
++        if torch.cuda.is_available():
++            torch.cuda.synchronize()
++        dt = time.time() - t0
++        n_new = (sequences[:, input_ids.shape[1]:] != self.tokenizer.pad_token_id).sum(dim=1).tolist()
++        self.smoke_stats["gen_calls"] += 1
++        self.smoke_stats["gen_tokens"] += sum(n_new)
++        self.smoke_stats["gen_time"] += dt
++        print(f"[smoke] generate_text B={input_ids.shape[0]} in_len={input_ids.shape[1]} "
++              f"past_len={past_in} new_tokens={n_new} time={dt:.1f}s peak_alloc={_peak_gib():.2f}GiB",
++              flush=True)
+         generations: List[str] = []
+         for idx, length in enumerate(prompt_lengths):
+             length = int(length)
+@@ -300,6 +334,8 @@ class ModelWrapper:
+                 )
+                 attention_mask = torch.cat([past_mask, attention_mask], dim=-1)
+ 
++        t0 = time.time()
++        past_in = _past_length(past_key_values)
+         outputs = self.model(
+             input_ids=input_ids,
+             attention_mask=attention_mask,
+@@ -347,6 +383,14 @@ class ModelWrapper:
+             past = outputs.past_key_values
+             last_hidden = outputs.hidden_states[-1][:, -1, :]
+ 
++        if torch.cuda.is_available():
++            torch.cuda.synchronize()
++        dt = time.time() - t0
++        self.smoke_stats["latent_calls"] += 1
++        self.smoke_stats["latent_time"] += dt
++        print(f"[smoke] generate_latent B={input_ids.shape[0]} in_len={input_ids.shape[1]} latent_steps={latent_steps} "
++              f"past_len {past_in}->{_past_length(past)} hidden_last={tuple(last_hidden.shape)} "
++              f"time={dt:.2f}s peak_alloc={_peak_gib():.2f}GiB", flush=True)
+         return past
+     
+     @torch.no_grad()
+diff --git a/run.py b/run.py
+index 54cea67..6250e37 100644
+--- a/run.py
++++ b/run.py
+@@ -21,6 +21,7 @@ from methods.text_mas import TextMASMethod
+ from models import ModelWrapper
+ from utils import auto_device, set_seed
+ import time
++import torch
+ 
+ 
+ def evaluate(preds: List[Dict]) -> Tuple[float, int]:
+@@ -124,8 +125,15 @@ def main():
+     
+     set_seed(args.seed)
+     device = auto_device(args.device)
++    t_load = time.time()
+     model = ModelWrapper(args.model_name, device, use_vllm=args.use_vllm, args=args)
+-    
++    if torch.cuda.is_available():
++        free_b, total_b = torch.cuda.mem_get_info()
++        print(f"[smoke] model loaded in {time.time() - t_load:.1f}s | allocated={torch.cuda.memory_allocated() / 2**30:.2f}GiB "
++              f"| device free/total={free_b / 2**30:.2f}/{total_b / 2**30:.2f}GiB | generate_bs={args.generate_bs} "
++              f"latent_steps={args.latent_steps}", flush=True)
++        torch.cuda.reset_peak_memory_stats()
++
+     start_time = time.time()
+ 
+     common_kwargs = dict(
+@@ -240,6 +248,16 @@ def main():
+                 "correct": correct,
+                 "total_time_sec": round(total_time,4),
+                 "time_per_sample_sec": round(total_time / args.max_samples, 4),
++                # [smoke] memory / token logging
++                "latent_steps": args.latent_steps,
++                "generate_bs": args.generate_bs,
++                "peak_vram_allocated_gib": round(torch.cuda.max_memory_allocated() / 2**30, 3) if torch.cuda.is_available() else None,
++                "peak_vram_reserved_gib": round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None,
++                "vram_total_gib": round(torch.cuda.mem_get_info()[1] / 2**30, 3) if torch.cuda.is_available() else None,
++                "output_tokens_total": model.smoke_stats["gen_tokens"],
++                "output_tokens_per_sample": round(model.smoke_stats["gen_tokens"] / args.max_samples, 1),
++                "text_gen_time_sec": round(model.smoke_stats["gen_time"], 2),
++                "latent_time_sec": round(model.smoke_stats["latent_time"], 2),
+             },
+             ensure_ascii=False,
+         )
