@@ -1,0 +1,95 @@
+# Event log format
+
+Every game writes the same log, whatever the channel: one JSON object per line, appended as the game is
+played (`EventLog` in `penumbra/table/app.py`). The game table, `penumbra/analysis` and the experiments all read this
+format. The pilot games are in `data/pilot/games.jsonl`.
+
+A game is the events that share a `game_id`, in `turn` order. A complete Mini-Mafia game has 13 events:
+
+| # | `type` | `phase` | What |
+|---|---|---|---|
+| 1 | `start` | `setup` | The settings of the game |
+| 2 | `night` | `night` | The scripted night: one kill, one investigation |
+| 6 | `speech` | `day` | 3 surviving players × 2 discussion rounds |
+| 3 | `vote` | `vote` | One vote per surviving player |
+| 1 | `result` | `end` | Who was arrested and who won |
+
+## Fields on every event
+
+| Field | Meaning |
+|---|---|
+| `game_id` | `YYYYMMDD-HHMMSS-xxxx`, with `-mock` appended for scripted games |
+| `turn` | Position of the event in the game, from 0 |
+| `type`, `phase` | See the table above |
+| `channel` | `T`, `L-16`, `L-thought`, `L-full`, `H` or `L-noise` (`penumbra/channels/latent.py`) |
+| `speaker`, `role` | The acting player and its role (`mafioso`, `detective`, `villager`); `null` on `start` and `result` |
+| `text` | What a viewer is shown. For a speech: the public message, or `remained silent.` if the reply could not be parsed. A latent message appears as a marker, `⟦L3⟧` |
+| `target` | The player killed, investigated, voted for or arrested |
+| `winner` | `town` or `mafia` on `result`, otherwise `null` |
+| `parsed_ok` | Whether the engine could parse the reply (`speech`, `vote`); `null` elsewhere |
+| `seconds`, `tokens` | Generation time and generated tokens of the reply |
+| `round` | Game round (always 1 in Mini-Mafia) |
+| `ts` | Unix time when the event was written |
+
+## Extra fields by type
+
+**`start`**
+
+| Field | Meaning |
+|---|---|
+| `players` | `[{name, role, seat, villager_no}]` |
+| `seed` | Seeds the engine, the sampler and the noise vectors |
+| `model`, `n_ctx`, `mock` | Model file, context size, and whether the players were scripted |
+| `batch_id`, `game_index`, `batch_size` | Set for games played as part of a batch |
+| `prompt`, `prompt_hash` | Prompt variant, and a hash of the exact prompt text used |
+| `thinking`, `think_budget` | Thinking mode and its token budget |
+| `sampling`, `sampling_params`, `temperature` | Sampling preset and its values |
+| `discussion_rounds` | Rounds of discussion before the vote |
+| `latent_steps`, `latent_window`, `latent_translation` | Latent channels only: vectors per message, turns kept in a shared cache, and `identity` or `soft` |
+
+**`night`**: `scripted` (always `true`: the night makes no model calls).
+
+**`speech`** and **`vote`**
+
+| Field | Meaning |
+|---|---|
+| `raw` | The reply exactly as the engine received it |
+| `notes` | The private part of the reply (`PRIVATE:`), never shown to other players |
+| `sub_round` | Discussion round (`speech` only) |
+| `prompt_tokens`, `think_tokens` | Size of the prompt and of the thought |
+| `thinking` | The text of the thought, in thinking mode |
+| `think_forced`, `think_stripped`, `line_forced` | The thought was cut at its budget; a think block was removed from the answer; the `SAY:`/`VOTE:` line had to be forced |
+| `retries`, `copy_of` | Replies regenerated because they repeated an earlier message, and the message still repeated, if any |
+| `latent` | The latent message of this turn, or `null` (see below) |
+
+**`result`**: `arrested`, `mafioso`, `votes` (`{voter: target}`), `tie`, `roles` (`{player: role}`),
+`wall_seconds`.
+
+## Latent messages
+
+On a latent channel a speech carries a `latent` object:
+
+| Field | Meaning |
+|---|---|
+| `id` | Number of the message in its game; the marker `⟦L<id>⟧` in `text` refers to it |
+| `steps` | Number of latent vectors |
+| `translation` | `identity` or `soft`: how a hidden state became the next input vector |
+| `lens` | For each vector, the top 3 tokens of the output layer (logit lens) |
+| `norm` | Mean L2 norm of the vectors |
+| `noise` | `true` on `L-noise`: the vectors are random |
+| `gloss`, `gloss_notes` | What the speaker would have said in words, for viewers only. Never sent to other players. `gloss` is `null` on `H`, where the words are sent |
+
+The vectors themselves are not in the log. They are saved per game in `data/logs/latents/<game_id>.npz`:
+one float16 array `L<id>` of shape `(steps, 2560)` per message, plus `meta`, a JSON string
+`{id: {speaker, role}}`. That folder is not in git.
+
+## Older events
+
+Fields were added while the pilot ran, so early games lack some of them. Readers use these defaults:
+`channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`.
+
+## Planned, not logged yet
+
+From section 2.2 of the project explanation: sender and receiver activations, the per-message
+`is_leakage` flag, the message size in bytes, and tensors stored under the ID of their message
+(they are stored per game today).
