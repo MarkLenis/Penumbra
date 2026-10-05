@@ -1,12 +1,14 @@
-# Third-party clones used locally (not ours to redistribute)
-llm-mafia-game/
-LatentMAS/
+# Third-party clones used locally (not ours to redistribute); the README and our patches are kept
+third_party/*
+!third_party/README.md
+!third_party/patches/
 
 # Python
 __pycache__/
 *.pyc
 .venv/
 venv/
+*.egg-info/
 
 # Models
 *.gguf
@@ -19,8 +21,14 @@ models/
 .env
 .env.*
 
-# Per-game raw logs and server logs (large; games.jsonl holds the results)
-mafia_table/logs/
+# Per-game raw logs, caches and server logs (large; data/pilot/games.jsonl holds the results)
+logs/
+# ...except the small result files that experiment reports cite
+!experiments/*/logs/
+# Saved tensors, wherever they are written
+*.npz
+*.npy
+*.pt
 
 # Editors / OS
 .vscode/
@@ -28,5 +36,4 @@ mafia_table/logs/
 .DS_Store
 Thumbs.db
 
-logs/
 screenshots/

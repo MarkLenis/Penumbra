@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "penumbra"
+version = "0.1.0"
+description = "Deception and leakage when LLM agents communicate through latent space"
+readme = "README.md"
+requires-python = ">=3.10"
+# The game table and the analysis scripts. --mock needs nothing else.
+dependencies = ["flask", "numpy"]
+
+[project.optional-dependencies]
+# Real games: the model runs on llama.cpp (use the CUDA wheel of llama-cpp-python that fits your driver).
+runtime = ["llama-cpp-python", "gguf", "nvidia-ml-py"]
+# experiments/: the PyTorch runs and the offload benchmark.
+experiments = ["torch", "transformers", "scikit-learn", "psutil"]
+
+[project.scripts]
+penumbra-table = "penumbra.table.app:main"
+
+# The code finds data/, models/ and third_party/ relative to the checkout, so install with -e.
+[tool.setuptools.packages.find]
+include = ["penumbra*"]
+
+[tool.setuptools.package-data]
+penumbra = ["mafia/prompts/*.txt", "mafia/prompts/*/*.txt", "table/static/*"]
