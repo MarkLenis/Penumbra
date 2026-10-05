@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Project board
+    url: https://github.com/users/MarkLenis/projects/1
+    about: The pipeline, the fields and the conventions are described in the board's README.

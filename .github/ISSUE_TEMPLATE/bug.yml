@@ -1,0 +1,30 @@
+name: Bug
+description: Something does not work as intended
+labels: ["bug"]
+projects: ["MarkLenis/1"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The command, the settings of the game (channel, prompt, sampling, seed) and the game ID if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log or traceback
+      render: text
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Model file, GPU, and `--mock` or a real model.
+      placeholder: Qwen3-4B-Q4_K_M.gguf, RTX 4070 Laptop 8 GB, real model

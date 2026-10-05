@@ -1,0 +1,26 @@
+name: Task
+description: A feature, improvement, refactor or piece of documentation
+projects: ["MarkLenis/1"]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What this is for, and what exists today.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A checklist that the reviewer can tick off.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Project explanation
+      description: The section this comes from, if any.
+      placeholder: section 2.1, step 3

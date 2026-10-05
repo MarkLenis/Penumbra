@@ -1,0 +1,112 @@
+name: Codex
+
+# Mention @codex in an issue, or in a comment on an issue or pull request. Codex replies in the
+# thread; if it changed files, they are pushed to a codex/ branch. Each teammate's runs use their
+# own OpenAI API key: the key is picked by who wrote the mention.
+
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [opened]
+
+jobs:
+  codex:
+    if: |
+      contains(fromJSON('["MarkLenis", "DmytroYolkin"]'), github.actor) && (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@codex')) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@codex') || contains(github.event.issue.title, '@codex')))
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          # On a pull request, work on the PR's code. The token is not left in .git for Codex to read.
+          ref: ${{ github.event.issue.pull_request && format('refs/pull/{0}/head', github.event.issue.number) || '' }}
+          persist-credentials: false
+
+      - name: Collect the thread
+        id: thread
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          delimiter="thread-$(openssl rand -hex 16)"
+          {
+            echo "text<<$delimiter"
+            gh issue view "$NUMBER" --repo "$GITHUB_REPOSITORY" --comments
+            echo "$delimiter"
+            echo "start=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run Codex
+        id: codex
+        uses: openai/codex-action@v1
+        with:
+          # No fallback: if a teammate's secret is missing the run fails, it does not use the other one.
+          openai-api-key: >-
+            ${{ github.actor == 'MarkLenis' && secrets.OPENAI_API_KEY_MARK
+            || github.actor == 'DmytroYolkin' && secrets.OPENAI_API_KEY_DMYTRO
+            || '' }}
+          sandbox: workspace-write
+          safety-strategy: drop-sudo
+          prompt: |
+            You were mentioned with @codex by ${{ github.actor }} in the repository ${{ github.repository }},
+            which is checked out in the current directory. Do what the latest message that mentions you asks.
+
+            - If it asks a question, answer it from the code.
+            - If it asks for a change, edit the files and leave the changes in the working tree. Do not
+              commit or push; that is done for you after you finish.
+            - There is no GPU and no model file here. Games can only be run with `--mock`.
+
+            Your final message is posted to the thread as a comment, so write it for the people reading
+            the thread: what you found or changed, and anything you could not do.
+
+            The thread so far:
+
+            ${{ steps.thread.outputs.text }}
+
+      - name: Push changes to a branch
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          START: ${{ steps.thread.outputs.start }}
+        run: |
+          if [ -z "$(git status --porcelain)" ] && [ "$(git rev-parse HEAD)" = "$START" ]; then
+            exit 0
+          fi
+          branch="codex/${NUMBER}-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -A
+          git diff --cached --quiet || git commit -m "Codex: changes for #${NUMBER}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Reply in the thread
+        if: always() && steps.codex.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPLY: ${{ steps.codex.outputs.final-message }}
+          BRANCH: ${{ steps.push.outputs.branch }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            if [ -n "$REPLY" ]; then
+              printf '%s\n' "$REPLY"
+            else
+              printf 'Codex did not return a message. See the [run](%s).\n' "$RUN_URL"
+            fi
+            if [ -n "$BRANCH" ]; then
+              printf '\n---\nThe changes are on `%s`: [open a pull request](%s/%s/compare/%s?expand=1).\n' \
+                "$BRANCH" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$BRANCH"
+            fi
+          } > "$RUNNER_TEMP/reply.md"
+          gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/reply.md"
