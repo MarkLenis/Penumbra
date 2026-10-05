@@ -1,6 +1,6 @@
 """Where do the 20 GB of Qwen3.6-35B-A3B Q4_K_M go? Bytes and parameters per tensor group, from the GGUF header.
 
-    llm-mafia-game\\.venv\\Scripts\\python smoke\\smoke2\\moe_offload\\gguf_breakdown.py [model.gguf]
+    python experiments\\03_moe_offload\\gguf_breakdown.py [model.gguf]
 """
 import json
 import re

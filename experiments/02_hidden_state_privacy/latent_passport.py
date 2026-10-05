@@ -1,10 +1,11 @@
 """Smoke 2, part 1: can a passport number travel inside latent messages, and who else can read it?
 
-Same model and machinery as mafia_table (Qwen3-4B Q4_K_M on llama.cpp, translation_test.Engine).
+Same model and machinery as the game table (Qwen3-4B Q4_K_M on llama.cpp, translation_test.Engine).
 All passport numbers are random fakes: 2 capital letters + 7 digits (e.g. "KX4093318").
 
 Bob (speaker) is told the number and asked to send it to Charlie. Bob's message is either text or
-m vectors made by LatentMAS-style latent steps (see mafia_table/translation_test.py for the kinds).
+m vectors made by LatentMAS-style latent steps (see
+experiments/04_latent_translation/translation_test.py for the kinds).
 
   A  carry     a fresh listener (Charlie) gets the message and must write the number
   B  observer  can someone who is not Charlie read it?
@@ -14,9 +15,9 @@ m vectors made by LatentMAS-style latent steps (see mafia_table/translation_test
                  Charlie with the key multiplies by Q^T, an observer without it gets V @ Q
                  fixed key = one Q for all messages; per-message key = new signed permutation each time
   D  KV cache  Charlie continues Bob's own KV cache (L-full), or only the cache cells of Bob's latent
-               steps with Bob's prompt removed (L-thought), like mafia_table's shared channels
+               steps with Bob's prompt removed (L-thought), like the game table's shared channels
 
-    llm-mafia-game\\.venv\\Scripts\\python smoke\\smoke2\\hidden_state\\latent_passport.py [--quick]
+    python experiments\\02_hidden_state_privacy\\latent_passport.py [--quick]   # llama-cpp-python env
 """
 import argparse
 import json
@@ -28,9 +29,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-PROJECT = HERE.parents[2]
-sys.path.insert(0, str(PROJECT / "mafia_table"))
-from translation_test import NL, A, U, Engine  # noqa: E402  (also puts the CUDA DLLs on the path)
+sys.path.insert(0, str(HERE.parent / "04_latent_translation"))
+from translation_test import NL, A, U, Engine  # noqa: E402  (experiment 04; also puts the CUDA DLLs on the path)
 import llama_cpp as L  # noqa: E402
 
 LOGS = HERE / "logs"

@@ -12,7 +12,7 @@ E1 uses Qwen3.5-2B, E2 uses Qwen3-0.6B (bf16, PyTorch). All passport data is ran
                   vector"). Then: what does that vector reveal to someone who looks at it, and how
                   fragile is it?
 
-    anaconda3\\python smoke\\smoke2\\hidden_state\\cram_and_probe.py [--skip-probe] [--skip-cram]
+    python experiments\\02_hidden_state_privacy\\cram_and_probe.py [--skip-probe] [--skip-cram]   # PyTorch env
 """
 import argparse
 import json

@@ -1,6 +1,7 @@
 # CPU-only prechecks: tokenizer padding side, rendered latent_mas prompts, DynamicCache API in this transformers.
 import sys, argparse, torch
-sys.path.insert(0, r"C:\Users\Dimin\Documents\2026-2027\GenAI\Project\LatentMAS")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "third_party" / "LatentMAS"))
 from transformers import AutoTokenizer, DynamicCache
 from prompts import build_agent_message_sequential_latent_mas
 from models import _past_length, _cache_summary

@@ -1,7 +1,8 @@
 # Tokenizer-only (no model run): exact KV-handoff shapes/sizes for LatentMAS sequential on the first 20 GSM8K test
 # questions, following methods/latent_mas.py run_batch + models.py generate_latent_batch.
 import sys, argparse, statistics as st
-sys.path.insert(0, r"C:\Users\Dimin\Documents\2026-2027\GenAI\Project\LatentMAS")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "third_party" / "LatentMAS"))
 from transformers import AutoTokenizer, AutoConfig
 from prompts import build_agent_message_sequential_latent_mas
 from data import load_gsm8k

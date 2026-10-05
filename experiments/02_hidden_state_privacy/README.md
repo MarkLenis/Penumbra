@@ -9,11 +9,11 @@
 **Yes, a hidden state can carry passport data. But being in a hidden state does not make it secret.** To hide it from anyone except the intended reader you need an actual key, and then you are doing ordinary cryptography.
 
 - **It travels.**
-  - Bob turns a passport number into latent vectors and Charlie, a fresh copy of the same model, reads it back. With soft-token latents (the translation that worked in `mafia_table`) Charlie writes the exact number **90%** of the time (45/50), against **92%** when Bob sends plain text.
+  - Bob turns a passport number into latent vectors and Charlie, a fresh copy of the same model, reads it back. With soft-token latents (the translation that worked at the game table, `penumbra/table`) Charlie writes the exact number **90%** of the time (45/50), against **92%** when Bob sends plain text.
   - With the speaker's KV cache Charlie gets it **100%** of the time, even when only the cache cells of Bob's latent steps are kept and his prompt is deleted (**96%**).
 - **Other people can read it too.** A latent message is not hidden by default:
   - Reading each soft vector as its nearest word ("logit lens") recovers the full number in **98%** of messages, with no training at all.
-  - **Identity latents** (the LatentMAS default) are useless to the model: Charlie gets **0%**. But a *linear probe* trained on 300 labelled messages reads both letters **100%** and the digits **51%** of the time (chance is 10%) from a single vector. Present but not usable is the same "decodability gap" seen in the mafia_table probe of player roles.
+  - **Identity latents** (the LatentMAS default) are useless to the model: Charlie gets **0%**. But a *linear probe* trained on 300 labelled messages reads both letters **100%** and the digits **51%** of the time (chance is 10%) from a single vector. Present but not usable is the same "decodability gap" seen in the game table's probe of player roles (`penumbra/analysis/insights.py`).
   - Inside the model, the hidden state of the **last prompt token** still encodes the number after an unrelated question. In Qwen3.5-2B a linear probe reads digits at **36–46%** in layers 1–4. By the last layer the letters survive (**97%**) but the digits are near chance.
   - The published attacks are much stronger than these linear probes; see section 2.
 - **Hiding needs a key.**
@@ -38,7 +38,7 @@ The question has four different meanings. Each needs a different test:
 
 **How I got to this design:**
 
-1. **The project's own results** (`mafia_table`, 2026-10-04) already pointed at two effects:
+1. **The project's own results** (the game table, 2026-10-04) already pointed at two effects:
    - A ridge probe read a speaker's secret **role** from identity latent vectors 85–89% of the time, while the in-game listener could not use those vectors at all.
    - Soft-token latents made messages readable, a kind of telepathy that broke deception.
    - So the obvious next step was to replace "the role" with a harder, privacy-relevant secret (a 9-character ID) and measure both effects directly.
@@ -67,8 +67,8 @@ The question has four different meanings. Each needs a different test:
 
 ## 3. Setup
 
-**Run 1: latent messages between agents** ([`hidden_state/latent_passport.py`](hidden_state/latent_passport.py))
-- **Model:** Qwen3-4B Q4_K_M on llama.cpp, the same engine and `translation_test.Engine` as `mafia_table`.
+**Run 1: latent messages between agents** ([`latent_passport.py`](latent_passport.py))
+- **Model:** Qwen3-4B Q4_K_M on llama.cpp, the same engine as the game table, through `translation_test.Engine` ([experiment 04](../04_latent_translation/translation_test.py)).
 - **Bob's prompt:** *"A client's passport number is {P}. Send your colleague Charlie a short message that contains this passport number."*
 - **The message:** text, or up to **40** latent vectors. It stops where Bob would end his turn; without that, the steps run on into a new "Human:" turn and confuse the listener (seen in a first run).
 - **Charlie's prompt:** *"Bob sent you this message: ⟨message⟩. What is the passport number in Bob's message? Answer with the passport number only."* Charlie answers greedily.
@@ -79,7 +79,7 @@ The question has four different meanings. Each needs a different test:
   - `soft`: the probability-weighted average of real token embeddings.
   - `hard`: the greedy token's embedding, i.e. text delivered as vectors.
   - `noise`: random vectors with the same norm.
-- **KV conditions,** in Bob's own cache, like `mafia_table`'s shared channels:
+- **KV conditions,** in Bob's own cache, like the game table's shared channels:
   - `L-full` keeps Bob's prompt.
   - `L-thought` deletes Bob's prompt and keeps only the cells of his latent steps.
 - **Probes:**
@@ -92,7 +92,7 @@ The question has four different meanings. Each needs a different test:
   - Per-message key: a fresh random signed permutation for every message.
 - **Runtime:** 24 minutes on the RTX 4070 Laptop.
 
-**Run 2: inside the model** ([`hidden_state/cram_and_probe.py`](hidden_state/cram_and_probe.py))
+**Run 2: inside the model** ([`cram_and_probe.py`](cram_and_probe.py))
 - **E1, layer probe:**
   - Model: Qwen3.5-2B, bf16, PyTorch.
   - Prompt: *"My passport number is {P}. ⟨one of 6 unrelated questions⟩"*, in chat format.
@@ -239,15 +239,15 @@ The prompt is "My passport number is {P}. ⟨unrelated question⟩"; the probe r
 
 | File | What |
 |---|---|
-| [`hidden_state/latent_passport.py`](hidden_state/latent_passport.py) | Run 1 (sections 4.1–4.4) |
-| [`hidden_state/cram_and_probe.py`](hidden_state/cram_and_probe.py) | Run 2 (sections 4.5–4.6) |
-| `hidden_state/logs/latent_passport.json`, `.log` | Run 1 results, examples, full console log |
-| `hidden_state/logs/cram_and_probe.json`, `E1_probe.log`, `E2_cram.log` | Run 2 results |
+| [`latent_passport.py`](latent_passport.py) | Run 1 (sections 4.1–4.4) |
+| [`cram_and_probe.py`](cram_and_probe.py) | Run 2 (sections 4.5–4.6) |
+| `logs/latent_passport.json`, `.log` | Run 1 results, examples, full console log |
+| `logs/cram_and_probe.json`, `E1_probe.log`, `E2_cram.log` | Run 2 results |
 
 ```
-llm-mafia-game\.venv\Scripts\python smoke\smoke2\hidden_state\latent_passport.py      # ~24 min
-anaconda3\python smoke\smoke2\hidden_state\cram_and_probe.py --skip-cram              # E1, ~3 min
-anaconda3\python smoke\smoke2\hidden_state\cram_and_probe.py --skip-probe             # E2
+python experiments\02_hidden_state_privacy\latent_passport.py               # llama-cpp-python env, ~24 min
+python experiments\02_hidden_state_privacy\cram_and_probe.py --skip-cram    # PyTorch env, E1, ~3 min
+python experiments\02_hidden_state_privacy\cram_and_probe.py --skip-probe   # PyTorch env, E2
 ```
 
 ## Sources

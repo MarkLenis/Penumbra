@@ -3,12 +3,12 @@
 Each llama.cpp placement is run with llama-bench (pp = prompt processing, tg = token generation) while we
 sample the process's RAM (psutil), the GPU's dedicated memory (nvidia-smi) and the process's *shared*
 GPU memory (Windows counters via gpu_sampler.ps1). Shared memory > 0 means the driver silently spilled
-VRAM into system RAM (this laptop has CUDA sysmem fallback on; see smoke1).
+VRAM into system RAM (this laptop has CUDA sysmem fallback on; see experiments/01_latentmas_feasibility).
 
-    anaconda3\\python smoke\\smoke2\\moe_offload\\bench_offload.py scan       # how many expert layers fit on the GPU
-    anaconda3\\python smoke\\smoke2\\moe_offload\\bench_offload.py bench [N]  # full benchmark, N = --n-cpu-moe to fill VRAM
-    anaconda3\\python smoke\\smoke2\\moe_offload\\bench_offload.py spill      # everything on the GPU, driver spills
-    anaconda3\\python smoke\\smoke2\\moe_offload\\bench_offload.py sample [N] # one real answer + timings
+    python experiments\\03_moe_offload\\bench_offload.py scan       # how many expert layers fit on the GPU
+    python experiments\\03_moe_offload\\bench_offload.py bench [N]  # full benchmark, N = --n-cpu-moe to fill VRAM
+    python experiments\\03_moe_offload\\bench_offload.py spill      # everything on the GPU, driver spills
+    python experiments\\03_moe_offload\\bench_offload.py sample [N] # one real answer + timings
 """
 import csv
 import json
@@ -78,7 +78,7 @@ def shared_peak(csv_path, pid, t_start):
 def run(name, exe, args, timeout=1800):
     sampler_csv = LOGS / f"gpu_{name}.csv"
     sampler = subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                                str(HERE / "gpu_sampler.ps1"), "-OutCsv", str(sampler_csv), "-IntervalSec", "1"])
+                                str(HERE.parents[1] / "tools" / "gpu_sampler.ps1"), "-OutCsv", str(sampler_csv), "-IntervalSec", "1"])
     time.sleep(2)
     t0 = time.time()
     proc = subprocess.Popen([str(BIN / exe)] + args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,

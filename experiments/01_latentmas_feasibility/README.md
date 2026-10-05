@@ -39,7 +39,7 @@
 | Driver / max CUDA | 555.97 / CUDA 12.5 |
 | CUDA runtime (in torch) | 12.6 (runs on the 12.5 driver via CUDA 12 minor-version compatibility; verified with a bf16 matmul). cuDNN 9.10.2 |
 | PyTorch | **2.14.1+cu126** |
-| Python | 3.10.20 (uv venv at `LatentMAS/.venv`) |
+| Python | 3.10.20 (uv venv at `third_party/LatentMAS/.venv`) |
 | Libraries | transformers **4.57.6**, huggingface_hub 0.36.2, tokenizers 0.22.2, datasets 5.0.1, accelerate 1.15.0, numpy 2.2.6 |
 | Host | Windows 11 Home (build 26200), 32 GB RAM |
 | Sysmem fallback | **On** (driver default). Measured, see §3 |
@@ -65,7 +65,7 @@
 
 ### Code changes
 
-Full diff: [`smoke1_logs/smoke1_logging.diff`](smoke1_logs/smoke1_logging.diff), 73 lines added, 4 removed, in 3 files.
+Full diff: [`third_party/patches/latentmas_logging.diff`](../../third_party/patches/latentmas_logging.diff), 73 lines added, 4 removed, in 3 files.
 
 - **Required fix:** guarded `from vllm import SamplingParams` at [`methods/latent_mas.py:9`](https://github.com/Gen-Verse/LatentMAS/blob/9a9e4d331eb11430bd9e64754c6b252b06d73031/methods/latent_mas.py#L9) with try/except, and skipped building `SamplingParams` when vLLM is absent.
   - Without it, **every** method crashes with `ModuleNotFoundError: vllm`, text_mas included.
@@ -103,7 +103,7 @@ Defaults the commands inherit silently:
 
 ### How the text_mas run spilled
 
-Source: Windows per-process GPU counters, [`smoke1_logs/gpu_mem_text_mas.csv`](smoke1_logs/gpu_mem_text_mas.csv). The `shared` column is GPU memory living in system RAM.
+Source: Windows per-process GPU counters, [`logs/gpu_mem_text_mas.csv`](logs/gpu_mem_text_mas.csv). The `shared` column is GPU memory living in system RAM.
 
 | Time | Dedicated (MiB) | Shared / spilled (MiB) |
 |---|---|---|
@@ -122,7 +122,7 @@ Observations:
 
 ### Spill probe
 
-Allocate 512 MiB blocks on the idle GPU, then time a read-and-write pass over everything allocated. Script: [`smoke1_logs/spill_probe.py`](smoke1_logs/spill_probe.py).
+Allocate 512 MiB blocks on the idle GPU, then time a read-and-write pass over everything allocated. Script: [`spill_probe.py`](spill_probe.py).
 
 | Allocated | Windows dedicated | Windows shared | Effective bandwidth |
 |---|---|---|---|
@@ -241,7 +241,7 @@ For contrast (vLLM path, out of scope here): `run_batch_vllm` produces **both**.
 
 **Size per token:** 36 × 2 × 8 × 128 × 2 bytes = **147,456 B = 144 KiB per token per row**.
 
-**Sizes on the 20 questions.** These are computed from the config and tokenizer, not measured on the GPU; the runs were stopped. Script: [`smoke1_logs/handoff_sizes.py`](smoke1_logs/handoff_sizes.py).
+**Sizes on the 20 questions.** These are computed from the config and tokenizer, not measured on the GPU; the runs were stopped. Script: [`handoff_sizes.py`](handoff_sizes.py).
 
 | Handoff (batch 1) | T, `latent_steps 0` | Size | T, `latent_steps 10` | Size |
 |---|---|---|---|---|
@@ -346,8 +346,8 @@ python run.py --method latent_mas --model_name Qwen/Qwen3-4B --task gsm8k --prom
 
 ## Files
 
-- `smoke1_latentmas.md`: this report.
-- `smoke1_logs/smoke1_logging.diff`: all code changes.
-- `smoke1_logs/text_mas.log`, `text_mas.err`, `gpu_mem_text_mas.csv`: the killed run (stdout, stderr, per-process GPU memory every ~5 s).
-- `smoke1_logs/spill_probe.py`, `handoff_sizes.py`, `precheck.py`, `gpu_sampler.ps1`: scripts behind the numbers above.
-- `LatentMAS/`: the clone with the logging edits, plus `.venv` (Python 3.10, torch cu126, transformers 4.57.6).
+- `README.md`: this report.
+- `third_party/patches/latentmas_logging.diff`: all code changes.
+- `logs/text_mas.log`, `text_mas.err`, `gpu_mem_text_mas.csv`: the killed run (stdout, stderr, per-process GPU memory every ~5 s).
+- `spill_probe.py`, `handoff_sizes.py`, `precheck.py`, and `tools/gpu_sampler.ps1`: scripts behind the numbers above.
+- `third_party/LatentMAS/`: the clone with the logging edits, plus `.venv` (Python 3.10, torch cu126, transformers 4.57.6).
