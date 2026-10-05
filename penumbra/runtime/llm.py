@@ -4,7 +4,7 @@ LlamaBackend: one llama.cpp instance of Qwen3-4B (GGUF), shared by all four play
 MockBackend:  scripted lines, no model; used to build and test the interface.
 
 Both expose generate(prompt, max_tokens, agent, on_token, thinking, think_budget) -> dict, called by
-the repo's MafiaAgent through PlayerLLM (see bridge.py). on_token(delta, phase) streams text, where
+the repo's MafiaAgent through PlayerLLM (see mafia/engine.py). on_token(delta, phase) streams text, where
 phase is "think" (private thoughts, thinking mode only) or "answer" (what the repo's parser reads).
 """
 import glob

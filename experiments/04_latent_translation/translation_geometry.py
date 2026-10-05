@@ -1,5 +1,5 @@
 """Why do LatentMAS (identity) latents fail and soft tokens work? Geometry of the saved latent vectors
-against the model's real input embeddings (CPU only; reads logs/latents/*.npz and games.jsonl).
+against the model's real input embeddings (CPU only; reads data/logs/latents/*.npz and games.jsonl).
 
 For each latent vector v:
   nearest-cos  cosine to the closest real token embedding (how word-like the input is)
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
-MODEL = HERE.parent / "llm-mafia-game" / "models" / "Qwen3-4B-Q4_K_M.gguf"
+ROOT = Path(__file__).resolve().parents[2]
+MODEL = ROOT / "models" / "Qwen3-4B-Q4_K_M.gguf"
 
 
 def main(limit=400):
@@ -26,12 +26,12 @@ def main(limit=400):
     E = gguf.quants.dequantize(te.data, te.tensor_type).astype(np.float32).reshape(-1, te.shape[0])
     En = E / np.linalg.norm(E, axis=1, keepdims=True)
     translation = {}
-    for line in (HERE / "games.jsonl").open(encoding="utf-8"):
+    for line in (ROOT / "data" / "pilot" / "games.jsonl").open(encoding="utf-8"):
         e = json.loads(line)
         if e["type"] == "start" and e.get("channel") in ("L-16", "L-thought", "L-full", "H"):
             translation[e["game_id"]] = e.get("latent_translation") or "identity"
     vecs = defaultdict(list)
-    for f in sorted((HERE / "logs" / "latents").glob("*.npz")):
+    for f in sorted((ROOT / "data" / "logs" / "latents").glob("*.npz")):
         t = translation.get(f.stem)
         if not t:
             continue

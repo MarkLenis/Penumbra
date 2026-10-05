@@ -13,7 +13,7 @@ hidden state h into the next input vector (the "translation"):
   noise        random vectors with the same norm (control)
 Plus controls: "text" (the speaker's greedy words, as ordinary tokens) and "none" (no message).
 
-    llm-mafia-game\\.venv\\Scripts\\python mafia_table\\translation_test.py [--trials 60] [--steps 16]
+    python experiments\\04_latent_translation\\translation_test.py [--trials 60] [--steps 16]   # llama-cpp-python env
 """
 import argparse
 import ctypes
@@ -25,15 +25,16 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-from llm import add_cuda_dll_dirs  # noqa: E402
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+from penumbra.runtime.llm import add_cuda_dll_dirs  # noqa: E402
 
 add_cuda_dll_dirs()
 import gguf  # noqa: E402
 import llama_cpp as L  # noqa: E402
 from llama_cpp import Llama  # noqa: E402
 
-MODEL = HERE.parent / "llm-mafia-game" / "models" / "Qwen3-4B-Q4_K_M.gguf"
+MODEL = ROOT / "models" / "Qwen3-4B-Q4_K_M.gguf"
 NAMES = ["Alice", "Charlie", "Diana"]
 NL = chr(10)
 U, A = "<|im_start|>user" + NL, "<|im_end|>" + NL + "<|im_start|>assistant" + NL + "<think>" + NL + NL + "</think>" + NL + NL
@@ -174,6 +175,7 @@ def main():
         elif kind == "text":
             extra = f" | e.g. {eng.speak(NAMES[2], 'text', args.steps, rng)!r}"
         print(f"{kind:9} listener names the right person {right}/{args.trials} = {right / args.trials:.0%}{extra}")
+    (HERE / "logs").mkdir(exist_ok=True)
     (HERE / "logs" / "translation_test.json").write_text(json.dumps({"steps": args.steps, "trials": args.trials,
                                                                      "accuracy": res}, indent=1))
 

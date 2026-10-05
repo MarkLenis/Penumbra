@@ -6,7 +6,7 @@ message mid-sentence, or copy the previous speaker. Here a discussion reply is o
 says out loud (private reasoning, if any, lives in the think block), the parser below extracts it
 defensively, and a reply that repeats an earlier message is regenerated.
 
-Installed into the repo's agent module per game by bridge.py; the repo's files are not edited.
+Installed into the repo's agent module per game by engine.py; the repo's files are not edited.
 """
 import difflib
 import re
@@ -174,7 +174,7 @@ BRIEFED_DIR = Path(__file__).resolve().parent / "prompts" / "briefed"
 SAY_BUDGET = 160    # tokens for the spoken message (not mentioned to the model)
 VOTE_BUDGET = 12    # tokens for the "VOTE: name" line
 ROLE_RE = re.compile(r"You're (\w+), the (\w+)\.")
-# Set per game by bridge.py. "roles" picks the role briefings: prompts/briefed/ (first version) or
+# Set per game by engine.py. "roles" picks the role briefings: prompts/briefed/ (first version) or
 # prompts/fair/ (same structure and the same kind of facts for every role).
 BRIEFED = {"thinking": False, "roles": "briefed"}
 

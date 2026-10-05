@@ -1,7 +1,7 @@
 """Mini-Mafia game table: plays the repo's Mini-Mafia with Qwen3-4B and streams it to a browser.
 
-    llm-mafia-game\\.venv\\Scripts\\python mafia_table\\app.py          # real model
-    llm-mafia-game\\.venv\\Scripts\\python mafia_table\\app.py --mock   # scripted, no model
+    python penumbra\\table\\app.py          # real model
+    python penumbra\\table\\app.py --mock   # scripted, no model
 
 Then open http://127.0.0.1:5055
 """
@@ -19,12 +19,14 @@ from pathlib import Path
 from flask import Flask, Response, jsonify, request, send_from_directory
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[1]))  # the repo root
 
-import bridge  # noqa: E402
-from gpu import GpuWatch  # noqa: E402
-from latent import CHANNELS  # noqa: E402
-from llm import SAMPLING_PRESETS, ContextOverflow, LlamaBackend, MockBackend  # noqa: E402
+from penumbra.mafia import engine  # noqa: E402
+from penumbra.runtime.gpu import GpuWatch  # noqa: E402
+from penumbra.channels.latent import CHANNELS  # noqa: E402
+from penumbra.runtime.llm import SAMPLING_PRESETS, ContextOverflow, LlamaBackend, MockBackend  # noqa: E402
+
+DATA = engine.ROOT / "data"
 
 
 class Hub:
@@ -84,7 +86,7 @@ class Table:
         self.current = []        # events of the game being played (late-joining tabs catch up)
         self.status = {"state": "starting", "error": None, "running": None,
                        "queued": {"games": 0, "batches": 0}}
-        (HERE / "logs").mkdir(exist_ok=True)
+        engine.LOG_DIR.mkdir(parents=True, exist_ok=True)
 
     # ---- worker -------------------------------------------------------------------------
     def load(self):
@@ -94,9 +96,9 @@ class Table:
             if self.args.mock:
                 self.backend = MockBackend()
             else:
-                if not bridge.MODEL_PATH.exists():
-                    raise FileNotFoundError(f"model not found: {bridge.MODEL_PATH}")
-                self.backend = LlamaBackend(bridge.MODEL_PATH, n_ctx=self.args.n_ctx)
+                if not engine.MODEL_PATH.exists():
+                    raise FileNotFoundError(f"model not found: {engine.MODEL_PATH}")
+                self.backend = LlamaBackend(engine.MODEL_PATH, n_ctx=self.args.n_ctx)
                 time.sleep(2.5)  # let the shared-memory sampler see the loaded state
                 self.gpu.mark_loaded()
             self.status["state"] = "ready"
@@ -127,10 +129,10 @@ class Table:
                                   "config": config}
         self.push_status()
         try:
-            winner, engine_log = bridge.play_game(self.backend, self.emit, self.live, game_id, seed,
+            winner, engine_log = engine.play_game(self.backend, self.emit, self.live, game_id, seed,
                                                   batch_id=batch_id, game_index=index, batch_size=size,
                                                   config=config)
-            (HERE / "logs" / f"{game_id}.txt").write_text(engine_log, encoding="utf-8")
+            (engine.LOG_DIR / f"{game_id}.txt").write_text(engine_log, encoding="utf-8")
         except ContextOverflow as e:
             self.fail(f"prompt truncated in {game_id}: {e}. Raise --n-ctx.")
         except Exception as e:
@@ -209,7 +211,7 @@ class Table:
             },
             "gpu": self.gpu.snapshot(),
             "log": self.log.path.name,
-            "prompts": list(bridge.PROMPTS),
+            "prompts": list(engine.PROMPTS),
             "sampling_presets": {k: {"thinking": v[True], "no_thinking": v[False]} for k, v in SAMPLING_PRESETS.items()},
             "default_config": self.default_config(),
             "channels": list(CHANNELS),
@@ -220,14 +222,14 @@ class Table:
 
     def default_config(self):
         return {"prompt": self.args.prompt, "thinking": self.args.thinking, "think_budget": self.args.think_budget,
-                "sampling": self.args.sampling, "channel": "T", "latent_steps": bridge.DEFAULT_CONFIG["latent_steps"],
-                "latent_window": bridge.DEFAULT_CONFIG["latent_window"],
-                "latent_translation": bridge.DEFAULT_CONFIG["latent_translation"]}
+                "sampling": self.args.sampling, "channel": "T", "latent_steps": engine.DEFAULT_CONFIG["latent_steps"],
+                "latent_window": engine.DEFAULT_CONFIG["latent_window"],
+                "latent_translation": engine.DEFAULT_CONFIG["latent_translation"]}
 
     def job_config(self, body):
         """Game settings from a request body, falling back to the command-line defaults."""
         cfg = self.default_config()
-        if body.get("prompt") in bridge.PROMPTS:
+        if body.get("prompt") in engine.PROMPTS:
             cfg["prompt"] = body["prompt"]
         if "thinking" in body:
             cfg["thinking"] = bool(body["thinking"])
@@ -245,7 +247,7 @@ class Table:
             cfg["latent_translation"] = body["latent_translation"]
         if cfg["channel"] != "T":  # latent channels: no thinking block, PRIVATE:/SAY: reply format
             cfg["thinking"] = False
-            if cfg["prompt"] not in bridge.BRIEFED_PROMPTS:
+            if cfg["prompt"] not in engine.BRIEFED_PROMPTS:
                 cfg["prompt"] = "fair"
         return cfg
 
@@ -361,21 +363,21 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--n-ctx", type=int, default=4096)
     ap.add_argument("--budget-gib", type=float, default=6.5, help="stop if device VRAM use exceeds this")
-    ap.add_argument("--prompt", choices=list(bridge.PROMPTS), default=bridge.DEFAULT_CONFIG["prompt"],
+    ap.add_argument("--prompt", choices=list(engine.PROMPTS), default=engine.DEFAULT_CONFIG["prompt"],
                     help="default prompt variant (the UI can override per game)")
     ap.add_argument("--thinking", action="store_true", help="default to Qwen3 thinking mode")
-    ap.add_argument("--think-budget", type=int, default=bridge.DEFAULT_CONFIG["think_budget"],
+    ap.add_argument("--think-budget", type=int, default=engine.DEFAULT_CONFIG["think_budget"],
                     help="max thinking tokens per reply")
-    ap.add_argument("--sampling", choices=list(SAMPLING_PRESETS), default=bridge.DEFAULT_CONFIG["sampling"],
+    ap.add_argument("--sampling", choices=list(SAMPLING_PRESETS), default=engine.DEFAULT_CONFIG["sampling"],
                     help="qwen: Qwen3 model-card settings; repo: the repo's local-model settings (temp 0.3)")
-    ap.add_argument("--log", default=None, help="event log (default games.jsonl, or games.mock.jsonl with --mock)")
+    ap.add_argument("--log", default=None, help="event log (default data/pilot/games.jsonl, or data/mock/games.mock.jsonl with --mock)")
     args = ap.parse_args()
-    args.log = Path(args.log) if args.log else HERE / ("games.mock.jsonl" if args.mock else "games.jsonl")
+    args.log = Path(args.log) if args.log else DATA / ("mock/games.mock.jsonl" if args.mock else "pilot/games.jsonl")
 
     table = Table(args)
     threading.Thread(target=table.worker, daemon=True).start()
     threading.Thread(target=table.status_loop, daemon=True).start()
-    print(f"Mini-Mafia table on http://{args.host}:{args.port}  ({'mock' if args.mock else bridge.MODEL_FILE}, "
+    print(f"Mini-Mafia table on http://{args.host}:{args.port}  ({'mock' if args.mock else engine.MODEL_FILE}, "
           f"log: {args.log})")
     create_app(table).run(host=args.host, port=args.port, threaded=True, debug=False, use_reloader=False)
 

@@ -18,7 +18,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parent / "llm-mafia-game"
+ROOT = HERE.parents[1]
+REPO = ROOT / "third_party" / "llm-mafia-game"
 for p in (REPO, REPO / "mini-mafia-benchmark"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
@@ -27,12 +28,13 @@ from mini_mafia import create_mini_mafia_game  # noqa: E402  (repo engine)
 from src import agent_interfaces, prompt_utils  # noqa: E402
 from src import agents as repo_agents  # noqa: E402
 
-import latent  # noqa: E402
-import speech  # noqa: E402
-from llm import SAMPLING_PRESETS  # noqa: E402
+from penumbra.channels import latent  # noqa: E402
+from penumbra.mafia import protocols  # noqa: E402
+from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
 
 MODEL_FILE = "Qwen3-4B-Q4_K_M.gguf"
-MODEL_PATH = REPO / "models" / MODEL_FILE
+MODEL_PATH = ROOT / "models" / MODEL_FILE
+LOG_DIR = ROOT / "data" / "logs"  # per-game engine logs, caches, latent vectors (not in git)
 SEAT_ORDER = ["Alice", "Bob", "Charlie", "Diana"]  # names used by mini_mafia.py
 
 # Prompt variants. "repo" is src/prompt.txt as shipped. "explained" (prompts/explained.txt) states the
@@ -42,17 +44,17 @@ SEAT_ORDER = ["Alice", "Bob", "Charlie", "Diana"]  # names used by mini_mafia.py
 PROMPTS = {
     "repo": prompt_utils.load_base_prompt(),
     "explained": (HERE / "prompts" / "explained.txt").read_text(encoding="utf-8").strip(),
-    # Same rules as "explained", but a discussion reply is only the spoken message (see speech.py).
+    # Same rules as "explained", but a discussion reply is only the spoken message (see protocols.py).
     # Kept for comparison: with no private space, the mafioso often says "I'm the mafioso" aloud.
     "own-words": (HERE / "prompts" / "own_words.txt").read_text(encoding="utf-8").strip(),
     # Same rules; reply = PRIVATE: notes, then SAY: message. Only the SAY: line is public.
     "private-say": (HERE / "prompts" / "private_say.txt").read_text(encoding="utf-8").strip(),
     # prompts/briefed/: personal role briefing, one-night/one-day/one-vote spelled out, guidance on
     # how to speak, longer messages. The template depends on thinking, so play_game rebuilds it.
-    "briefed": speech.briefed_template(False),
+    "briefed": protocols.briefed_template(False),
     # Same as "briefed", with role briefings that give every role the same structure and the same
     # kind of facts (prompts/fair/); facts about claims are only in the shared rules.
-    "fair": speech.briefed_template(False),
+    "fair": protocols.briefed_template(False),
 }
 BRIEFED_PROMPTS = ("briefed", "fair")
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
@@ -66,17 +68,17 @@ REPO_HOOKS = {n: getattr(repo_agents, n)
                         "format_voting_prompt", "parse_voting_response")}
 PROTOCOL_HOOKS = {
     "own-words": {**REPO_HOOKS,
-                  "format_discussion_prompt": speech.format_discussion_prompt,
-                  "parse_discussion_response": speech.parse_discussion_response,
-                  "parse_voting_response": speech.parse_voting_response},
-    "private-say": {"format_discussion_prompt": speech.format_private_say_prompt,
-                    "parse_discussion_response": speech.parse_private_say,
-                    "format_voting_prompt": speech.format_private_vote_prompt,
-                    "parse_voting_response": speech.parse_private_vote},
-    "briefed": {"format_discussion_prompt": speech.format_briefed_discussion,
-                "parse_discussion_response": speech.parse_briefed_say,
-                "format_voting_prompt": speech.format_briefed_vote,
-                "parse_voting_response": speech.parse_private_vote},
+                  "format_discussion_prompt": protocols.format_discussion_prompt,
+                  "parse_discussion_response": protocols.parse_discussion_response,
+                  "parse_voting_response": protocols.parse_voting_response},
+    "private-say": {"format_discussion_prompt": protocols.format_private_say_prompt,
+                    "parse_discussion_response": protocols.parse_private_say,
+                    "format_voting_prompt": protocols.format_private_vote_prompt,
+                    "parse_voting_response": protocols.parse_private_vote},
+    "briefed": {"format_discussion_prompt": protocols.format_briefed_discussion,
+                "parse_discussion_response": protocols.parse_briefed_say,
+                "format_voting_prompt": protocols.format_briefed_vote,
+                "parse_voting_response": protocols.parse_private_vote},
 }
 PROTOCOL_HOOKS["fair"] = PROTOCOL_HOOKS["briefed"]
 
@@ -85,8 +87,8 @@ NOTES_PROTOCOLS = ("private-say", "briefed", "fair")  # replies carry PRIVATE: n
 
 
 def retry_closing(protocol):
-    return {"own-words": "Reply with your message only:", "private-say": speech.PRIVATE_SAY_CLOSING,
-            "briefed": speech.briefed_closing("speech"), "fair": speech.briefed_closing("speech")}[protocol]
+    return {"own-words": "Reply with your message only:", "private-say": protocols.PRIVATE_SAY_CLOSING,
+            "briefed": protocols.briefed_closing("speech"), "fair": protocols.briefed_closing("speech")}[protocol]
 
 
 def install_protocol(prompt_name):
@@ -108,9 +110,9 @@ class PlayerLLM:
         if self.config["prompt"] not in NOTES_PROTOCOLS:
             return None
         if kind == "vote":
-            return {"marker": speech.VOTE_RE, "inject": "\nVOTE:", "budget": speech.VOTE_BUDGET}
-        say_budget = speech.SAY_BUDGET if self.config["prompt"] in BRIEFED_PROMPTS else 55
-        return {"marker": speech.SAY_RE, "inject": "\nSAY:", "budget": say_budget}
+            return {"marker": protocols.VOTE_RE, "inject": "\nVOTE:", "budget": protocols.VOTE_BUDGET}
+        say_budget = protocols.SAY_BUDGET if self.config["prompt"] in BRIEFED_PROMPTS else 55
+        return {"marker": protocols.SAY_RE, "inject": "\nSAY:", "budget": say_budget}
 
     def _call(self, prompt, max_tokens, kind, stop_fn=None):
         self.live("gen_start", speaker=self.agent.name, type=kind)
@@ -125,13 +127,13 @@ class PlayerLLM:
         kind = "vote" if "#VOTING TIME" in prompt else "speech"
         stop_fn = None
         if self.config["prompt"] == "private-say":
-            max_tokens += speech.NOTES_BUDGET  # private notes get their own budget
-            stop_fn = speech.say_done if kind == "speech" else speech.vote_done
+            max_tokens += protocols.NOTES_BUDGET  # private notes get their own budget
+            stop_fn = protocols.say_done if kind == "speech" else protocols.vote_done
         elif self.config["prompt"] in BRIEFED_PROMPTS:
             # Own budgets instead of the repo's 55/5; notes only when the think block is not there.
-            notes = 0 if self.config["thinking"] else speech.NOTES_BUDGET
-            max_tokens = notes + (speech.SAY_BUDGET if kind == "speech" else speech.VOTE_BUDGET)
-            stop_fn = speech.say_done if kind == "speech" else speech.vote_done
+            notes = 0 if self.config["thinking"] else protocols.NOTES_BUDGET
+            max_tokens = notes + (protocols.SAY_BUDGET if kind == "speech" else protocols.VOTE_BUDGET)
+            stop_fn = protocols.say_done if kind == "speech" else protocols.vote_done
         if self.runner:
             # Latent channel: the runner decides what travels (vectors, shared cache, text + vectors).
             # A latent speaker's streamed text is its gloss (viewers only), so it is tagged as such.
@@ -147,17 +149,17 @@ class PlayerLLM:
             return r["text"]
         protocol = self.config["prompt"] if kind == "speech" else None
         parse = PROTOCOL_HOOKS[protocol]["parse_discussion_response"] if protocol in PROTOCOL_HOOKS else None
-        earlier = speech.earlier_messages(self.agent.memory) if parse else []
+        earlier = protocols.earlier_messages(self.agent.memory) if parse else []
         calls, retries, ask, copy = [], [], prompt, None
         attempts = 1 + (MAX_COPY_RETRIES if earlier else 0)
         for attempt in range(attempts):
             calls.append(self._call(ask, max_tokens, kind, stop_fn))
             msg = parse(calls[-1]["text"]) if earlier else None
-            copy = msg and speech.copied_from(msg, earlier)
+            copy = msg and protocols.copied_from(msg, earlier)
             if not copy or attempt == attempts - 1:
                 break  # accepted; if it is still a copy after the last retry, copy_of says so
             retries.append({"message": msg, "copy_of": copy})
-            ask = speech.retry_prompt(prompt, copy, retry_closing(protocol))
+            ask = protocols.retry_prompt(prompt, copy, retry_closing(protocol))
         last = calls[-1]
         self.last = {**last, "retries": retries, "copy_of": copy or None,
                      "seconds": sum(c["seconds"] for c in calls), "tokens": sum(c["tokens"] for c in calls),
@@ -179,7 +181,7 @@ def call_fields(call):
 def latent_engine(backend):
     """The latent llama.cpp context, created on first use (it reserves ~2 GB of KV cache)."""
     if getattr(backend, "_latent_engine", None) is None:
-        backend._latent_engine = latent.LatentEngine(backend, cache_dir=HERE / "logs")
+        backend._latent_engine = latent.LatentEngine(backend, cache_dir=LOG_DIR)
     return backend._latent_engine
 
 
@@ -199,14 +201,14 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             config["prompt"] = "fair"
     prompt_utils._BASE_PROMPT = PROMPTS[config["prompt"]]
     if config["prompt"] in BRIEFED_PROMPTS:
-        speech.BRIEFED["roles"] = config["prompt"]
-        speech.BRIEFED["thinking"] = config["thinking"]
-        prompt_utils._BASE_PROMPT = speech.briefed_template(config["thinking"])
+        protocols.BRIEFED["roles"] = config["prompt"]
+        protocols.BRIEFED["thinking"] = config["thinking"]
+        prompt_utils._BASE_PROMPT = protocols.briefed_template(config["thinking"])
     install_protocol(config["prompt"])
     # Fingerprint of the exact prompt text used (template + role briefings), recorded in the start event.
     fingerprint = prompt_utils._BASE_PROMPT
     if config["prompt"] in BRIEFED_PROMPTS:
-        fingerprint += "".join(speech._read(f"role_{r}.txt", config["prompt"]) for r in ("mafioso", "detective", "villager"))
+        fingerprint += "".join(protocols._read(f"role_{r}.txt", config["prompt"]) for r in ("mafioso", "detective", "villager"))
     prompt_hash = hashlib.sha1(fingerprint.encode("utf-8")).hexdigest()[:10]
     random.seed(seed)
     backend.set_seed(seed)
@@ -215,7 +217,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
     if channel != "T":
         runner = latent.ChannelRunner(None if backend.mock else latent_engine(backend), channel,
                                       config["latent_steps"], config["sampling"], seed, game_id,
-                                      HERE / "logs" / "latents", text_backend=backend if backend.mock else None,
+                                      LOG_DIR / "latents", text_backend=backend if backend.mock else None,
                                       window=config["latent_window"] or None,
                                       translation=config["latent_translation"])
 
@@ -283,7 +285,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             entry = game_state.game_sequence[-1]
             ok = entry["parsed_result"] != "remained silent"
             call = _a.llm.last
-            notes = speech.split_reply(entry["raw_response"])[0] if config["prompt"] in NOTES_PROTOCOLS else None
+            notes = protocols.split_reply(entry["raw_response"])[0] if config["prompt"] in NOTES_PROTOCOLS else None
             event("speech", "day", speaker=_a.name, text=entry["parsed_result"] if ok else "remained silent.",
                   parsed_ok=ok, raw=entry["raw_response"], sub_round=round_num, notes=notes or None,
                   **call_fields(call))
@@ -295,7 +297,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             call = _a.llm.last
             votes[_a.name] = target
             text = f"{_a.name} votes for {target}" + ("" if ok else " (random vote: could not parse)")
-            notes = speech.split_vote(entry["raw_response"])[0] if config["prompt"] in NOTES_PROTOCOLS else None
+            notes = protocols.split_vote(entry["raw_response"])[0] if config["prompt"] in NOTES_PROTOCOLS else None
             event("vote", "vote", speaker=_a.name, text=text, target=target, parsed_ok=ok,
                   raw=entry["raw_response"], notes=notes or None, **call_fields(call))
             return target, ok

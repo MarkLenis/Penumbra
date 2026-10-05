@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from llm import CHAT_PREFIX, CHAT_SUFFIX, SAMPLING_PRESETS
+from penumbra.runtime.llm import CHAT_PREFIX, CHAT_SUFFIX, SAMPLING_PRESETS
 
 CHANNELS = ("T", "L-16", "L-thought", "L-full", "H", "L-noise")
 SHARED_CHANNELS = ("L-thought", "L-full")       # one growing KV cache per game
@@ -125,10 +125,10 @@ class LatentEngine:
         """Hidden state -> next input vector.
         identity  LatentMAS: h rescaled to the mean input-embedding norm. Measured on Qwen3-4B: these
                   vectors sit far from every real token embedding (cosine ~0.15) and a fresh listener
-                  reads them like noise (translation_test.py).
+                  reads them like noise (experiments/04_latent_translation/translation_test.py).
         soft      soft token: sum_t softmax(logits)_t * E[t] over the top 256 tokens (renormalised).
                   Stays inside the space of real embeddings (cosine ~0.96); the listener recovers the
-                  speaker's secret 60/60 in translation_test.py."""
+                  speaker's secret 60/60 in the same test."""
         if translation == "soft":
             top = np.argpartition(-logits, 256)[:256]
             p = np.exp(logits[top] - logits[top].max())
@@ -162,7 +162,7 @@ class LatentEngine:
         L = self.L
         n = len(tokens) if tokens is not None else len(embs)
         if self.pos[seq] + n > self.n_ctx:
-            from llm import ContextOverflow
+            from penumbra.runtime.llm import ContextOverflow
             raise ContextOverflow(f"latent context needs {self.pos[seq] + n} positions > {self.n_ctx}")
         L.llama_set_embeddings(self.ctx, hidden)
         done = 0
@@ -377,9 +377,9 @@ class ChannelRunner:
                 self.turns.append((prompt_end if self.channel == "L-thought" else start, self.e.pos[0]))
             self.open_turn = self.shared  # the speaker's assistant turn is left open after its latents
         self.store[lid] = {"vectors": vecs, "speaker": agent.name, "role": agent.role}
-        import speech
-        notes, said = speech.split_reply(words)
-        said = speech.parse_briefed_say(words) if said else None
+        from penumbra.mafia import protocols
+        notes, said = protocols.split_reply(words)
+        said = protocols.parse_briefed_say(words) if said else None
         if self.channel == "H":
             reply = f"PRIVATE: {notes}\nSAY: {(said + ' ') if said else ''}⟦L{lid}⟧\n"
         else:
@@ -392,7 +392,7 @@ class ChannelRunner:
                            "norm": float(np.linalg.norm(vecs, axis=1).mean()) if len(vecs) else 0.0}}
 
     def save(self):
-        """Latent vectors of every message, for offline probes (logs/latents/<game_id>.npz)."""
+        """Latent vectors of every message, for offline probes (data/logs/latents/<game_id>.npz)."""
         if not self.store:
             return
         self.save_dir.mkdir(parents=True, exist_ok=True)

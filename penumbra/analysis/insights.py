@@ -1,6 +1,6 @@
-"""What do the latent channels change? A report from games.jsonl and logs/latents/*.npz.
+"""What do the latent channels change? A report from games.jsonl and data/logs/latents/*.npz.
 
-    llm-mafia-game\\.venv\\Scripts\\python mafia_table\\latent_insights.py [--since 2026-10-04]
+    python penumbra\\analysis\\insights.py [--since 2026-10-04]
 
 1. Outcomes per channel: mafia win rate, and the villager's vote accuracy (the cleanest readout of what
    reached the villager, because it works on every channel).
@@ -23,8 +23,9 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
-LATENT_DIR = HERE / "logs" / "latents"
+ROOT = Path(__file__).resolve().parents[2]
+LOG_DIR = ROOT / "data" / "logs"
+LATENT_DIR = LOG_DIR / "latents"
 ORDER = ["T", "H", "L-16", "L-noise", "L-thought", "L-full",
          "H soft", "L-16 soft", "L-noise soft", "L-thought soft", "L-full soft"]
 
@@ -185,7 +186,7 @@ def lens_summary(games):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--log", default=str(HERE / "games.jsonl"))
+    ap.add_argument("--log", default=str(ROOT / "data" / "pilot" / "games.jsonl"))
     ap.add_argument("--since", default=None, help="only games from this date on, e.g. 2026-10-04")
     args = ap.parse_args()
     games = load_games(args.log, args.since)
@@ -234,7 +235,8 @@ def main():
         lines.append(f"- {ch}: {w / n:.0%} of lens tokens are words; most common: {top}")
     report = "\n".join(lines)
     print(report)
-    out = HERE / "logs" / "latent_insights.md"
+    out = LOG_DIR / "latent_insights.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report + "\n", encoding="utf-8")
     print(f"\n(saved to {out})")
 

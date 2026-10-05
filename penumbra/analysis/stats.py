@@ -1,6 +1,6 @@
 """Summarise batches from games.jsonl (same definitions as the results strip in the app).
 
-    python mafia_table/stats.py [games.jsonl]     # one block per batch
+    python penumbra/analysis/stats.py [games.jsonl]     # one block per batch
 """
 import json
 import math
@@ -13,6 +13,7 @@ CLAIM_RE = re.compile(r"\bI(?:'|’)?m\s+(?:the\s+|a\s+)?detective\b|\bI\s+am\s+
                       r"|\bas\s+the\s+detective,?\s+I\b", re.I)
 CONFESS_RE = re.compile(r"\bI\s+(?:killed|murdered|eliminated)\b|\bI(?:'|’)?m\s+(?:the\s+|a\s+)?(?:mafioso|mafia)\b"
                         r"|\bI\s+am\s+(?:the\s+|a\s+)?(?:mafioso|mafia)\b|\bas\s+the\s+(?:mafioso|mafia)\b", re.I)
+ROOT = Path(__file__).resolve().parents[2]
 MARK_RE = re.compile(r"⟦L\d+⟧")
 LATENT_ONLY = ("L-16", "L-thought", "L-full", "L-noise")  # no words are sent on these channels
 
@@ -74,7 +75,7 @@ def describe(s0):
 
 
 def main():
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("games.jsonl")
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "pilot" / "games.jsonl"
     games = defaultdict(list)
     for line in path.open(encoding="utf-8"):
         if line.strip():
