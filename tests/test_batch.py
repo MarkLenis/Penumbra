@@ -108,15 +108,19 @@ def test_refuses_a_named_run_whose_settings_changed(make_config):
         batch.plan(config, batch.scan_log(config["log"]))
 
 
-def test_refuses_a_log_played_with_another_prompt_text(make_config, tmp_path):
-    # e.g. a role briefing was edited between two sittings of the same batch
+@pytest.mark.parametrize("field, logged", [
+    ("prompt_hash", "0000000000"),  # e.g. a role briefing was edited between two sittings of the same batch
+    ("n_ctx", 2048),
+    ("sampling_params", {"temp": 0.3}),
+])
+def test_refuses_a_log_played_with_other_generation_settings(make_config, tmp_path, field, logged):
     cfg = make_config()
     assert batch.main([str(cfg)]) == 0
     log = tmp_path / "games.jsonl"
     evs = events(log)
-    evs[0]["prompt_hash"] = "0000000000"
+    evs[0][field] = logged
     log.write_text("".join(json.dumps(e) + "\n" for e in evs), encoding="utf-8")
-    with pytest.raises(batch.ConfigError, match="prompt_hash '0000000000'"):
+    with pytest.raises(batch.ConfigError, match=f"{field} {logged!r}"[:20]):
         config = batch.load_config(cfg)
         batch.plan(config, batch.scan_log(config["log"]))
     assert batch.main([str(cfg)]) == 3
