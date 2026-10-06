@@ -2,6 +2,8 @@
 third_party/*
 !third_party/README.md
 !third_party/patches/
+# ...except the Mini-Mafia engine, a submodule pinned to the commit we run against
+!third_party/llm-mafia-game
 
 # Python
 __pycache__/

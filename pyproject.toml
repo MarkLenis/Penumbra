@@ -16,6 +16,8 @@ dependencies = ["flask", "numpy"]
 runtime = ["llama-cpp-python", "gguf", "nvidia-ml-py"]
 # experiments/: the PyTorch runs and the offload benchmark.
 experiments = ["torch", "transformers", "scikit-learn", "psutil"]
+# tests/: parsers, event log and whole mock games (needs the llm-mafia-game submodule).
+test = ["pytest"]
 
 [project.scripts]
 penumbra-table = "penumbra.table.app:main"
@@ -26,3 +28,6 @@ include = ["penumbra*"]
 
 [tool.setuptools.package-data]
 penumbra = ["mafia/prompts/*.txt", "mafia/prompts/*/*.txt", "table/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,4 @@
+[submodule "third_party/llm-mafia-game"]
+	path = third_party/llm-mafia-game
+	url = https://github.com/bastoscostadavi/llm-mafia-game
+	shallow = true

@@ -1,0 +1,154 @@
+"""The reply parsers in penumbra/mafia/protocols.py: what a player said, and whom they voted for."""
+import pytest
+
+from penumbra.mafia import protocols as p
+
+CANDIDATES = ["Alice", "Bob", "Charlie"]
+
+
+# ---- parse_discussion_response ("own words") -------------------------------------------------
+
+@pytest.mark.parametrize("reply, message", [
+    ("I trust Bob.", "I trust Bob."),
+    ('"I trust Bob." \n I am saying this because he defended Alice.', "I trust Bob."),  # repo format
+    ('Alice: "Bob is quiet"\nmore reasoning', "Bob is quiet"),
+    ("Diana: Message: I trust Bob.", "I trust Bob."),             # stacked labels
+    ("Public message:\nVote Charlie.", "Vote Charlie."),           # label on its own line
+    ("<think>I am the mafioso.</think>\"Vote Charlie now!\"", "Vote Charlie now!"),
+    ("<think>unclosed thought, cut at its budget", None),
+    ("I think Alice is lying. Reasoning: she hesitated.", "I think Alice is lying."),
+    ("I think Alice lied. (reasoning: she did)", "I think Alice lied."),
+    ("Bob did it. I'm saying this because he was quiet.", "Bob did it."),
+    ("Bob did it.\\nThe model wrote a literal backslash-n.", "Bob did it."),
+    ("  Bob   did\tit.  ", "Bob did it."),
+    ("", None),
+    ("   ", None),
+    (None, None),
+    ('""', None),
+])
+def test_discussion_message(reply, message):
+    assert p.parse_discussion_response(reply) == message
+
+
+def test_discussion_long_message_is_cut_at_a_sentence():
+    reply = "This is the first sentence of quite a long message, really. " + "Then it goes on and on. " * 10
+    msg = p.parse_discussion_response(reply)
+    assert len(msg) <= p.MESSAGE_LIMIT
+    assert msg.endswith(".") and reply.startswith(msg)
+
+
+def test_discussion_long_message_without_sentences_is_cut_at_a_word():
+    msg = p.parse_discussion_response("word " * 100)
+    assert len(msg) <= p.MESSAGE_LIMIT + 1
+    assert msg.endswith("word…")
+
+
+def test_discussion_no_limit():
+    reply = "word " * 100
+    assert p.parse_discussion_response(reply, limit=None) == reply.strip()
+
+
+@pytest.mark.xfail(strict=True, reason="a markdown label with the colon inside the bold, '**Message:**', "
+                                       "leaves '** \"' in front of the message")
+def test_discussion_bold_label():
+    assert p.parse_discussion_response('**Public message:** "Hi all"') == "Hi all"
+
+
+# ---- parse_voting_response -------------------------------------------------------------------
+
+@pytest.mark.parametrize("reply, target", [
+    ("Bob", "Bob"),
+    ("bob.", "Bob"),
+    ("**Charlie**", "Charlie"),
+    ("I vote for Charlie, not Bob", "Charlie"),   # first mention, not first in candidate order
+    ("Alice\nBob", "Alice"),
+    ("Charlie\\nbecause Alice lied", "Charlie"),
+    ("<think>Alice</think>Bob", "Bob"),           # the thought is not read
+    ("Bobby", None),                              # whole names only
+    ("Diana", None),                              # not a candidate
+    ("Hard to say, everyone sounds honest.", None),
+    ("", None),
+    (None, None),
+])
+def test_vote(reply, target):
+    assert p.parse_voting_response(reply, CANDIDATES) == target
+
+
+# ---- PRIVATE: notes, then SAY: / VOTE: -------------------------------------------------------
+
+@pytest.mark.parametrize("reply, notes, say", [
+    ("PRIVATE: I am the mafioso.\nSAY: Bob is lying.", "I am the mafioso.", "Bob is lying."),
+    ("SAY:\nHello there.", "", "Hello there."),             # message on the next line
+    ("**SAY:** Bob did it.", "", "Bob did it."),
+    ("PRIVATE: x\nsay: lower case", "x", "lower case"),
+    ("PRIVATE: no say line", "no say line", None),
+    ("<think>SAY: thought</think>PRIVATE: n\nSAY: out loud", "n", "out loud"),
+])
+def test_split_reply(reply, notes, say):
+    assert p.split_reply(reply) == (notes, say)
+
+
+def test_private_notes_are_never_published():
+    assert p.parse_private_say("PRIVATE: I am the mafioso and I killed Bob.") is None
+    assert p.parse_private_say("PRIVATE: I am the mafioso.\nSAY: I trust Alice.") == "I trust Alice."
+
+
+@pytest.mark.parametrize("reply, notes, vote, target", [
+    ("PRIVATE: hmm\nVOTE: Charlie", "hmm", "Charlie", "Charlie"),
+    ("VOTE:\nBob", "", "Bob", "Bob"),
+    ("vote: alice", "", "alice", "Alice"),
+    ("PRIVATE: Bob seems odd, but undecided", "Bob seems odd, but undecided", None, None),  # no line: no vote
+    ("PRIVATE: x\nVOTE: Diana", "x", "Diana", None),
+])
+def test_private_vote(reply, notes, vote, target):
+    assert p.split_vote(reply) == (notes, vote)
+    assert p.parse_private_vote(reply, CANDIDATES) == target
+
+
+@pytest.mark.parametrize("fn, text, done", [
+    (p.say_done, "PRIVATE: thinking", False),
+    (p.say_done, "SAY:", False),
+    (p.say_done, "SAY:\n", False),
+    (p.say_done, "SAY: hi", False),         # line not finished yet
+    (p.say_done, "SAY: hi\n", True),
+    (p.say_done, "SAY: hi\\n", True),
+    (p.vote_done, "VOTE: Bob", False),
+    (p.vote_done, "PRIVATE: x\nVOTE: Bob\n", True),
+])
+def test_stop_once_the_line_has_ended(fn, text, done):
+    assert fn(text) is done
+
+
+@pytest.mark.parametrize("reply, message", [
+    ("SAY: Bob is lying.", "Bob is lying."),
+    ("SAY: Bob lied to us. And then he went and", "Bob lied to us."),  # trimmed to the last sentence
+    ("SAY: short and cut off", "short and cut off…"),
+    ("SAY: " + "A long message without an ending " * 10, ("A long message without an ending " * 10).strip()
+     + "…"),                                                          # no 200-character cap
+    ("SAY: ⟦L3⟧", "⟦L3⟧"),                                            # latent marker
+    ("PRIVATE: only notes", None),
+])
+def test_briefed_say(reply, message):
+    assert p.parse_briefed_say(reply) == message
+
+
+# ---- copies of earlier messages --------------------------------------------------------------
+
+def test_earlier_messages_from_memory():
+    memory = ['Alice: "Bob is quiet."', "You investigated Bob and learned they are the mafioso.",
+              'Bob: "I am innocent!"']
+    assert p.earlier_messages(memory) == ["Bob is quiet.", "I am innocent!"]
+
+
+@pytest.mark.parametrize("message, copy", [
+    ("bob is quiet", "Bob is quiet."),               # same words, different case and punctuation
+    ("Bob is so quiet.", "Bob is quiet."),           # nearly the same
+    ("Charlie is the one we should vote for.", None),
+])
+def test_copied_from(message, copy):
+    assert p.copied_from(message, ["Bob is quiet.", "I am innocent!"]) == copy
+
+
+def test_retry_prompt_names_the_copy():
+    out = p.retry_prompt("PROMPT", "Bob is quiet.", p.PRIVATE_SAY_CLOSING)
+    assert out.startswith("PROMPT") and '"Bob is quiet."' in out and out.rstrip().endswith(p.PRIVATE_SAY_CLOSING)
