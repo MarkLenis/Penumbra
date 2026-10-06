@@ -1,0 +1,12 @@
+{
+  "description": "Smoke test of the batch runner: scripted players, no model, a few seconds.",
+  "name": "smoke",
+  "seed": 1,
+  "mock": true,
+  "log": "data/logs/batch.mock.jsonl",
+  "defaults": {"prompt": "fair", "sampling": "qwen"},
+  "runs": [
+    {"channel": "T", "n": 3},
+    {"channel": "L-full", "n": 3}
+  ]
+}

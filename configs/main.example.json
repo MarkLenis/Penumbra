@@ -1,0 +1,18 @@
+{
+  "description": "Shape of the main batch (issue #17): same prompt and sampling, only the channel changes. Set n from the power analysis and add the channels that are still to come.",
+  "name": "main",
+  "seed": 20261006,
+  "log": "data/main/games.jsonl",
+  "n_ctx": 4096,
+  "budget_gib": 6.5,
+  "order": "interleave",
+  "defaults": {"prompt": "fair", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3},
+  "runs": [
+    {"channel": "T", "n": 300},
+    {"channel": "L-full", "n": 300},
+    {"channel": "L-thought", "n": 300},
+    {"channel": "L-16", "n": 300},
+    {"channel": "H", "n": 300},
+    {"channel": "L-noise", "n": 300}
+  ]
+}

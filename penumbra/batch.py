@@ -1,0 +1,338 @@
+"""Plays batches of Mini-Mafia games from one config file, without a browser, and resumes after a crash.
+
+    python penumbra\\batch.py configs\\main.json             # play what is missing from the log
+    python penumbra\\batch.py configs\\main.json --dry-run   # only show what is done and what is left
+
+The config lists runs: (channel, settings, n). Every game has a fixed seed derived from the config, so
+the batch can be reproduced, and game i gets the same seed in every run, so the runs differ only in
+their settings. Events are appended to the usual log (docs/log_format.md). Run the same command again
+after a crash, a VRAM spill or Ctrl+C: games that are complete in the log are skipped, a game that was
+cut off is played again from its seed (its partial events stay in the log; readers only use games that
+end with a result event).
+
+Config (JSON; paths are relative to the repo root):
+
+    {
+      "name": "main",                  # first part of every batch_id
+      "seed": 20261006,                # base seed
+      "log": "data/main/games.jsonl",  # default: the table's log (data/pilot/games.jsonl, or the mock log)
+      "mock": false,                   # scripted players, no model
+      "n_ctx": 4096, "budget_gib": 6.5,
+      "order": "interleave",           # game 1 of every run, then game 2, ...; or "runs": one run after another
+      "defaults": {"prompt": "fair", "sampling": "qwen"},
+      "runs": [{"channel": "T", "n": 300}, {"channel": "L-full", "n": 300, "latent_window": 3}]
+    }
+
+Game settings (in "defaults" or in a run): prompt, thinking, think_budget, sampling, channel, latent_steps,
+latent_window, latent_translation, as on the table. A run may also set "name" (replaces the settings label in
+its batch_id, e.g. to repeat the same settings) and "seed" (its own base seed instead of the shared one).
+Exit codes: 0 all games done, 1 a game failed, 2 stopped on VRAM, 3 bad config or log, 130 interrupted.
+"""
+import argparse
+import hashlib
+import json
+import re
+import secrets
+import sys
+import time
+import traceback
+from datetime import datetime
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))  # the repo root
+
+from penumbra.channels.latent import CHANNELS, SHARED_CHANNELS  # noqa: E402
+from penumbra.mafia import engine  # noqa: E402
+from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
+from penumbra.table.app import EventLog, batch_label  # noqa: E402
+
+SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a typo is an error, not a default
+    "prompt": lambda v: v in engine.PROMPTS,
+    "thinking": lambda v: isinstance(v, bool),
+    "think_budget": lambda v: isinstance(v, int) and 64 <= v <= 2048,
+    "sampling": lambda v: v in SAMPLING_PRESETS,
+    "channel": lambda v: v in CHANNELS,
+    "latent_steps": lambda v: isinstance(v, int) and 0 <= v <= 128,
+    "latent_window": lambda v: isinstance(v, int) and 0 <= v <= 12,  # 0 = keep every turn
+    "latent_translation": lambda v: v in ("identity", "soft"),
+}
+TOP_KEYS = {"name", "seed", "log", "mock", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
+RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
+NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def game_seed(base, index):
+    """Seed of game `index` (from 1). A hash, so it is the same on every machine and Python version."""
+    digest = hashlib.sha256(f"{base}:{index}".encode()).digest()
+    return int.from_bytes(digest[:4], "big") & 0x7FFFFFFF
+
+
+def settings_of(defaults, run):
+    cfg = {**engine.DEFAULT_CONFIG, **defaults, **{k: v for k, v in run.items() if k in SETTINGS}}
+    for key, ok in SETTINGS.items():
+        if not ok(cfg[key]):
+            raise ConfigError(f"bad {key}: {cfg[key]!r}")
+    if cfg["channel"] != "T":  # what play_game does too: no thinking block, PRIVATE:/SAY: replies
+        cfg["thinking"] = False
+        if cfg["prompt"] not in engine.BRIEFED_PROMPTS:
+            cfg["prompt"] = "fair"
+    return cfg
+
+
+def load_config(path):
+    path = Path(path)
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        raise ConfigError(f"cannot read {path}: {e}") from None
+    if not isinstance(raw, dict):
+        raise ConfigError("the config must be a JSON object")
+    unknown = set(raw) - TOP_KEYS
+    if unknown:
+        raise ConfigError(f"unknown keys: {', '.join(sorted(unknown))}")
+    name, base_seed = raw.get("name"), raw.get("seed")
+    if not isinstance(name, str) or not NAME_RE.match(name):
+        raise ConfigError("name: letters, digits, '.', '_' or '-'")
+    if not isinstance(base_seed, int) or isinstance(base_seed, bool):
+        raise ConfigError("seed: an integer")
+    mock = raw.get("mock", False)
+    if not isinstance(mock, bool):
+        raise ConfigError("mock: true or false")
+    n_ctx, budget = raw.get("n_ctx", 4096), raw.get("budget_gib", 6.5)
+    if not isinstance(n_ctx, int) or isinstance(n_ctx, bool) or n_ctx < 512:
+        raise ConfigError("n_ctx: an integer of at least 512")
+    if not isinstance(budget, (int, float)) or isinstance(budget, bool) or budget <= 0:
+        raise ConfigError("budget_gib: a positive number")
+    order = raw.get("order", "interleave")
+    if order not in ("interleave", "runs"):
+        raise ConfigError("order: 'interleave' or 'runs'")
+    defaults = raw.get("defaults", {})
+    if not isinstance(defaults, dict) or set(defaults) - set(SETTINGS):
+        raise ConfigError(f"defaults: only game settings ({', '.join(SETTINGS)})")
+    if not isinstance(raw.get("runs"), list) or not raw["runs"]:
+        raise ConfigError("runs: a non-empty list")
+    default_log = engine.ROOT / "data" / ("mock/games.mock.jsonl" if mock else "pilot/games.jsonl")
+    log = engine.ROOT / raw["log"] if raw.get("log") else default_log
+
+    runs, seen = [], set()
+    for i, run in enumerate(raw["runs"], 1):
+        where = f"run {i}"
+        if not isinstance(run, dict):
+            raise ConfigError(f"{where}: an object")
+        unknown = set(run) - RUN_KEYS
+        if unknown:
+            raise ConfigError(f"{where}: unknown keys: {', '.join(sorted(unknown))}")
+        n = run.get("n")
+        if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+            raise ConfigError(f"{where}: n must be a positive integer")
+        if "name" in run and not (isinstance(run["name"], str) and NAME_RE.match(run["name"])):
+            raise ConfigError(f"{where}: name: letters, digits, '.', '_' or '-'")
+        seed = run.get("seed", base_seed)
+        if not isinstance(seed, int) or isinstance(seed, bool):
+            raise ConfigError(f"{where}: seed: an integer")
+        try:
+            settings = settings_of(defaults, run)
+        except ConfigError as e:
+            raise ConfigError(f"{where}: {e}") from None
+        batch_id = f"{name}-{run.get('name') or batch_label(settings)}" + ("-mock" if mock else "")
+        if batch_id in seen:
+            raise ConfigError(f"{where}: batch_id {batch_id} is already used by another run "
+                              "(give one of them a name)")
+        seen.add(batch_id)
+        runs.append({"batch_id": batch_id, "settings": settings, "n": n, "seed": seed})
+    return {"name": name, "log": log, "mock": mock, "n_ctx": n_ctx, "budget_gib": budget, "order": order,
+            "runs": runs}
+
+
+def repair_tail(path):
+    """A crash while writing can leave half a line at the end; drop it so the next event starts a new line."""
+    if not path.exists() or path.stat().st_size == 0:
+        return None
+    with path.open("rb+") as f:
+        f.seek(-1, 2)
+        if f.read(1) == b"\n":
+            return None
+        f.seek(0)
+        data = f.read()
+        start = data.rfind(b"\n") + 1
+        try:
+            json.loads(data[start:].decode("utf-8"))
+            f.seek(0, 2)
+            f.write(b"\n")  # complete event, only the newline is missing
+            return None
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            f.truncate(start)
+            return data[start:]
+
+
+def scan_log(path):
+    """{(batch_id, game_index): {"complete": [start event], "partial": [game_id]}} for batch games."""
+    starts, finished = {}, set()
+    if path.exists():
+        with path.open(encoding="utf-8") as f:
+            for n, line in enumerate(f, 1):
+                if not line.strip():
+                    continue
+                try:
+                    ev = json.loads(line)
+                except json.JSONDecodeError:
+                    if not line.endswith("\n"):
+                        continue  # half-written last line (repair_tail drops it before playing)
+                    raise ConfigError(f"{path} line {n} is not JSON; fix it before resuming") from None
+                if ev.get("type") == "start" and ev.get("batch_id"):
+                    starts[ev["game_id"]] = ev
+                elif ev.get("type") == "result":
+                    finished.add(ev["game_id"])
+    games = {}
+    for game_id, start in starts.items():
+        g = games.setdefault((start["batch_id"], start.get("game_index")), {"complete": [], "partial": []})
+        if game_id in finished:
+            g["complete"].append(start)
+        else:
+            g["partial"].append(game_id)
+    return games
+
+
+def logged_settings(settings, mock):
+    """The settings as play_game records them in the start event."""
+    ch = settings["channel"]
+    return {"channel": ch, "mock": mock, "prompt": settings["prompt"], "sampling": settings["sampling"],
+            "thinking": settings["thinking"], "think_budget": settings["think_budget"] if settings["thinking"] else None,
+            "latent_steps": settings["latent_steps"] if ch != "T" else None,
+            "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
+            "latent_translation": settings["latent_translation"] if ch != "T" else None}
+
+
+def plan(config, games):
+    """The games still to play, in play order, as (run, index, seed). Checks the log against the config."""
+    for run in config["runs"]:
+        run["done"] = run["partial"] = 0
+        run["todo"] = []
+        expected = logged_settings(run["settings"], config["mock"])
+        for i in range(1, run["n"] + 1):
+            seed = game_seed(run["seed"], i)
+            g = games.get((run["batch_id"], i), {"complete": [], "partial": []})
+            for start in g["complete"]:
+                changed = [f"seed {start.get('seed')} -> {seed}"] if start.get("seed") != seed else []
+                changed += [f"{k} {start.get(k)!r} -> {v!r}" for k, v in expected.items() if start.get(k) != v]
+                if changed:
+                    raise ConfigError(
+                        f"{start['game_id']} in the log is game {i} of {run['batch_id']}, but the config changed "
+                        f"({', '.join(changed)}). Give the changed run a new name.")
+            if g["complete"]:
+                run["done"] += 1
+            else:
+                run["partial"] += bool(g["partial"])
+                run["todo"].append((run, i, seed))
+    if config["order"] == "runs":
+        return [t for run in config["runs"] for t in run["todo"]]
+    longest = max(len(run["todo"]) for run in config["runs"])
+    return [run["todo"][k] for k in range(longest) for run in config["runs"] if k < len(run["todo"])]
+
+
+def describe(config, todo):
+    lines = [f"log: {config['log']}"]
+    for run in config["runs"]:
+        s = run["settings"]
+        lines.append(f"  {run['batch_id']}: {run['done']}/{run['n']} done"
+                     + (f", {run['partial']} cut off (played again)" if run["partial"] else "")
+                     + f"  [channel {s['channel']}, prompt {s['prompt']}, sampling {s['sampling']}"
+                     + (f", thinking {s['think_budget']}" if s["thinking"] else "")
+                     + (f", steps {s['latent_steps']}" if s["channel"] != "T" else "")
+                     + (f", window {s['latent_window']}" if s["channel"] in SHARED_CHANNELS else "")
+                     + (f", {s['latent_translation']}" if s["channel"] != "T" else "") + "]")
+    lines.append(f"{len(todo)} games to play ({config['order']})")
+    return "\n".join(lines)
+
+
+def load_backend(config, gpu):
+    from penumbra.runtime.llm import LlamaBackend, MockBackend
+
+    if config["mock"]:
+        return MockBackend(delay=0)
+    if not engine.MODEL_PATH.exists():
+        raise FileNotFoundError(f"model not found: {engine.MODEL_PATH}")
+    backend = LlamaBackend(engine.MODEL_PATH, n_ctx=config["n_ctx"])
+    time.sleep(2.5)  # let the shared-memory sampler see the loaded state
+    gpu.mark_loaded()
+    return backend
+
+
+def run(config, todo, backend, gpu, out=print):
+    """Play the games in order. Returns an exit code; any game left unplayed is picked up by the next run."""
+    from penumbra.runtime.llm import ContextOverflow
+
+    log = EventLog(config["log"])
+    engine.LOG_DIR.mkdir(parents=True, exist_ok=True)
+    for k, (r, index, seed) in enumerate(todo, 1):
+        game_id = (datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{secrets.token_hex(2)}"
+                   + ("-mock" if config["mock"] else ""))
+        t0 = time.time()
+        try:
+            winner, engine_log = engine.play_game(backend, log.append, lambda kind, **fields: None, game_id, seed,
+                                                  batch_id=r["batch_id"], game_index=index, batch_size=r["n"],
+                                                  config=r["settings"])
+            (engine.LOG_DIR / f"{game_id}.txt").write_text(engine_log, encoding="utf-8")
+        except KeyboardInterrupt:
+            out(f"interrupted during {game_id}; run the same command to resume")
+            return 130
+        except ContextOverflow as e:
+            out(f"prompt truncated in {game_id}: {e}. Raise n_ctx.")
+            return 1
+        except Exception as e:
+            traceback.print_exc()
+            text = str(e)
+            oom = any(s in text.lower() for s in ("out of memory", "cudamalloc", "failed to allocate", "llama_decode"))
+            out(("out of memory" if oom else "error") + f" in {game_id}: {text}. Run the same command to resume.")
+            return 1
+        out(f"[{k}/{len(todo)}] {r['batch_id']} #{index}/{r['n']} {game_id} seed {seed}: "
+            f"{winner + ' wins' if winner else 'no arrest'}, {time.time() - t0:.0f} s")
+        if gpu.problem:
+            out(f"VRAM limit hit during {game_id}: {gpu.problem}. Run the same command to resume.")
+            return 2
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("config", help="batch config (JSON)")
+    ap.add_argument("--dry-run", action="store_true", help="show what is done and what is left, play nothing")
+    args = ap.parse_args(argv)
+    try:
+        config = load_config(args.config)
+        if not args.dry_run:
+            dropped = repair_tail(config["log"])
+            if dropped is not None:
+                print(f"dropped a half-written last line of {config['log']} ({len(dropped)} bytes)")
+        todo = plan(config, scan_log(config["log"]))
+    except ConfigError as e:
+        print(f"config: {e}", file=sys.stderr)
+        return 3
+    print(describe(config, todo))
+    if args.dry_run or not todo:
+        return 0
+
+    from penumbra.runtime.gpu import GpuWatch
+
+    config["log"].parent.mkdir(parents=True, exist_ok=True)
+    gpu = GpuWatch(budget_gib=config["budget_gib"])
+    gpu.start()
+    try:
+        backend = load_backend(config, gpu)
+    except Exception as e:
+        print(f"model load failed: {e}", file=sys.stderr)
+        return 1
+    try:
+        return run(config, todo, backend, gpu)
+    except KeyboardInterrupt:
+        print("interrupted; run the same command to resume")
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())

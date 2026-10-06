@@ -12,6 +12,9 @@ The project explanation is in `docs/`.
   - `runtime/`: the model backends (llama.cpp, and a scripted mock) and the VRAM watch.
   - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, and the prompts.
   - `analysis/`: `stats.py` and `insights.py` summarise the results.
+  - `batch.py`: plays batches from a config file without the browser, with fixed seeds, and resumes an interrupted run (`python penumbra/batch.py configs/main.example.json --dry-run`).
+- `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players.
+- `tests/`: `python -m pytest tests` (needs `third_party/llm-mafia-game`).
 - `data/`: the event logs. Every game event is appended to one JSONL file; `pilot/games.jsonl` holds the pilot games. The format is in `docs/log_format.md`.
 - `experiments/`: one folder per study, with its report, scripts and logs.
 - `tools/`: helper scripts.
