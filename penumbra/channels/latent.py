@@ -1,13 +1,13 @@
 """Latent channels for the game table (LatentMAS-style message passing on llama.cpp).
 
 Channel    what a listener receives from a speaker
-T          the spoken text (the default game; not handled here)
+T          the spoken text (the default game; TextChannel in interface.py)
 L-16       the speaker's 16 latent vectors, placed in the listener's own context where the message goes
 L-thought  only the KV cache of the speaker's latent steps, in one cache shared by the game
            (LatentMAS "latent_only": each speaker's prompt is removed from the shared cache)
 L-full     the speaker's whole KV cache, prompt with its secret role included, plus its latent steps,
            in one cache shared by the game (LatentMAS default handoff)
-H          the spoken text plus the 16 latent vectors
+H          Hybrid: the spoken text plus the 16 latent vectors
 L-noise    control: 16 random vectors with the same norm as real latents, in place of L-16's vectors
 
 A latent step (LatentMAS models.py:321-348): take the last hidden state, rescale it to the mean L2 norm
@@ -26,9 +26,9 @@ from pathlib import Path
 
 import numpy as np
 
+from penumbra.channels.interface import Channel
 from penumbra.runtime.llm import CHAT_PREFIX, CHAT_SUFFIX, SAMPLING_PRESETS
 
-CHANNELS = ("T", "L-16", "L-thought", "L-full", "H", "L-noise")
 SHARED_CHANNELS = ("L-thought", "L-full")       # one growing KV cache per game
 VECTOR_CHANNELS = ("L-16", "H", "L-noise")      # vectors placed in each listener's own context
 TEXT_CHANNELS = ("T", "H")                      # the message includes words
@@ -264,7 +264,7 @@ class LatentEngine:
         return self.detok(toks).strip(), len(toks), forced
 
 
-class ChannelRunner:
+class LatentChannel(Channel):
     """One game on a latent channel: turns the repo engine's generate() calls into channel traffic.
     Messages travel through markers: a latent speaker's reply becomes 'SAY: ⟦L7⟧', the repo engine
     stores 'Bob: "⟦L7⟧"' in every listener's memory, and later prompts expand the marker again."""
@@ -314,13 +314,30 @@ class ChannelRunner:
         norm = norm or (self.e.mean_norm if self.e else 1.0)
         return v / np.linalg.norm(v, axis=1, keepdims=True) * norm
 
-    def reply(self, agent, prompt, kind, budget, params, stop_fn, force, on_token):
+    @property
+    def name(self):
+        return self.channel
+
+    def send(self, message, mode):
+        """Votes stay text. A latent speaker's streamed text is its gloss (viewers only), so it is tagged
+        as such; H's streamed text is its real message."""
+        if message.on_start:
+            message.on_start()
         t0 = time.perf_counter()
-        if kind == "vote":
+        agent, prompt, budget, stop_fn, force = (message.agent, message.prompt, message.budget, message.stop_fn,
+                                                 message.force)
+        params = SAMPLING_PRESETS[self.sampling][False]
+        on_token = message.on_token
+        if on_token and mode == "speech" and self.channel != "H":
+            on_token = lambda delta, phase, f=message.on_token: f(delta, "gloss")  # noqa: E731
+        if mode == "vote":
             text, ntok, forced, ptok = self._vote(agent, prompt, budget, params, stop_fn, force, on_token)
-            return {"text": text, "tokens": ntok, "prompt_tokens": ptok, "seconds": time.perf_counter() - t0,
-                    "line_forced": forced, "latent": None}
-        return self._speech(agent, prompt, budget, params, stop_fn, force, on_token, t0)
+            r = {"text": text, "tokens": ntok, "prompt_tokens": ptok, "seconds": time.perf_counter() - t0,
+                 "line_forced": forced, "latent": None}
+        else:
+            r = self._speech(agent, prompt, budget, params, stop_fn, force, on_token, t0)
+        return {**r, "retries": [], "copy_of": None, "think_tokens": 0, "thinking": None, "think_forced": False,
+                "think_stripped": False}
 
     def _vote(self, agent, prompt, budget, params, stop_fn, force, on_token):
         if not self.e:  # mock

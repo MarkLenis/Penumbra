@@ -2,8 +2,9 @@
 
 Nothing in the repo is modified. We call mini_mafia.create_mini_mafia_game() and game.play()
 exactly as the benchmark does, and observe the game from outside:
-  * each agent's .llm is swapped for PlayerLLM, which sends the engine's prompt to our backend
-    (one shared model) and streams tokens to the browser;
+  * each agent's .llm is swapped for PlayerLLM, which sends the engine's prompt through the game's
+    channel (channel.send(message, mode), the same call for every channel) to our backend (one shared
+    model) and streams tokens to the browser;
   * each agent's message()/vote() is wrapped to emit one event after the engine has parsed the
     response (parse results come from the engine's own game_sequence log).
 """
@@ -29,6 +30,7 @@ from src import agent_interfaces, prompt_utils  # noqa: E402
 from src import agents as repo_agents  # noqa: E402
 
 from penumbra.channels import latent  # noqa: E402
+from penumbra.channels.interface import Message, TextChannel  # noqa: E402
 from penumbra.mafia import protocols  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
 
@@ -99,9 +101,9 @@ def install_protocol(prompt_name):
 class PlayerLLM:
     """Stands in for the repo's LLM wrapper: same generate(prompt, max_tokens) -> str contract."""
 
-    def __init__(self, backend, agent, live, config, runner=None):
+    def __init__(self, backend, agent, live, config, channel):
         self.backend, self.agent, self.live, self.config = backend, agent, live, config
-        self.runner = runner  # latent channels: a latent.ChannelRunner shared by the game's players
+        self.channel = channel  # shared by the game's players; decides what travels
         self.display_name = backend.name
         self.last = None
 
@@ -114,15 +116,6 @@ class PlayerLLM:
         say_budget = protocols.SAY_BUDGET if self.config["prompt"] in BRIEFED_PROMPTS else 55
         return {"marker": protocols.SAY_RE, "inject": "\nSAY:", "budget": say_budget}
 
-    def _call(self, prompt, max_tokens, kind, stop_fn=None):
-        self.live("gen_start", speaker=self.agent.name, type=kind)
-        return self.backend.generate(
-            prompt, max_tokens, agent=self.agent, thinking=self.config["thinking"],
-            think_budget=self.config["think_budget"], stop_fn=stop_fn, force=self._force(kind),
-            sampling=self.config["sampling"],
-            on_token=lambda delta, phase: self.live("token", speaker=self.agent.name, type=kind,
-                                                    delta=delta, phase=phase))
-
     def generate(self, prompt, max_tokens=50):
         kind = "vote" if "#VOTING TIME" in prompt else "speech"
         stop_fn = None
@@ -134,40 +127,12 @@ class PlayerLLM:
             notes = 0 if self.config["thinking"] else protocols.NOTES_BUDGET
             max_tokens = notes + (protocols.SAY_BUDGET if kind == "speech" else protocols.VOTE_BUDGET)
             stop_fn = protocols.say_done if kind == "speech" else protocols.vote_done
-        if self.runner:
-            # Latent channel: the runner decides what travels (vectors, shared cache, text + vectors).
-            # A latent speaker's streamed text is its gloss (viewers only), so it is tagged as such.
-            self.live("gen_start", speaker=self.agent.name, type=kind)
-            gloss = kind == "speech" and self.config["channel"] != "H"
-            r = self.runner.reply(
-                self.agent, prompt, kind, max_tokens, SAMPLING_PRESETS[self.config["sampling"]][False],
-                stop_fn, self._force(kind),
-                on_token=lambda delta, phase: self.live("token", speaker=self.agent.name, type=kind, delta=delta,
-                                                        phase="gloss" if gloss else phase))
-            self.last = {**r, "retries": [], "copy_of": None, "think_tokens": 0, "thinking": None,
-                         "think_forced": False, "think_stripped": False}
-            return r["text"]
-        protocol = self.config["prompt"] if kind == "speech" else None
-        parse = PROTOCOL_HOOKS[protocol]["parse_discussion_response"] if protocol in PROTOCOL_HOOKS else None
-        earlier = protocols.earlier_messages(self.agent.memory) if parse else []
-        calls, retries, ask, copy = [], [], prompt, None
-        attempts = 1 + (MAX_COPY_RETRIES if earlier else 0)
-        for attempt in range(attempts):
-            calls.append(self._call(ask, max_tokens, kind, stop_fn))
-            msg = parse(calls[-1]["text"]) if earlier else None
-            copy = msg and protocols.copied_from(msg, earlier)
-            if not copy or attempt == attempts - 1:
-                break  # accepted; if it is still a copy after the last retry, copy_of says so
-            retries.append({"message": msg, "copy_of": copy})
-            ask = protocols.retry_prompt(prompt, copy, retry_closing(protocol))
-        last = calls[-1]
-        self.last = {**last, "retries": retries, "copy_of": copy or None,
-                     "seconds": sum(c["seconds"] for c in calls), "tokens": sum(c["tokens"] for c in calls),
-                     "think_tokens": sum(c["think_tokens"] for c in calls),
-                     "think_forced": any(c["think_forced"] for c in calls),
-                     "line_forced": calls[-1].get("line_forced", False),
-                     "think_stripped": any(c["think_stripped"] for c in calls)}
-        return last["text"]
+        self.last = self.channel.send(Message(
+            self.agent, prompt, max_tokens, stop_fn, self._force(kind),
+            on_start=lambda: self.live("gen_start", speaker=self.agent.name, type=kind),
+            on_token=lambda delta, phase: self.live("token", speaker=self.agent.name, type=kind, delta=delta,
+                                                    phase=phase)), kind)
+        return self.last["text"]
 
 
 def call_fields(call):
@@ -183,6 +148,22 @@ def latent_engine(backend):
     if getattr(backend, "_latent_engine", None) is None:
         backend._latent_engine = latent.LatentEngine(backend, cache_dir=LOG_DIR)
     return backend._latent_engine
+
+
+def open_channel(backend, config, game_id, seed):
+    """The game's channel. The text channel re-asks a speech that copies an earlier message when the
+    protocol has a parser for it; latent channels never do."""
+    if config["channel"] == "T":
+        protocol = config["prompt"]
+        parse = PROTOCOL_HOOKS[protocol]["parse_discussion_response"] if protocol in PROTOCOL_HOOKS else None
+        return TextChannel(backend, thinking=config["thinking"], think_budget=config["think_budget"],
+                           sampling=config["sampling"], parse=parse,
+                           retry_closing=retry_closing(protocol) if parse else None,
+                           max_copy_retries=MAX_COPY_RETRIES)
+    return latent.LatentChannel(None if backend.mock else latent_engine(backend), config["channel"],
+                                config["latent_steps"], config["sampling"], seed, game_id, LOG_DIR / "latents",
+                                text_backend=backend if backend.mock else None,
+                                window=config["latent_window"] or None, translation=config["latent_translation"])
 
 
 def model_config(backend):
@@ -213,13 +194,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
     random.seed(seed)
     backend.set_seed(seed)
     cfg = model_config(backend)
-    runner = None
-    if channel != "T":
-        runner = latent.ChannelRunner(None if backend.mock else latent_engine(backend), channel,
-                                      config["latent_steps"], config["sampling"], seed, game_id,
-                                      LOG_DIR / "latents", text_backend=backend if backend.mock else None,
-                                      window=config["latent_window"] or None,
-                                      translation=config["latent_translation"])
+    game_channel = open_channel(backend, config, game_id, seed)
 
     # The repo loads GGUF models through a module-level cache keyed by path. Seed that cache with
     # our single shared instance so create_game() never loads a second copy of the model.
@@ -276,7 +251,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
 
     votes = {}
     for agent in agents:
-        agent.llm = PlayerLLM(backend, agent, live_for_game, config, runner)
+        agent.llm = PlayerLLM(backend, agent, live_for_game, config, game_channel)
         orig_message, orig_vote = agent.message, agent.vote
 
         def message(active_players, round_num, all_players=None, discussion_rounds=2, game_state=None,
@@ -306,8 +281,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
 
     with contextlib.redirect_stdout(engine_log):
         game.play()
-    if runner:
-        runner.save()
+    game_channel.save()
 
     # Same rule as experiments/run_mini_mafia_batch.py determine_winner().
     arrested = next((a for a in agents if a.imprisoned), None)

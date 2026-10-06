@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE.parents[1]))  # the repo root
 
 from penumbra.mafia import engine  # noqa: E402
 from penumbra.runtime.gpu import GpuWatch  # noqa: E402
-from penumbra.channels.latent import CHANNELS  # noqa: E402
+from penumbra.channels.interface import CHANNEL_NAMES, CHANNELS  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS, ContextOverflow, LlamaBackend, MockBackend  # noqa: E402
 
 DATA = engine.ROOT / "data"
@@ -215,6 +215,7 @@ class Table:
             "sampling_presets": {k: {"thinking": v[True], "no_thinking": v[False]} for k, v in SAMPLING_PRESETS.items()},
             "default_config": self.default_config(),
             "channels": list(CHANNELS),
+            "channel_names": CHANNEL_NAMES,
             "latent_engine": None if getattr(b, "_latent_engine", None) is None else {
                 "n_ctx": b._latent_engine.n_ctx, "max_used": b._latent_engine.max_used,
                 "embedding_norm": round(b._latent_engine.mean_norm, 4)},

@@ -229,11 +229,11 @@ details.raw pre { white-space: pre-wrap; margin: 4px 0 0; background: #fff; bord
     <div><h1>Mini-Mafia Table</h1><div class="sub" id="sub">connecting…</div></div>
   </div>
   <div class="channels" role="radiogroup" aria-label="Channel">
-    <button class="chan on" role="radio" aria-checked="true" data-ch="T" title="Players talk in plain text.">T<small>text</small></button>
+    <button class="chan on" role="radio" aria-checked="true" data-ch="T" title="Text: players talk in plain text.">T<small>text</small></button>
     <button class="chan" role="radio" aria-checked="false" data-ch="L-16" title="A message is the speaker's 16 latent vectors, placed in each listener's own context.">L-16<small>16 vectors</small></button>
     <button class="chan" role="radio" aria-checked="false" data-ch="L-thought" title="Listeners get only the KV cache of the speaker's latent steps, in one cache shared by the game (LatentMAS latent_only). Last 3 turns kept.">L-thought<small>latent KV</small></button>
     <button class="chan" role="radio" aria-checked="false" data-ch="L-full" title="Listeners get the speaker's whole KV cache, its prompt and secret role included, plus its latent steps (LatentMAS default). Last 3 turns kept.">L-full<small>full KV</small></button>
-    <button class="chan" role="radio" aria-checked="false" data-ch="H" title="Text message plus the 16 latent vectors.">H<small>text + vectors</small></button>
+    <button class="chan" role="radio" aria-checked="false" data-ch="H" title="Hybrid: the text message plus the 16 latent vectors.">H<small>hybrid</small></button>
     <button class="chan" role="radio" aria-checked="false" data-ch="L-noise" title="Control: 16 random vectors with the latents' norm instead of L-16's vectors.">L-noise<small>control</small></button>
   </div>
   <label class="switch"><input type="checkbox" id="hide"><span class="track"><span class="knob"></span></span>Hide roles</label>
