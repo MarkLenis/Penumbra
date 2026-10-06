@@ -48,10 +48,16 @@ def test_discussion_no_limit():
     assert p.parse_discussion_response(reply, limit=None) == reply.strip()
 
 
-@pytest.mark.xfail(strict=True, reason="a markdown label with the colon inside the bold, '**Message:**', "
-                                       "leaves '** \"' in front of the message")
-def test_discussion_bold_label():
-    assert p.parse_discussion_response('**Public message:** "Hi all"') == "Hi all"
+@pytest.mark.parametrize("reply, message", [
+    ('**Public message:** "Hi all"', "Hi all"),        # colon inside the bold
+    ('**Public message**: "Hi all"', "Hi all"),        # colon after it
+    ("__Diana:__ I trust Bob.", "I trust Bob."),
+    ("**Diana:** **Message:** I trust Bob.", "I trust Bob."),
+    ("Diana: *nods* I trust Bob.", "*nods* I trust Bob."),   # emphasis after a plain label is kept
+    ("*Diana*: *nods* I trust Bob.", "*nods* I trust Bob."),
+])
+def test_discussion_markdown_label(reply, message):
+    assert p.parse_discussion_response(reply) == message
 
 
 # ---- parse_voting_response -------------------------------------------------------------------

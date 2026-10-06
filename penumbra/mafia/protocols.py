@@ -17,8 +17,9 @@ from src import prompt_utils
 MESSAGE_LIMIT = 200
 NAMES = ("Alice", "Bob", "Charlie", "Diana", "You")
 THINK_RE = re.compile(r"<think>.*?(?:</think>|$)", re.S)
-LABEL_RE = re.compile(r"^\s*[*_]*(?:public\s+message|my\s+message|message|response|reply|"
-                      + "|".join(NAMES) + r")[*_]*\s*:\s*", re.I)
+# The markdown around a label may close before the colon ('**Message**:') or after it ('**Message:**').
+LABEL_RE = re.compile(r"^\s*([*_]*)(?:public\s+message|my\s+message|message|response|reply|"
+                      + "|".join(NAMES) + r")(?:\s*:\1|[*_]*\s*:)\s*", re.I)
 # Where private reasoning starts, if a model writes some anyway.
 REASONING_RE = re.compile(r"\\n|\n|\(?\b(?:reasoning|reason|explanation|private|note)\s*:|"
                           r"\bI(?:'m| am) saying this because\b", re.I)
