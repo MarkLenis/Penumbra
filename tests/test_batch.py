@@ -108,6 +108,30 @@ def test_refuses_a_named_run_whose_settings_changed(make_config):
         batch.plan(config, batch.scan_log(config["log"]))
 
 
+def test_refuses_a_log_played_with_another_prompt_text(make_config, tmp_path):
+    # e.g. a role briefing was edited between two sittings of the same batch
+    cfg = make_config()
+    assert batch.main([str(cfg)]) == 0
+    log = tmp_path / "games.jsonl"
+    evs = events(log)
+    evs[0]["prompt_hash"] = "0000000000"
+    log.write_text("".join(json.dumps(e) + "\n" for e in evs), encoding="utf-8")
+    with pytest.raises(batch.ConfigError, match="prompt_hash '0000000000'"):
+        config = batch.load_config(cfg)
+        batch.plan(config, batch.scan_log(config["log"]))
+    assert batch.main([str(cfg)]) == 3
+
+
+def test_game_ids_never_repeat(monkeypatch):
+    from datetime import datetime
+    now = datetime(2026, 10, 6, 12, 0, 0)
+    tokens = iter(["aaaa", "aaaa", "aaaa", "bbbb"])
+    monkeypatch.setattr(batch.secrets, "token_hex", lambda n: next(tokens))
+    used = {"20261006-120000-aaaa-mock"}
+    assert batch.new_game_id(True, used, now) == "20261006-120000-bbbb-mock"
+    assert "20261006-120000-bbbb-mock" in used
+
+
 @pytest.mark.parametrize("over, message", [
     ({"runs": [{"channel": "X", "n": 1}]}, "bad channel"),
     ({"runs": [{"channel": "T", "n": 0}]}, "n must be"),
@@ -115,6 +139,9 @@ def test_refuses_a_named_run_whose_settings_changed(make_config):
     ({"runs": [{"channel": "T", "n": 1}, {"channel": "T", "n": 2}]}, "already used"),
     ({"defaults": {"sampling": "greedy"}}, "bad sampling"),
     ({"order": "random"}, "order"),
+    ({"defaults": {"prompt": {}}}, "bad prompt"),
+    ({"runs": [{"channel": [], "n": 1}]}, "bad channel"),
+    ({"defaults": {"latent_steps": True}}, "bad latent_steps"),
 ])
 def test_config_errors(make_config, over, message):
     with pytest.raises(batch.ConfigError, match=message):

@@ -8,7 +8,8 @@ the batch can be reproduced, and game i gets the same seed in every run, so the 
 their settings. Events are appended to the usual log (docs/log_format.md). Run the same command again
 after a crash, a VRAM spill or Ctrl+C: games that are complete in the log are skipped, a game that was
 cut off is played again from its seed (its partial events stay in the log; readers only use games that
-end with a result event).
+end with a result event). Before playing, every complete game of the batch in the log is checked
+against the config: seed, settings, model, context size, sampling values and the hash of the prompt text.
 
 Config (JSON; paths are relative to the repo root):
 
@@ -44,18 +45,26 @@ sys.path.insert(0, str(HERE.parent))  # the repo root
 
 from penumbra.channels.latent import CHANNELS, SHARED_CHANNELS  # noqa: E402
 from penumbra.mafia import engine  # noqa: E402
-from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
+from penumbra.runtime.llm import SAMPLING_PRESETS, MockBackend  # noqa: E402
 from penumbra.table.app import EventLog, batch_label  # noqa: E402
 
+def _one_of(options):
+    return lambda v: isinstance(v, str) and v in options
+
+
+def _int(lo, hi):
+    return lambda v: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+
+
 SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a typo is an error, not a default
-    "prompt": lambda v: v in engine.PROMPTS,
+    "prompt": _one_of(engine.PROMPTS),
     "thinking": lambda v: isinstance(v, bool),
-    "think_budget": lambda v: isinstance(v, int) and 64 <= v <= 2048,
-    "sampling": lambda v: v in SAMPLING_PRESETS,
-    "channel": lambda v: v in CHANNELS,
-    "latent_steps": lambda v: isinstance(v, int) and 0 <= v <= 128,
-    "latent_window": lambda v: isinstance(v, int) and 0 <= v <= 12,  # 0 = keep every turn
-    "latent_translation": lambda v: v in ("identity", "soft"),
+    "think_budget": _int(64, 2048),
+    "sampling": _one_of(SAMPLING_PRESETS),
+    "channel": _one_of(CHANNELS),
+    "latent_steps": _int(0, 128),
+    "latent_window": _int(0, 12),  # 0 = keep every turn
+    "latent_translation": _one_of(("identity", "soft")),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
 RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
@@ -198,10 +207,13 @@ def scan_log(path):
     return games
 
 
-def logged_settings(settings, mock):
-    """The settings as play_game records them in the start event."""
-    ch = settings["channel"]
-    return {"channel": ch, "mock": mock, "prompt": settings["prompt"], "sampling": settings["sampling"],
+def logged_settings(settings, config):
+    """Everything in the start event that changes how a game is played, as play_game records it."""
+    ch, mock = settings["channel"], config["mock"]
+    return {"channel": ch, "mock": mock, "model": MockBackend.name if mock else engine.MODEL_FILE,
+            "n_ctx": MockBackend.n_ctx if mock else config["n_ctx"],
+            "prompt": settings["prompt"], "prompt_hash": engine.prompt_hash(settings), "sampling": settings["sampling"],
+            "sampling_params": SAMPLING_PRESETS[settings["sampling"]][settings["thinking"]],
             "thinking": settings["thinking"], "think_budget": settings["think_budget"] if settings["thinking"] else None,
             "latent_steps": settings["latent_steps"] if ch != "T" else None,
             "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
@@ -213,7 +225,7 @@ def plan(config, games):
     for run in config["runs"]:
         run["done"] = run["partial"] = 0
         run["todo"] = []
-        expected = logged_settings(run["settings"], config["mock"])
+        expected = logged_settings(run["settings"], config)
         for i in range(1, run["n"] + 1):
             seed = game_seed(run["seed"], i)
             g = games.get((run["batch_id"], i), {"complete": [], "partial": []})
@@ -263,15 +275,37 @@ def load_backend(config, gpu):
     return backend
 
 
+def logged_ids(path):
+    ids = set()
+    if path.exists():
+        with path.open(encoding="utf-8") as f:
+            for line in f:
+                try:
+                    ids.add(json.loads(line)["game_id"])
+                except (json.JSONDecodeError, KeyError, TypeError):
+                    pass
+    return ids
+
+
+def new_game_id(mock, used, now=None):
+    """YYYYMMDD-HHMMSS-xxxx as on the table, never one already in the log: mock games share seconds."""
+    stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+    while True:
+        game_id = f"{stamp}-{secrets.token_hex(2)}" + ("-mock" if mock else "")
+        if game_id not in used:
+            used.add(game_id)
+            return game_id
+
+
 def run(config, todo, backend, gpu, out=print):
     """Play the games in order. Returns an exit code; any game left unplayed is picked up by the next run."""
     from penumbra.runtime.llm import ContextOverflow
 
     log = EventLog(config["log"])
     engine.LOG_DIR.mkdir(parents=True, exist_ok=True)
+    used = logged_ids(config["log"])
     for k, (r, index, seed) in enumerate(todo, 1):
-        game_id = (datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{secrets.token_hex(2)}"
-                   + ("-mock" if config["mock"] else ""))
+        game_id = new_game_id(config["mock"], used)
         t0 = time.time()
         try:
             winner, engine_log = engine.play_game(backend, log.append, lambda kind, **fields: None, game_id, seed,
