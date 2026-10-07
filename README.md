@@ -15,18 +15,29 @@ The project explanation is in `docs/`.
 - `data/`: the event logs. Every game event is appended to one JSONL file; `pilot/games.jsonl` holds the pilot games. The format is in `docs/log_format.md`.
 - `experiments/`: one folder per study, with its report, scripts and logs.
 - `tools/`: helper scripts.
-- `third_party/`: other repositories this one runs against. The Mini-Mafia engine is a pinned submodule; see `third_party/README.md`.
+- `third_party/`: other people's repositories this one runs against; see [below](#third_party).
 - `tests/`: the reply parsers, the event log and whole mock games. CI runs them on every pull request.
 
 ## Running
 
 ```
-git clone --recurse-submodules https://github.com/MarkLenis/Penumbra
+git clone https://github.com/MarkLenis/Penumbra
 cd Penumbra
 pip install -e ".[test]"
 python -m pytest          # parsers, event log, mock games
 penumbra-table --mock     # scripted players, no model: http://127.0.0.1:5055
 ```
 
-In an existing checkout, `git submodule update --init` fetches the engine. Real games need the model in
-`models/` and `pip install -e ".[runtime]"`.
+Real games need the model in `models/` and `pip install -e ".[runtime]"`.
+
+## third_party
+
+Code written by other people that Penumbra runs against. Where each copy comes from, what was left out
+of it and how to update it are in `third_party/README.md`.
+
+| Folder | What it is | What uses it |
+|---|---|---|
+| `llm-mafia-game/` | The Mini-Mafia game engine from [bastoscostadavi/llm-mafia-game](https://github.com/bastoscostadavi/llm-mafia-game): the rules, the night / discussion / vote sequence, the prompt template and the reply parsers. | Every game. `penumbra/mafia/engine.py` imports it and plays it unmodified, swapping in our model backend and channels from outside. The tests and CI need it too. |
+| `LatentMAS/` | The reference code of LatentMAS from [Gen-Verse/LatentMAS](https://github.com/Gen-Verse/LatentMAS), the method in which agents pass hidden states and KV cache to each other instead of text. | Only `experiments/01_latentmas_feasibility`. The game's latent channels (`penumbra/channels/latent.py`) are our own re-implementation of its latent steps on llama.cpp and do not import it. |
+
+The model, `Qwen3-4B-Q4_K_M.gguf`, belongs to neither: it goes in `models/` (not committed).
