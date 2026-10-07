@@ -1,9 +1,18 @@
-# Third-party clones used locally (not ours to redistribute); the README and our patches are kept
-third_party/*
-!third_party/README.md
-!third_party/patches/
-# ...except the Mini-Mafia engine, a submodule pinned to the commit we run against
-!third_party/llm-mafia-game
+# Third-party code we run against, committed so a fresh clone works (see third_party/README.md).
+# Only the parts we use are kept; their .venv, models and caches are covered by the rules below.
+# llm-mafia-game: we use src/ and mini-mafia-benchmark/mini_mafia.py. Left out: the benchmark's
+# database, results, analysis, figures and website, and the upstream author's Claude settings.
+third_party/llm-mafia-game/.claude/
+third_party/llm-mafia-game/mini-mafia-benchmark/analysis/
+third_party/llm-mafia-game/mini-mafia-benchmark/database/
+third_party/llm-mafia-game/mini-mafia-benchmark/experiments/
+third_party/llm-mafia-game/mini-mafia-benchmark/figures/
+third_party/llm-mafia-game/mini-mafia-benchmark/results/
+third_party/llm-mafia-game/mini-mafia-benchmark/web/
+# LatentMAS: we use its Python code (experiment 01). Left out: the README's images and slides, and
+# 21 MB of example run logs.
+third_party/LatentMAS/assets/
+third_party/LatentMAS/example_logs/
 
 # Python
 __pycache__/
