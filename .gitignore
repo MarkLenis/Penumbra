@@ -47,4 +47,7 @@ logs/
 .DS_Store
 Thumbs.db
 
+# Claude Code: .claude/skills/ is shared; each person's local settings are not
+.claude/settings.local.json
+
 screenshots/
