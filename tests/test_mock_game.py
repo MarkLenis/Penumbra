@@ -4,7 +4,7 @@ from argparse import Namespace
 
 import pytest
 
-from penumbra.channels.latent import CHANNELS
+from penumbra.channels.interface import CHANNELS
 from penumbra.mafia import engine
 from penumbra.table import app as table_app
 

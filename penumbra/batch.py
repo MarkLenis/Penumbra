@@ -43,7 +43,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # the repo root
 
-from penumbra.channels.latent import CHANNELS, SHARED_CHANNELS  # noqa: E402
+from penumbra.channels.interface import CHANNELS  # noqa: E402
+from penumbra.channels.latent import SHARED_CHANNELS  # noqa: E402
 from penumbra.mafia import engine  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS, MockBackend  # noqa: E402
 from penumbra.table.app import EventLog, batch_label  # noqa: E402
