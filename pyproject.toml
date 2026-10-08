@@ -21,6 +21,7 @@ test = ["pytest"]
 
 [project.scripts]
 penumbra-table = "penumbra.table.app:main"
+penumbra-batch = "penumbra.batch:main"
 
 # The code finds data/, models/ and third_party/ relative to the checkout, so install with -e.
 [tool.setuptools.packages.find]

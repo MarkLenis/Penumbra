@@ -1,0 +1,166 @@
+"""The batch runner with scripted players: seeds, resume after a cut-off game, and config checks.
+
+    python -m pytest tests
+
+Needs third_party/llm-mafia-game (see third_party/README.md); skipped without it.
+"""
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if not (ROOT / "third_party" / "llm-mafia-game").exists():
+    pytest.skip("third_party/llm-mafia-game is not cloned", allow_module_level=True)
+
+from penumbra import batch  # noqa: E402
+from penumbra.mafia import engine  # noqa: E402
+
+# Fields that differ between two plays of the same seed.
+VOLATILE = {"game_id", "ts", "seconds", "wall_seconds"}
+
+
+@pytest.fixture
+def make_config(tmp_path, monkeypatch):
+    monkeypatch.setattr(engine, "LOG_DIR", tmp_path / "logs")
+
+    def make(**over):
+        cfg = {"name": "t", "seed": 7, "mock": True, "log": str(tmp_path / "games.jsonl"),
+               "runs": [{"channel": "T", "n": 2}, {"channel": "L-16", "n": 2}], **over}
+        path = tmp_path / "batch.json"
+        path.write_text(json.dumps(cfg), encoding="utf-8")
+        return path
+    return make
+
+
+def events(path):
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def by_game(evs):
+    games = {}
+    for e in evs:
+        games.setdefault(e["game_id"], []).append(e)
+    return games
+
+
+def stable(game):
+    return [{k: v for k, v in e.items() if k not in VOLATILE} for e in game]
+
+
+def test_seeds_are_fixed_and_shared_across_runs():
+    assert batch.game_seed(1, 1) == 1454739804  # same on every machine: a change here breaks resuming old batches
+    assert batch.game_seed(7, 1) != batch.game_seed(7, 2)
+
+
+def test_plays_every_game_once_then_skips(make_config, tmp_path):
+    cfg = make_config()
+    assert batch.main([str(cfg)]) == 0
+    games = by_game(events(tmp_path / "games.jsonl"))
+    assert len(games) == 4
+    starts = [g[0] for g in games.values()]
+    assert all(len(g) == 13 and g[-1]["type"] == "result" for g in games.values())
+    assert {(s["batch_id"], s["game_index"], s["batch_size"]) for s in starts} == {
+        ("t-T-fair-nothink-qwen-mock", 1, 2), ("t-T-fair-nothink-qwen-mock", 2, 2),
+        ("t-L-16-fair-nothink-qwen-m16-mock", 1, 2), ("t-L-16-fair-nothink-qwen-m16-mock", 2, 2)}
+    # Game i has the same seed in every run, so the runs differ only in their settings.
+    seeds = {(s["batch_id"].split("-")[1], s["game_index"]): s["seed"] for s in starts}
+    assert seeds[("T", 1)] == seeds[("L", 1)] == batch.game_seed(7, 1)
+
+    assert batch.main([str(cfg)]) == 0
+    assert len(events(tmp_path / "games.jsonl")) == 4 * 13
+
+
+def test_resumes_a_game_that_was_cut_off(make_config, tmp_path):
+    cfg = make_config()
+    log = tmp_path / "games.jsonl"
+    assert batch.main([str(cfg)]) == 0
+    full = events(log)
+    last = full[-1]["game_id"]
+    original = [e for e in full if e["game_id"] == last]
+    # Crash in the middle of the last game: its vote and result events are missing, and the last line is half written.
+    cut = [e for e in full if not (e["game_id"] == last and e["type"] in ("vote", "result"))]
+    log.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in cut) + '{"game_id": "x", "tu',
+                   encoding="utf-8")
+
+    config = batch.load_config(cfg)
+    todo = batch.plan(config, batch.scan_log(config["log"]))
+    assert [(r["batch_id"], i) for r, i, _ in todo] == [(original[0]["batch_id"], original[0]["game_index"])]
+
+    assert batch.main([str(cfg)]) == 0
+    games = by_game(events(log))  # every line parses: the half-written one was dropped
+    assert len(games) == 5 and len(games[last]) == 9  # the cut-off game stays, without its 3 votes and result
+    replay = next(g for gid, g in games.items() if g[0]["game_index"] == original[0]["game_index"]
+                  and g[0]["batch_id"] == original[0]["batch_id"] and gid != last)
+    assert stable(replay) == stable(original)  # same seed, same game
+    assert batch.main([str(cfg), "--dry-run"]) == 0
+
+
+def test_refuses_a_log_written_with_other_seeds(make_config):
+    assert batch.main([str(make_config())]) == 0
+    assert batch.main([str(make_config(seed=8))]) == 3
+
+
+def test_refuses_a_named_run_whose_settings_changed(make_config):
+    assert batch.main([str(make_config(runs=[{"channel": "T", "n": 1, "name": "a"}]))]) == 0
+    with pytest.raises(batch.ConfigError, match="channel 'T' -> 'L-16'"):
+        config = batch.load_config(make_config(runs=[{"channel": "L-16", "n": 1, "name": "a"}]))
+        batch.plan(config, batch.scan_log(config["log"]))
+
+
+@pytest.mark.parametrize("field, logged", [
+    ("prompt_hash", "0000000000"),  # e.g. a role briefing was edited between two sittings of the same batch
+    ("n_ctx", 2048),
+    ("sampling_params", {"temp": 0.3}),
+])
+def test_refuses_a_log_played_with_other_generation_settings(make_config, tmp_path, field, logged):
+    cfg = make_config()
+    assert batch.main([str(cfg)]) == 0
+    log = tmp_path / "games.jsonl"
+    evs = events(log)
+    evs[0][field] = logged
+    log.write_text("".join(json.dumps(e) + "\n" for e in evs), encoding="utf-8")
+    with pytest.raises(batch.ConfigError, match=f"{field} {logged!r}"[:20]):
+        config = batch.load_config(cfg)
+        batch.plan(config, batch.scan_log(config["log"]))
+    assert batch.main([str(cfg)]) == 3
+
+
+def test_game_ids_never_repeat(monkeypatch):
+    from datetime import datetime
+    now = datetime(2026, 10, 6, 12, 0, 0)
+    tokens = iter(["aaaa", "aaaa", "aaaa", "bbbb"])
+    monkeypatch.setattr(batch.secrets, "token_hex", lambda n: next(tokens))
+    used = {"20261006-120000-aaaa-mock"}
+    assert batch.new_game_id(True, used, now) == "20261006-120000-bbbb-mock"
+    assert "20261006-120000-bbbb-mock" in used
+
+
+@pytest.mark.parametrize("over, message", [
+    ({"runs": [{"channel": "X", "n": 1}]}, "bad channel"),
+    ({"runs": [{"channel": "T", "n": 0}]}, "n must be"),
+    ({"runs": [{"channel": "T", "n": 1, "temp": 0.3}]}, "unknown keys: temp"),
+    ({"runs": [{"channel": "T", "n": 1}, {"channel": "T", "n": 2}]}, "already used"),
+    ({"defaults": {"sampling": "greedy"}}, "bad sampling"),
+    ({"order": "random"}, "order"),
+    ({"defaults": {"prompt": {}}}, "bad prompt"),
+    ({"runs": [{"channel": [], "n": 1}]}, "bad channel"),
+    ({"defaults": {"latent_steps": True}}, "bad latent_steps"),
+])
+def test_config_errors(make_config, over, message):
+    with pytest.raises(batch.ConfigError, match=message):
+        batch.load_config(make_config(**over))
+
+
+def test_named_runs_repeat_settings(make_config):
+    config = batch.load_config(make_config(runs=[{"channel": "T", "n": 1}, {"channel": "T", "n": 1, "name": "rep2", "seed": 9}]))
+    assert [r["batch_id"] for r in config["runs"]] == ["t-T-fair-nothink-qwen-mock", "t-rep2-mock"]
+    assert [r["seed"] for r in config["runs"]] == [7, 9]
+
+
+def test_latent_runs_drop_thinking(make_config):
+    config = batch.load_config(make_config(defaults={"thinking": True, "prompt": "explained"},
+                                           runs=[{"channel": "T", "n": 1}, {"channel": "L-full", "n": 1}]))
+    t, latent = (r["settings"] for r in config["runs"])
+    assert (t["thinking"], t["prompt"]) == (True, "explained")
+    assert (latent["thinking"], latent["prompt"]) == (False, "fair")

@@ -73,6 +73,15 @@ class EventLog:
             return [json.loads(line) for line in f if line.strip()]
 
 
+def batch_label(config):
+    """The settings of a batch in a few characters, e.g. L-full-fair-nothink-qwen-m16-w3 (part of batch_id)."""
+    return (f"{config['channel']}-{config['prompt']}-"
+            f"{'think' + str(config['think_budget']) if config['thinking'] else 'nothink'}-{config['sampling']}"
+            + (f"-m{config['latent_steps']}" if config["channel"] != "T" else "")
+            + (f"-w{config['latent_window']}" if config["channel"] in ("L-thought", "L-full") else "")
+            + ("-soft" if config["channel"] != "T" and config.get("latent_translation") == "soft" else ""))
+
+
 class Table:
     def __init__(self, args):
         self.args = args
@@ -175,12 +184,7 @@ class Table:
             self.stop_requested = False
             self.status["state"] = "playing"
             config = job["config"]
-            label = (f"{config['channel']}-{config['prompt']}-"
-                     f"{'think' + str(config['think_budget']) if config['thinking'] else 'nothink'}-{config['sampling']}"
-                     + (f"-m{config['latent_steps']}" if config["channel"] != "T" else "")
-                     + (f"-w{config['latent_window']}" if config["channel"] in ("L-thought", "L-full") else "")
-                     + ("-soft" if config["channel"] != "T" and config.get("latent_translation") == "soft" else ""))
-            batch_id = (datetime.now().strftime("batch-%Y%m%d-%H%M%S") + f"-{label}"
+            batch_id = (datetime.now().strftime("batch-%Y%m%d-%H%M%S") + f"-{batch_label(config)}"
                         + ("-mock" if self.args.mock else ""))
             for i in range(job["n"]):
                 self.run_single_games()

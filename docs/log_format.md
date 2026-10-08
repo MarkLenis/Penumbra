@@ -40,7 +40,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `players` | `[{name, role, seat, villager_no}]` |
 | `seed` | Seeds the engine, the sampler and the noise vectors |
 | `model`, `n_ctx`, `mock` | Model file, context size, and whether the players were scripted |
-| `batch_id`, `game_index`, `batch_size` | Set for games played as part of a batch |
+| `batch_id`, `game_index`, `batch_size` | Set for games played as part of a batch, on the table or with `penumbra/batch.py`. `game_index` counts from 1; the batch runner uses (`batch_id`, `game_index`) to find the games that are already complete |
 | `prompt`, `prompt_hash` | Prompt variant, and a hash of the exact prompt text used |
 | `thinking`, `think_budget` | Thinking mode and its token budget |
 | `sampling`, `sampling_params`, `temperature` | Sampling preset and its values |

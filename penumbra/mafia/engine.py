@@ -170,6 +170,16 @@ def model_config(backend):
     return {"type": "local", "model": MODEL_FILE, "n_ctx": backend.n_ctx, "temperature": backend.temperature}
 
 
+def prompt_hash(config):
+    """Fingerprint of the exact prompt text a game uses (template + role briefings), recorded in the start event."""
+    if config["prompt"] in BRIEFED_PROMPTS:
+        text = protocols.briefed_template(config["thinking"]) + "".join(
+            protocols._read(f"role_{r}.txt", config["prompt"]) for r in ("mafioso", "detective", "villager"))
+    else:
+        text = PROMPTS[config["prompt"]]
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
+
+
 def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None, batch_size=None, config=None):
     """Play one game. emit(event) persists an event; live(kind, **fields) sends transient updates."""
     config = {**DEFAULT_CONFIG, **(config or {})}
@@ -186,11 +196,6 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
         protocols.BRIEFED["thinking"] = config["thinking"]
         prompt_utils._BASE_PROMPT = protocols.briefed_template(config["thinking"])
     install_protocol(config["prompt"])
-    # Fingerprint of the exact prompt text used (template + role briefings), recorded in the start event.
-    fingerprint = prompt_utils._BASE_PROMPT
-    if config["prompt"] in BRIEFED_PROMPTS:
-        fingerprint += "".join(protocols._read(f"role_{r}.txt", config["prompt"]) for r in ("mafioso", "detective", "villager"))
-    prompt_hash = hashlib.sha1(fingerprint.encode("utf-8")).hexdigest()[:10]
     random.seed(seed)
     backend.set_seed(seed)
     cfg = model_config(backend)
@@ -229,7 +234,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           players=[{"name": a.name, "role": a.role, "seat": i, "villager_no": villagers.index(a.name) if a.role == "villager" else None}
                    for i, a in enumerate(agents)],
           seed=seed, model=backend.name, mock=backend.mock, n_ctx=backend.n_ctx,
-          prompt_hash=prompt_hash,
+          prompt_hash=prompt_hash(config),
           sampling=config["sampling"], sampling_params=SAMPLING_PRESETS[config["sampling"]][config["thinking"]],
           temperature=SAMPLING_PRESETS[config["sampling"]][config["thinking"]]["temp"],
           discussion_rounds=state.discussion_rounds, batch_id=batch_id, game_index=game_index, batch_size=batch_size,
