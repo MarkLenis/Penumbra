@@ -21,7 +21,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `game_id` | `YYYYMMDD-HHMMSS-xxxx`, with `-mock` appended for scripted games |
 | `turn` | Position of the event in the game, from 0 |
 | `type`, `phase` | See the table above |
-| `channel` | `T`, `L-16`, `L-thought`, `L-full`, `H` or `L-noise` (`penumbra/channels/latent.py`) |
+| `channel` | `T` (Text), `L-16`, `L-thought`, `L-full`, `H` (Hybrid) or `L-noise` (`penumbra/channels/interface.py`) |
 | `speaker`, `role` | The acting player and its role (`mafioso`, `detective`, `villager`); `null` on `start` and `result` |
 | `text` | What a viewer is shown. For a speech: the public message, or `remained silent.` if the reply could not be parsed. A latent message appears as a marker, `⟦L3⟧` |
 | `target` | The player killed, investigated, voted for or arrested |

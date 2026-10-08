@@ -8,7 +8,7 @@ The project explanation is in `docs/`.
 
 - `penumbra/`: the code.
   - `table/`: a Flask app that runs Mini-Mafia games (1 mafioso, 1 detective, 2 villagers) with a local Qwen3-4B GGUF model and shows them live at a table in the browser.
-  - `channels/`: what a speaker sends to its listeners: a text channel (T) and latent channels (L-16, L-thought, L-full, H, L-noise).
+  - `channels/`: what a speaker sends to its listeners, all behind one `send(message, mode)` interface: Text (T), the latent channels (L-16, L-thought, L-full, L-noise) and Hybrid (H).
   - `runtime/`: the model backends (llama.cpp, and a scripted mock) and the VRAM watch.
   - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, and the prompts.
   - `analysis/`: `stats.py` and `insights.py` summarise the results.
