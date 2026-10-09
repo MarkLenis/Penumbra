@@ -1,19 +1,23 @@
 """Model backends for the game table.
 
-LlamaBackend: one llama.cpp instance of Qwen3-4B (GGUF), shared by all four players.
-MockBackend:  scripted lines, no model; used to build and test the interface.
+LlamaBackend:  one llama.cpp instance of Qwen3-4B (GGUF), shared by all four players.
+ServerBackend: a model served by llama.cpp's llama-server, e.g. a MoE model too big for the GPU (text only).
+MockBackend:   scripted lines, no model; used to build and test the interface.
 
-Both expose generate(prompt, max_tokens, agent, on_token, thinking, think_budget) -> dict, called by
+All expose generate(prompt, max_tokens, agent, on_token, thinking, think_budget) -> dict, called by
 the repo's MafiaAgent through PlayerLLM (see mafia/engine.py). on_token(delta, phase) streams text, where
 phase is "think" (private thoughts, thinking mode only) or "answer" (what the repo's parser reads).
 """
 import glob
+import http.client
+import json
 import os
 import random
 import re
 import site
 import threading
 import time
+import urllib.parse
 
 # Qwen3 chat template rendered with enable_thinking=False. The empty think block makes the
 # model answer directly; LlamaBackend checks this against the template stored in the GGUF.
@@ -52,9 +56,133 @@ def add_cuda_dll_dirs():
             os.environ["PATH"] = os.pathsep.join(dirs + [os.environ.get("PATH", "")])
 
 
-class LlamaBackend:
-    mock = False
+def render_template(tpl, enable_thinking):
+    """A GGUF chat template rendered for one user message "PROMPT", with the generation prompt."""
+    from jinja2.sandbox import ImmutableSandboxedEnvironment
 
+    env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True)
+
+    def raise_exception(msg):
+        raise ValueError(msg)
+
+    env.globals["raise_exception"] = raise_exception
+    return env.from_string(tpl).render(messages=[{"role": "user", "content": "PROMPT"}], add_generation_prompt=True,
+                                       enable_thinking=enable_thinking)
+
+
+def chat_format(tpl):
+    """(prefix, suffix, suffix with thinking) around the prompt, read from a GGUF chat template."""
+    prefix, suffix = render_template(tpl, False).split("PROMPT")
+    prefix_think, suffix_think = render_template(tpl, True).split("PROMPT")
+    if prefix_think != prefix:
+        raise ValueError("the chat template starts differently with thinking on")
+    return prefix, suffix, suffix_think
+
+
+class ChatBackend:
+    """generate() for a model that streams token ids: the thinking budget, the answer budget, stop_fn and the
+    forced SAY:/VOTE: line. Subclasses provide _stream, _tokenize and _decode, set stop_ids, think_close_id,
+    close_ids and lock, and may change the chat format."""
+    mock = False
+    prefix, suffix, suffix_think = CHAT_PREFIX, CHAT_SUFFIX, CHAT_SUFFIX_THINK
+
+    def _stream(self, ids, params, limit):
+        """Sampled token ids after `ids`; `limit` caps how many the caller will read."""
+        raise NotImplementedError
+
+    def _tokenize(self, text, add_bos=False, special=True):
+        raise NotImplementedError
+
+    def _decode(self, toks, errors="ignore"):
+        raise NotImplementedError
+
+    def generate(self, prompt, max_tokens, agent=None, on_token=None, thinking=False, think_budget=1024,
+                 stop_fn=None, force=None, sampling="repo"):
+        """max_tokens is the answer limit (repo: 55 speech / 5 vote). In thinking mode the thought gets
+        its own budget first; if it runs out we close it with </think> and the model answers.
+        force = {"marker": regex, "inject": text, "budget": n}: if the answer lacks the marker (e.g. the
+        SAY:/VOTE: line), append `inject` and generate up to n more tokens.
+        sampling: a key of SAMPLING_PRESETS."""
+        params = SAMPLING_PRESETS[sampling][thinking]
+        suffix = self.suffix_think if thinking else self.suffix
+        ids = self._tokenize(self.prefix + prompt + suffix, add_bos=True)
+        need = (len(ids) + max_tokens + (think_budget + len(self.close_ids) + 4 if thinking else 0)
+                + (force["budget"] + 4 if force else 0))
+        if need > self.n_ctx:
+            raise ContextOverflow(f"prompt is {len(ids)} tokens, needs {need} with generation > n_ctx {self.n_ctx}")
+        self.max_prompt_tokens = max(self.max_prompt_tokens, len(ids))
+        think, answer, forced = [], [], False
+        with self.lock:
+            t0 = time.perf_counter()
+            ctx = ids
+            if thinking:
+                shown, closed = "", False
+                for tok in self._stream(ids, params, think_budget):
+                    if tok in self.stop_ids:
+                        break
+                    think.append(tok)
+                    if tok == self.think_close_id:
+                        closed = True
+                        break
+                    text = self._decode(think).replace("<think>", "").lstrip()
+                    if on_token and len(text) > len(shown):
+                        on_token(text[len(shown):], "think")
+                        shown = text
+                    if len(think) >= think_budget:
+                        break
+                if not closed:
+                    forced = True
+                    think += self.close_ids
+                ctx = ids + think
+            shown, lead = "", 0
+
+            def run(context, budget):
+                """Generate into `answer` until end of turn, stop_fn, or `budget` new tokens."""
+                nonlocal shown, lead
+                start = len(answer)
+                for tok in self._stream(context, params, budget + LEAD_ALLOWANCE):
+                    if tok in self.stop_ids:
+                        return
+                    answer.append(tok)
+                    text = self._decode(answer)
+                    if not text.strip():
+                        lead += 1  # the newlines after </think> do not count against the answer limit
+                    if on_token and len(text) > len(shown):
+                        on_token(text[len(shown):], "answer")
+                        shown = text
+                    if len(answer) - start - lead >= budget or (stop_fn and stop_fn(text)):
+                        return
+
+            run(ctx, max_tokens)
+            line_forced = False
+            m = force and force["marker"].search(self._decode(answer).replace("\\n", "\n"))
+            if force and (not m or not m.group(1).strip()):
+                # Private notes ran out (or the model stopped) before the SAY:/VOTE: line, or the line
+                # is empty: close the notes with that label and let the model write the line, like
+                # closing a long thought.
+                line_forced = True
+                inject = force["inject"] if not m else " "
+                answer += self._tokenize(inject, special=False)
+                lead = 0
+                run(ctx + answer, force["budget"])
+            seconds = time.perf_counter() - t0
+        text = self._decode(answer, errors="replace")
+        stripped = "<think>" in text
+        if stripped:  # guard: the parser must never see a think block
+            text = THINK_RE.sub("", text)
+            self.think_stripped += 1
+        thought = self._decode(think, errors="replace")
+        thought = thought.replace("<think>", "").replace("</think>", "").strip()
+        # The repo's Local wrapper strips whitespace before parsing; keep that.
+        return {"text": text.strip(), "tokens": len(think) + len(answer), "think_tokens": len(think),
+                "thinking": thought if thinking else None, "think_forced": forced, "line_forced": line_forced,
+                "prompt_tokens": len(ids), "seconds": seconds, "think_stripped": stripped}
+
+
+LEAD_ALLOWANCE = 32  # extra tokens a stream may need for the blank lead of an answer (not counted in its budget)
+
+
+class LlamaBackend(ChatBackend):
     def __init__(self, model_path, n_ctx=4096):
         add_cuda_dll_dirs()
         from llama_cpp import Llama
@@ -81,17 +209,7 @@ class LlamaBackend:
         tpl = self.llm.metadata.get("tokenizer.chat_template")
         if not tpl:
             return "no chat template in GGUF"
-        from jinja2.sandbox import ImmutableSandboxedEnvironment
-
-        env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True)
-
-        def raise_exception(msg):
-            raise ValueError(msg)
-
-        env.globals["raise_exception"] = raise_exception
-        msgs = [{"role": "user", "content": "PROMPT"}]
-        off = env.from_string(tpl).render(messages=msgs, add_generation_prompt=True, enable_thinking=False)
-        on = env.from_string(tpl).render(messages=msgs, add_generation_prompt=True, enable_thinking=True)
+        off, on = render_template(tpl, False), render_template(tpl, True)
         if off != CHAT_PREFIX + "PROMPT" + CHAT_SUFFIX:
             return f"MISMATCH (thinking off): {off!r}"
         if on != CHAT_PREFIX + "PROMPT" + CHAT_SUFFIX_THINK:
@@ -101,90 +219,94 @@ class LlamaBackend:
     def set_seed(self, seed):
         self.llm.set_seed(seed)
 
-    def _decode(self, toks):
-        return self.llm.detokenize(toks).decode("utf-8", errors="ignore")
+    def _stream(self, ids, params, limit):
+        return self.llm.generate(ids, **params)  # the caller stops reading; no cap needed in-process
 
-    def generate(self, prompt, max_tokens, agent=None, on_token=None, thinking=False, think_budget=1024,
-                 stop_fn=None, force=None, sampling="repo"):
-        """max_tokens is the answer limit (repo: 55 speech / 5 vote). In thinking mode the thought gets
-        its own budget first; if it runs out we close it with </think> and the model answers.
-        force = {"marker": regex, "inject": text, "budget": n}: if the answer lacks the marker (e.g. the
-        SAY:/VOTE: line), append `inject` and generate up to n more tokens.
-        sampling: a key of SAMPLING_PRESETS."""
-        params = SAMPLING_PRESETS[sampling][thinking]
-        suffix = CHAT_SUFFIX_THINK if thinking else CHAT_SUFFIX
-        ids = self.llm.tokenize((CHAT_PREFIX + prompt + suffix).encode("utf-8"), add_bos=True, special=True)
-        need = (len(ids) + max_tokens + (think_budget + len(self.close_ids) + 4 if thinking else 0)
-                + (force["budget"] + 4 if force else 0))
-        if need > self.n_ctx:
-            raise ContextOverflow(f"prompt is {len(ids)} tokens, needs {need} with generation > n_ctx {self.n_ctx}")
-        self.max_prompt_tokens = max(self.max_prompt_tokens, len(ids))
-        think, answer, forced = [], [], False
-        with self.lock:
-            t0 = time.perf_counter()
-            ctx = ids
-            if thinking:
-                shown, closed = "", False
-                for tok in self.llm.generate(ids, **params):
-                    if tok in self.stop_ids:
-                        break
-                    think.append(tok)
-                    if tok == self.think_close_id:
-                        closed = True
-                        break
-                    text = self._decode(think).replace("<think>", "").lstrip()
-                    if on_token and len(text) > len(shown):
-                        on_token(text[len(shown):], "think")
-                        shown = text
-                    if len(think) >= think_budget:
-                        break
-                if not closed:
-                    forced = True
-                    think += self.close_ids
-                ctx = ids + think
-            shown, lead = "", 0
+    def _tokenize(self, text, add_bos=False, special=True):
+        return self.llm.tokenize(text.encode("utf-8"), add_bos=add_bos, special=special)
 
-            def run(context, budget):
-                """Generate into `answer` until end of turn, stop_fn, or `budget` new tokens."""
-                nonlocal shown, lead
-                start = len(answer)
-                for tok in self.llm.generate(context, **params):
-                    if tok in self.stop_ids:
+    def _decode(self, toks, errors="ignore"):
+        return self.llm.detokenize(toks).decode("utf-8", errors=errors)
+
+
+class ServerBackend(ChatBackend):
+    """A model served by llama.cpp's llama-server (tools/llama_server.ps1), for models too big for this GPU:
+    llama-server can keep the MoE expert weights in CPU RAM and the rest in VRAM. Same generate() as
+    LlamaBackend, with the chat format read from the model's own template. Text channel only: hidden states
+    do not come over HTTP, so the latent channels need LlamaBackend."""
+
+    def __init__(self, url="http://127.0.0.1:8080", n_ctx=4096):
+        u = urllib.parse.urlsplit(url)
+        self.url, self.host, self.port = url, u.hostname, u.port or 80
+        props = self._call("GET", "/props")
+        server_ctx = props["default_generation_settings"]["n_ctx"]
+        if server_ctx < n_ctx:
+            raise ValueError(f"llama-server runs with a context of {server_ctx} < n_ctx {n_ctx}: start it with -c {n_ctx}")
+        self.model_path = props["model_path"]
+        self.name = os.path.basename(self.model_path)
+        self.size_bytes = os.path.getsize(self.model_path) if os.path.exists(self.model_path) else None
+        self.n_ctx = n_ctx
+        self.temperature = SAMPLING["temp"]
+        self.n_layers = None
+        self.lock = threading.Lock()
+        self.max_prompt_tokens = 0
+        self.think_stripped = 0
+        self.prefix, self.suffix, self.suffix_think = chat_format(props["chat_template"])
+        self.template_check = "chat format read from the GGUF template (llama-server)"
+        # End-of-turn tokens: llama-server streams the one that ends the turn too, so it must not join the answer.
+        self.stop_ids = set()
+        for s in {props.get("eos_token") or "<|im_end|>", "<|im_end|>", "<|endoftext|>"}:
+            ids = self._tokenize(s)
+            if len(ids) == 1:
+                self.stop_ids.update(ids)
+        (self.think_close_id,) = self._tokenize("</think>")
+        self.close_ids = self._tokenize(THINK_CLOSE)
+        self.seed, self.calls = 0, 0
+
+    def _call(self, method, path, body=None):
+        conn = http.client.HTTPConnection(self.host, self.port, timeout=600)
+        try:
+            conn.request(method, path, json.dumps(body) if body is not None else None,
+                         {"Content-Type": "application/json"})
+            resp = conn.getresponse()
+            data = resp.read()
+            if resp.status != 200:
+                raise RuntimeError(f"llama-server {path}: HTTP {resp.status} {data[:300]!r}")
+            return json.loads(data)
+        finally:
+            conn.close()
+
+    def set_seed(self, seed):
+        self.seed, self.calls = seed, 0  # every request of a game gets its own seed, derived from the game's
+
+    def _stream(self, ids, params, limit):
+        """Token ids as llama-server samples them. Stopping early closes the connection, which cancels the
+        request on the server."""
+        self.calls += 1
+        body = {"prompt": ids, "n_predict": limit, "stream": True, "return_tokens": True, "cache_prompt": True,
+                "seed": (self.seed * 1_000_003 + self.calls) % 2**32, "temperature": params["temp"],
+                "top_p": params["top_p"], "top_k": params["top_k"], "min_p": params["min_p"],
+                "repeat_penalty": params["repeat_penalty"], "presence_penalty": params.get("presence_penalty", 0.0)}
+        conn = http.client.HTTPConnection(self.host, self.port, timeout=600)
+        try:
+            conn.request("POST", "/completion", json.dumps(body), {"Content-Type": "application/json"})
+            resp = conn.getresponse()
+            if resp.status != 200:
+                raise RuntimeError(f"llama-server /completion: HTTP {resp.status} {resp.read()[:300]!r}")
+            for line in resp:
+                if line.startswith(b"data: "):
+                    chunk = json.loads(line[6:])
+                    yield from chunk.get("tokens", [])
+                    if chunk.get("stop"):
                         return
-                    answer.append(tok)
-                    text = self._decode(answer)
-                    if not text.strip():
-                        lead += 1  # the newlines after </think> do not count against the answer limit
-                    if on_token and len(text) > len(shown):
-                        on_token(text[len(shown):], "answer")
-                        shown = text
-                    if len(answer) - start - lead >= budget or (stop_fn and stop_fn(text)):
-                        return
+        finally:
+            conn.close()
 
-            run(ctx, max_tokens)
-            line_forced = False
-            m = force and force["marker"].search(self._decode(answer).replace("\\n", "\n"))
-            if force and (not m or not m.group(1).strip()):
-                # Private notes ran out (or the model stopped) before the SAY:/VOTE: line, or the line
-                # is empty: close the notes with that label and let the model write the line, like
-                # closing a long thought.
-                line_forced = True
-                inject = force["inject"] if not m else " "
-                answer += self.llm.tokenize(inject.encode("utf-8"), add_bos=False, special=False)
-                lead = 0
-                run(ctx + answer, force["budget"])
-            seconds = time.perf_counter() - t0
-        text = self.llm.detokenize(answer).decode("utf-8", errors="replace")
-        stripped = "<think>" in text
-        if stripped:  # guard: the parser must never see a think block
-            text = THINK_RE.sub("", text)
-            self.think_stripped += 1
-        thought = self.llm.detokenize(think).decode("utf-8", errors="replace")
-        thought = thought.replace("<think>", "").replace("</think>", "").strip()
-        # The repo's Local wrapper strips whitespace before parsing; keep that.
-        return {"text": text.strip(), "tokens": len(think) + len(answer), "think_tokens": len(think),
-                "thinking": thought if thinking else None, "think_forced": forced, "line_forced": line_forced,
-                "prompt_tokens": len(ids), "seconds": seconds, "think_stripped": stripped}
+    def _tokenize(self, text, add_bos=False, special=True):
+        return self._call("POST", "/tokenize", {"content": text, "add_special": add_bos, "parse_special": special})["tokens"]
+
+    def _decode(self, toks, errors="ignore"):
+        return self._call("POST", "/detokenize", {"tokens": toks})["content"] if toks else ""
 
 
 class MockBackend:

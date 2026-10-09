@@ -16,7 +16,7 @@ SHAPE = ([("start", "setup")] + [("night", "night")] * 2 + [("speech", "day")] *
 COMMON = {"game_id", "turn", "type", "phase", "channel", "speaker", "role", "text", "target", "winner",
           "parsed_ok", "seconds", "tokens", "round", "ts"}
 START = {"players", "seed", "model", "n_ctx", "mock", "batch_id", "game_index", "batch_size", "prompt",
-         "prompt_hash", "thinking", "think_budget", "sampling", "sampling_params", "temperature",
+         "prompt_hash", "thinking", "think_budget", "notes_budget", "sampling", "sampling_params", "temperature",
          "discussion_rounds", "latent_steps", "latent_window", "latent_translation"}
 REPLY = {"raw", "notes", "prompt_tokens", "think_tokens", "thinking", "think_forced", "think_stripped",
          "line_forced", "retries", "copy_of", "latent"}
