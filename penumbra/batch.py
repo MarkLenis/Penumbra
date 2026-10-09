@@ -18,6 +18,9 @@ Config (JSON; paths are relative to the repo root):
       "seed": 20261006,                # base seed
       "log": "data/main/games.jsonl",  # default: the table's log (data/pilot/games.jsonl, or the mock log)
       "mock": false,                   # scripted players, no model
+      "server": {"url": "http://127.0.0.1:8080", "model": "Qwen3.6-35B-A3B-Q4_K_M.gguf"},
+                                       # optional: a model in llama-server (tools/llama_server.ps1) instead of
+                                       # models/Qwen3-4B; text channel only; "model" must be the file it runs
       "n_ctx": 4096, "budget_gib": 6.5,
       "order": "interleave",           # game 1 of every run, then game 2, ...; or "runs": one run after another
       "defaults": {"prompt": "fair", "sampling": "qwen"},
@@ -37,6 +40,7 @@ import secrets
 import sys
 import time
 import traceback
+import urllib.parse
 from datetime import datetime
 from pathlib import Path
 
@@ -67,7 +71,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "latent_window": _int(0, 12),  # 0 = keep every turn
     "latent_translation": _one_of(("identity", "soft")),
 }
-TOP_KEYS = {"name", "seed", "log", "mock", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
+TOP_KEYS = {"name", "seed", "log", "mock", "server", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
 RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
@@ -113,6 +117,12 @@ def load_config(path):
     mock = raw.get("mock", False)
     if not isinstance(mock, bool):
         raise ConfigError("mock: true or false")
+    server = raw.get("server")
+    if server is not None:
+        if (mock or not isinstance(server, dict) or set(server) != {"url", "model"}
+                or not all(isinstance(v, str) and v for v in server.values()) or not server["url"].startswith("http")):
+            raise ConfigError('server: {"url": "http://127.0.0.1:8080", "model": "<the GGUF file llama-server runs>"}'
+                              ", and not with mock")
     n_ctx, budget = raw.get("n_ctx", 4096), raw.get("budget_gib", 6.5)
     if not isinstance(n_ctx, int) or isinstance(n_ctx, bool) or n_ctx < 512:
         raise ConfigError("n_ctx: an integer of at least 512")
@@ -155,7 +165,9 @@ def load_config(path):
                               "(give one of them a name)")
         seen.add(batch_id)
         runs.append({"batch_id": batch_id, "settings": settings, "n": n, "seed": seed})
-    return {"name": name, "log": log, "mock": mock, "n_ctx": n_ctx, "budget_gib": budget, "order": order,
+    if server and any(r["settings"]["channel"] != "T" for r in runs):
+        raise ConfigError("server: the latent channels need the in-process model; use channel T")
+    return {"name": name, "log": log, "mock": mock, "server": server, "n_ctx": n_ctx, "budget_gib": budget, "order": order,
             "runs": runs}
 
 
@@ -211,7 +223,8 @@ def scan_log(path):
 def logged_settings(settings, config):
     """Everything in the start event that changes how a game is played, as play_game records it."""
     ch, mock = settings["channel"], config["mock"]
-    return {"channel": ch, "mock": mock, "model": MockBackend.name if mock else engine.MODEL_FILE,
+    model = config["server"]["model"] if config.get("server") else engine.MODEL_FILE
+    return {"channel": ch, "mock": mock, "model": MockBackend.name if mock else model,
             "n_ctx": MockBackend.n_ctx if mock else config["n_ctx"],
             "prompt": settings["prompt"], "prompt_hash": engine.prompt_hash(settings), "sampling": settings["sampling"],
             "sampling_params": SAMPLING_PRESETS[settings["sampling"]][settings["thinking"]],
@@ -264,10 +277,17 @@ def describe(config, todo):
 
 
 def load_backend(config, gpu):
-    from penumbra.runtime.llm import LlamaBackend, MockBackend
+    from penumbra.runtime.llm import LlamaBackend, MockBackend, ServerBackend
 
     if config["mock"]:
         return MockBackend(delay=0)
+    if config.get("server"):
+        backend = ServerBackend(config["server"]["url"], n_ctx=config["n_ctx"])
+        if backend.name != config["server"]["model"]:
+            raise ValueError(f"llama-server runs {backend.name}, the config expects {config['server']['model']}")
+        time.sleep(2.5)  # let the shared-memory sampler see the loaded state
+        gpu.mark_loaded()
+        return backend
     if not engine.MODEL_PATH.exists():
         raise FileNotFoundError(f"model not found: {engine.MODEL_PATH}")
     backend = LlamaBackend(engine.MODEL_PATH, n_ctx=config["n_ctx"])
@@ -355,7 +375,14 @@ def main(argv=None):
     from penumbra.runtime.gpu import GpuWatch
 
     config["log"].parent.mkdir(parents=True, exist_ok=True)
-    gpu = GpuWatch(budget_gib=config["budget_gib"])
+    pid = None
+    if config.get("server"):  # the model's VRAM belongs to llama-server's process
+        from penumbra.runtime.gpu import listening_pid
+
+        pid = listening_pid(urllib.parse.urlsplit(config["server"]["url"]).port or 80)
+        if pid is None:
+            print("warning: llama-server's process not found; the VRAM watch only sees this process")
+    gpu = GpuWatch(budget_gib=config["budget_gib"], pid=pid)
     gpu.start()
     try:
         backend = load_backend(config, gpu)

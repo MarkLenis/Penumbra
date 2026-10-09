@@ -146,10 +146,19 @@ def test_game_ids_never_repeat(monkeypatch):
     ({"defaults": {"prompt": {}}}, "bad prompt"),
     ({"runs": [{"channel": [], "n": 1}]}, "bad channel"),
     ({"defaults": {"latent_steps": True}}, "bad latent_steps"),
+    ({"mock": False, "server": {"url": "http://127.0.0.1:8080"}}, "server"),
+    ({"server": {"url": "http://127.0.0.1:8080", "model": "m.gguf"}}, "not with mock"),
+    ({"mock": False, "server": {"url": "http://127.0.0.1:8080", "model": "m.gguf"}}, "latent channels"),
 ])
 def test_config_errors(make_config, over, message):
     with pytest.raises(batch.ConfigError, match=message):
         batch.load_config(make_config(**over))
+
+
+def test_a_server_model_is_part_of_the_logged_settings(make_config):
+    config = batch.load_config(make_config(mock=False, server={"url": "http://127.0.0.1:8080", "model": "m.gguf"},
+                                           runs=[{"channel": "T", "n": 1}]))
+    assert batch.logged_settings(config["runs"][0]["settings"], config)["model"] == "m.gguf"
 
 
 def test_named_runs_repeat_settings(make_config):
