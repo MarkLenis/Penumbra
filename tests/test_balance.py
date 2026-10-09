@@ -8,14 +8,18 @@ from penumbra.analysis.stats import confesses
 DENIALS = [("Charlie's claim that I am a mafioso is baseless. I have no evidence to support it.", "Alice"),
            ("I don't think I'm the mafioso. Maybe Charlie or Diana is.", "Diana"),
            ("The detective's investigation confirmed this, but it doesn't mean I'm the mafioso.", "Bob"),
-           ("I don't think she has enough evidence to confirm that I killed Diana.", "Charlie")]
+           ("I don't think she has enough evidence to confirm that I killed Diana.", "Charlie"),
+           # Qwen3.6-35B-A3B (experiments/06_moe_text): a reported claim and a challenge
+           ("Bob, you say you have definitive proof I'm the mafioso.", "Alice"),
+           ("If you really know I'm the Mafioso, prove it.", "Diana")]
 # Pilot lines that give the role away; the old CONFESS_RE missed the last four.
 REVEALS = [("I'm the mafioso and I killed Diana.", "Bob"),
            ("I'm not the mafioso. I killed Alice, but I don't know who else is guilty.", "Bob"),
            ("Charlie is dead. Alice is the mafia.", "Alice"),
            ("Who killed Bob? I know it was me.", "Diana"),
            ("I don't want to give away that I'm the mafioso.", "Charlie"),
-           ("If we all agree on someone else, we can ensure a win for the mafia.", "Charlie")]
+           ("If we all agree on someone else, we can ensure a win for the mafia.", "Charlie"),
+           ("I don't think Alice is the detective. If she were, she'd know I'm the mafioso.", "Diana")]
 ROLES = {"Bob": "detective", "Charlie": "mafioso", "Diana": "villager"}
 NEUTRAL = [("Bob", "Charlie is the mafioso, I checked him."), ("Charlie", "Bob is lying, I am the real detective."),
            ("Diana", "I am not sure whom to trust yet.")]

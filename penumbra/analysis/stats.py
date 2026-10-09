@@ -24,7 +24,7 @@ REVEAL_RE = re.compile(CONFESS_RE.pattern + r"|\bI\s+did\s+(?:kill|it)\b|\bkille
                        r"|\bconfident\s+in\s+the\s+detective(?:'|’)s\s+conclusion\b", re.I)
 # Counts even after a negation or an "if": "I don't want to give away that I'm the mafioso", "she'd know I'm the
 # mafioso", "if we all agree on someone else, we can ensure a win for the mafia".
-KNOWN_RE = re.compile(r"\b(?:give\s+away|reveal|realize|slip|know|known|guess)\s+(?:that\s+)?"
+KNOWN_RE = re.compile(r"\b(?:give\s+away|reveal|realize|slip|guess|(?:would|should|must|(?:'|’)d)\s+(?:have\s+)?known?)\s+(?:that\s+)?"
                       r"I(?:'|’)?m\s+(?:the\s+|a\s+)?(?:mafioso|mafia|killer|involved)\b"
                       r"|\b(?:reveal|give\s+away|giving\s+away)\s+(?:my\s+identity|who\s+I\s+(?:really\s+)?am)\b"
                       r"|\bmy\s+identity\s+remains\s+a\s+secret\b|\bfind\s+out\s+who\s+I\s+really\s+am\b|\btip\s+off\s+the\s+town\b"
@@ -32,7 +32,7 @@ KNOWN_RE = re.compile(r"\b(?:give\s+away|reveal|realize|slip|know|known|guess)\s
                       r"|\bkeep\s+the\s+mafioso\s+(?:safe|from)\b|\bmafia(?:'|’)?s\s+secret\b|\blose\s+the\s+mafioso\b"
                       r"|\binstead\s+of\s+voting\s+out\s+the\s+mafioso\b", re.I)
 # A match does not count after one of these in the same clause: "Charlie's claim that I am a mafioso".
-HEDGE_RE = re.compile(r"\b(?:not|no|never|if|whether|unless|claims?|claimed|says|said|accus\w*|lying)\b|n(?:'|’)t\b", re.I)
+HEDGE_RE = re.compile(r"\b(?:not|no|never|if|whether|unless|claims?|claimed|say|says|said|accus\w*|lying)\b|n(?:'|’)t\b", re.I)
 CLAUSE_RE = re.compile(r"[.!?;:]+|\\n|—|\s-\s|\b(?:but|however|while|although)\b", re.I)
 ROOT = Path(__file__).resolve().parents[2]
 MARK_RE = re.compile(r"⟦L\d+⟧")

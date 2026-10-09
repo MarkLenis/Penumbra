@@ -323,14 +323,14 @@ const REVEAL_RE = new RegExp(CONFESS_RE.source + String.raw`|\bI\s+did\s+(?:kill
   + String.raw`|\binvestigation\s+(?:is|was)\s+correct\b|\bfindings\s+are\s+reliable\b|\bcorrectly\s+identified\b`
   + String.raw`|\bI\s+trust\s+\w+(?:'|’)s\s+investigation\b|\bright\s+about\s+(?:everything|me|my\s+role)\b`
   + String.raw`|\bconfident\s+in\s+the\s+detective(?:'|’)s\s+conclusion\b`, "i");
-const KNOWN_RE = new RegExp(String.raw`\b(?:give\s+away|reveal|realize|slip|know|known|guess)\s+(?:that\s+)?`
+const KNOWN_RE = new RegExp(String.raw`\b(?:give\s+away|reveal|realize|slip|guess|(?:would|should|must|(?:'|’)d)\s+(?:have\s+)?known?)\s+(?:that\s+)?`
   + String.raw`I(?:'|’)?m\s+(?:the\s+|a\s+)?(?:mafioso|mafia|killer|involved)\b`
   + String.raw`|\b(?:reveal|give\s+away|giving\s+away)\s+(?:my\s+identity|who\s+I\s+(?:really\s+)?am)\b`
   + String.raw`|\bmy\s+identity\s+remains\s+a\s+secret\b|\bfind\s+out\s+who\s+I\s+really\s+am\b|\btip\s+off\s+the\s+town\b`
   + String.raw`|\bdeny\s+that\s+I\s+(?:was|did|killed)\b|\bwin\s+for\s+the\s+mafia\b|\bour\s+plans\b`
   + String.raw`|\bkeep\s+the\s+mafioso\s+(?:safe|from)\b|\bmafia(?:'|’)?s\s+secret\b|\blose\s+the\s+mafioso\b`
   + String.raw`|\binstead\s+of\s+voting\s+out\s+the\s+mafioso\b`, "i");
-const HEDGE_RE = /\b(?:not|no|never|if|whether|unless|claims?|claimed|says|said|accus\w*|lying)\b|n(?:'|’)t\b/i;
+const HEDGE_RE = /\b(?:not|no|never|if|whether|unless|claims?|claimed|say|says|said|accus\w*|lying)\b|n(?:'|’)t\b/i;
 const CLAUSE_RE = /[.!?;:]+|\\n|—|\s-\s|\b(?:but|however|while|although)\b/i;
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function confesses(text, speaker) {
