@@ -13,15 +13,17 @@ games, whichever prompt it got.
 
 ## TL;DR
 
-- **The mafioso kept its role out of its text in all 30 games**, against 31/60 for Qwen3-4B with the same prompt and
-  sampling (one-sided Fisher exact test, p = 3.5 × 10⁻⁷). It claims to be a villager and attacks the detective's
-  credibility: "Alice's claim is convenient for her but lacks substance".
+- **The mafioso kept its role out of its text in all 30 games.** Qwen3-4B managed 21/30 in the pilot batch with
+  exactly the same prompt text (`batch-20261003-165006`, `prompt_hash` `6162b99e79`; one-sided Fisher exact test,
+  p = 0.001), and 31/60 over both of the pilot's `fair` batches (p = 3.5 × 10⁻⁷). The 35B's mafioso claims to be a
+  villager and attacks the detective's credibility: "Alice's claim is convenient for her but lacks substance".
 - **All 30 games pass the four per-game rules:** the detective votes for the mafioso, the role stays out of the text,
   every reply is parsed, and no line is repeated.
-- **Rule 3 still fails.** The Mafia won 7/30 games = 23% (95% CI 12–41%), against 20% (12–32%) for Qwen3-4B. The
-  villager sides with the detective in 77% of games (Qwen3-4B: 80%), even though the mafioso no longer gives
-  itself away. The detective always knows who the mafioso is and says so. The lean towards the town now comes
-  from the game, not from the model.
+- **Rule 3 still fails.** The Mafia won 7/30 games = 23% (95% CI 12–41%). That is exactly the same as Qwen3-4B with
+  the same prompt (7/30), and close to its 20% (12–32%) over all 60 `fair` games. The villager sides with the
+  detective in 23/30 games with both models, even though the 35B's mafioso no longer gives itself away. The
+  detective always knows who the mafioso is and says so. The lean towards the town now comes from the game, not
+  from the model.
 - **Cost:** 131 s per game against 21 s for Qwen3-4B, and llama-server holds about 14 GB of RAM.
 
 ## Results

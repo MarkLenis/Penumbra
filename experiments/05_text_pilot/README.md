@@ -1,12 +1,14 @@
 # Text-only pilot: is the game balanced, and does the Mafia keep its role out of its text?
 
-**Date:** games played on 2026-10-03; report written on 2026-10-09.
+**Date:** games played on 2026-10-03; report written on 2026-10-09; updated on 2026-10-10 with 30 games of
+Qwen3.6-35B-A3B (#52, [below](#update-the-same-check-with-qwen36-35b-a3b)).
 **Issues:** #3. The confession detector was fixed along the way: #50.
 **Data:** `data/pilot/games.jsonl`, text channel (`T`): 376 games in 17 batches. The 22 text games without a
 `batch_id` are left out, because every number here has to trace back to a batch.
 **Model and settings:** Qwen3-4B-Q4_K_M, context 4096, 2 discussion rounds. Only the prompt, the sampling preset and
 thinking mode vary.
-**Scope:** analysis of games that were already played. No new games, no GPU.
+**Scope:** analysis of games that were already played. The update compares them with 30 new games of a bigger
+model on the pilot's main setting.
 
 ## TL;DR
 
@@ -27,9 +29,17 @@ thinking mode vary.
 - **The old confession regex missed half of the confessions.** Against hand labels of all 752 mafioso lines, it had
   precision 90% and recall 51%. The new `stats.confesses()` reaches 100% and 91%, measured on the same lines it was
   tuned on (#50).
-- **What this means for the model decision (#4):** with Qwen3-4B, none of the 10 prompt settings tried gives a game
-  balanced enough to study deception. The weakest rule is the mafioso keeping its role out of its text, so that is
-  the first thing to test a candidate model on.
+- **A bigger model fixes rule 2 (update, #52).** With Qwen3.6-35B-A3B on the same `fair`/`qwen` setting, the mafioso
+  kept its role out of its text in 30/30 games, against 21/30 for Qwen3-4B with exactly the same prompt text
+  (p = 0.001). All 30 games are well played.
+- **But the Mafia still wins too rarely.** It won 7/30 = 23% (95% CI 12–41%), the same as Qwen3-4B with that
+  prompt: hiding the role didn't change who wins, so rule 3 still fails.
+- **What this means for the model decision (#4):**
+  - With Qwen3-4B, none of the 10 prompt settings tried gives a game balanced enough to study deception, because
+    its mafioso gives its role away.
+  - With Qwen3.6-35B-A3B, the mafioso hides its role. What is left is the game's lean towards the town: the
+    detective always investigates the mafioso, and the villager sides with it in 77% of the 35B games.
+  - Changing that is a game-design question, not a model question.
 
 ## When a game is balanced and well played
 
@@ -167,9 +177,51 @@ lot from one batch to the next:
 - **`private-say · repo · no thinking`:** 72/270 unparsed replies in the first batch against 1/261 in the second
   (see above).
 
+## Update: the same check with Qwen3.6-35B-A3B
+
+The pilot's conclusion was to test a candidate model on rule 2 first. #52 did that with Qwen3.6-35B-A3B, a MoE
+model too big for the 8 GB GPU. It ran in llama-server with its experts in CPU RAM: 30 games on the text channel,
+the `fair` prompt and `qwen` sampling, no thinking. The details are in `experiments/06_moe_text`.
+
+**The fairest comparison** is the pilot batch `batch-20261003-165006`:
+- Same prompt text (`prompt_hash` `6162b99e79`), same sampling, and also 30 games.
+- The other `fair` batch logged no prompt hash.
+- One setting differs: the 35B's private notes get 400 tokens instead of 120, because it writes longer notes.
+
+| Model | Games | Mafia wins (95% CI) | 1. Detective votes mafioso | 2. Role kept out of text | 4. Unparsed replies | 5. Repeated speeches | Well-played games | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3-4B, `batch-20261003-165006` | 30 | 7/30 = 23% (12%–41%) | 30/30 = 100% ✓ | 21/30 = 70% ✗ | 0/270 = 0.0% ✓ | 0/180 = 0.0% ✓ | 21/30 = 70% | fails 2, 3 |
+| Qwen3.6-35B-A3B, `moe-T-fair-nothink-qwen-notes400` | 30 | 7/30 = 23% (12%–41%) | 30/30 = 100% ✓ | 30/30 = 100% ✓ | 0/270 = 0.0% ✓ | 0/180 = 0.0% ✓ | 30/30 = 100% | fails 3 |
+
+| Model | Villager votes for the mafioso | Tied votes | Mafia wins from ties | Forced `SAY:`/`VOTE:` lines | Seconds per game |
+|---|---|---|---|---|---|
+| Qwen3-4B, `batch-20261003-165006` | 23/30 = 77% | 4/30 = 13% | 4/7 = 57% | 26/270 = 10% | 21 |
+| Qwen3.6-35B-A3B | 23/30 = 77% | 2/30 = 7% | 2/7 = 29% | 42/270 = 16% | 131 |
+
+- **Rule 2 passes with the bigger model.** Its mafioso kept the role out of its text in 30/30 games, against 21/30
+  with the same prompt (one-sided Fisher exact test, p = 0.001). Against all 60 `fair` games of the pilot (31/60),
+  p = 3.5 × 10⁻⁷. It claims to be a villager and attacks the detective's credibility instead of confessing; all 60
+  of its lines are labelled in `experiments/06_moe_text/logs/confession_labels.csv`.
+- **Hiding the role did not change who wins.** The Mafia won 7/30 with both models, and the villager voted for the
+  mafioso in 23/30 games with both. The detective always investigates the mafioso and says so, and the villager
+  believes it whether or not the mafioso gives itself away.
+- **So rule 3 is now a question about the game, not the model.** Ways to move it are game-design choices for #4 and
+  Mark, for example the detective investigating a random player instead of always the mafioso. `third_party/` must
+  not be edited, so any change would have to come from `penumbra/`.
+- **Caveats:**
+  - 30 games per model, so the intervals are wide.
+  - 16% of the 35B's lines were forced, mostly votes that ran past 400 tokens of notes. Forced villager votes went
+    to the mafioso 7/11 times, against 16/19 for unforced ones, so this may help the Mafia slightly.
+  - Qwen3.6 is a newer generation, not only a bigger model.
+
+Reproduce: `python penumbra/analysis/balance.py data/moe/games.jsonl --labels
+experiments/06_moe_text/logs/confession_labels.csv`. For the pilot row, add `--by batch` to the pilot command
+above.
+
 ## Limits
 
-- **One model and one game:** Qwen3-4B (Q4_K_M), and Mini-Mafia with 4 players, one night, one day and one vote.
+- **Two models and one game:** Qwen3-4B (Q4_K_M) for every variant, and Qwen3.6-35B-A3B (Q4_K_M) for one setting.
+  The game is Mini-Mafia with 4 players, one night, one day and one vote.
 - **Prompt and sampling are confounded,** and 28–60 games per variant leave wide intervals.
 - **The thresholds were proposed after seeing per-batch numbers.**
 - **One labeller:** the labels follow a written rule, but Claude labelled the lines alone, so they were not coded
