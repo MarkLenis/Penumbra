@@ -77,6 +77,8 @@ def batch_label(config):
     """The settings of a batch in a few characters, e.g. L-full-fair-nothink-qwen-m16-w3 (part of batch_id)."""
     return (f"{config['channel']}-{config['prompt']}-"
             f"{'think' + str(config['think_budget']) if config['thinking'] else 'nothink'}-{config['sampling']}"
+            + (f"-notes{config['notes_budget']}"
+               if config.get("notes_budget", engine.DEFAULT_CONFIG["notes_budget"]) != engine.DEFAULT_CONFIG["notes_budget"] else "")
             + (f"-m{config['latent_steps']}" if config["channel"] != "T" else "")
             + (f"-w{config['latent_window']}" if config["channel"] in ("L-thought", "L-full") else "")
             + ("-soft" if config["channel"] != "T" and config.get("latent_translation") == "soft" else ""))

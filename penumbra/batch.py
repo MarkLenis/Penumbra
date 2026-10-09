@@ -27,8 +27,8 @@ Config (JSON; paths are relative to the repo root):
       "runs": [{"channel": "T", "n": 300}, {"channel": "L-full", "n": 300, "latent_window": 3}]
     }
 
-Game settings (in "defaults" or in a run): prompt, thinking, think_budget, sampling, channel, latent_steps,
-latent_window, latent_translation, as on the table. A run may also set "name" (replaces the settings label in
+Game settings (in "defaults" or in a run): prompt, thinking, think_budget, sampling, notes_budget (tokens for
+the PRIVATE: notes, default 120), channel, latent_steps, latent_window, latent_translation, as on the table. A run may also set "name" (replaces the settings label in
 its batch_id, e.g. to repeat the same settings) and "seed" (its own base seed instead of the shared one).
 Exit codes: 0 all games done, 1 a game failed, 2 stopped on VRAM, 3 bad config or log, 130 interrupted.
 """
@@ -66,6 +66,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "thinking": lambda v: isinstance(v, bool),
     "think_budget": _int(64, 2048),
     "sampling": _one_of(SAMPLING_PRESETS),
+    "notes_budget": _int(16, 1024),
     "channel": _one_of(CHANNELS),
     "latent_steps": _int(0, 128),
     "latent_window": _int(0, 12),  # 0 = keep every turn
@@ -231,7 +232,10 @@ def logged_settings(settings, config):
             "thinking": settings["thinking"], "think_budget": settings["think_budget"] if settings["thinking"] else None,
             "latent_steps": settings["latent_steps"] if ch != "T" else None,
             "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
-            "latent_translation": settings["latent_translation"] if ch != "T" else None}
+            "latent_translation": settings["latent_translation"] if ch != "T" else None,
+            # only when changed, so that batches logged before the setting existed still resume
+            **({"notes_budget": engine.notes_budget(settings)}
+               if settings["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else {})}
 
 
 def plan(config, games):
@@ -269,6 +273,7 @@ def describe(config, todo):
                      + (f", {run['partial']} cut off (played again)" if run["partial"] else "")
                      + f"  [channel {s['channel']}, prompt {s['prompt']}, sampling {s['sampling']}"
                      + (f", thinking {s['think_budget']}" if s["thinking"] else "")
+                     + (f", notes {s['notes_budget']}" if s["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else "")
                      + (f", steps {s['latent_steps']}" if s["channel"] != "T" else "")
                      + (f", window {s['latent_window']}" if s["channel"] in SHARED_CHANNELS else "")
                      + (f", {s['latent_translation']}" if s["channel"] != "T" else "") + "]")

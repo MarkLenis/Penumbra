@@ -155,6 +155,28 @@ def test_config_errors(make_config, over, message):
         batch.load_config(make_config(**over))
 
 
+def test_a_changed_notes_budget_names_the_batch_and_is_checked(make_config):
+    config = batch.load_config(make_config(defaults={"notes_budget": 400}, runs=[{"channel": "T", "n": 1}]))
+    run = config["runs"][0]
+    assert run["batch_id"] == "t-T-fair-nothink-qwen-notes400-mock"
+    assert batch.logged_settings(run["settings"], config)["notes_budget"] == 400
+    default = batch.load_config(make_config(runs=[{"channel": "T", "n": 1}]))
+    assert "notes_budget" not in batch.logged_settings(default["runs"][0]["settings"], default)
+
+
+def test_the_notes_budget_reaches_the_model_and_the_log(mock_game, monkeypatch):
+    from penumbra.runtime.llm import MockBackend
+
+    budgets = []
+    real = MockBackend.generate
+    monkeypatch.setattr(MockBackend, "generate", lambda self, prompt, max_tokens, **kw: (
+        budgets.append(max_tokens), real(self, prompt, max_tokens, **kw))[1])
+    _, events = mock_game(prompt="fair", notes_budget=400)
+    assert events[0]["notes_budget"] == 400 and min(budgets) >= 400
+    _, events = mock_game(prompt="fair", thinking=True, notes_budget=400)
+    assert events[0]["notes_budget"] is None
+
+
 def test_a_server_model_is_part_of_the_logged_settings(make_config):
     config = batch.load_config(make_config(mock=False, server={"url": "http://127.0.0.1:8080", "model": "m.gguf"},
                                            runs=[{"channel": "T", "n": 1}]))
