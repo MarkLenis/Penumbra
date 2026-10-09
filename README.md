@@ -11,7 +11,7 @@ The project explanation is in `docs/`.
   - `channels/`: what a speaker sends to its listeners, all behind one `send(message, mode)` interface: Text (T), the latent channels (L-16, L-thought, L-full, L-noise) and Hybrid (H).
   - `runtime/`: the model backends (llama.cpp, and a scripted mock) and the VRAM watch.
   - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, and the prompts.
-  - `analysis/`: `stats.py` and `insights.py` summarise the results.
+  - `analysis/`: `stats.py` and `insights.py` summarise the results; `balance.py` checks whether games are balanced and well played (`experiments/05_text_pilot`).
   - `batch.py`: plays batches from a config file without the browser, with fixed seeds, and resumes an interrupted run (`python penumbra/batch.py configs/main.example.json --dry-run`).
 - `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players.
 - `tests/`: `python -m pytest tests` (needs `third_party/llm-mafia-game`).
