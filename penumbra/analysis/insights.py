@@ -18,6 +18,7 @@ import argparse
 import json
 import math
 import re
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -234,10 +235,12 @@ def main():
         top = ", ".join(f"{t!r} {c}" for t, c in by[ch].most_common(6))
         lines.append(f"- {ch}: {w / n:.0%} of lens tokens are words; most common: {top}")
     report = "\n".join(lines)
-    print(report)
     out = LOG_DIR / "latent_insights.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report + "\n", encoding="utf-8")
+    # lens tokens include Arabic and Chinese; a Windows pipe encodes in cp1252, so escape what it cannot encode
+    sys.stdout.reconfigure(errors="backslashreplace")
+    print(report)
     print(f"\n(saved to {out})")
 
 

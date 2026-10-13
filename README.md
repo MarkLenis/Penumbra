@@ -2,7 +2,7 @@
 
 Can LLM agents play Mafia better when they talk through latent channels (hidden states / KV cache) instead of text? And when one of them has to lie, does its role leak?
 
-The project explanation is in `docs/`.
+How the project is organised, how we work and the rules we follow are in [`docs/project_context.md`](docs/project_context.md). Read it before opening an issue or a PR.
 
 ## Contents
 
@@ -16,10 +16,12 @@ The project explanation is in `docs/`.
 - `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players; `moe.json` plays text games with Qwen3.6-35B-A3B in llama-server.
 - `tests/`: `python -m pytest tests` (needs `third_party/llm-mafia-game`).
 - `data/`: the event logs. Every game event is appended to one JSONL file; `pilot/games.jsonl` holds the pilot games. The format is in `docs/log_format.md`.
+- `docs/`: the project context (`project_context.md`: overview, layout, rules, workflow) and the event log format (`log_format.md`).
 - `experiments/`: one folder per study, with its report, scripts and logs.
 - `tools/`: helper scripts. `llama_server.ps1` serves a GGUF model that is too big for the GPU, with the MoE experts in CPU RAM.
 - `third_party/`: other people's repositories this one runs against; see [below](#third_party).
-- `tests/`: the reply parsers, the event log and whole mock games. CI runs them on every pull request.
+- `tests/`: the reply parsers, the event log and whole mock games (`python -m pytest`). CI runs them on every pull request.
+- `CLAUDE.md` and `.claude/skills/`: what Claude Code loads in this repository (the project context) and the project's skills, such as `/explain-pls`.
 
 ## Running
 
