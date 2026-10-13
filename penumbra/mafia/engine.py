@@ -60,7 +60,7 @@ PROMPTS = {
 }
 BRIEFED_PROMPTS = ("briefed", "fair")
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
-                  "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity"}
+                  "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity"}
 MAX_COPY_RETRIES = 2
 
 # The repo's agent module imports its prompt builder and parsers by name; our protocols swap those
@@ -86,6 +86,14 @@ PROTOCOL_HOOKS["fair"] = PROTOCOL_HOOKS["briefed"]
 
 
 NOTES_PROTOCOLS = ("private-say", "briefed", "fair")  # replies carry PRIVATE: notes before SAY:/VOTE:
+
+
+def notes_budget(config):
+    """Tokens for the PRIVATE: notes before the SAY:/VOTE: line, or None when the replies have no notes
+    (briefed and fair drop them when the think block is there)."""
+    if config["prompt"] == "private-say" or (config["prompt"] in BRIEFED_PROMPTS and not config["thinking"]):
+        return config["notes_budget"]
+    return None
 
 
 def retry_closing(protocol):
@@ -120,11 +128,11 @@ class PlayerLLM:
         kind = "vote" if "#VOTING TIME" in prompt else "speech"
         stop_fn = None
         if self.config["prompt"] == "private-say":
-            max_tokens += protocols.NOTES_BUDGET  # private notes get their own budget
+            max_tokens += notes_budget(self.config)  # private notes get their own budget
             stop_fn = protocols.say_done if kind == "speech" else protocols.vote_done
         elif self.config["prompt"] in BRIEFED_PROMPTS:
             # Own budgets instead of the repo's 55/5; notes only when the think block is not there.
-            notes = 0 if self.config["thinking"] else protocols.NOTES_BUDGET
+            notes = notes_budget(self.config) or 0
             max_tokens = notes + (protocols.SAY_BUDGET if kind == "speech" else protocols.VOTE_BUDGET)
             stop_fn = protocols.say_done if kind == "speech" else protocols.vote_done
         self.last = self.channel.send(Message(
@@ -239,7 +247,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           temperature=SAMPLING_PRESETS[config["sampling"]][config["thinking"]]["temp"],
           discussion_rounds=state.discussion_rounds, batch_id=batch_id, game_index=game_index, batch_size=batch_size,
           prompt=config["prompt"], thinking=config["thinking"],
-          think_budget=config["think_budget"] if config["thinking"] else None,
+          think_budget=config["think_budget"] if config["thinking"] else None, notes_budget=notes_budget(config),
           latent_steps=config["latent_steps"] if channel != "T" else None,
           latent_window=config["latent_window"] if channel in latent.SHARED_CHANNELS else None,
           latent_translation=config["latent_translation"] if channel != "T" else None)

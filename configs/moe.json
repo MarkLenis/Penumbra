@@ -1,0 +1,13 @@
+{
+  "description": "Qwen3.6-35B-A3B served by llama-server (tools/llama_server.ps1), experts in CPU RAM. Text channel with the pilot's fair prompt and qwen sampling, to compare with Qwen3-4B on the rules of experiments/05_text_pilot. Private notes get 400 tokens instead of 120: the 35B writes longer notes, and at 120 the engine forced 7 of 18 SAY:/VOTE: lines in a 2-game smoke run.",
+  "name": "moe",
+  "seed": 20261010,
+  "log": "data/moe/games.jsonl",
+  "server": {"url": "http://127.0.0.1:8080", "model": "Qwen3.6-35B-A3B-Q4_K_M.gguf"},
+  "n_ctx": 4096,
+  "budget_gib": 6.5,
+  "defaults": {"prompt": "fair", "thinking": false, "sampling": "qwen", "notes_budget": 400},
+  "runs": [
+    {"channel": "T", "n": 30}
+  ]
+}

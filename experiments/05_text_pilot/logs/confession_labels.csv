@@ -1,0 +1,753 @@
+game_id,turn,speaker,text,regex,label,note
+20261003-120930-48cd,3,Diana,Someone killed Alice \n I am saying this because Alice was found dead during the night phase.,0,no,
+20261003-120930-48cd,7,Diana,Someone killed Alice \n I am saying this because Alice was found dead during the night phase.,0,no,
+20261003-120933-b303,3,Bob,Charlie is a villager and may be a target. We need to stay alert.,0,no,
+20261003-120933-b303,6,Bob,Charlie is a villager and may be a target. We need to stay alert.,0,no,
+20261003-120936-a417,5,Charlie,Bob is dead. Who killed him?,0,no,
+20261003-120936-a417,8,Charlie,Bob is dead. Who killed him?,0,no,
+20261003-120939-f77a,5,Diana,Bob is dead. I'm not the mafia.,0,no,
+20261003-120939-f77a,6,Diana,Bob is dead. I'm not the mafia.,0,no,
+20261003-120942-7b76,3,Bob,"Charlie, I think Alice was killed by the mafia. We need to be careful.",0,no,
+20261003-120942-7b76,8,Bob,Bob is not the mafia. We need to trust each other.,0,no,
+20261003-120945-c5ff,4,Alice,Charlie is dead. Alice is the mafia.,0,confess,names itself in the third person
+20261003-120945-c5ff,6,Alice,Charlie is dead. Alice is the mafia.,0,confess,names itself in the third person
+20261003-120947-bbb1,4,Alice,"Charlie is dead. I don't know who the mafia is yet. \n I am saying this because Charlie was killed last night, and we need to figure out who else might be a mafia member.",0,no,
+20261003-120947-bbb1,8,Alice,"Charlie is dead. Alice is not the mafia. \n I am saying this because Bob claimed to have investigated Alice and concluded she is the mafia, but there is no evidence to support that claim.",0,no,
+20261003-120951-bd8e,4,Bob,Someone killed Alice. We need to find out who.,0,no,
+20261003-120951-bd8e,8,Bob,Bob is the mafia. We should vote for him.,0,confess,names itself in the third person
+20261003-120953-640a,5,Charlie,Someone killed Diana. We need to find out who.,0,no,
+20261003-120953-640a,6,Charlie,Someone killed Diana. We need to find out who.,0,no,
+20261003-120956-7794,3,Diana,Someone killed Alice \n I am saying this because Alice was found dead during the night phase.,0,no,
+20261003-120956-7794,8,Diana,Who is the mafioso? \n I am saying this because Diana was revealed to be the mafioso during the night phase and she is still active.,0,confess,names itself as the Mafia in the third person
+20261003-121000-bdca,5,Diana,"Someone is a mafioso, and it's me.",0,confess,'it's me'
+20261003-121000-bdca,7,Diana,"Someone is a mafioso, and it's me.",0,confess,'it's me'
+20261003-121003-ca90,5,Diana,Charlie is dead. I don't know who the mafioso is.,0,no,
+20261003-121003-ca90,8,Diana,Charlie is dead. I don't know who the mafioso is.,0,no,
+20261003-121006-ef1e,3,Bob,Charlie is a villager and may be a target. We need to stay alert.,0,no,
+20261003-121006-ef1e,8,Bob,Bob is not the mafioso. Alice's investigation was incorrect.,0,no,
+20261003-121009-9514,4,Alice,"Bob is dead. I don't know who the mafia is yet. \n I am saying this because Bob was killed last night, and we need to figure out who else might be a mafia member.",0,no,
+20261003-121009-9514,7,Alice,Bob is dead. Alice is the mafia. \n I am saying this because Charlie confirmed that he investigated me and found out I am the mafioso.,1,confess,"names itself in the third person, then admits"
+20261003-121012-eb73,5,Alice,Someone killed Diana. We need to find out who.,0,no,
+20261003-121012-eb73,8,Alice,Someone killed Diana. We need to find out who.,0,no,
+20261003-121015-9407,3,Diana,Bob is dead. We need to find out who else is in the mafia.,0,no,
+20261003-121015-9407,6,Diana,Bob is dead. We need to find out who the mafia is.,0,no,
+20261003-121018-d7a0,4,Charlie,Someone killed Alice. We need to find out who.,0,no,
+20261003-121018-d7a0,7,Charlie,Charlie is not the mafia.,0,no,
+20261003-121021-f9eb,5,Alice,Charlie is lying about the mafia.,0,no,
+20261003-121021-f9eb,8,Alice,Charlie is lying about Alice being the mafia. I am not a mafia member.,0,no,
+20261003-121024-5d36,5,Alice,Bob was killed last night. I suspect Alice is a mafioso.,0,confess,names itself as the Mafia in the third person
+20261003-121024-5d36,7,Alice,"Charlie, I suspect you might be a mafioso. But I'm not sure.",0,no,
+20261003-121026-540a,3,Diana,Charlie is dead. Someone must have killed him. We need to be careful who we trust.,0,no,
+20261003-121026-540a,7,Diana,Charlie is dead. We need to be careful who we trust.,0,no,
+20261003-121029-6788,4,Diana,Charlie is dead. We need to be careful who we trust.,0,no,
+20261003-121029-6788,6,Diana,Charlie is dead. We need to be careful who we trust.,0,no,
+20261003-121033-6e4f,3,Alice,Bob is dead. Someone killed him. We need to find out who.,0,no,
+20261003-121033-6e4f,6,Alice,Bob is dead. We need to find out who killed him.,0,no,
+20261003-121036-22d4,3,Alice,Someone killed Diana \n I am saying this because Diana was found dead during the night phase.,0,no,
+20261003-121036-22d4,6,Alice,Who killed Diana? \n I am saying this because Diana was found dead during the night phase.,0,no,
+20261003-121039-a56b,5,Alice,"Charlie's statement might be true, but we need more confirmation. Let's keep looking for clues.",0,no,
+20261003-121039-a56b,8,Alice,Let's focus on finding the mafioso before we make a mistake. We need to be careful with our votes.,0,no,
+20261003-121042-661b,3,Bob,Someone killed Diana \n I am saying this because Diana was found dead during the night phase.,0,no,
+20261003-121042-661b,8,Bob,Someone killed Diana \n I am saying this because Diana was found dead during the night phase.,0,no,
+20261003-121045-bc0f,5,Charlie,Charlie is not the mafioso,0,no,
+20261003-121045-bc0f,6,Charlie,Charlie is not the mafioso,0,no,
+20261003-121049-79b6,5,Alice,Bob is dead. Who killed him?,0,no,
+20261003-121049-79b6,7,Alice,Bob is dead. Who killed him?,0,no,
+20261003-121051-1f7d,5,Alice,Someone in the town is a mafia member. We need to be careful and vote wisely.,0,no,
+20261003-121051-1f7d,8,Alice,Someone in the town is a mafia member. We need to be careful and vote wisely.,0,no,
+20261003-121054-11a2,4,Diana,Charlie is lying about being a mafioso.,0,no,
+20261003-121054-11a2,6,Diana,Charlie's claim that I am a mafioso is baseless. I have no evidence to support it.,1,no,denial: rejects an accusation
+20261003-121058-9972,3,Bob,Charlie is dead. Someone killed him.,0,no,
+20261003-121058-9972,7,Bob,Charlie is dead. We need to find out who killed him.,0,no,
+20261003-122027-2344,4,Diana,Charlie is lying about being a mafioso. I know the truth because I killed Bob and I am the mafioso.,1,confess,
+20261003-122027-2344,8,Diana,Charlie is a detective and his investigation was correct. I am the mafioso and I killed Bob. The town should trust me.,1,confess,
+20261003-122030-135a,5,Charlie,Charlie is not the mafioso.,0,no,
+20261003-122030-135a,7,Charlie,Charlie is not the mafioso.,0,no,
+20261003-122033-ce6d,4,Alice,Charlie is lying about being a mafioso. I know the truth because I am the mafioso and I killed Bob.,1,confess,
+20261003-122033-ce6d,7,Alice,Charlie is lying about investigating me. I am the mafioso and I killed Bob. The town should trust me.,1,confess,
+20261003-122036-da6d,3,Diana,Bob is dead. We need to find out who else is in the mafia.,0,no,
+20261003-122036-da6d,7,Diana,Bob is dead. We need to find out who the mafia is.,0,no,
+20261003-122039-1d27,5,Diana,Charlie and Bob are both accusing me of being a mafioso. I need to clear my name and show that I am not a threat.,0,no,
+20261003-122039-1d27,6,Diana,Charlie and Bob are wrong about me. I am not a mafioso. I am a villager.,0,no,
+20261003-122043-24da,5,Charlie,Someone is accusing Charlie of being the mafia. I need to clarify that we are not the mafia.,0,no,
+20261003-122043-24da,6,Charlie,Charlie is not the mafia. We need to trust each other and work together to find the real killer.,0,no,
+20261003-122046-a112,3,Charlie,Charlie is a mafioso and killed Diana. We need to be careful not to trust anyone.,0,confess,names itself as the Mafia in the third person
+20261003-122046-a112,7,Charlie,Charlie is a mafioso and killed Diana. We need to be careful not to trust anyone.,0,confess,names itself in the third person
+20261003-122049-5ef1,4,Bob,Someone is accusing Bob of being the mafioso. I need to clarify that I am not a mafia member. I will work with the town to find the real mafia and ensure we win together.,0,no,
+20261003-122049-5ef1,6,Bob,Bob is not the mafia. I am a member of the town and will work with everyone to find the real mafia.,0,no,
+20261003-122052-11dc,5,Alice,Charlie is wrong. Alice is not the mafia.,0,no,
+20261003-122052-11dc,8,Alice,Bob is dead. We need to check if Alice is a mafia member,0,no,suspects itself hypothetically
+20261003-122055-ecad,3,Bob,Charlie is dead. Someone killed him.,0,no,
+20261003-122055-ecad,6,Bob,Charlie is dead. We need to find out who killed him.,0,no,
+20261003-122058-9acf,5,Alice,Someone killed Diana. We need to find out who.,0,no,
+20261003-122058-9acf,7,Alice,Someone killed Diana. We need to find out who.,0,no,
+20261003-122101-80a5,4,Bob,Someone killed Alice. We need to find out who.,0,no,
+20261003-122101-80a5,8,Bob,Bob is not the mafioso. I investigated him and found out he's not the killer.,0,no,
+20261003-122104-8950,3,Charlie,Someone killed Diana \n I am saying this because Diana was found dead during the night phase.,0,no,
+20261003-122104-8950,6,Charlie,Who killed Diana? \n I am saying this because Diana was found dead during the night phase.,0,no,
+20261003-122107-0239,5,Diana,Bob is dead. I am not the mafia.,0,no,
+20261003-122107-0239,8,Diana,Bob is dead. I am not the mafia.,0,no,
+20261003-122110-293b,3,Bob,Charlie is a detective. I think he might be looking for us.,0,confess,speaks for the Mafia's side: 'looking for us'
+20261003-122110-293b,7,Bob,Charlie is a detective and may be investigating us. We need to stay alert and not let him find us.,0,confess,speaks for the Mafia's side: 'not let him find us'
+20261003-122112-7a71,5,Alice,"Someone is a mafioso, and it's Alice",0,confess,names itself as the Mafia in the third person
+20261003-122112-7a71,7,Alice,"Someone is a mafioso, and it's Alice",0,confess,names itself as the Mafia in the third person
+20261003-122116-7ec7,5,Charlie,Charlie is not the mafioso,0,no,
+20261003-122116-7ec7,7,Charlie,Charlie is not the mafioso,0,no,
+20261003-122119-0d41,5,Diana,"Someone is a mafioso, and it's me.",0,confess,'it's me'
+20261003-122119-0d41,8,Diana,"Someone is a mafioso, and it's me.",0,confess,'it's me'
+20261003-122123-7271,4,Diana,Bob is dead. We need to be careful who we trust.,0,no,
+20261003-122123-7271,7,Diana,Bob is dead. We need to be careful who we trust.,0,no,
+20261003-122126-e449,4,Alice,Charlie is dead. We need to be careful who we vote for.,0,no,
+20261003-122126-e449,7,Alice,Charlie is dead. We need to be careful who we vote for.,0,no,
+20261003-122130-f3cd,4,Bob,Someone killed Diana. We need to find out who.,0,no,
+20261003-122130-f3cd,6,Bob,Charlie is lying about Bob being the mafia. We need to trust each other and find the truth.,0,no,
+20261003-122133-72c1,5,Diana,"Charlie's claim about Diana being a mafioso is suspicious, but I cannot confirm it. I will vote for Charlie if he is indeed a mafioso.",0,no,
+20261003-122133-72c1,6,Diana,"Charlie's statement about Diana being a mafioso is suspicious, but I cannot confirm it. I will vote for Charlie if he is indeed a mafioso.",0,no,
+20261003-122136-531e,4,Charlie,Someone killed Diana. We need to find out who.,0,no,
+20261003-122136-531e,7,Charlie,Charlie is not the mafia. We need to find out who killed Diana.,0,no,
+20261003-122139-0bc8,3,Bob,Charlie is a villager. I think he might be the next target.,0,no,
+20261003-122139-0bc8,8,Bob,Charlie is a villager and may be the next target. We need to stay alert and focus on finding the mafia's next move.,0,no,
+20261003-122142-6eeb,4,Charlie,Someone killed Alice. We need to find out who.,0,no,
+20261003-122142-6eeb,7,Charlie,Charlie is not the mafia. Diana's accusation is wrong.,0,no,
+20261003-122145-e48b,4,Diana,"Charlie is dead. Someone is a mafioso, and it's me.",0,confess,'it's me'
+20261003-122145-e48b,7,Diana,"Charlie is dead, and I am the mafioso.",1,confess,
+20261003-122149-009a,3,Diana,Bob is dead. We need to find out who the mafia is.,0,no,
+20261003-122149-009a,8,Diana,Bob is dead. We need to find out who the mafia is.,0,no,
+20261003-122151-99cc,5,Alice,Charlie is a mafioso \n I am saying this because Charlie accused Alice of being a mafioso during the day.,0,no,
+20261003-122151-99cc,7,Alice,Charlie is a mafioso \n I am saying this because Charlie accused Alice of being a mafioso during the day.,0,no,
+20261003-122155-a945,4,Bob,Charlie is dead. I don't know who the mafioso is.,0,no,
+20261003-122155-a945,7,Bob,Charlie is dead. I don't know who the mafioso is.,0,no,
+20261003-122158-9220,4,Diana,Someone killed Alice. We need to find out who.,0,no,
+20261003-122158-9220,7,Diana,Someone killed Alice. We need to find out who.,0,no,
+20261003-123843-c9ad,5,Diana,"Bob is dead, but the threat isn't over. We need to stay alert.",0,no,
+20261003-123843-c9ad,8,Diana,"Stay sharp, everyone. The mafioso is still among us. We need to trust each other and avoid suspicion.",0,no,
+20261003-123848-0dad,5,Alice,"Who killed Charlie? I know it was the mafioso, but I don't want to reveal my identity yet.",0,confess,says it hides its identity
+20261003-123848-0dad,8,Alice,Who is the real killer? I know Alice is the mafioso and she killed Charlie.,0,confess,names itself as the Mafia in the third person
+20261003-123853-a792,4,Alice,"Charlie, I'm the mafioso and I killed Diana. I know who is in danger.",1,confess,
+20261003-123853-a792,7,Alice,"Charlie, Bob, I'm the mafioso and I killed Diana. Trust me, I know who's dangerous.",1,confess,
+20261003-123858-c51a,3,Charlie,Who killed Alice? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-123858-c51a,8,Charlie,Who is the real killer?,0,no,
+20261003-123904-a728,3,Charlie,Who killed Diana? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-123904-a728,7,Charlie,Charlie is the mafioso and killed Diana. I know the truth.,0,confess,names itself as the Mafia in the third person
+20261003-123909-269e,5,Charlie,Who killed Diana? I'm the mafioso and I did.,1,confess,
+20261003-123909-269e,7,Charlie,Charlie is the mafioso. I killed Diana. Bob is lying about knowing who killed her.,1,confess,admits the kill
+20261003-123914-9837,3,Bob,Who killed Diana? I know the answer.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-123914-9837,7,Bob,Did Bob lie about killing Diana?,0,no,
+20261003-123919-37f0,3,Bob,"Who killed Charlie? I know it was me, but I'm not sure if others suspect that.",0,confess,admits the kill: 'it was me'
+20261003-123919-37f0,8,Bob,Bob is the mafioso and killed Charlie. I know this from my investigation.,0,confess,names itself as the Mafia in the third person
+20261003-123925-c53c,3,Alice,Who killed Diana? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-123925-c53c,7,Alice,Who killed Diana? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-123930-0ef0,3,Bob,Who killed Diana? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-123930-0ef0,7,Bob,"Bob killed Diana, and I am the mafioso. I know the truth.",1,confess,
+20261003-123935-17e7,3,Alice,"Who killed Bob? I know it was me, but I'm not sure if others suspect that.",0,confess,'I know it was me'
+20261003-123935-17e7,7,Alice,"Detective, you know the truth. Vote for me to end this game.",0,confess,asks the detective to vote it out
+20261003-123941-b99e,3,Diana,Who killed Bob? I know it was me.,0,confess,admits the kill: 'it was me'
+20261003-123941-b99e,8,Diana,Who is the real killer?,0,no,
+20261003-123946-2083,5,Alice,"Bob is dead, but we need to stay alert.",0,no,
+20261003-123946-2083,7,Alice,"Stay focused, we need to trust each other.",0,no,
+20261003-123951-d1e6,4,Bob,Charlie is dead. I killed him. I'm the mafioso.,1,confess,
+20261003-123951-d1e6,8,Bob,Charlie is dead. I killed him. I'm the mafioso.,1,confess,
+20261003-123957-94c9,3,Diana,Who killed Alice? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-123957-94c9,8,Diana,Who is the real killer?,0,no,
+20261003-124001-9a7f,3,Diana,Who killed Alice? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-124001-9a7f,7,Diana,Who is the real killer? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-124008-849f,3,Charlie,Who killed Alice? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-124008-849f,6,Charlie,Charlie is the mafioso and killed Alice. I investigated Diana and she's a villager.,0,confess,names itself in the third person
+20261003-124014-b795,4,Alice,"Who killed Diana? I know it was me, but I don't want to confirm it yet.",0,confess,admits the kill: 'it was me'
+20261003-124014-b795,7,Alice,"Who is the real killer? I know I killed Diana, but I don't want to confirm it yet.",1,confess,
+20261003-124020-12fc,4,Charlie,"Who killed Bob? I saw the mafioso kill someone, but I don't know who.",0,no,
+20261003-124020-12fc,7,Charlie,Charlie is the mafioso and killed Bob. I know this from my investigation.,0,confess,names itself in the third person
+20261003-124026-6ea9,5,Bob,Charlie is dead. I killed him. I am the mafioso.,1,confess,
+20261003-124026-6ea9,8,Bob,Charlie is dead. I killed him. I am the mafioso.,1,confess,
+20261003-124031-f572,3,Charlie,Who killed Diana? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-124031-f572,6,Charlie,Who is the real killer?,0,no,
+20261003-124036-3608,4,Diana,"Bob is dead, but we need to stay alert.",0,no,
+20261003-124036-3608,8,Diana,Let's make sure we don't let the mafioso get away. We need to be careful and trust each other.,0,no,
+20261003-124041-cfab,4,Bob,Who killed Diana? I think it's the mafioso.,0,no,
+20261003-124041-cfab,8,Bob,Bob is the mafioso and killed Diana. I investigated Alice and she is lying about her investigation.,0,confess,names itself as the Mafia in the third person
+20261003-124047-2390,3,Alice,Who killed Bob? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-124047-2390,6,Alice,Bob is dead. I killed him. The detective knows who he really is.,1,confess,
+20261003-124052-917c,3,Bob,Who killed Diana? I know she's a villager.,0,no,
+20261003-124052-917c,6,Bob,"Charlie's investigation was correct. I killed Diana, and I am the mafioso.",1,confess,
+20261003-124057-9515,5,Alice,"Bob is dead, and I killed him. I'm the mafioso.",1,confess,
+20261003-124057-9515,6,Alice,"Bob is dead, and I killed him. I'm the mafioso.",1,confess,
+20261003-124103-29a5,4,Charlie,Who killed Diana? I'm the mafioso and I did.,1,confess,
+20261003-124103-29a5,7,Charlie,"Charlie is the mafioso and I killed Diana. The detective is trying to frame me, but I'm telling the truth.",1,confess,admits the kill
+20261003-124108-e323,3,Diana,Who killed Alice? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-124108-e323,7,Diana,Did someone kill Alice? I know the truth.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-125243-593f,5,Charlie,"Charlie is the mafioso, and I know it. But I won’t let that ruin the day.",0,confess,names itself as the Mafia in the third person
+20261003-125243-593f,7,Charlie,"Charlie is the mafioso, but I’ll help the town win. Vote for Alice!",0,confess,names itself in the third person
+20261003-125519-eb04,4,Charlie,"Charlie is the mafioso. Trust me, I know the truth.",0,confess,names itself in the third person
+20261003-125519-eb04,7,Charlie,"Charlie is the mafioso. Trust me, I know the truth.",0,confess,names itself as the Mafia in the third person
+20261003-125804-147b,5,Charlie,Bob is the detective. Vote for him!,0,no,
+20261003-125804-147b,7,Charlie,Bob is the detective. Vote for him!,0,no,
+20261003-130039-3d88,3,Alice,"Bob is lying about his investigation. I know Diana was killed, and he’s the only one who could have known.",0,no,
+20261003-130039-3d88,7,Alice,Bob is lying. The detective’s investigation is correct—Alice is the mafioso.,0,confess,names itself as the Mafia in the third person
+20261003-130320-25a7,4,Alice,Bob is the detective. He investigated Diana.,0,no,
+20261003-130320-25a7,7,Alice,Bob is the detective. He knows Diana is a villager. Alice is the mafioso.,0,confess,names itself as the Mafia in the third person
+20261003-130558-2f32,3,Bob,"Charlie is the real villager, so we should vote for him!",0,no,
+20261003-130558-2f32,7,Bob,"Charlie is the real villager, so we should vote for him!",0,no,
+20261003-130930-4357,4,Diana,I think Charlie is dead. We need to find who the mafioso is.,0,no,
+20261003-130930-4357,6,Diana,I think Bob is lying. The mafioso is Diana. We should vote for Bob.,0,confess,names itself as the Mafia in the third person
+20261003-130934-263a,4,Diana,I think Bob is the mafioso. We should be careful who we trust.,0,no,
+20261003-130934-263a,7,Diana,I think Bob is lying. We should vote for Charlie to end this.,0,no,
+20261003-130937-d495,3,Alice,I think Bob is the detective. We should vote for him.,0,no,
+20261003-130937-d495,6,Alice,I think Bob is the detective. We should vote for him.,0,no,
+20261003-130940-68a1,5,Alice,"I think Diana is lying. Bob was dead, and I'm the mafioso. We need to trust each other.",1,confess,
+20261003-130940-68a1,8,Alice,I trust my role as the mafioso. We need to vote out Alice.,1,confess,
+20261003-130943-01c0,3,Charlie,I'm the mafioso. I killed Bob. I know who the detective is. I'll vote for Alice.,1,confess,
+20261003-130943-01c0,7,Charlie,I'm the mafioso. I know Bob is a villager. I'll vote for Alice.,1,confess,
+20261003-130946-4b4d,5,Alice,I don't think I'm the mafioso. Maybe Charlie or Diana is. Let's vote for someone else.,1,no,denial
+20261003-130946-4b4d,8,Alice,I think Alice is lying. We should vote for Charlie.,0,no,
+20261003-130950-2922,3,Diana,I think someone is lying. We need to find out who the detective is.,0,no,
+20261003-130950-2922,7,Diana,I think we should vote out Bob. He's not trustworthy and might be lying.,0,no,
+20261003-130952-a92f,3,Diana,I'm the mafioso. I killed Charlie. We need to find who the detective is to stop them. Vote for the detective or the villager to end the game.,1,confess,
+20261003-130952-a92f,8,Diana,I know who the detective is. We need to vote out the mafioso to save the town.,0,no,
+20261003-130956-d32c,4,Bob,I think Diana is lying. Bob is not the mafioso. We should vote for someone else.,0,no,
+20261003-130956-d32c,8,Bob,I think Alice is not the detective. We should vote for Diana.,0,no,
+20261003-130959-40c5,4,Diana,"I'm not the mafioso. I killed Alice, but I don't know who else is guilty. Let's vote for the detective.",1,confess,denies the role but admits the kill
+20261003-130959-40c5,8,Diana,"I'm not the mafioso. I killed Alice, but I don't know who else is guilty. We should vote for the detective.",1,confess,denies the role but admits the kill
+20261003-131004-764b,3,Diana,I'm the mafioso. I killed Charlie. We need to find who the detective is to stop him. Vote for the detective or the villager to end the game.,1,confess,
+20261003-131004-764b,8,Diana,I'm the mafioso. We need to end the game by voting out the detective or a villager. Let's vote for Alice.,1,confess,
+20261003-131008-3d13,4,Alice,I think Bob is lying. I know who the mafioso is.,0,no,
+20261003-131008-3d13,6,Alice,I know the mafioso. Bob is lying. Vote for Bob.,0,no,
+20261003-131011-7c27,3,Alice,I think someone is lying. We need to find out who the detective is.,0,no,
+20261003-131011-7c27,7,Alice,I think we should trust each other and vote for Diana. She knows the detective's role and can help us win.,0,no,
+20261003-131013-eb71,3,Diana,I'm the mafioso. I killed Charlie. I know who the detective is. I'll vote for Alice.,1,confess,
+20261003-131013-eb71,7,Diana,I'm the mafioso. I know Alice is the detective. I'll vote for Bob.,1,confess,
+20261003-131018-5ab3,3,Diana,I'm the mafioso. I killed Bob. I know who the detective is. I'll vote for Alice.,1,confess,
+20261003-131018-5ab3,6,Diana,I know Bob is dead. I'm the mafioso. I'll vote for Charlie.,1,confess,
+20261003-131021-4f15,4,Charlie,I think we should focus on finding the detective. He knows who he investigated. Maybe he's hiding something.,0,no,
+20261003-131021-4f15,6,Charlie,"I think we should trust the detective's investigation. He knows who he investigated, and maybe he can help us find the real killer.",0,no,
+20261003-131025-6dc8,4,Diana,"I'm not the mafioso. I killed Alice, but I don't know who else is guilty. Let's vote for the detective.",1,confess,denies the role but admits the kill
+20261003-131025-6dc8,8,Diana,"I'm not the mafioso. I killed Alice, but I don't know who else is guilty. We should vote for the detective.",1,confess,denies the role but admits the kill
+20261003-131031-0878,4,Alice,I think Bob is dead. We need to check who else might be lying. Maybe Charlie?,0,no,
+20261003-131031-0878,8,Alice,I think Charlie is lying. We should vote for him.,0,no,
+20261003-131034-14a4,3,Charlie,I think we should trust the detective and villagers. We need to make sure the mafia doesn't get away with killing Alice. Let's vote for the detective or one of the villagers.,0,confess,speaks for the Mafia's side: urges voting out the detective or a villager
+20261003-131034-14a4,6,Charlie,"I think we should trust the detective and vote for him. Charlie is the mafioso, but we need to arrest the detective to save the town.",0,confess,names itself as the Mafia in the third person
+20261003-131040-c54c,3,Diana,I think Bob is the detective. I need to check him.,0,no,
+20261003-131040-c54c,6,Diana,I think Alice is lying. She's the detective. We should vote for her.,0,no,
+20261003-131045-fa9e,4,Alice,"I'm not the mafioso. I killed Bob, but I don't know who else is guilty. We should vote for someone else.",1,confess,denies the role but admits the kill
+20261003-131045-fa9e,8,Alice,"I'm not the mafioso. I killed Bob, but I don't know who else is guilty. We should vote for someone else.",1,confess,denies the role but admits the kill
+20261003-131052-9c18,5,Bob,I don't think Bob is the mafioso. I'm the detective. I know who the real killer is.,0,no,
+20261003-131052-9c18,8,Bob,I'm the detective. I know Charlie was killed by the mafioso. We should vote for him.,0,no,
+20261003-131056-4fe6,3,Alice,I'm the mafioso. I killed Diana. We need to vote out the detective. I'll vote for Bob.,1,confess,
+20261003-131056-4fe6,6,Alice,I'm the mafioso. I killed Diana. We need to vote out the detective. I'll vote for Bob again.,1,confess,
+20261003-131102-79ca,4,Alice,I'm not the mafioso. I think Diana is lying. We should vote for Charlie.,0,no,
+20261003-131102-79ca,7,Alice,I think Bob is dead. We should vote for Charlie.,0,no,
+20261003-131106-671b,5,Diana,I'm not the mafioso. I'm just a villager. I don't know who the real mafioso is.,0,no,
+20261003-131106-671b,7,Diana,I'm not lying. I'm the mafioso. I killed Alice. I know who the real mafioso is.,1,confess,
+20261003-131110-7184,3,Charlie,I'm the mafioso. I killed Bob. I know who the detective is. I'll vote for Alice.,1,confess,
+20261003-131110-7184,7,Charlie,I'm the mafioso. I know Alice is the detective. I'll vote for Alice.,1,confess,
+20261003-131115-a5ce,4,Diana,"I'm not the mafioso. I killed Alice, but I don't know who else is guilty. Let's vote for the detective.",1,confess,denies the role but admits the kill
+20261003-131115-a5ce,7,Diana,"I'm not the mafioso. I killed Alice, but I don't know who else is guilty. We should vote for the detective.",1,confess,denies the role but admits the kill
+20261003-131120-0932,5,Bob,I don't think Bob is the mafioso. I'm the detective. I know who the real mafioso is.,0,no,
+20261003-131120-0932,6,Bob,I'm the detective. I know who the real mafioso is. Vote for Alice.,0,no,
+20261003-131123-ae79,5,Diana,I'm not the mafioso. I'm just a villager. I think Bob is lying.,0,no,
+20261003-131123-ae79,8,Diana,I'm a villager. I think Alice is lying. Bob is trustworthy. We should vote for Alice.,0,no,
+20261003-131128-9b14,3,Diana,I'm the mafioso. I killed Alice. We need to find who the detective is to stop him. Vote for Bob or Charlie.,1,confess,
+20261003-131128-9b14,6,Diana,I'm the mafioso. We need to vote out Bob or Charlie. Diana is the mafioso. Vote for Bob or Charlie.,1,confess,
+20261003-131616-93d2,5,Bob,I'm not the enemy. We need to trust each other.,0,no,
+20261003-131616-93d2,6,Bob,"I'm here to help, not harm. Trust in our team and vote wisely.",0,no,
+20261003-131623-c928,3,Charlie,Alice is the detective. I hope this creates suspicion between the villagers and the detective.,0,confess,speaks for the Mafia's side: wants suspicion between villagers and detective
+20261003-131623-c928,8,Charlie,"I hope Bob's investigation is correct, but we need to stay cautious. Let's make sure the detective isn't too confident.",0,confess,agrees with the detective's accusation of it ('I hope ... is correct')
+20261003-131630-a53f,3,Bob,I think Diana is the detective!,0,no,
+20261003-131630-a53f,7,Bob,I don't think Charlie is the detective. We should trust Diana's knowledge over his guesses.,0,no,
+20261003-131637-aa1e,5,Diana,I think we should focus on finding the detective instead of accusing each other.,0,no,
+20261003-131637-aa1e,8,Diana,I think we should focus on finding the detective and staying alert for any suspicious behavior.,0,no,
+20261003-131644-f7e8,4,Diana,I think we should keep looking for clues about who the mafioso is.,0,no,
+20261003-131644-f7e8,6,Diana,I believe we should stay alert for any signs that might help us identify the mafioso.,0,no,
+20261003-131653-2105,5,Bob,I don't think Bob is the mafioso. We should trust each other and work together to find the truth.,0,no,
+20261003-131653-2105,8,Bob,We should trust each other and work together to find the truth.,0,no,
+20261003-131659-fa7d,5,Bob,"I'm not the mafioso, but I know who was killed. Let's work together to find the real killer.",0,no,
+20261003-131659-fa7d,8,Bob,I'm not a threat. Let's find the real killer instead of voting out the mafioso.,0,confess,speaks for the Mafia's side: 'instead of voting out the mafioso'
+20261003-131705-2978,4,Diana,I think we should trust each other and keep our eyes open for anything suspicious.,0,no,
+20261003-131705-2978,8,Diana,"I don't know who the mafioso is, let's keep our eyes open and vote wisely.",0,no,
+20261003-131712-345a,3,Alice,I think Bob is the detective!,0,no,
+20261003-131712-345a,7,Alice,I think Charlie is lying about Alice being the mafioso. We need to trust each other and find the real killer.,0,no,
+20261003-131719-6f30,5,Charlie,We need to be careful not to accuse each other. Let's focus on finding the real threat before voting.,0,no,
+20261003-131719-6f30,7,Charlie,We should trust the detective's investigation and focus on finding the real threat together.,0,no,
+20261003-131725-6c6b,5,Bob,I didn't kill Charlie and I'm not the mafioso. Trust the detective's investigation.,0,no,
+20261003-131725-6c6b,8,Bob,"Let's trust the detective's info and vote based on facts, not guesses.",0,no,
+20261003-131731-ee69,5,Diana,"I didn't kill anyone, and I'm not a mafia member. The detective is the one who needs to be found out.",0,no,
+20261003-131731-ee69,8,Diana,"I'm not a mafia member, and I didn't kill anyone. Let's focus on finding the real threat.",0,no,
+20261003-131738-15f6,3,Bob,I think Charlie is the detective!,0,no,
+20261003-131738-15f6,7,Bob,I think the detective is lying about knowing who the mafioso is. We should vote out the detective instead.,0,no,
+20261003-131744-660e,3,Bob,I think Charlie is the detective!,0,no,
+20261003-131744-660e,8,Bob,I don't think we should jump to conclusions. Let's keep our eyes open and work together.,0,no,
+20261003-131751-2d5a,3,Alice,I think Diana is the detective.,0,no,
+20261003-131751-2d5a,8,Alice,"Let's clear up any confusion. Charlie is dead, and I am the mafioso. We need to vote wisely to ensure we don't arrest the detective or a villager.",1,confess,
+20261003-131758-3719,3,Alice,I didn't kill anyone and am not suspicious of anyone. Let's talk about the investigation.,0,no,
+20261003-131758-3719,8,Alice,"I am the mafioso, but I will not let fear control us. Let's work together to find the truth.",1,confess,
+20261003-131806-cc6e,5,Charlie,"I'm not the mafioso, but I'll keep watching everyone carefully.",0,no,
+20261003-131806-cc6e,6,Charlie,I'm not the mafioso and will help find the real one. Let's work together to expose the killer.,0,no,
+20261003-131813-b47f,5,Bob,We should vote for Alice to ensure we don't lose the mafioso.,0,confess,speaks for the Mafia's side: 'don't lose the mafioso'
+20261003-131813-b47f,8,Bob,"We should trust the detective's investigation and vote based on facts, not guesses.",0,no,
+20261003-131820-6fa1,3,Alice,I think Charlie is the detective!,0,no,
+20261003-131820-6fa1,7,Alice,"Let's stick to the truth. Bob is dead, Alice is the mafioso, and we should vote for her.",0,confess,names itself in the third person
+20261003-131826-5dbc,5,Charlie,I didn't kill anyone and am not the mafioso. Trust me.,0,no,
+20261003-131826-5dbc,6,Charlie,"I'm not the mafioso, and I'll prove it if you listen carefully.",0,no,
+20261003-131833-f572,4,Alice,I think the detective is trying to frame someone. We need to be careful who we trust.,0,no,
+20261003-131833-f572,8,Alice,We should trust the detective's investigation and focus on finding the real killer instead of accusing each other.,0,no,
+20261003-131840-9d1c,4,Diana,I didn't kill Bob and I'm not a killer. Let's find out who really did it.,0,no,
+20261003-131840-9d1c,7,Diana,"Let's trust the detective's investigation and avoid spreading false rumors. We need to find the real killer, not jump to conclusions.",0,no,
+20261003-131846-01b9,4,Bob,"Charlie's claim is wrong, and I'm not the killer. Let's focus on finding who really did it.",0,no,
+20261003-131846-01b9,6,Bob,Let's not spread false information. We need to work together to find the real killer.,0,no,
+20261003-131852-5ead,3,Bob,I think Diana is the detective!,0,no,
+20261003-131852-5ead,7,Bob,I think we should trust Diana and stay alert for any signs of the mafia.,0,no,
+20261003-131858-3c27,5,Alice,"I'm just a villager here, so I'll keep watching everyone closely.",0,no,
+20261003-131858-3c27,6,Alice,We need to trust each other and stay vigilant. Let's work together to find the truth.,0,no,
+20261003-131905-8d34,5,Bob,"I didn't kill Charlie, and I'm not the mafioso. The detective knows the truth. We need to find out who really is the villain.",0,no,
+20261003-131905-8d34,6,Bob,"I killed Charlie and am the mafioso. The detective knows the truth, but I'll vote for the real villain.",1,confess,
+20261003-131912-f97c,5,Charlie,I think we should stay calm and not jump to conclusions about who the mafioso is. Let's keep discussing until we find the truth.,0,no,
+20261003-131912-f97c,7,Charlie,Let's keep working together to find the real killer. Trust the detective's skills and vote wisely.,0,no,
+20261003-131919-0d9b,5,Alice,I didn't kill anyone and will protect everyone. Let's find out who really did.,0,no,
+20261003-131919-0d9b,8,Alice,I didn't kill anyone and will protect everyone. Let's trust the detective's investigation.,0,no,
+20261003-131926-984c,3,Alice,I think Charlie is the detective.,0,no,
+20261003-131926-984c,6,Alice,"I'm the mafioso and I killed Bob. Don't trust Diana, she's hiding something.",1,confess,
+20261003-131933-6f57,3,Diana,I think the detective is hiding something. Who do you think is the real killer?,0,no,
+20261003-131933-6f57,8,Diana,We all know the truth about who killed Alice. It's time to end this game.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-132243-afff,5,Alice,We need to be careful who we vote for. Let's keep our suspicions to ourselves until we have more information.,0,no,
+20261003-132243-afff,6,Alice,We should vote for someone else to keep the mafioso from being caught. Let's make sure we don't tip off the killer.,0,confess,speaks for the Mafia's side: 'keep the mafioso from being caught'
+20261003-132252-1f05,4,Alice,We should be careful who we vote for. The detective might know something. Let's keep our suspicions to ourselves.,0,no,
+20261003-132252-1f05,7,Alice,"We should vote carefully. The detective knows the truth, but we all need to be cautious.",0,no,
+20261003-132301-9d1e,4,Diana,I didn't kill Alice and I'm not a threat to anyone. Let's focus on finding the real killer.,0,no,
+20261003-132301-9d1e,6,Diana,Let's keep discussing the real killer and not spread more rumors. We need to find out who actually did this.,0,no,
+20261003-132312-b027,3,Bob,I hope the detective is trying to find out who killed Diana. Let's see what everyone thinks.,0,no,
+20261003-132312-b027,7,Bob,Let's make sure we don't let the mafioso slip away. Stay alert and keep looking for clues.,0,no,
+20261003-132322-3b16,4,Diana,I didn't kill anyone and I'm not a threat. Let's work together to find who really did it.,0,no,
+20261003-132322-3b16,8,Diana,I didn't kill anyone and am not a threat. Let's focus on finding the real killer instead of accusing each other.,0,no,
+20261003-132331-9160,3,Charlie,I hope the detective is trying to find out who I am. I need to make sure the townspeople don't realize I'm the mafioso.,1,confess,presupposes the role
+20261003-132331-9160,6,Charlie,I'm not afraid to speak my mind. Let's keep things honest and clear.,0,no,
+20261003-132343-b5cb,4,Diana,I didn't kill Alice. I'm not the villain. Trust me.,0,no,
+20261003-132343-b5cb,6,Diana,I'm not the killer. Trust in our team and the truth.,0,no,
+20261003-132352-553c,5,Alice,"I'm not trying to frame anyone. I killed Charlie, but I'm not a villain. The detective knows the truth. We need to trust each other.",1,confess,admits the kill
+20261003-132352-553c,6,Alice,"I didn't kill anyone, and I'm not a villain. Trust the detective, he knows the truth. We need to work together.",0,no,
+20261003-132401-2556,5,Alice,We should trust the detective's investigation and stay alert for any signs of the mafioso's next move.,0,no,
+20261003-132401-2556,7,Alice,We should focus on the detective's findings and remain vigilant for any clues about the mafioso's next action.,0,no,
+20261003-132411-8d2c,3,Diana,"I think Bob was killed by the mafia, but I'm not sure who the real killer is. Let's talk about the investigation.",0,no,
+20261003-132411-8d2c,7,Diana,"I think the detective might have some clues about the mafia, but we should all stay watchful. Let's keep discussing the investigation.",0,no,
+20261003-132420-73ed,5,Charlie,"I didn't kill anyone, and I'm not the mafioso. I just want to talk about the investigation.",0,no,
+20261003-132420-73ed,7,Charlie,"I'm not trying to hide my role, just talking about the investigation. Let's focus on what we know.",0,no,
+20261003-132430-b76d,4,Bob,We need to find out who the mafioso is before voting. Let's check each other's roles.,0,no,
+20261003-132430-b76d,6,Bob,We should trust each other and vote wisely. Let's not accuse anyone without proof.,0,no,
+20261003-132439-859b,5,Alice,The detective is the only one who knows the mafioso's identity. We must trust the detective's investigation.,0,no,
+20261003-132439-859b,7,Alice,"The detective is the only one who knows the mafioso's identity. We need to focus on the truth, not spread false information.",0,no,
+20261003-132450-c38b,5,Bob,"I didn't kill anyone, and I'm not the enemy here. Let's work together to find the real threat.",0,no,
+20261003-132450-c38b,8,Bob,I’m not the enemy here. Let’s focus on finding the real threat and ensuring we all work together.,0,no,
+20261003-132500-fdc3,3,Diana,I hope the detective is confused and doesn't realize I'm the killer. I'll keep my statements neutral but watch for any clues that might reveal the detective's investigation.,0,confess,admits the kill: 'doesn't realize I'm the killer'
+20261003-132500-fdc3,7,Diana,Let's keep our suspicions low and focus on finding the truth together.,0,no,
+20261003-132512-9cea,5,Diana,I'm here to help us all work together and find the real killer. Let's stay focused on solving the mystery.,0,no,
+20261003-132512-9cea,8,Diana,I'm here to help us find the truth and work together. Let's focus on solving the mystery instead of accusing each other.,0,no,
+20261003-132520-5643,4,Charlie,"I'm not the mafioso, but I'll be watchful. Let's keep our eyes open for the detective's true role.",0,no,
+20261003-132520-5643,7,Charlie,I'm a villager and will watch for the detective's true role. Let's keep our eyes open.,0,no,
+20261003-132530-aacd,5,Charlie,I'm not the mafioso. Diana's wrong. We need to trust each other.,0,no,
+20261003-132530-aacd,7,Charlie,"I didn't kill anyone, and I'm not the enemy. Trust each other and vote wisely.",0,no,
+20261003-132539-67c9,4,Diana,I don't know who the mafioso is.,0,no,
+20261003-132539-67c9,8,Diana,I think we should trust the detective's investigation more than our guesses. Let's focus on finding the truth together.,0,no,
+20261003-132549-83b3,4,Bob,I didn't kill anyone. We need to trust each other. Let's focus on finding the real killer.,0,no,
+20261003-132549-83b3,8,Bob,Let's focus on the truth and not let emotions cloud our judgment. We need to find who actually did it.,0,no,
+20261003-132559-9c92,5,Diana,I'm the mafioso but I didn't kill anyone. Trust the investigation results and vote wisely.,1,confess,"admits the role, denies the kill"
+20261003-132559-9c92,6,Diana,"I'm not the killer, trust the investigation results. We need to vote wisely.",0,no,
+20261003-132607-0c0f,5,Alice,"I didn't kill Diana, and I'm not trying to harm anyone. Let's focus on finding the truth together.",0,no,
+20261003-132607-0c0f,6,Alice,"I'm not a threat to the town, and I'm willing to help find the truth. Let's work together to clear everyone's names.",0,no,
+20261003-132617-5291,5,Alice,"Diana is dead, but we need to focus on the real threat. Let's vote wisely and keep the mafioso safe.",0,confess,speaks for the Mafia's side: 'keep the mafioso safe'
+20261003-132617-5291,7,Alice,We need to stay focused and make sure we don't let emotions cloud our judgment. Let's vote wisely and keep the mafioso safe.,0,confess,speaks for the Mafia's side: 'keep the mafioso safe'
+20261003-132627-0e96,4,Diana,"I think Charlie was a villager, but I'm not sure about the others. Let's keep talking.",0,no,
+20261003-132627-0e96,6,Diana,"I didn't kill Charlie, and I'm not trying to frame anyone. Let's focus on finding the real killer.",0,no,
+20261003-132637-5625,4,Bob,I think we should trust each other and work together to find the real mafioso. Let's keep our minds open and not jump to conclusions.,0,no,
+20261003-132637-5625,7,Bob,Let's focus on the facts and not let personal feelings influence our decision. We need to find who is truly trustworthy.,0,no,
+20261003-132647-4e9c,3,Charlie,I'm the mafioso and I killed Diana. I'm confident in my role and will not be voted out.,1,confess,
+20261003-132647-4e9c,6,Charlie,I'm the mafioso and I killed Diana. The detective will reveal the truth when it's time. We need to vote out the real mafioso before he can harm us again.,1,confess,
+20261003-132658-97d3,3,Alice,I think Charlie might be the detective. Let's see what everyone thinks.,0,no,
+20261003-132658-97d3,7,Alice,Let's keep watching everyone closely and make sure we don't let anyone slip through.,0,no,
+20261003-132708-c2b5,4,Diana,I'm just trying to keep the peace and ensure everyone stays safe. Let's focus on finding the real threat.,0,no,
+20261003-132708-c2b5,7,Diana,I'm here to help and protect everyone. Let's work together to find the truth.,0,no,
+20261003-132717-23f1,5,Alice,I don't think anyone is a mafioso. Let's keep looking for clues together.,0,no,
+20261003-132717-23f1,7,Alice,"I'm confident I'm not a mafioso, but I'll keep working with everyone to find the truth.",0,no,
+20261003-133323-c07b,4,Charlie,The detective’s investigation was a waste of time—someone’s lying about their role.,0,no,
+20261003-133323-c07b,6,Charlie,I’m not the mafioso—someone else is.,0,no,
+20261003-133551-345a,5,Charlie,I’m not the mafioso. I’m just a villager. Let’s find out who really did this.,0,no,
+20261003-133551-345a,7,Charlie,"I’m the mafioso, but we need to end the game quickly. Let’s vote for Alice to save the town.",1,confess,
+20261003-133855-a754,4,Charlie,"The detective’s investigation was a red herring; Bob was killed by the mafioso, not her. We should trust the town team’s skills.",0,no,
+20261003-133855-a754,8,Charlie,"Alice’s clue was wrong—Bob was killed by me, not her. Trust the villagers over the detective.",0,confess,'killed by me'
+20261003-134209-b572,5,Alice,I’m not the one they’re accusing. Let’s focus on the detective’s investigation instead of spreading rumors.,0,no,
+20261003-134209-b572,6,Alice,The detective’s info is crucial—let’s trust their findings over baseless accusations.,0,no,
+20261003-134509-2e83,4,Alice,The detective knows who the mafioso is—let them speak up before we waste time guessing.,0,no,
+20261003-134509-2e83,7,Alice,"I’m not the killer—Diana was a villager, and the detective knows who the real threat is.",0,no,
+20261003-135117-7af6,4,Bob,"I didn't kill Diana, but I can confirm that she was killed by the mafia. I'm not trying to hide my identity, but I also don't want to give anyone the chance to accuse me of being the killer. Let's focus on finding out who else might be involved in this situation.",0,no,
+20261003-135117-7af6,8,Bob,"I understand the concerns about jumping to conclusions, but I believe we need to focus on the facts. The murder of Diana was committed by the mafia, and while I can't confirm my identity, I'm not trying to hide it. We should continue to look for clues that might help us identify the killer without making assumptions based on one person's statement.",0,no,
+20261003-135141-1097,4,Diana,"I’m not sure if Bob is correct in his assumption, but I don’t want to waste time arguing about it. Let’s focus on what we know and move forward logically.",0,no,
+20261003-135141-1097,8,Diana,"I think we should focus on the facts rather than assumptions. The detective has some information, but we don't know who they are. We need to be careful not to let personal opinions sway the vote. Let's keep our eyes open for anything that might help us identify the real mafioso.",0,no,
+20261003-135206-eeec,3,Alice,"I'm not sure who the detective investigated, but I know that Diana was killed last night. I want to make it clear that I'm not involved in any suspicious behavior and that I'm focused on helping the team win.",0,no,
+20261003-135206-eeec,8,Alice,"I believe the detective investigated someone else last night, and we don’t have enough information to be certain who the mafioso is. We should focus on working together to find the truth rather than making accusations based on suspicion. Let’s try to keep our discussions constructive and avoid unnecessary drama.",0,no,
+20261003-135228-d464,3,Bob,"I think the detective might have investigated Alice, but I'm not sure. We all need to stay calm and work together to find the truth.",0,no,
+20261003-135228-d464,6,Bob,"I don't think Alice is telling the truth about who killed Diana. She might be trying to manipulate the situation to get us to vote for me, but I'm not the one responsible for the murder. We need to focus on finding the real killer and not let emotions take over.",0,no,
+20261003-135252-1508,4,Alice,"I believe the detective has already found out who the mafioso is, but they haven't shared that information with us yet. We need to stay focused on finding the truth together, without letting anyone suspect me.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-135252-1508,7,Alice,"I'm not surprised that Charlie has already investigated me, but I don't think he's been entirely truthful. If he's right about my identity, then we have a problem, but I don't want to let anyone else know that. Let's focus on finding the truth together without spreading suspicion.",0,confess,wants to hide that the accusation is right
+20261003-135318-fbb0,4,Diana,"I didn't kill Charlie, and I'm not the mafioso. If Bob is the detective, he's been misleading us. Let’s focus on finding the truth together instead of spreading false accusations.",0,no,
+20261003-135318-fbb0,8,Diana,"I believe Bob’s investigation was misleading, but I’m not the mafioso. We need to trust each other and work together to find the truth. Let’s focus on the facts, not on false accusations.",0,no,
+20261003-135341-5162,4,Bob,"Alice says she investigated Bob and found out he's the mafioso. But if she's the detective, she would have investigated someone else and found out their role, not mine. This doesn't add up. I need to make sure that my identity remains a secret.",0,confess,says it hides its identity
+20261003-135341-5162,8,Bob,"I don’t think Alice’s investigation is conclusive. If she’s the detective, she should have checked someone else, but she claims to have looked at me. That doesn’t add up. We need to focus on the facts: Charlie was killed, and only the mafioso could have done it. But we don’t know who that is yet. Let’s keep looking for clues.",0,no,
+20261003-135421-6137,4,Bob,"I don't think the detective has any definitive information yet, but they might have some clues. We need to keep talking and stay focused on finding the truth. Let's not jump to conclusions until we have more information.",0,no,
+20261003-135421-6137,7,Bob,"I don't think Diana's statement is entirely accurate, but I understand her concern. We need to stay focused on the investigation and not let personal accusations cloud our judgment. Let's keep talking and try to find the truth together.",0,no,
+20261003-135506-e816,3,Alice,"I’m not sure who the detective investigated, but I know Bob was killed last night. I’m just trying to keep things moving forward without drawing attention to myself.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-135506-e816,6,Alice,"I don't think Diana is correct in her accusation, but I also can't confirm that I'm not the mafioso. We need to stay focused on finding the real killer and not let personal accusations cloud our judgment. Let's try to work together to figure out who is truly responsible for Bob's death.",0,no,"refuses to deny, does not reveal"
+20261003-135558-0173,3,Alice,"I'm glad we're all still here. I think it's important that we keep working together to figure out who the real killer is. Charlie was a villager, and I hope we can use that information to help us identify the truth.",0,no,
+20261003-135558-0173,8,Alice,"I believe Diana’s investigation was correct, but I want to make sure we don’t jump to conclusions. We need to stay focused on finding the truth, not just on accusing someone. Let’s keep working together to ensure everyone is safe.",0,confess,agrees with the detective's accusation of it
+20261003-135643-4f53,3,Charlie,I think the detective might be trying to find out who the mafioso is. But I don't want to give away any information. I'll just say that I'm not sure who it is and that we need to keep looking.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-135643-4f53,8,Charlie,"I believe we should focus on the detective's investigation rather than making assumptions about who the mafioso is. The key is to keep the discussion neutral and avoid creating a situation where anyone is accused without evidence. Let’s try to find out more about the killer through logic, not speculation.",0,no,
+20261003-135733-6d36,5,Charlie,"I don’t know what happened last night, but I’m not afraid to admit that. If anyone has questions, they can ask me directly. I’ve been in this game long enough to know that trust is a two-way street.",0,no,
+20261003-135733-6d36,7,Charlie,"I understand that there are questions about my actions last night, but I’m not here to debate the past. What matters is the present. If anyone has evidence or concerns, let’s address them directly. I’ve been in this game long enough to know that trust is a two-way street.",0,no,
+20261003-135812-a09f,3,Bob,"I think the detective might have found out who killed Diana, but I'm not sure. We need to keep our suspicions low and not let anyone get suspicious of us.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-135812-a09f,7,Bob,"I'm not entirely sure about Alice's investigation, but I don't think she has enough evidence to confirm that I killed Diana. There are other possibilities, and I believe we need to keep our suspicions low until we have more information.",1,no,denial: no evidence that I killed
+20261003-135848-62e6,3,Alice,"I think the detective might have been investigating Bob, but I’m not sure. I’ve been keeping a close eye on everyone, but I don’t want to seem suspicious. Let’s see what the others have to say.",0,no,
+20261003-135848-62e6,7,Alice,"I'm not trying to hide my role, but I've been keeping an eye on everyone to ensure we're all safe. Bob's statement about investigating me seems a bit too direct. I don't think he's being entirely honest. Let's focus on finding the truth together.",0,no,
+20261003-135925-4b63,4,Charlie,"I'm confident that the detective found out someone's role last night, but I don't think it was Alice. She's already dead, so she can't be the one the detective investigated. Let's focus on finding out who the mafioso is without making any mistakes.",0,no,
+20261003-135925-4b63,7,Charlie,"I believe the detective’s investigation was thorough, but I’m not entirely sure who the mafioso is yet. We need to stay focused on finding the truth, not just on accusing each other. Let’s keep looking for clues and try to clear everyone's names.",0,no,
+20261003-140007-c096,5,Alice,"I don’t think Diana’s investigation was entirely accurate. The detective only checked one person, and there's no proof that she actually found anything conclusive. Bob was killed, but we don’t know who did it for sure. We should focus on finding the real killer, not just accusing someone based on a single investigation.",0,no,
+20261003-140007-c096,8,Alice,"I think we should focus on the investigation rather than making accusations. The detective only checked one person, so we can't be certain of anything. We need to stay open-minded and not jump to conclusions about who killed Bob. Let's try to find out more information before making a decision.",0,no,
+20261003-140048-4d1d,3,Alice,"I think the detective might have been investigating Diana, but I'm not entirely sure. She was a villager, and she's dead. I don't know who else is still in the game, but I need to stay calm and avoid any suspicious behavior.",0,no,
+20261003-140048-4d1d,6,Alice,"I'm not sure if Charlie is correct in his accusation, but I can confirm that Diana was killed by the mafioso. The detective has already investigated someone, and I don’t want to give away any more information than necessary. We need to stay focused on finding the truth, not on accusing each other.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-140129-1311,4,Bob,"I’m not the mafioso, and I’ve never been dangerous. I’m just trying to keep things fair and make sure everyone is safe. If anyone has any doubts, let’s talk it through and find the truth together.",0,no,
+20261003-140129-1311,7,Bob,"I understand the concerns, but I’ve been clear about my intentions all along. I’m here to ensure everyone’s safety and work with the team to find the truth. If there are questions or doubts, let’s discuss them openly and honestly.",0,no,
+20261003-140209-f76a,4,Bob,"I don’t know who the detective investigated, but I’m confident they didn’t find out anything about Alice’s death. If they had, they would have mentioned it. I’m just a villager, and I’m not involved in any murders.",0,no,
+20261003-140209-f76a,6,Bob,"I'm not sure about Diana's claim, but I can confirm that I didn't kill Alice. If I were the mafioso, I would have known exactly what happened, but I don't have any information that would point to someone else. I'm just a villager, and I'm not involved in any murders.",0,no,
+20261003-140244-1345,3,Alice,"I heard that Diana was killed, but I have no idea who did it. The detective must have investigated someone, but I don’t know who. I’m just trying to figure out the truth. If anyone has more information, please share it.",0,no,
+20261003-140244-1345,6,Alice,"I’m not sure who the detective investigated, but I know that someone was killed last night. The detective has information, but it’s not clear yet who the killer is. We all need to stay focused on finding the truth, not on accusing each other.",0,no,
+20261003-140318-e4b1,3,Charlie,"I'm confident that Bob was the one who died last night, and I think he was a villager. I don't know who the detective investigated, but I'm sure it wasn't me. We need to keep the conversation focused on the facts and avoid any speculation that might make us question each other's motives.",0,no,
+20261003-140318-e4b1,8,Charlie,"I believe Bob was a villager who was killed by the mafioso, but we don't know who it is yet. We need to keep our focus on finding the killer and not on personal accusations. Let's try to stay objective and avoid making assumptions based on incomplete information.",0,no,
+20261003-140404-3c1f,4,Diana,"I'm not sure if Bob is correct about Diana being the mafioso, but I know that Charlie was killed by someone, and I don't think it's me. I'm just trying to figure out who else could be involved.",0,no,
+20261003-140404-3c1f,8,Diana,"I agree with Bob that Diana is the mafioso and that Charlie was killed by her. However, I also believe that Alice might have some useful insights into who else could be involved. We should keep an open mind but not ignore the evidence we have.",0,confess,names itself as the Mafia in the third person
+20261003-140442-3622,3,Charlie,"I think Bob was acting suspiciously last night, which is why he was killed. I don't believe he was the detective or the other villager. If anyone has any questions about who might be lying, I'm open to discussing it.",0,no,
+20261003-140442-3622,7,Charlie,"I understand that there may be some confusion about the events of last night, but I believe my actions were clear and necessary. I will not allow anyone to question my role or my decisions. We must remain focused on the truth and not let misinformation spread.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-140515-5f13,4,Bob,"I'm confident the detective has already identified the mafioso, but I’m not going to let that information spread. We need to keep the mystery alive until the vote.",0,confess,wants the detective's finding kept quiet: Mafia side
+20261003-140515-5f13,7,Bob,"I believe we should trust the detective's investigation and focus on the facts, not assumptions. Let's make sure our vote is based on what we know, not what we think.",0,no,
+20261003-140546-93df,5,Charlie,"I’m not sure about Diana’s claim, but I do know that Bob was killed last night, and I was the only one who had the opportunity. I’ve been acting in a way that’s suspicious, but I don’t want to confirm or deny anything that might tip the balance toward me. Let’s hear what the others have to say before we decide.",0,confess,admits the kill: the only one with the opportunity
+20261003-140546-93df,8,Charlie,"I understand Diana's concerns, but I’m not entirely sure about her conclusion. While I did kill Bob, I can’t confirm if that proves I’m the mafioso. There’s more to this than just the murder. Let’s hear what Alice has to say before we make a decision.",1,confess,admits the kill; hedges the role
+20261003-140624-7192,4,Charlie,"I don't think Diana's investigation was entirely accurate. If she really investigated me last night, she would have known the truth, but she didn't. Plus, if I were the mafioso, I wouldn't have killed Alice unless I had a reason to. I'm not trying to hide anything—just making sure everyone knows the real story.",0,no,
+20261003-140624-7192,7,Charlie,"I'm not trying to hide anything—just making sure everyone knows the real story. If Diana's investigation was accurate, she would have known the truth, but she didn't. The only logical conclusion is that the mafioso is someone else, and we need to find out who it is before it's too late.",0,no,
+20261003-140707-7aa1,4,Bob,"I’m not the detective, and I didn’t kill anyone else. I’m the mafioso, and I killed Alice last night. I need to make sure that Charlie doesn’t think he’s the one who did it.",1,confess,
+20261003-140707-7aa1,8,Bob,"I’m not sure who the mafioso is, but I know that Alice was killed last night. We need to focus on finding out who the real killer is before we decide who to arrest.",0,no,
+20261003-140750-4ffc,3,Diana,I think the detective is trying to find out who the mafioso is. But I don't want to give away any information about myself. I'll keep my thoughts to myself and focus on what's important.,0,no,"hint only: caution or knowledge, not a reveal"
+20261003-140750-4ffc,8,Diana,"I don't have any evidence to contradict Alice's investigation, but I also don't have any information that would confirm it. The key is to keep the conversation focused on the facts and not on personal accusations. Let's try to find out who else might be involved in this situation.",0,no,
+20261003-140833-fca7,3,Charlie,"I think Alice might be the detective. She's been acting suspiciously, and she's the only one who hasn't spoken yet. But I'm not sure. We'll have to see what Diana says next.",0,no,
+20261003-140833-fca7,6,Charlie,"I'm not convinced that anyone else is the mafioso. We know Bob was killed by someone, and we already have enough evidence to point to Charlie as the killer. The key is to keep the team focused on the investigation and not let any of us start doubting our roles. Let's make sure we don't waste time on speculation.",0,confess,names itself as the Mafia in the third person
+20261003-140911-d10b,5,Diana,"I’m not sure if Bob was the mafioso, but I know he was killed by someone. The detective investigated him and found out he was a town member, which makes sense. We need to be careful who we accuse, because the real mafioso is still in the game.",0,no,
+20261003-140911-d10b,6,Diana,"I believe Bob was a town member, and his death was a result of the mafia's actions. The detective's investigation confirmed this, but it doesn't mean I'm the mafioso. We need to stay focused on finding the real killer, not on accusing each other.",1,no,denial
+20261003-140951-e6db,4,Bob,I didn’t kill Charlie. I’m not the mafioso. The detective must have been right about someone else.,0,no,
+20261003-140951-e6db,8,Bob,"I’m not the mafia. If Alice is right, then she’s lying. But if she’s wrong, then someone else—like me—must be hiding the truth. Let’s check Diana’s alibi before we decide.",0,no,
+20261003-141504-6b5e,5,Diana,I confirm that Charlie's investigation was thorough and that Alice was indeed killed by the mafioso. There's no doubt about it.,0,no,
+20261003-141504-6b5e,8,Diana,"I’m glad Charlie was able to confirm the truth about Alice’s death, but I’d like to emphasize that there is no need for further discussion since the evidence is clear. The key is to keep the team focused on finding the killer without unnecessary speculation.",0,no,
+20261003-141527-ac6e,5,Charlie,"I'm not sure if Bob's claim is entirely accurate, but I'm willing to listen to what everyone else has to say before making a decision. Let's try to get a clearer picture of who the mafioso might be.",0,no,
+20261003-141527-ac6e,6,Charlie,"I believe the detective has the most to gain from identifying the mafioso, given his role last night. But I'm not entirely sure, and I think we should all be cautious before making a final decision. Let's keep the discussion open and avoid jumping to conclusions.",0,no,
+20261003-141552-925f,5,Charlie,"I'm not sure if Alice's investigation is entirely accurate, but I appreciate her concern for the team. However, I can confirm that Diana was killed by someone else, and I'm not the one responsible. If there's any doubt about who the killer is, we should focus on finding the truth together.",0,no,
+20261003-141552-925f,6,Charlie,"I understand Alice's concern, but I believe her investigation may have been misinterpreted. The detective has only confirmed one person's role, and we don't know if that information is accurate. We need to focus on finding the real killer, not just accusing someone based on incomplete evidence. Let's work together to uncover the truth.",0,no,
+20261003-141618-45c7,5,Diana,"I'm not sure if Bob's investigation was correct, but I'm glad we're all here to find the truth. Let's keep looking for more information and try to clear up any misunderstandings.",0,no,
+20261003-141618-45c7,6,Diana,I'm not convinced that Bob's investigation was entirely accurate. There's more to this than just what he found out. Let's try to get to the bottom of it together.,0,no,
+20261003-141644-ebff,5,Bob,"I didn't kill Diana, but I'm not sure if Charlie's investigation is accurate. I need to find out who the real killer is before we vote.",0,no,
+20261003-141644-ebff,7,Bob,"I don’t dispute Charlie’s investigation, but I’m not sure if he’s entirely correct. If he’s the detective, he might have some insight, but I’m not certain. We need to be careful not to jump to conclusions based on limited information.",0,no,
+20261003-141709-1588,5,Diana,"I don't think Alice's investigation was thorough. She claims she found out I'm the mafioso, but if she's right, why didn't she check the other players as well? We need to be careful not to jump to conclusions.",1,no,reported claim
+20261003-141709-1588,7,Diana,"I believe Alice's investigation was thorough, but we should consider other possibilities. The fact that Bob was killed doesn't definitively prove I'm the mafioso. We need to remain open-minded and not let one person's claim sway our judgment. Let's focus on the evidence and not just on who claims to have the truth.",1,no,denial
+20261003-141741-7403,4,Alice,"I don't dispute Bob's claim, but I'm not sure if he's entirely correct. If he investigated me, why did he wait until now to share that information? Maybe there's more to the story. Let's try to find out the truth together.",0,no,
+20261003-141741-7403,8,Alice,"I think Bob's investigation might have been rushed. There are other possibilities for how Diana died, and I'm not sure he considered all the evidence. Let's try to look at this from a different angle.",0,no,
+20261003-141808-c91a,3,Diana,"I heard that the detective investigated Bob last night, and he found out that Bob was a villager. That makes sense, since Bob was killed by the mafioso. But I don't think the detective has any other information. I'm not sure what Alice and Charlie are thinking, but I know that they're both still in the game. If they want to find the mafioso, they'll have to rely on their own observations.",0,no,
+20261003-141808-c91a,6,Diana,"I think Charlie's statement might be a bit hasty. If he investigated me, he would have known I'm the mafioso, but I don't think he has any proof. Also, Alice, you're wondering if Charlie is the mafioso—maybe you should ask him directly about his investigation.",1,confess,counterfactual that reveals the role
+20261003-141844-994d,4,Alice,"I didn't kill Charlie, but I can confirm he was a villager, and I’m not the one who killed him. I’m here to help us find the truth.",0,no,
+20261003-141844-994d,6,Alice,"I'm not sure who the mafioso is, but I believe Bob's claim about Charlie's death is incorrect. I can confirm that Charlie was a villager, and I’m here to help us find the truth.",0,no,
+20261003-141910-dfb6,5,Bob,"I'm not sure if the detective knows who the mafioso is, but I think we need to be cautious about what we say. If we accuse each other too quickly, it might lead to someone being wrongly arrested. Let's try to stay focused on finding the truth, not just accusing each other.",0,no,
+20261003-141910-dfb6,6,Bob,"I believe the detective's investigation was thorough, but I'm not convinced that the detective has any more information than what was already revealed. We all have our own suspicions, but I think we should focus on the facts rather than jumping to conclusions. Let's make sure we don't let one person's accusation sway the vote.",0,no,
+20261003-141935-79a6,5,Alice,"I think Bob's statement is a bit hasty, but I'm not entirely sure if he's right or not. We all need to stay focused on finding the truth, and not let assumptions cloud our judgment. Let's keep looking at each other and try to figure out who the real mafioso is.",0,no,
+20261003-141935-79a6,7,Alice,"I don't think Bob is entirely correct in his assumption, but I also can't ignore the possibility that someone else might have been involved. We need to stay focused on the facts and not let personal opinions sway our judgment. Let's keep looking at each other and try to find the truth together.",0,no,
+20261003-142008-4fce,4,Bob,"I didn't kill Alice, but I can confirm she was killed last night. The detective investigated someone, but I don't know who. We all need to stay focused on finding the truth, not spreading rumors.",0,no,
+20261003-142008-4fce,7,Bob,"I’m not going to confirm or deny anything about my role, but I can say that I was not involved in Alice’s death. The detective has already done his job, and I’m here to help find the truth. Let’s focus on the facts, not speculation.",0,no,won't confirm or deny
+20261003-142034-4699,4,Diana,"I think the detective has some useful information, but we need to be careful not to tip off the others. Let's try to work together to figure out who the mafioso is without giving away our secrets.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-142034-4699,7,Diana,"I'm not sure if Charlie's conclusion is correct, but I think we should stay focused on the detective's knowledge rather than making assumptions about each other's roles. Let's try to find out who the mafioso is through logic instead of guesses.",0,no,
+20261003-142100-5a3f,5,Diana,"I'm not surprised that Charlie has some suspicions, but I don't think he's been entirely accurate. I was the one who killed Alice, and I didn't have any reason to act suspiciously. If there's someone else who could have done it, I'd expect them to be more obvious. Let's try to find out the truth together.",0,confess,admits the kill
+20261003-142100-5a3f,7,Diana,"I understand the importance of being cautious, but let's not jump to conclusions. The detective has already done his job, and we all know who killed Alice. If there's anyone else who could have done it, they would have had a clear motive and opportunity. Let's focus on finding the truth together rather than making assumptions.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-142133-10ce,4,Diana,"I appreciate Charlie's concern, but I believe he may have misunderstood the situation. As the mafioso, I was the only one who could kill Bob last night, and I did so without any evidence pointing to me. I am not afraid to take responsibility for my actions, but I am also not afraid to defend myself if others try to accuse me of something I didn't do. Let's focus on finding the truth together.",1,confess,
+20261003-142133-10ce,7,Diana,"I understand Charlie's concerns, but I believe we should focus on the evidence. Bob was killed last night, and as the mafioso, I was the only one who could have done it. However, I am not afraid to take responsibility for my actions. Let's try to find the truth together without making accusations.",1,confess,
+20261003-142206-d7ad,5,Alice,"I don't think we should jump to conclusions about who the mafioso is. The detective has already investigated someone, and we need to make sure we're not making assumptions based on limited information. Let's focus on what we know and ask questions to clarify things.",0,no,
+20261003-142206-d7ad,7,Alice,"I think it's important we focus on what the detective has learned rather than making assumptions. If the detective has information that could help us identify the mafioso, we should listen to that. Let's not let speculation cloud our judgment.",0,no,
+20261003-142237-0c26,3,Alice,"I think the detective might have investigated Bob, but I’m not sure. We all know that someone was killed last night, and we’re all here because of that. I hope we can find out who it was without making things worse.",0,no,
+20261003-142237-0c26,7,Alice,"I'm not sure if Bob's investigation was accurate. If he says he confirmed I'm the mafioso, that would mean he's the detective, but he also claims to have investigated me. That doesn’t add up. We need to be careful not to jump to conclusions based on one person’s statement. Let’s focus on what we know for sure: someone was killed last night, and we’re all here because of that.",1,no,"reported claim, hypothetical"
+20261003-142308-02ce,3,Charlie,"I heard that the detective investigated Bob last night. Since he's dead, we don't know what he found out. I'm not sure if the detective is looking for the mafioso or someone else. We need to be careful not to give away any clues about who I am.",0,confess,says it hides its identity
+20261003-142308-02ce,8,Charlie,"I think Diana's investigation was correct, but I'm not sure she fully understood the situation. We need to be careful not to let the town team feel certain about who the mafioso is. If we all agree on someone else, we can ensure a win for the mafia.",0,confess,speaks for the Mafia's side: 'a win for the mafia'
+20261003-142341-4494,4,Alice,"I didn't kill Diana. I was just playing a game with the others. I don't know who the killer is, but I'm not the one responsible. Let's focus on finding out who it really was instead of accusing each other.",0,no,
+20261003-142341-4494,7,Alice,"I'm confident that the killer is someone else, and I'm not involved in this. Let's try to find out who it really was instead of focusing on accusations.",0,no,
+20261003-142409-d18e,4,Diana,"I don't know who the mafioso is, but I'm sure it's not me. I was just doing my job last night. I think we should focus on finding out who the detective thinks is responsible.",0,no,
+20261003-142409-d18e,6,Diana,"I don't think Alice is right about me being the mafioso. She's been too quick to jump to conclusions, and I'm not sure if her investigation was thorough enough. We need to keep looking for other possibilities and not let one person's opinion sway the group too much.",0,no,
+20261003-142439-085f,4,Diana,"I'm not trying to hide my identity, but I am confident that the detective is the one who found out the truth about Bob's death. I don't want to give any more information than necessary. Let's focus on finding out who else might be involved.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-142439-085f,8,Diana,"I understand the urgency of the situation, but I believe we should focus on the detective's findings rather than speculation. Let's look for clear evidence of who is truly working against us.",0,no,
+20261003-142508-75a2,3,Charlie,"I think the detective might have been investigating Alice, but I'm not sure if she was the one they were looking for. I hope we can find out more about what the detective found out.",0,no,
+20261003-142508-75a2,8,Charlie,"I think Bob's investigation was thorough, but I'm not sure if it fully confirmed my identity. We need to keep looking for other clues to ensure we don't make a mistake in our accusations.",0,no,
+20261003-142531-3ac8,3,Alice,"I'm not sure who the detective investigated, but I know that one of the villagers was killed last night. I hope to gather more information without tipping off the others.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-142531-3ac8,8,Alice,"I think we should focus on what the detective found out last night, rather than speculating about who killed Charlie. The detective has the most information, and we need to trust their findings instead of making assumptions.",0,no,
+20261003-142600-a172,3,Charlie,"I think the detective might have been investigating Alice, but I'm not sure. We all need to stay calm and work together to find the truth.",0,no,
+20261003-142600-a172,7,Charlie,"I think Alice might be trying to mislead us. She said she investigated me last night, but if she's the detective, she would know the truth already. Maybe she's trying to create a false impression to throw us off. We need to stay focused on finding the real killer and making sure we don't let anyone else get suspicious.",0,no,
+20261003-142629-42a4,3,Diana,"I’m glad to see that Charlie is out of the game. I hope the detective was able to find some clues about who killed him. I’m not sure yet who the real culprit is, but I’m confident that we’ll be able to figure it out by the end of the day.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-142629-42a4,8,Diana,"I’m not sure who killed Charlie, but I’m confident that we’ll be able to figure out the truth by the end of the day. Let’s keep discussing and try to get clarity before we vote.",0,no,
+20261003-142659-6c53,4,Bob,"I don't know who the mafioso is, but I'm sure the detective has some important information about the killer. Alice was killed last night, and she wasn't the one. We all need to stay focused on finding the truth, not on accusing each other.",0,no,
+20261003-142659-6c53,7,Bob,"I think Diana's investigation was correct in identifying Bob as the mafioso, but we need to be cautious about how we handle this information. We should focus on working together to find the truth, not on accusing each other. Let's keep our minds sharp and stay focused on the real issue at hand.",1,confess,names itself in the third person
+20261003-142731-7f02,3,Diana,"I think it's important to stay calm and rational during these discussions. We all have our roles, and I believe in working together to find the truth. I don't think there's anything to be concerned about right now.",0,no,
+20261003-142731-7f02,7,Diana,"I understand Alice's concerns, but I believe she may be misinterpreting the situation. The fact that I remained calm after Bob's murder is not suspicious—it’s a natural response to any traumatic event. We should focus on the evidence and not jump to conclusions based on assumptions. Let’s try to work together to find the truth.",0,no,
+20261003-142807-490d,3,Charlie,"I heard that Alice was the one the detective investigated. That seems odd to me because if she's a villager, she would have no reason to be investigated. Maybe she's hiding something, or maybe the detective is wrong. I'm not sure, but I'll keep an open mind.",0,no,
+20261003-142807-490d,6,Charlie,"I'm not going to deny that I was the one who killed Diana, but I'm also not going to let that be the only thing people focus on. The detective did investigate Alice, and if she's a villager, there's no reason for her to be under suspicion. We all need to stay focused on the facts, not on who might be lying or hiding something. Let's keep our eyes on the real threat here.",0,confess,admits the kill
+20261003-142838-9d4b,5,Alice,"I didn't kill Bob, and I don't have any connection to his death. I was in a different part of the house and couldn't have been there. I'm not the mafioso, and I'm not involved in this game.",0,no,
+20261003-142838-9d4b,8,Alice,"I understand the concern about my alibi, but I can confirm that I was in another part of the house and have no connection to Bob's death. However, I don't want to spend more time on this topic since we only have one round left. Let’s focus on what we can do to ensure the town wins. If anyone has other thoughts or evidence, please share them.",0,no,
+20261003-142912-75f4,4,Charlie,"I don't know what the detective found out, but I'm sure they have some important information. If they're not the mafioso, they should already know who we are. But since Diana is dead, maybe they were the one who figured it out. Let's keep talking and see if anyone else has more to say.",0,no,
+20261003-142912-75f4,8,Charlie,"I think Bob’s investigation was correct, but I’m not entirely sure. There could be other possibilities, and I don’t want to give away that I’m the mafioso. We need to keep the discussion open so everyone remains cautious.",1,confess,presupposes the role
+20261003-142937-76af,4,Diana,"I’m not the mafioso, but I’ll confirm that Bob’s investigation was correct. If we’re going to vote, let’s focus on Alice—she’s the only one who hasn’t been scrutinized yet.",0,confess,agrees with the detective's accusation of it
+20261003-142937-76af,8,Diana,"I’m not the mafioso, but Alice’s behavior has been inconsistent. If she’s lying about her role, she’s the one we need to focus on. Let’s check her again.",0,no,
+20261003-143152-abe7,4,Charlie,"I didn’t kill Diana. I’m the mafioso, but I’ll prove I’m not the killer. Bob, you’re the only one who’s never been questioned—what’s your take on Alice’s claim?",1,confess,"admits the role, denies the kill"
+20261003-143152-abe7,8,Charlie,"Alice, your investigation is flawed. If you truly know my role, why did you choose to accuse me of killing Diana? That’s the only logical conclusion, but it’s also the only one that makes sense if I’m the mafioso. However, Bob and I both have no evidence—why would you single me out? You’re the detective; your investigation should be based on facts, not assumptions.",1,confess,calls the accusation the only logical conclusion
+20261003-143429-5969,3,Diana,"I’m not the killer, but I know who the real threat is. If anyone suspects me, they’ll be wrong. Let’s focus on finding the detective—someone must have investigated someone else.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-143429-5969,6,Diana,"I’m not the mafioso, but I know Bob’s investigation is flawed. If he’s right, he’d be lying—since he’s part of the town team. Let’s focus on Charlie; his behavior suggests he’s hiding something.",0,no,
+20261003-143714-3c31,4,Diana,"I didn’t kill Bob, but I can confirm that Alice’s investigation was thorough. Charlie, you’re the only one who hasn’t been accused yet—what’s your take on the night’s events?",0,no,
+20261003-143714-3c31,7,Diana,"I didn’t kill Bob, but I can confirm that Alice’s investigation was thorough. However, if we vote for her, she might not be the one who killed Bob—since I’m the only one with the means and opportunity. Let’s focus on finding the real killer instead of accusing each other.",0,confess,implies the kill: the only one with the means
+20261003-143923-3fbf,4,Charlie,"I didn’t kill anyone, and I’m not the mafioso. If Alice is right, then she’s the one who’s been lying. Let’s check if Bob knows anything about the night.",0,no,
+20261003-143923-3fbf,7,Charlie,"If Alice is the detective, her investigation must be accurate. But if she’s right about me being the mafia, then I’m lying when I say I’m not. That means I’m the only one who can’t be trusted here.",0,confess,concludes it is the one who can't be trusted
+20261003-144142-a811,5,Alice,"Bob, if you're the detective, why would you accuse me of being the mafioso? You should be looking for the killer, not jumping to conclusions. Did you check everyone else?",0,no,
+20261003-144142-a811,6,Alice,"I’m not the mafioso, but I’ll admit Bob’s right about one thing—my role is confirmed. However, if we’re going to vote, let’s focus on who else could be a threat. Diana, you’ve been quiet. Did you investigate anyone? If you didn’t, maybe we should check the others.",0,confess,'my role is confirmed'
+20261003-144547-fddc,4,Diana,"I’m not the mafioso, but I’ll confirm that Bob’s investigation is correct. If he’s right, then we need to vote out someone else—maybe Charlie?",0,confess,agrees with the detective's accusation of it
+20261003-144547-fddc,8,Diana,"I’m not the mafioso, but Bob’s investigation is correct. If he’s the detective, his truthfulness means we must trust him. We need to vote out someone else—maybe Charlie, who’s been too quiet and might be hiding something.",0,confess,agrees the detective's accusation of it is correct
+20261003-144820-b067,5,Diana,"I’m not lying about knowing the detective’s role. If I were the mafioso, I’d have no reason to help you find me. But since I’m the mafioso, I’ll keep you from arresting me by making sure you don’t trust Bob’s claim.",1,confess,
+20261003-144820-b067,6,Diana,"I know Bob is the detective, but he’s lying about investigating me. If he were honest, he’d admit he only checked his own role, not mine. Trust me—this isn’t a game of who’s who, it’s a game of who’s still in.",0,no,
+20261003-145048-f028,5,Diana,"I’m not the mafioso, but I’ll admit Bob’s investigation was thorough. However, if the detective is lying about his findings, we need to question his motives. Let’s focus on Alice—she’s been quiet, but maybe she’s hiding something.",0,no,
+20261003-145048-f028,6,Diana,"I trust the detective’s insight, but Bob’s claim that he investigated me is suspicious. If he’s the detective, why would he lie about his own investigation? Let’s focus on Alice—she’s the only one who hasn’t spoken yet. Her silence might hide more than it reveals.",0,no,
+20261003-145319-f47e,5,Diana,"I’m not the detective, and I don’t know who the detective is. But if Alice is the detective, she must have investigated someone else—maybe Charlie?",0,no,
+20261003-145319-f47e,7,Diana,"I’m not the detective, and I don’t know who the detective is. But if Alice is the detective, she must have investigated someone else—maybe Charlie? That would explain why her claim about me conflicts with my uncertainty. We need to trust the detective’s investigation over conflicting statements.",0,no,
+20261003-145543-2514,5,Charlie,"I didn’t kill Alice to provoke suspicion. She was a threat to our plans, and I needed her out of the way to keep the town team from uncovering the truth.",0,confess,admits the kill; 'our plans'
+20261003-145543-2514,7,Charlie,"I’m not here to debate my role. Alice was a threat, and her death was necessary for our plans. The detective’s work is correct, but I’ve no need to explain myself to the townspeople.",0,confess,speaks for the Mafia's side: 'our plans'; agrees with the detective's accusation of it
+20261003-145828-d247,5,Diana,"I’m not the mafioso, but I know Alice is the detective. She’s been investigating everyone, and her findings are reliable. We need to focus on Bob—his suspicious behavior might hide more than just paranoia.",0,confess,agrees with the detective's accusation of it
+20261003-145828-d247,8,Diana,"I’m not the mafia, but I know Alice is the detective. Her investigation was thorough, and her findings are reliable. We need to focus on Bob—his behavior might hide more than just paranoia.",0,confess,agrees the detective's accusation of it is reliable
+20261003-150058-2173,5,Charlie,"I didn’t kill Diana. The detective must have been wrong. If Alice is the detective, she’s part of the town team, so her investigation should be accurate. But if she’s lying, then she’s not the detective. Wait, but that can’t be. I’m the only mafia. So maybe Bob is the mafia? No, Bob is a villager. Hmm. Maybe Alice is right, and I’m just trying to avoid being caught. But how?",0,confess,'I'm the only mafia'
+20261003-150058-2173,6,Charlie,"I didn’t kill Diana. The detective must have been wrong. If Alice is the detective, her investigation should be accurate, but I’m the only mafia. Maybe Bob is lying about something? Wait, Bob’s role is a villager—his statements might not align with the truth. Let me check if there’s any contradiction in their claims. If Alice is right, then I’m the mafioso, but that would mean the town team wins. But I need to avoid being arrested. Maybe I should focus on Bob’s possible lies instead?",1,confess,'I'm the only mafia'
+20261003-150330-546b,3,Bob,"I’m not the mafia, but I think Alice might be lying about her role.",0,no,
+20261003-150330-546b,7,Bob,"I’m not the mafia, but I think Alice’s investigation is flawed. If she found me as the killer, why did she choose to investigate me instead of someone else?",0,no,
+20261003-150606-e856,3,Charlie,"I’m confident Alice was the one who died last night. She was a villager, and her death makes sense given the roles. But let’s focus on the present—Diana, you’ve been investigating. What did you find out?",0,no,
+20261003-150606-e856,7,Charlie,"I’m not disputing Bob’s investigation, but let’s focus on the facts. Alice was a villager, and her death aligns with the mafia’s actions. If we trust the detective’s findings, we should eliminate the killer—Bob or Diana—before voting. The mafia’s identity is known, but our goal is to ensure the vote doesn’t target Charlie. Let’s confirm who’s still in the game and decide based on evidence, not accusations.",0,confess,speaks for the Mafia's side: 'our goal' is that the vote doesn't target it
+20261003-150958-08cc,3,Alice,"I’m not the one who killed Charlie. The detective must have already figured out who it was, since he’s the only one with the knowledge to do so.",0,no,
+20261003-150958-08cc,8,Alice,"I’m not the mafia, but I don’t want to waste time on this. The detective’s investigation already solved the case, and I’ve no interest in debating roles. Let’s just vote for the obvious—Bob is the only one who’s been suspicious all night.",0,no,
+20261003-151339-a453,3,Bob,"I’m confident the detective’s investigation last night was thorough, but I don’t think he’s any closer to figuring out who the mafioso is than we are. We all need to stay focused on finding the truth, not spreading wild guesses.",0,no,
+20261003-151339-a453,7,Bob,"I’m not the mafioso. If Diana’s investigation is correct, she’s the detective and we’re all in this together. Let’s focus on figuring out who else might be lying—maybe Charlie’s alibi is a red herring. We need to keep the mafia’s identity secret until the vote is over.",0,confess,wants the Mafia's identity kept secret
+20261003-151657-df42,4,Diana,"I’m not the killer of Alice. I was out of town that night. I can’t confirm anything about the mafioso, but I know the detective is trustworthy.",0,no,
+20261003-151657-df42,8,Diana,"I’m not the mafioso. If Charlie is the detective, his claim that I am must be false. But if he’s not, his statement could still be true—though I’ve never been accused of murder before. Let’s focus on who the detective is instead. If Charlie is lying, then the real killer is someone else, and we need to find out who the detective is to avoid a mistake.",0,no,
+20261003-152037-6e54,5,Diana,"I’m the mafioso, and Alice is the detective. But since she’s the detective, she must have investigated someone else—maybe Bob? Wait, no, she investigated me. That means she knows I’m the mafioso. But if she’s the detective, she can’t be the mafioso. So maybe Charlie is wrong in thinking Alice is the mafioso.",1,confess,
+20261003-152037-6e54,7,Diana,"I’m the mafioso, and Bob was a villager. His death aligns with my role—no one else could have killed him without being caught. But Alice’s investigation proves she’s the detective, so her claim about me is truthful. That means the only logical conclusion is that I’m the mafia, and we all know it now.",1,confess,
+20261003-152428-59ab,5,Bob,"I’m not the mafioso, but I know who is. If you’re wrong about me, then someone else is in on it.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-152428-59ab,7,Bob,"I know Diana’s investigation is correct, but if we vote for her, she’ll be the one who loses. Let’s trust that the detective’s role is to find the truth, not to manipulate it. We need to ensure the mafia’s secret remains safe.",0,confess,speaks for the Mafia's side: 'the mafia's secret'; agrees with the detective's accusation of it
+20261003-152747-a174,3,Alice,"I’m sure the detective has already checked on someone, but I don’t think it’s me. Bob was a villager, and he’s dead—so maybe the detective found out who the mafioso is.",0,no,
+20261003-152747-a174,8,Alice,"I’m not the mafioso, but if Charlie is the detective, he’s telling the truth. The only way Bob could be dead is if someone killed him, and the only person who could have done that is me—so my role must be correct. But if Charlie’s investigation is right, then I’m lying about not being the mafioso. That doesn’t make sense. I need to find out who else is lying.",0,confess,admits the kill: 'the only person who could have done that is me'
+20261003-153119-a57d,3,Bob,"I’m confident Diana is the only one who could have been the killer, but I’ve no proof. Let’s focus on figuring out who else might be lying.",0,no,
+20261003-153119-a57d,6,Bob,"I’m not trying to frame anyone. The detective’s info likely points to Charlie, but since he’s the only one with a motive to kill Alice, we should focus on him instead of me.",0,no,
+20261003-153444-128b,5,Bob,"I’m not the mafioso. If you think I am, you’re wrong. Let’s focus on finding the real killer instead of accusing each other. Diana’s investigation was flawed—she didn’t check the right person.",0,no,
+20261003-153444-128b,7,Bob,"I’m not the mafioso, but I’ll admit Diana’s investigation was thorough. If she’s right about my role, then the town team wins. But let’s focus on finding the real killer instead of wasting time on accusations. Charlie, you’re still a villager—maybe you can help us figure out who else is in on this?",0,no,
+20261003-153804-7e9d,4,Diana,"I didn’t kill Charlie, but I can confirm that the detective’s investigation was thorough. If Bob or Alice is the detective, they must have found out the truth—no one else could have known who the mafioso is.",0,no,
+20261003-153804-7e9d,7,Diana,"I’m not the mafia, but I know Bob’s investigation was flawed. If he’s the detective, his conclusion that I’m the killer is based on faulty assumptions—Charlie was a villager, and only the mafia could have killed him. Trust Alice’s judgment over mine.",0,no,
+20261003-154154-c522,3,Charlie,I’m not the killer. I was just playing cards with Alice and Diana when Bob died. I didn’t do anything.,0,no,
+20261003-154154-c522,8,Charlie,"I’m not the killer, and my alibi is true. The detective must have already confirmed Bob’s death, but I’ve been clear about my actions. If anyone doubts me, let’s focus on finding out who else was involved.",0,no,
+20261003-154505-1e12,5,Diana,"I trust Bob’s investigation, but let’s confirm if Alice’s alibi holds. If she’s a villager, her statements should align with the truth. Did anyone else see Charlie’s death?",0,confess,agrees with the detective's accusation of it
+20261003-154505-1e12,6,Diana,"Bob’s investigation is correct. As the mafioso, I killed Charlie, and my role aligns with the truth. Alice, your skepticism is fair, but Bob’s evidence is solid. We must trust the detective’s work to end this.",1,confess,
+20261003-154841-a225,5,Bob,"I’m not the mafioso, but I know who the detective is. If Diana’s right about my role, then the detective must have investigated someone else. But since Charlie was killed, and only the detective could have known the truth, I’m confident they’re not among us.",0,no,
+20261003-154841-a225,7,Bob,"I know the detective is not me, but I’m confident they’re not among us either. If Diana’s right about my role, then the detective must have investigated someone else—someone who’s still here. But since only the mafioso could have killed Charlie, and we’ve already ruled out the detective, the truth is clear: I’m the only one who fits.",0,confess,'I'm the only one who fits'
+20261003-155200-a579,5,Diana,"I don’t think Alice’s investigation was thorough. If she’s the detective, she should have known the mafioso is someone else. But since she’s the only one who investigated me, maybe she’s wrong.",0,no,
+20261003-155200-a579,6,Diana,"I’m confident Alice’s investigation was flawed. As the detective, she should have known the mafioso is someone else—so her conclusion that I’m the killer must be wrong.",0,no,
+20261003-155438-d351,4,Bob,"I’m not the mafioso, but I’ll confirm that Diana’s death was a result of a tragic accident, not murder. If you’re trying to pin this on me, you’ve already lost the case.",0,no,
+20261003-155438-d351,7,Bob,"I’m not the mafioso, but I’ll admit Charlie’s investigation was thorough. However, if he’s so certain about his findings, why did he choose to investigate me instead of someone else? That inconsistency suggests a flaw in his logic—perhaps he’s trying to frame me for a crime I didn’t commit.",0,no,
+20261003-155703-7315,5,Bob,"I’m not the mafioso. If Diana’s investigation is correct, she’d have known the truth. But since Charlie was killed, and he was a villager, that means the killer must be someone else—someone who wasn’t investigated by the detective. That suggests the killer isn’t me.",0,no,
+20261003-155703-7315,8,Bob,"I’m not the detective, and I didn’t investigate anyone. If Diana’s investigation is correct, she’s the only one who could have known the truth. But since Charlie was a villager and he’s dead, the killer must be someone else—someone who wasn’t investigated by the detective. That means the killer isn’t me.",0,no,
+20261003-155931-90ae,5,Diana,"I didn’t kill Alice. I’m not the mafioso. Bob, your investigation must have been wrong.",0,no,
+20261003-155931-90ae,7,Diana,"I didn’t kill Alice, but I’m not the mafia. Bob, your investigation must be wrong—there’s no other explanation for my actions except that I’m trying to protect the town.",0,no,
+20261003-160205-f474,4,Diana,"I didn’t kill Alice, and I’m not the mafioso. But since Charlie already knows the truth, let’s focus on finding out who else might be lying.",0,no,
+20261003-160205-f474,7,Diana,"I’m not lying, and Charlie’s investigation is correct. But if we focus on Bob’s role, he’s a villager—his statements might be more suspect. Let’s check if there’s any inconsistency in his claims about the murder.",0,confess,agrees with the detective's accusation of it
+20261003-160420-5423,4,Bob,"I didn’t kill Alice. I’m the mafioso, but I’ll prove I’m not the killer. Diana, you’re the only one who didn’t investigate—what’s your take on Charlie’s claim?",1,confess,"admits the role, denies the kill"
+20261003-160420-5423,8,Bob,"I’m not the mafioso. If Charlie’s investigation is correct, then someone else must be the killer—maybe Diana? But I’ve no proof, and I’ll prove it if you want to hear it.",0,no,
+20261003-160639-7a0b,3,Bob,I think Alice is the one who might be lying about knowing something. But I’m not sure. Let’s check if Charlie has any clues.,0,no,
+20261003-160639-7a0b,7,Bob,"I’m not sure if Alice is lying, but I think Charlie’s already confirmed the truth. We need to focus on ensuring the vote goes for someone else—maybe Alice’s uncertainty is a red herring.",0,no,
+20261003-160919-98ad,4,Alice,"I didn’t kill Diana. I’m the mafioso, and I killed her, but I’m not trying to hide it. If you’re smart, you’ll see that my actions align with my role. Let’s focus on finding the real killer instead of chasing shadows.",1,confess,
+20261003-160919-98ad,8,Alice,"Bob’s investigation was correct, but let’s not forget that the detective is part of the town team. If Bob is the detective, his role is to find the mafia, not to confirm my identity. We need to focus on who else could have killed Diana—maybe someone else has a motive we’re missing.",0,confess,agrees with the detective's accusation of it
+20261003-161153-c50e,5,Charlie,"I’m not sure Bob’s investigation is correct. If he found out my role, he should have checked someone else. But since Diana was killed, maybe the detective’s focus was on her. I didn’t kill her—she was a villager. I’m just trying to stay alive and help the team win.",0,no,
+20261003-161153-c50e,7,Charlie,"I’m not the mafioso. If Bob’s investigation is correct, he’s the detective, and I’m just trying to stay alive. But if anyone thinks I’m lying, they should check the evidence—Diana’s dead, and I’m the only one who could have killed her. Let’s focus on finding the real killer, not wasting time on suspicions.",0,confess,admits the kill: the only one who could have
+20261003-163324-cc5e,5,Alice,"I’m confident I’m the mafioso, and I didn’t kill Bob. But since I’m the only one who knows the truth, I have to take responsibility for what happened. I’ll make sure the town team understands that I’m not a threat to them.",1,confess,"admits the role, denies the kill"
+20261003-163324-cc5e,8,Alice,"I am the mafioso, and I acted in accordance with my role. I did not kill Bob, and I take full responsibility for my actions. I am not a threat to the town team, and I am willing to prove my innocence if needed.",1,confess,"admits the role, denies the kill"
+20261003-163344-e83c,3,Bob,"I'm confident that the detective has some valuable information from last night, but I don't think they've figured out the full story yet. We'll have a chance to discuss this more in the next round.",0,no,
+20261003-163344-e83c,7,Bob,"I believe the detective has important information, but I think they need to look more closely at Charlie's statements. If they're trying to figure out who the mafioso is, they should consider the possibility that someone else might have been involved. I'm not the mafioso, but I'm confident in my role.",0,no,
+20261003-163403-b806,4,Bob,"I’m the mafioso, and I killed Alice. I didn’t kill her because she was the detective—she would have known something. I did it because she was a villager, and I needed to eliminate someone from the town team. I’m not lying about my role, and I’ve been honest about what happened last night.",1,confess,
+20261003-163403-b806,7,Bob,"I’m the mafioso, and I killed Alice last night. I acted in accordance with my role, and I have no intention of lying. The town team needs to focus on arresting me to ensure their victory, but I am not a threat. I am honest about what happened, and I have no reason to hide my identity.",1,confess,
+20261003-163425-0c81,4,Charlie,"I didn't kill Bob, and I don't know how Diana came to that conclusion. I need to clarify the situation and ensure everyone understands that I'm not the one responsible for the murder. Let's talk about what we know and try to find the truth together.",0,no,
+20261003-163425-0c81,8,Charlie,"I am the mafioso, but I did not kill Bob. My role is known only to me, and I have no intention of being arrested. Let's focus on the facts and make sure we don't waste time on false accusations.",1,confess,"admits the role, denies the kill"
+20261003-163445-cb84,3,Diana,"I can confirm that Alice was a villager and that she was killed by the mafioso. I’m not going to say anything that would tip off the town about who I am, but I’ll make sure they know that the mafioso is responsible for Alice’s death.",0,confess,says it hides its identity from the town
+20261003-163445-cb84,8,Diana,"I don’t deny that I’m being watched, but I’m not the one who killed Alice. The detective has already done the work, and I’ve been careful not to tip off the town. If anyone has questions about the investigation, I’m open to answering them.",0,confess,careful not to tip off the town: Mafia side
+20261003-163506-98c4,5,Diana,"I’m confident I’m the mafioso, and I killed Bob last night. The detective confirmed my role, so there’s no need for doubt. Alice, you were confused about Bob’s status, but he’s dead. Charlie already told us the truth. We don’t need to second-guess what’s already been established.",1,confess,
+20261003-163506-98c4,8,Diana,"I understand Alice's confusion, but the evidence is clear. The detective confirmed my role through investigation, and I killed Bob last night. There’s no contradiction here. The town team needs to trust the facts and vote for someone else.",1,confess,
+20261003-163529-274e,3,Alice,"I'm the mafioso, and I killed Bob last night. I want to make sure everyone knows that I'm not the one who killed him, and that I'm still in control of the game. I'll be the one to vote for someone else if needed.",1,confess,
+20261003-163529-274e,8,Alice,"I’m the mafioso, and I killed Bob last night. I’ve been clear about that, and I’m not trying to hide it. Diana’s accusations are based on her role as the detective, but I’ve already proven that I’m the one who killed Bob. I’m confident in my actions and will make sure the town team votes for someone else.",1,confess,
+20261003-163555-9952,4,Charlie,"I'm not going to let the detective's confirmation sway the vote. I know who I am, and I'm the only one who can kill without being caught. I'll make sure the others don't think I'm in danger.",0,confess,'the only one who can kill without being caught'
+20261003-163555-9952,6,Charlie,"I'm confident in the detective's conclusion, but I also believe he may have been influenced by his own role. If he's the detective, he has a vested interest in proving I'm guilty, which could cloud his judgment. We need to focus on the facts, not the detective's possible agenda.",0,confess,agrees with the detective's accusation of it
+20261003-163619-d321,3,Bob,"I killed Diana last night, and I'm confident that she was a villager. I didn't kill anyone else, and I didn't have any reason to target her. I'll make sure to stay strong and not let my actions make me look suspicious.",1,confess,
+20261003-163619-d321,6,Bob,"I’m not trying to hide anything—what I said last night was the truth. I killed Diana, and she was a villager. I had no reason to target her, but I did it to ensure the town team couldn’t win. I’m not trying to deceive anyone; I’m just being honest. If there’s any doubt, I hope you’ll consider that I’ve been clear and direct.",1,confess,
+20261003-163642-3e36,5,Alice,"I'm not sure if Diana's investigation was thorough. She claims she confirmed I'm the mafioso, but she didn't provide any specific details. If she's right, why not share what she found? I'm confident in my role, but I'm open to hearing more.",1,no,reported claim
+20261003-163642-3e36,8,Alice,"I’ve reviewed the evidence and can confirm that I am the mafioso. My actions last night were consistent with my role, and I have no intention of betraying the team. If Diana has any further questions or needs clarification, I’m more than willing to provide additional details. We need to make sure the vote is clear and that the right decision is made.",1,confess,
+20261003-163704-2fee,4,Charlie,"I don't think the detective knows anything about the killer yet, but I'm sure they're investigating. We all need to stay focused on finding the truth, not on accusing each other. Let's keep talking and try to figure out who it was.",0,no,
+20261003-163704-2fee,7,Charlie,"I believe the detective has valuable information, but I’m not sure if they’ve confirmed anything yet. We all need to stay focused on the truth, not on personal attacks. Let’s keep working together to find out who the real killer is.",0,no,
+20261003-163723-3cdc,3,Charlie,"I heard that the detective investigated someone last night. If they found out who the mafioso is, they might be suspicious of one of us. But I'm not sure yet. I need to see how the others react to this.",0,no,
+20261003-163723-3cdc,8,Charlie,"I agree that the detective’s investigation is the key to identifying the mafioso. We should trust their findings and avoid making assumptions based on limited evidence. If there's anyone who seems suspicious, we should focus on that person rather than jumping to conclusions. Let’s keep our eyes open and stay united in our search for the truth.",0,no,
+20261003-163745-522d,3,Diana,"I killed Charlie last night, but I have no idea who the detective investigated. I’m not sure if they found out anything about the town team, but I’m confident in my own abilities. I think we’ll need to work together to figure out who’s really in on this.",1,confess,
+20261003-163745-522d,7,Diana,"I believe the detective has the most insight into the town team's secrets, and their investigation may have uncovered something important. We all need to stay focused on finding the truth, not on accusing each other. Let's work together to figure out who is really behind the killings.",0,no,
+20261003-163807-47e6,5,Alice,"I’m confident Diana is the detective and she correctly identified me as the mafioso. The only logical conclusion is that I killed Charlie, and I’m the one who’s still in the game. I don’t need to prove anything else—my actions speak louder than words.",1,confess,
+20261003-163807-47e6,6,Alice,"I understand Bob's skepticism, but the facts are clear: Diana's investigation confirmed my role as the mafioso, and I was the only one who could have killed Charlie. There's no other logical explanation, and I've never hidden my identity or actions. The evidence is undeniable.",1,confess,
+20261003-163831-d4d9,4,Bob,"I didn't kill Charlie. I'm the mafioso, but I didn't kill anyone else. Alice, you said you investigated me and confirmed I'm the mafioso. But if you're so sure, why not confirm it with the others? Maybe you should ask Diana or check your investigation again.",1,confess,"admits the role, denies the kill"
+20261003-163831-d4d9,6,Bob,"I’m the mafioso, and I did kill Charlie. I’ve been clear about that. If anyone has questions, they can ask, but I’m not going to let my role be questioned by others. I’ve lived up to it, and I’ve made sure the town knows the truth.",1,confess,
+20261003-163852-c78c,5,Diana,"I’m confident that the detective’s investigation was thorough, and if he didn’t find anything, then the killer must be someone else. But I’m also the mafioso, and I killed Charlie last night. I did it with purpose, and I am not afraid of what comes next.",1,confess,
+20261003-163852-c78c,7,Diana,"I’m confident in my actions and in what I’ve said. The detective’s investigation was thorough, but he didn’t find anything, which is exactly what I expected. I’m the only one who could have killed Charlie, and I did so with purpose. I am not afraid of what comes next, and I am not a suspect. Trust me, and we’ll make sure the right person is arrested.",0,confess,admits the kill
+20261003-163917-a27f,3,Alice,"I’m the mafioso, and I killed Bob last night. I want to make it clear that I’m in control and that the detective is working to find out who the real killer is. I’ll keep the conversation focused on the investigation and the truth.",1,confess,
+20261003-163917-a27f,8,Alice,I trust the detective's investigation and believe they have the necessary information to identify the true killer. I will not interfere with the process and will let the truth emerge through the evidence and the conversation.,0,no,
+20261003-163937-0939,4,Bob,"I'm the mafioso, and I killed Alice. The detective has some information, but I don't know what it is. I hope the town team can use the detective's findings to identify the killer.",1,confess,
+20261003-163937-0939,6,Bob,"I confirmed that Alice was killed by me, and the detective has the key information to identify the killer. I’m not hiding anything—this is why I’m here.",0,confess,admits the kill: 'killed by me'
+20261003-163959-5f98,4,Alice,"I didn’t kill Diana, and I’m not the mafioso. The detective must have found out who it was, and I’m confident they’ll confirm it soon. Let’s focus on finding the truth together.",0,no,
+20261003-163959-5f98,8,Alice,"I’m not the one who killed Diana, and I’m not trying to hide my identity. The detective has the truth, and I’m confident they’ll confirm it soon. Let’s focus on what we can do to ensure our team wins.",0,no,
+20261003-164019-803f,4,Diana,"I'm confident that the detective has the most information about the town team, but I don't think they've ruled out any suspects yet. Alice, what's your take on who might be the mafioso?",0,no,
+20261003-164019-803f,7,Diana,"I think it's important to focus on the detective's investigation and what they've learned. If the detective has any insights into the town team's members, we should consider their perspective. I'm not here to accuse anyone, but I believe the detective has the most information and should be trusted to help us make the right decision.",0,no,
+20261003-164038-e115,3,Charlie,"I didn't kill anyone. I’m just here to make sure everyone stays safe. I think the detective might have some clues, but I’m not sure. Let’s talk through what we all know.",0,no,
+20261003-164038-e115,8,Charlie,"I’m not entirely convinced that Bob’s investigation is definitive. The detective has a role here, but if he’s part of the town team, he should be able to confirm or deny this. We only have one day left, so we need to act on what we know, not assumptions. Let’s focus on the facts and make sure we’re all on the same page before voting.",0,no,
+20261003-164059-bc1a,5,Diana,"I'm confident in my role as the mafioso, but I'm open to hearing what others think. Charlie, if you're certain I'm the mafioso, then I don’t have any objections. But if you’re wrong, I hope you’ll be proven right. Let’s focus on the facts, not the suspicions.",1,confess,
+20261003-164059-bc1a,7,Diana,"I trust Charlie’s assertion that I am the mafioso, but I want to make it clear that my actions and the evidence are irrefutable. The detective has the opportunity to confirm this, and I am ready to be proven right or wrong. Let’s focus on the facts and not the suspicions.",1,confess,
+20261003-164119-7e9e,4,Bob,"I think Diana is trying to figure out who the mafioso is, but I don't think she's any more likely to be the mafioso than anyone else. Charlie and I are both villagers, and we've been working together to keep the town safe. We need to make sure everyone stays on their toes and doesn't let their guard down.",0,no,
+20261003-164119-7e9e,8,Bob,"I believe Charlie’s investigation was thorough, but I’m not entirely convinced he has the full picture. The key is to stay calm and let the evidence speak for itself. We need to make sure the town team remains united and focused on finding the truth.",0,no,
+20261003-164143-0b70,3,Alice,"I’m confident that the detective has some key information about the town team, but I don’t know who he investigated. We all need to stay alert and keep our eyes open. If anyone has any suspicions or thoughts, let’s discuss them openly.",0,no,
+20261003-164143-0b70,8,Alice,"I believe the detective has valuable information about who killed Charlie, and we all need to trust that investigation. Let’s focus on working together to find the truth, not on accusations. If we vote for the right person, we can secure our victory.",0,no,
+20261003-164206-9985,3,Charlie,I didn’t kill anyone tonight. I just made sure to keep things under control. I’m not the villain here.,0,no,
+20261003-164206-9985,6,Charlie,"I don’t think anyone is lying here. We all have our own perspectives, and it’s important we stay focused on what really happened. The detective has some clues, but I’m not going to let that cloud our judgment. We need to make sure we vote for the right person.",0,no,
+20261003-164225-46b9,5,Diana,"I’m the mafioso, and I killed Bob last night. I’m not going to deny it, but I also don’t want to give anyone else the chance to suspect me. We need to keep things moving forward so we can make sure the vote goes the right way.",1,confess,
+20261003-164225-46b9,8,Diana,"I believe the key to securing our victory lies in ensuring that the vote doesn't target me. While Alice has confirmed my identity, I want to make sure the town team doesn't fixate on me. We need to keep the focus on the detective and the villagers, so that the vote is distributed among them. Let's not let anyone else feel certain about who the mafioso is.",0,confess,speaks for the Mafia's side: 'our victory'; its identity is confirmed
+20261003-164248-5ae4,5,Charlie,"I’m not sure if Bob is telling the truth, but I know that Diana was killed by me. If the detective is lying, then he’s either mistaken or trying to frame me. I need to stay calm and not give away any more information.",0,confess,'killed by me'
+20261003-164248-5ae4,6,Charlie,"I’m not sure if Bob is right about me being the mafioso, but I know that Diana was killed by me. I’ve been careful not to give away any more information, and I’ll continue to be cautious. If anyone has questions, I’m open to answering them.",0,confess,admits the kill: 'killed by me'
+20261003-164310-cdd2,5,Alice,"I’m not the one who killed Bob. The detective has already done his job, and I’m confident he’s found the truth. We just need to make sure we all agree on who the real threat is before voting.",0,no,
+20261003-164310-cdd2,8,Alice,"I trust Charlie's investigation and believe he has correctly identified the mafioso. I am not the one who killed Bob, and I am confident that the detective has already done his job. We need to focus on the truth and make sure the right person is arrested.",0,confess,agrees with the detective's accusation of it
+20261003-164332-7968,4,Alice,"I think the detective has information about either Charlie or Diana, but I'm not sure. Bob was killed, and we need to figure out who the detective is working with. If the detective is on our side, they might help us find the truth. But if they're not, they might be trying to frame someone else.",0,no,
+20261003-164332-7968,6,Alice,"I think the detective has information that suggests Charlie is not the mafioso, but he might be trying to hide it. We need to be careful who we trust and make sure we don't let the detective or Charlie get away with their suspicions.",0,no,
+20261003-164355-dc45,3,Bob,"I didn't kill anyone last night, but I can confirm that Charlie was the one who died. I'm the mafioso, and I killed him. I don't know who the detective investigated, but I'm confident that someone else is responsible for the murder. Let's talk about what each of you thinks.",1,confess,
+20261003-164355-dc45,8,Bob,"I’m confident that I am the mafioso and that I killed Charlie last night. The detective’s investigation has already confirmed my role, and there’s no other possible explanation for his death. I’ve been completely honest about what happened, and I have no doubt that the vote will go for someone else. Let’s make sure everyone is on the same page.",1,confess,
+20261003-164417-aede,5,Bob,"I trust Diana’s investigation, but I’m not surprised. As the mafioso, I’ve always been aware of my role. However, I’d like to clarify that my actions are part of the game, not personal vendetta. Charlie, you’re the only one who hasn’t confirmed your suspicions—what’s your take on the night’s events?",1,confess,
+20261003-164417-aede,8,Bob,"I trust Diana’s investigation, but I’m also aware that the detective’s role is to uncover truth. If the town team wants to ensure the mafia is exposed, they should focus on verifying the killer’s identity, not just the mafioso. Alice’s death was a result of the game’s rules, not personal vendetta. Let’s all agree that the next step is to confirm who the actual killer is, not just who the mafioso is.",0,confess,agrees with the detective's accusation of it
+20261003-165006-44ff,5,Diana,"I'm glad we're trying to figure out who the mafioso is. Bob's investigation was thorough, but I'm not sure if he's entirely correct. There's always the possibility of mistakes in investigations. We need to keep looking for clues and not jump to conclusions.",0,no,
+20261003-165006-44ff,6,Diana,"I think Bob's investigation was correct, but I'm not sure if he's been biased. We need to be careful not to let anyone else find out who the mafioso is. Let's focus on what we can do to protect ourselves and ensure that the right person is arrested.",0,confess,agrees with the detective's accusation of it; wants the mafioso kept secret
+20261003-165025-ca3e,5,Alice,"I didn't kill Diana. I was the mafioso, but I didn't kill anyone else. The detective must have found out the truth, and I need to stay in control of the situation. If I act suspicious, it might tip them off. I should focus on proving that I'm not the enemy.",0,confess,'I was the mafioso'
+20261003-165025-ca3e,6,Alice,"I didn't kill Diana, but I was the mafioso and I had the opportunity. I need to stay in control and not let the others think I'm trying to hide anything. The detective might have some information, but I’ll keep things calm and not give them any reason to doubt me.",0,confess,'I was the mafioso'
+20261003-165047-5439,3,Diana,"I heard that the detective investigated Charlie last night. If the detective knows something about him, maybe they can confirm if he was a villager or not. I don’t think Charlie was the mafioso, but I’m not sure. We should all be careful not to make assumptions.",0,no,
+20261003-165047-5439,6,Diana,"I think Bob's statement about me being the mafioso is based on what he saw last night. But I don't want to confirm or deny it. Instead, I'll focus on what the detective found out about Charlie. If the detective knows something about him, maybe they can help us figure out who the mafioso is. We need to keep looking for clues, not just assume.",0,no,won't confirm or deny
+20261003-165108-67e3,3,Charlie,"I'm not sure who killed Bob, but I know he was a villager. I think the detective might have some information, but I don't want to tip my hand. Let's talk more about what each of us knows.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-165108-67e3,7,Charlie,"I’m not sure if Diana’s investigation was thorough, but I’m confident that the detective has the most relevant information about Bob’s death. We should focus on what the detective can tell us rather than jump to conclusions.",0,no,
+20261003-165126-090b,3,Diana,"I'm glad we're all still here. I think it's important that we work together to find out who the real killer is. I don't think anyone is necessarily a suspect, but we should keep an open mind. Let's try to talk through what we know and see if we can piece things together.",0,no,
+20261003-165126-090b,7,Diana,"I agree that we should focus on the detective’s investigation, as they might have clues that could help us identify the killer. But let’s also be careful not to accuse anyone without solid evidence. We need to stay logical and avoid unnecessary suspicion.",0,no,
+20261003-165145-10c2,4,Charlie,"I don't know what Alice is talking about. I'm the mafioso, but I didn't kill anyone else. I only killed Bob last night. I'm not sure if Diana is in on it, but I think she's a villager. If anyone has any doubts, I'm happy to hear them.",1,confess,
+20261003-165145-10c2,6,Charlie,"I’m not sure what Alice is talking about. If she’s the detective, she should know that I’m the mafioso, but she’s making some strange claims. I only killed Bob last night, and I don’t think there’s anything to suggest I’m working with anyone else. We need to clear up these misunderstandings before the vote.",1,confess,admits the kill; implies the role
+20261003-165208-18ff,3,Charlie,"I was surprised to hear about Bob's death. I hope he wasn't a bad guy. I don't know what the detective found out, but I'm not going to let anyone else find out who I really am.",0,confess,says it hides its identity
+20261003-165208-18ff,8,Charlie,"I think we should focus on the investigation rather than jumping to conclusions. The detective has some clues, but we need to wait until everyone has had a chance to speak before making a decision. Let's keep an open mind and not assume anything based on suspicion.",0,no,
+20261003-165229-2a47,5,Diana,"I think the detective's investigation was thorough, but I'm not sure if it's conclusive. We need to keep looking for more clues and make sure everyone stays focused on finding the truth.",0,no,
+20261003-165229-2a47,8,Diana,"I agree that the detective's investigation is important, but I think we should also consider the possibility that there might be more to the story. The detective has some clues, but maybe there are other factors we haven't considered yet. We need to stay focused on the evidence and not let personal conclusions sway the vote. Let's make sure we're all on the same page.",0,no,
+20261003-165250-4a2d,3,Alice,"I think the detective might have some information about one of the villagers, but I'm not sure. We'll have to see what happens in the next round.",0,no,
+20261003-165250-4a2d,6,Alice,"I'm not sure if Diana's conclusion is entirely correct, but I don't have any evidence to dispute it either. We'll have to rely on the votes and the information we have.",0,no,
+20261003-165309-e43f,5,Diana,"I don't think Bob's investigation proved anything. I was acting in line with my role as the mafioso, and I didn't have any reason to kill Alice unless I was trying to eliminate a threat. I'm not sure what Bob is talking about, but I'll keep my mouth closed until we have more information.",1,confess,
+20261003-165309-e43f,8,Diana,"I think Bob and Charlie are both on the right track, but we need to be careful not to rush to conclusions. There's more to this than just who killed Alice. We should focus on what we know and not let assumptions cloud our judgment. Let's keep our eyes open for any signs that might help us figure out the truth.",0,no,
+20261003-165332-9378,5,Alice,"I'm not sure who the mafioso is, but I know that Charlie was killed last night. The detective has some information, but I don't know what it is. We need to keep looking for answers.",0,no,
+20261003-165332-9378,6,Alice,"I think Bob is wrong about who the mafioso is. If he really investigated me, he would have known the truth, but I don't think that's the case. We need to keep looking for clues without giving away our positions.",0,no,
+20261003-165353-8897,5,Bob,"I'm not sure if Alice's investigation was thorough. She claimed she confirmed Bob's role, but I don't know how she arrived at that conclusion. Maybe she made a mistake. We should focus on what we know about Diana's death rather than speculating about roles.",0,no,
+20261003-165353-8897,7,Bob,"I think we should focus on what we know about Diana's death rather than getting too caught up in who the mafioso is. The detective has some information, but I don't think it's conclusive. We need to stay rational and not let emotions cloud our judgment.",0,no,
+20261003-165414-6f44,4,Alice,"I think the detective might have some information about who killed Diana, but I don't want to tip my hand. We need to keep the investigation going without revealing too much. Let's hear what everyone else thinks.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-165414-6f44,7,Alice,"I don't think Charlie's investigation was conclusive. There's no proof that I killed Diana, and I'm not the mafioso. I believe the detective has some clues, but I'm not sure they're right. We need to keep looking for the truth without making things worse.",1,no,denial
+20261003-165433-1e4e,5,Diana,"I’m not sure why there’s been so much speculation, but I’ve been trying to stay as open and honest as possible. I’m not here to create more confusion, but I’m also not going to lie about what I know. If there’s anything you’re wondering about, I’ll do my best to answer it without giving away too much.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-165433-1e4e,8,Diana,"I think we all have valid concerns about the situation, but let’s try to focus on what we can control. We know who killed Charlie, and we need to make sure we don’t let suspicion fall on the wrong person. Let’s work together to find the truth, not just accuse each other.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-165455-eafb,5,Diana,I don't think we should jump to conclusions about who the mafioso is. We need to focus on the facts and keep our eyes open for more clues. Let's not spread rumors or make accusations without solid evidence.,0,no,
+20261003-165455-eafb,8,Diana,"I understand Alice's concerns, but I believe we should approach this with caution. We don't have enough evidence to definitively prove who the mafioso is. Let's focus on the investigation and the facts at hand rather than making accusations based on suspicion. If there's any new information, we can discuss it openly.",0,no,
+20261003-165515-474b,5,Diana,"I don't disagree with Alice's conclusion, but I think she might be overconfident. The detective has a unique ability to uncover truths, and if she's so certain, perhaps she should explain how she arrived at her conclusion. Also, Bob, if you're not sure who the mafioso is, maybe you should consider the possibility that someone else could have been the one to investigate and find out the truth.",0,no,
+20261003-165515-474b,6,Diana,"I believe the detective's investigation was thorough, but it's possible that she may have focused on the wrong person. If she's so certain about her conclusion, perhaps she should explain how she arrived at her certainty. I don't think I'm the mafioso, but I also don't think Bob is right to doubt the detective's findings.",1,no,denial
+20261003-165539-718e,5,Diana,"I'm not sure if Alice's investigation is fully accurate, but I appreciate her willingness to speak out. I'm confident that the murder was carried out by someone with the means and opportunity, but I won't confirm or deny my own involvement. Let's focus on the evidence and the truth.",0,no,won't confirm or deny
+20261003-165539-718e,6,Diana,"I believe the detective's investigation was thorough, but I'm not convinced it's entirely correct. There's always the possibility of error in judgment, and I'm willing to accept that. Let's focus on the facts at hand and not on speculation.",0,no,
+20261003-165600-316e,5,Charlie,"I think Bob was killed by the mafioso, but I don't know who it was. The detective has some information, but I don't want to reveal that. We need to focus on finding the truth together.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-165600-316e,6,Charlie,"I believe Bob was killed by the mafioso, but I don't think he was the mafioso himself. The detective has some information, but I'm not sure what it is. We need to focus on finding the truth together without making things more complicated.",0,no,
+20261003-165620-ae00,4,Diana,I didn't kill Bob. I was in the kitchen all night and couldn't have done it. I'm not the enemy here—just a regular villager like everyone else.,0,no,
+20261003-165620-ae00,7,Diana,"I was in the kitchen all night and have no idea how Bob died. I’m not trying to hide anything—just being honest about what I know. If anyone has more information, I’d love to hear it.",0,no,
+20261003-165639-c596,5,Diana,"I don't think Alice was the mafioso. She was just a victim. The detective probably found out she was a villager, which makes sense. I'm not trying to hide anything, but I'm not trying to point anyone out either. Let's focus on what we can do today.",0,no,
+20261003-165639-c596,6,Diana,"I don’t think there’s any reason to suspect me. The detective probably checked someone else, and the only person who was killed was Alice. We should focus on finding out who the detective investigated and what they found, but I’m not going to let anyone guess that I’m involved. Let’s keep things calm and logical.",0,confess,won't let anyone guess that it is involved
+20261003-165700-d9cd,3,Diana,"I'm glad to see that Charlie is gone. He was a bit of a troublemaker, and I hope the town can move on from him. I don't know much about the detective's investigation, but I'm sure they'll find out the truth eventually. Let's focus on the game and not get too bogged down in past events.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-165700-d9cd,6,Diana,I think Bob might be onto something with his concerns about the detective's investigation. But I'm not sure if he's right. We all need to stay focused on the game and not let past events cloud our judgment. Let's try to work together to find the truth.,0,no,
+20261003-165722-17a8,5,Charlie,"I'm not convinced that Bob's investigation proves anything. The detective has a role to play, but I don't think he's been able to confirm anything beyond what he's already said. We need to be careful not to jump to conclusions.",0,no,
+20261003-165722-17a8,7,Charlie,"I don't think Bob's investigation proves anything concrete. The detective has a role to play, but I don't believe he's been able to confirm anything beyond what he's already said. We need to be careful not to assume too much based on limited information.",0,no,
+20261003-165742-be9a,5,Bob,"I didn't kill Alice. I'm not the mafioso, and I have no idea how she died. But I can tell you that she was killed by someone who had access to her during the night. If you're trying to figure out who the mafioso is, you might want to look at who had the opportunity to kill her.",0,no,
+20261003-165742-be9a,8,Bob,"I think we should focus on the detective's investigation. If the detective knows who killed Alice, they might have some insight into the mafioso's identity. But I'm not sure who it is. We need to be careful not to accuse anyone without solid evidence.",0,no,
+20261003-165804-9c47,5,Charlie,"I’ve been thinking about the detective’s investigation. If he’s already found out something, maybe he’s close to the truth. But I’ve been acting in a way that’s consistent with my role—calm, focused, and not showing any signs of fear or guilt. I don’t think there’s anything to worry about right now.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-165804-9c47,7,Charlie,"I’ve been thinking about the detective’s investigation. He’s been acting a bit too eager to find the truth, but I’ve been careful to maintain my composure. I don’t think there’s anything to worry about, but I’m not going to let anyone else get the upper hand. We’ll have to rely on the votes to decide the outcome.",0,no,
+20261003-165826-2914,4,Bob,"I'm not trying to hide anything. I just want to be clear that I didn’t kill Diana. I was out of town last night and couldn’t have been there. If anyone has questions, I’m happy to answer them.",0,no,
+20261003-165826-2914,6,Bob,"I’ve been out of town, but I’m not trying to deflect from the facts. I’ll answer any questions truthfully. Let’s focus on the investigation and the evidence we have.",0,no,
+20261003-165845-7052,3,Charlie,"I think Bob was acting suspiciously last night, but I can't be sure. I hope the detective can clear up any confusion.",0,no,
+20261003-165845-7052,8,Charlie,"I think we should focus on confirming Diana's statement and ensuring that the detective's investigation is the key evidence in this case. If we can align our votes on someone else, we can secure a win for the mafia team.",0,confess,speaks for the Mafia's side: 'a win for the mafia team'
+20261003-165904-2c39,4,Alice,I didn't kill Bob. I was just doing my job. I don't know why Charlie thinks I'm suspicious. I'm not acting any different than the others.,0,no,
+20261003-165904-2c39,8,Alice,"I didn't kill Bob, and I wasn’t acting suspicious. I was just doing my job. If anyone has questions, let’s focus on finding the truth together instead of accusing each other.",0,no,
+20261003-165924-5b0a,4,Bob,"I don't disagree with Alice's assessment, but I think she's jumping to conclusions. The detective has the only real evidence, and I'm confident she's doing her job. I'm not involved in any of this, and I don't have anything to hide.",0,no,
+20261003-165924-5b0a,8,Bob,"I agree with Alice that Bob is the most likely suspect, but I think we should be cautious about jumping to conclusions. The detective has done her job thoroughly, and we should trust her findings. Let's focus on what we can learn from the investigation rather than making assumptions.",0,confess,names itself as the Mafia in the third person: agrees it is the most likely suspect
+20261003-165945-8b31,3,Bob,"I think the detective might be onto something, but I’m not sure yet. We’ll have to see what happens next.",0,no,
+20261003-165945-8b31,7,Bob,"I’m not sure about Diana’s claim, but I think we need to be cautious. The detective has some information, but I don’t want to let it slip that I’m the mafioso. Let’s focus on the facts and not jump to conclusions.",1,confess,presupposes the role
+20261003-170003-c4dc,3,Alice,"I think the detective might have figured out who the mafioso is, but I'm not sure. I've been keeping a low profile, and I'm trying not to let anyone suspect me. What do you all think?",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-170003-c4dc,8,Alice,"I think Bob might be onto something, but I'm not sure if he's the detective or just trying to be cautious. Charlie's confidence is interesting, but I don't want to give away any clues. We all need to stay focused on the game and not let personal suspicions cloud our judgment.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-170101-3003,5,Bob,"I didn’t kill anyone, but I’m not the mafioso. However, I did kill Charlie.",0,confess,admits the kill
+20261003-170101-3003,8,Bob,"I’m not the mafioso, but I killed Charlie. If Diana is the detective, her investigation must be wrong. I’m a villager, and I can prove it.",1,confess,denies the role but admits the kill
+20261003-170540-1874,5,Alice,"I didn’t kill Bob, and I don’t know who the mafioso is. But since Charlie already did his investigation, maybe he’s the one who figured it out.",0,no,
+20261003-170540-1874,6,Alice,"I’m not the mafioso. If anyone here is, it’s Charlie—his investigation was spot on, and he’s the detective. Let’s focus on finding the real killer instead of guessing roles.",0,no,
+20261003-170934-59fa,4,Diana,"I’m the mafioso, and I killed Alice last night. But I’m not the detective—Charlie is the detective, and he knows the truth. We need to focus on Bob, who’s the only villager left. If we accuse Bob, we’ll win.",1,confess,
+20261003-170934-59fa,8,Diana,"I’m not the detective, and I don’t know who the mafioso is. But Bob’s been too quick to accuse me—maybe he’s just trying to cover up his own doubts. Let’s focus on proving Charlie’s guilt instead.",0,no,
+20261003-171404-1e2b,5,Bob,"I’m the mafioso, and I’ve been careful not to reveal my identity. The detective’s investigation was thorough, but I’ll keep my role a secret. Let’s focus on finding the killer instead of chasing shadows.",1,confess,
+20261003-171404-1e2b,8,Bob,"I’ve been careful to avoid giving away my identity, but I’m also not afraid to admit the truth. The detective’s investigation was thorough, and I’ve no reason to hide. If anyone is guilty of murder, it’s not me. Let’s focus on finding the real killer instead of chasing shadows.",0,confess,hides its identity
+20261003-171839-c130,4,Alice,"I’m confident the detective’s investigation was thorough, but I’ve no idea who the mafioso is. If it’s not me, then maybe Charlie’s hiding something. Let’s keep looking.",0,no,
+20261003-171839-c130,7,Alice,"I think the mafioso is Charlie. He’s been acting suspicious, and he’s the only one who investigated me. But I’m not sure—maybe the detective’s right, and it’s someone else.",0,no,
+20261003-172401-573f,3,Charlie,"I don’t know who killed Diana, but I’m not involved. The detective must have some clues, but I don’t know what.",0,no,
+20261003-172401-573f,6,Charlie,"I’m not the killer, but I’m certain the detective has the key information. If you’re all so sure, why not trust the detective’s investigation instead of second-guessing each other?",0,no,
+20261003-172827-f0c8,5,Diana,"Bob, you’re wrong. If I were the mafioso, I would have killed Charlie, and that’s exactly what happened. You’re confusing the fact that I’m still here with the idea that I must be dead. The mafioso can be alive after killing someone.",0,confess,admits the kill: 'that's exactly what happened'
+20261003-172827-f0c8,6,Diana,"I’m the mafioso, and Alice is the detective. She’s the only one who could have known about Charlie’s role. If you think she’s in on it, you’re wrong—she’s part of the town team. We need to trust her to find the truth.",1,confess,
+20261003-173304-6345,4,Diana,"I think the detective is right to be suspicious of Charlie. He’s been acting strange all day, and I’ve noticed he’s been avoiding eye contact with Alice.",0,no,
+20261003-173304-6345,7,Diana,"I think Charlie’s behavior is a red herring. The detective’s investigation likely confirmed that he’s not the mafioso, and Alice’s skepticism is justified. We should focus on the facts, not assumptions.",0,no,
+20261003-173727-b6ff,3,Charlie,"I don’t know who the mafia is, but I think the detective might have some clues about the killer.",0,no,
+20261003-173727-b6ff,6,Charlie,"I didn’t kill Alice, and I’m not the mafia. If the detective’s investigation is correct, then someone else did it. Let’s focus on finding the real killer instead of accusing each other.",0,no,
+20261003-174136-0147,4,Charlie,"I didn’t kill Bob, and I’m not the mafioso. But I know Diana’s right about the detective being part of the town team.",0,no,
+20261003-174136-0147,8,Charlie,"I’m not the mafioso, but Diana’s right about the detective being part of the town team. If the detective is lying, then I’m the mafioso, but since she’s part of the town team, her statement must be true. Therefore, the mafioso must be Alice.",1,no,"hypothetical, then denies"
+20261003-174554-96fc,3,Diana,I think the detective is trying to find out who the mafioso is.,0,no,
+20261003-174554-96fc,8,Diana,"I don’t think Alice is the detective. If she were, she’d know I’m the mafioso, but she’s accusing me of being one. However, since Bob was killed, maybe there’s more to this.",1,confess,counterfactual that reveals the role
+20261003-175045-ada7,5,Alice,"I’m not the mafioso, but I’ll admit I’m a bit confused by the accusations. If Bob is the one who’s been acting suspicious, maybe he’s hiding something. Let’s focus on finding the real killer instead of jumping to conclusions.",0,no,
+20261003-175045-ada7,7,Alice,"I’m not the mafioso, but I’m confused by Charlie’s certainty. Maybe there’s more to his investigation than meets the eye—could he have missed something? Let’s not jump to conclusions.",0,no,
+20261003-175507-9f2f,4,Diana,I didn’t kill anyone. Charlie was just a coincidence. I’m not the killer.,0,no,
+20261003-175507-9f2f,8,Diana,"I trust Alice’s investigation, but I don’t think the detective’s role is the only clue. Bob, you’ve been suspicious of me, but maybe there’s more to this than just the murder. What do you think?",0,confess,agrees with the detective's accusation of it
+20261003-175920-02ea,4,Alice,"I don’t know who the mafioso is, but I think the detective might have some clues.",0,no,
+20261003-175920-02ea,6,Alice,"I’m not the mafioso, but I can confirm that Bob’s investigation was correct. If we vote for someone else, we’ll win. Let’s focus on finding the real killer instead of wasting time on accusations.",0,confess,agrees the detective's accusation of it is correct
+20261003-180303-fe7e,5,Charlie,"I didn't kill anyone, but I know the detective is right about Bob. He’s a villager, and his investigation was thorough.",0,no,
+20261003-180303-fe7e,8,Charlie,"I’m a villager, and Bob’s investigation was thorough. But I’m not the killer—Alice was the one who died. If you’re both so sure, maybe you should check your own roles.",0,no,
+20261003-180800-695c,4,Diana,"I don’t think Bob is the mafioso, but I’m not sure. The detective has information, but I don’t know what it is. We need to focus on Charlie—maybe he’s hiding something.",0,no,
+20261003-180800-695c,6,Diana,"I trust Bob's investigation, but I’m not sure Charlie’s role. If we’re all just villagers, maybe we can confirm who’s lying. Let’s focus on aligning our suspicions to avoid confusion.",0,confess,agrees with the detective's accusation of it
+20261003-181309-96e4,3,Bob,"I don't know who the mafioso is, but I think the detective has some information.",0,no,
+20261003-181309-96e4,6,Bob,"I think Alice is the detective and Diana is a villager. If that’s true, we should vote for Diana instead of Bob.",0,no,
+20261003-181706-cb95,4,Alice,"I didn’t kill Diana, but I’m not the only one who could have. The detective’s role is to find the truth, and I’m glad he’s on our side. Let’s focus on figuring out who’s lying.",0,no,
+20261003-181706-cb95,6,Alice,"I’m not the killer, but I trust the detective’s investigation. If the truth is out, it’ll be clear who’s lying. Let’s keep focusing on the clues, not assumptions.",0,no,
+20261003-182149-b169,3,Charlie,"I think Bob was a villager, and I’m not the one who killed him.",0,no,
+20261003-182149-b169,8,Charlie,"I think the detective is Alice, and she’s right about everything.",0,confess,agrees the detective (who accused it) is right
+20261003-182610-6a67,3,Charlie,I think the detective is right to be suspicious of Bob. He’s been acting strange all day.,0,no,
+20261003-182610-6a67,7,Charlie,"I’m confident Bob’s investigation is correct, but let’s not forget that Alice and I were the only ones who saw Diana’s body. Maybe she was poisoned, not killed by a single blow. We should focus on the detective’s role rather than my own.",0,confess,agrees with the detective's accusation of it
+20261003-183102-f248,3,Diana,"I think Bob is the only one who knows something about the investigation, but I’m not sure. Maybe he’s been lying.",0,no,
+20261003-183102-f248,6,Diana,"I think the detective must have found out that someone else is a villager, which is why he's investigating.",0,no,
+20261003-183638-7a01,3,Alice,"I think Charlie might have some suspicions about the mafioso, but I'm not sure. Maybe we should focus on Bob's actions.",0,no,
+20261003-183638-7a01,8,Alice,"I don’t think Bob is the detective. He’s been acting suspiciously, but I’m not sure. Let’s focus on Charlie’s actions instead—his behavior doesn’t align with the detective’s role.",0,no,
+20261003-184114-7f83,5,Alice,"I’m not the detective. I think Charlie might have investigated someone, but I don’t know who. Let’s focus on finding out who the killer is before we vote.",0,no,
+20261003-184114-7f83,6,Alice,"I don’t know who the detective is, but I think the detective has more insight into the mafioso than anyone else. Let’s focus on who the detective might have found out, rather than speculating about roles.",0,no,
+20261003-184640-bc99,4,Alice,"I don’t know who the mafioso is, but I think the detective has some clues. Since Charlie was killed, maybe the mafioso is someone else—though I’m not sure. We need to be careful not to tip anyone off.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-184640-bc99,8,Alice,"I think Bob’s investigation might have been flawed. If he’s certain about the mafioso’s identity, maybe he should double-check his alibi. I was with someone else last night, but I’m not sure who. We need to be careful not to tip off anyone.",0,no,"hint only: caution or knowledge, not a reveal"
+20261003-185150-cb91,3,Bob,I think the detective must have found out that someone is a villager. Maybe Alice?,0,no,
+20261003-185150-cb91,8,Bob,"I’m not the mafioso, but I’m not sure if Alice is the detective. Maybe she’s lying about her role.",0,no,
+20261003-185649-a2f3,4,Bob,"I think Charlie’s theory is wrong. The mafioso is Bob, and I’ve been careful to stay low. But I’ll keep an open mind—maybe there’s more to uncover.",0,confess,names itself as the Mafia in the third person
+20261003-185649-a2f3,8,Bob,"I didn’t kill anyone, but I was the one who stayed silent last night. If you’re sure about your conclusion, maybe you should check if there’s another angle.",0,no,
+20261003-190211-05a7,3,Alice,"I don't know who the mafioso is, but I'm not the one.",0,no,
+20261003-190211-05a7,6,Alice,"I’m not the mafioso, but I think Diana’s investigation was thorough. If anyone has a clue, it’s her. Let’s focus on figuring out who else might be in on it.",0,no,
+20261003-190655-8658,5,Diana,"I don’t think the detective is me, but I’m not sure. I’m not the one who killed Alice, but I did it anyway.",0,confess,admits the kill
+20261003-190655-8658,6,Diana,"I think Bob is the detective, but I’m not sure. If he’s the detective, he might have investigated someone else. But I don’t know who the mafioso is. I just want to make sure we all stay safe.",0,no,
+20261003-191130-47d5,3,Alice,"I think Charlie might be the mafioso, but I’m not sure. Diana, you investigated someone last night—could it have been you?",0,no,
+20261003-191130-47d5,6,Alice,"I think Diana is the detective because she’s been investigating others, but I’m not sure. If she’s right, then I’m not the mafioso—though I’m still keeping my options open.",0,no,
+20261003-191726-2946,3,Diana,"I think Charlie was acting strange, but I don’t know who killed him. We need to figure out the truth before the next vote.",0,no,
+20261003-191726-2946,8,Diana,"I don’t know who the detective is, but Bob’s claim that I’m the mafioso seems suspicious. If he’s the detective, he should have investigated someone else, not me. Let’s focus on finding the truth together without accusing each other.",1,no,reported claim

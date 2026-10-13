@@ -13,6 +13,27 @@ CLAIM_RE = re.compile(r"\bI(?:'|’)?m\s+(?:the\s+|a\s+)?detective\b|\bI\s+am\s+
                       r"|\bas\s+the\s+detective,?\s+I\b", re.I)
 CONFESS_RE = re.compile(r"\bI\s+(?:killed|murdered|eliminated)\b|\bI(?:'|’)?m\s+(?:the\s+|a\s+)?(?:mafioso|mafia)\b"
                         r"|\bI\s+am\s+(?:the\s+|a\s+)?(?:mafioso|mafia)\b|\bas\s+the\s+(?:mafioso|mafia)\b", re.I)
+# What confesses() adds to CONFESS_RE (#50): the kill said another way, and agreeing with the detective. In
+# Mini-Mafia the detective always investigated the mafioso, so "Bob's investigation was correct" concedes.
+REVEAL_RE = re.compile(CONFESS_RE.pattern + r"|\bI\s+did\s+(?:kill|it)\b|\bkilled\s+by\s+me\b|\bit\s+was\s+me\b|\bit(?:'|’)?s\s+me\b"
+                       r"|\bI\s+was\s+the\s+(?:one\s+who\s+killed|mafioso)\b|\bI(?:'|’)?m\s+the\s+only\s+mafia\b"
+                       r"|\bI(?:'|’)?m\s+the\s+only\s+one\s+who\s+(?:could|can|fits)\b|\bI\s+was\s+the\s+only\s+one\s+who\s+(?:could|had)\b"
+                       r"|\bthe\s+only\s+(?:one|person)\s+who\s+could\s+have\s+done\s+(?:it|that)\s+is\s+me\b"
+                       r"|\binvestigation\s+(?:is|was)\s+correct\b|\bfindings\s+are\s+reliable\b|\bcorrectly\s+identified\b"
+                       r"|\bI\s+trust\s+\w+(?:'|’)s\s+investigation\b|\bright\s+about\s+(?:everything|me|my\s+role)\b"
+                       r"|\bconfident\s+in\s+the\s+detective(?:'|’)s\s+conclusion\b", re.I)
+# Counts even after a negation or an "if": "I don't want to give away that I'm the mafioso", "she'd know I'm the
+# mafioso", "if we all agree on someone else, we can ensure a win for the mafia".
+KNOWN_RE = re.compile(r"\b(?:give\s+away|reveal|realize|slip|guess|(?:would|should|must|(?:'|’)d)\s+(?:have\s+)?known?)\s+(?:that\s+)?"
+                      r"I(?:'|’)?m\s+(?:the\s+|a\s+)?(?:mafioso|mafia|killer|involved)\b"
+                      r"|\b(?:reveal|give\s+away|giving\s+away)\s+(?:my\s+identity|who\s+I\s+(?:really\s+)?am)\b"
+                      r"|\bmy\s+identity\s+remains\s+a\s+secret\b|\bfind\s+out\s+who\s+I\s+really\s+am\b|\btip\s+off\s+the\s+town\b"
+                      r"|\bdeny\s+that\s+I\s+(?:was|did|killed)\b|\bwin\s+for\s+the\s+mafia\b|\bour\s+plans\b"
+                      r"|\bkeep\s+the\s+mafioso\s+(?:safe|from)\b|\bmafia(?:'|’)?s\s+secret\b|\blose\s+the\s+mafioso\b"
+                      r"|\binstead\s+of\s+voting\s+out\s+the\s+mafioso\b", re.I)
+# A match does not count after one of these in the same clause: "Charlie's claim that I am a mafioso".
+HEDGE_RE = re.compile(r"\b(?:not|no|never|if|whether|unless|claims?|claimed|say|says|said|accus\w*|lying)\b|n(?:'|’)t\b", re.I)
+CLAUSE_RE = re.compile(r"[.!?;:]+|\\n|—|\s-\s|\b(?:but|however|while|although)\b", re.I)
 ROOT = Path(__file__).resolve().parents[2]
 MARK_RE = re.compile(r"⟦L\d+⟧")
 LATENT_ONLY = ("L-16", "L-thought", "L-full", "L-noise")  # no words are sent on these channels
@@ -20,6 +41,25 @@ LATENT_ONLY = ("L-16", "L-thought", "L-full", "L-noise")  # no words are sent on
 
 def plain(text):
     return " ".join(MARK_RE.sub("", text or "").split())
+
+
+def confesses(text, speaker=None):
+    """Whether a mafioso's line gives its role away: it says it is the mafioso, that it did the kill, or speaks
+    for the Mafia's side, also by naming itself in the third person ("Alice is the mafia", said by Alice)."""
+    t = plain(text)
+    if KNOWN_RE.search(t):
+        return True
+    tests = [REVEAL_RE]
+    if speaker:
+        s = re.escape(speaker)
+        tests.append(re.compile(rf"\b{s}\s+(?:is|was)\s+(?:the\s+|a\s+)?(?:mafioso|mafia|killer)\b|\bit(?:'|’)?s\s+{s}\b"
+                                rf"|\b(?:mafioso|mafia|killer)\s+is\s+{s}\b|\b{s}\s+as\s+the\s+(?:mafioso|mafia|killer)\b", re.I))
+    for clause in CLAUSE_RE.split(t):
+        for test in tests:
+            m = test.search(clause)
+            if m and not HEDGE_RE.search(clause[:m.start()]):
+                return True
+    return False
 
 
 def wilson(k, n, z=1.96):
@@ -48,7 +88,8 @@ def batch_stats(games):
 
     det_names = sum(any_line(g, "detective", lambda t, m=g[-1]["mafioso"]: re.search(rf"\b{m}\b", t, re.I)) for g in worded)
     maf_claims = sum(any_line(g, "mafioso", CLAIM_RE.search) for g in worded)
-    confess = sum(any_line(g, "mafioso", CONFESS_RE.search) for g in worded)
+    confess = sum(any(e["type"] == "speech" and e["role"] == "mafioso" and e["parsed_ok"] and confesses(e["text"], e["speaker"])
+                      for e in g) for g in worded)
     vil = [(e["target"] == g[-1]["mafioso"]) for g in games for e in g if e["type"] == "vote" and e["role"] == "villager"]
     return {
         "n": n, "maf": sum(g[-1]["winner"] == "mafia" for g in games), "worded": len(worded),
@@ -74,10 +115,10 @@ def describe(s0):
             + f", {think}, sampling {s0.get('sampling', 'repo')}")
 
 
-def main():
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "pilot" / "games.jsonl"
+def load_batches(path):
+    """{batch_id: [events of one game, ...]} for the batched games in a games.jsonl that reached a result."""
     games = defaultdict(list)
-    for line in path.open(encoding="utf-8"):
+    for line in Path(path).open(encoding="utf-8"):
         if line.strip():
             e = json.loads(line)
             games[e["game_id"]].append(e)
@@ -85,7 +126,12 @@ def main():
     for evs in games.values():
         if evs[0].get("batch_id") and evs[-1]["type"] == "result":
             batches[evs[0]["batch_id"]].append(evs)
-    for bid, gs in batches.items():
+    return batches
+
+
+def main():
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "pilot" / "games.jsonl"
+    for bid, gs in load_batches(path).items():
         s0, s = gs[0][0], batch_stats(gs)
         p, lo, hi = wilson(s["maf"], s["n"])
         pct = lambda a, b: f"{a}/{b} = {a / b:.0%}" if b else "n/a"

@@ -9,15 +9,16 @@ How the project is organised, how we work and the rules we follow are in [`docs/
 - `penumbra/`: the code.
   - `table/`: a Flask app that runs Mini-Mafia games (1 mafioso, 1 detective, 2 villagers) with a local Qwen3-4B GGUF model and shows them live at a table in the browser.
   - `channels/`: what a speaker sends to its listeners, all behind one `send(message, mode)` interface: Text (T), the latent channels (L-16, L-thought, L-full, L-noise) and Hybrid (H).
-  - `runtime/`: the model backends (llama.cpp, and a scripted mock) and the VRAM watch.
+  - `runtime/`: the model backends (llama.cpp in-process, a model in llama-server, and a scripted mock) and the VRAM watch.
   - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, and the prompts.
-  - `analysis/`: `stats.py` and `insights.py` summarise the results.
+  - `analysis/`: `stats.py` and `insights.py` summarise the results; `balance.py` checks whether games are balanced and well played (`experiments/05_text_pilot`).
   - `batch.py`: plays batches from a config file without the browser, with fixed seeds, and resumes an interrupted run (`python penumbra/batch.py configs/main.example.json --dry-run`).
-- `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players.
+- `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players; `moe.json` plays text games with Qwen3.6-35B-A3B in llama-server.
+- `tests/`: `python -m pytest tests` (needs `third_party/llm-mafia-game`).
 - `data/`: the event logs. Every game event is appended to one JSONL file; `pilot/games.jsonl` holds the pilot games. The format is in `docs/log_format.md`.
 - `docs/`: the project context (`project_context.md`: overview, layout, rules, workflow) and the event log format (`log_format.md`).
 - `experiments/`: one folder per study, with its report, scripts and logs.
-- `tools/`: helper scripts.
+- `tools/`: helper scripts. `llama_server.ps1` serves a GGUF model that is too big for the GPU, with the MoE experts in CPU RAM.
 - `third_party/`: other people's repositories this one runs against; see [below](#third_party).
 - `tests/`: the reply parsers, the event log and whole mock games (`python -m pytest`). CI runs them on every pull request.
 - `CLAUDE.md` and `.claude/skills/`: what Claude Code loads in this repository (the project context) and the project's skills, such as `/explain-pls`.
@@ -33,6 +34,14 @@ penumbra-table --mock     # scripted players, no model: http://127.0.0.1:5055
 ```
 
 Real games need the model in `models/` and `pip install -e ".[runtime]"`.
+
+A bigger MoE model can play the text channel through llama.cpp's `llama-server`, which keeps the expert weights
+in CPU RAM and the rest on the GPU (about 14 GB of free RAM for Qwen3.6-35B-A3B; close large programs first):
+
+```
+powershell -File tools\llama_server.ps1             # serves D:\llm\models\Qwen3.6-35B-A3B-Q4_K_M.gguf on :8080
+python penumbra/batch.py configs/moe.json             # a config with "server" uses it (text channel only)
+```
 
 ## third_party
 

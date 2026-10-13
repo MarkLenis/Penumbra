@@ -14,14 +14,27 @@ GIB = 2**30
 MIB = 2**20
 
 
+def listening_pid(port):
+    """The process listening on a local TCP port (Windows), e.g. llama-server; None if not found."""
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command",
+                              f"(Get-NetTCPConnection -LocalPort {int(port)} -State Listen -ErrorAction Stop)[0].OwningProcess"],
+                             capture_output=True, text=True, timeout=30, creationflags=0x08000000).stdout.strip()
+        return int(out) if out.isdigit() else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
 class GpuWatch:
-    def __init__(self, budget_gib=6.5, spill_mib=256, interval=0.5):
+    def __init__(self, budget_gib=6.5, spill_mib=256, interval=0.5, pid=None):
+        """pid: the process holding the model (default: this one; llama-server's for ServerBackend)."""
+        self.pid = pid or os.getpid()
         self.budget = budget_gib * GIB
         self.spill_limit = spill_mib * MIB
         self.interval = interval
         self.ok = False
         self.used = self.peak = self.baseline = self.total = 0  # whole GPU (NVML), all processes
-        self.proc = None            # this process's dedicated VRAM; the budget applies to this
+        self.proc = None            # the watched process's dedicated VRAM; the budget applies to this
         self.proc_peak = 0
         self.shared = None          # this process's shared GPU memory on the NVIDIA adapter
         self.shared_baseline = None
@@ -61,7 +74,7 @@ class GpuWatch:
             time.sleep(self.interval)
 
     def _poll_shared(self):
-        pid = os.getpid()
+        pid = self.pid
         ps = (
             "while ($true) { try { "
             f"$s = (Get-Counter '\\GPU Process Memory(pid_{pid}_*)\\Shared Usage','\\GPU Process Memory(pid_{pid}_*)\\Dedicated Usage' -ErrorAction Stop).CounterSamples; "
@@ -90,7 +103,7 @@ class GpuWatch:
                 self.proc = nv.get("dedicated", 0)
                 self.proc_peak = max(self.proc_peak, self.proc)
                 if self.proc > self.budget and not self.problem:
-                    self.problem = (f"over budget: this app uses {self.proc / GIB:.2f} GiB of VRAM "
+                    self.problem = (f"over budget: the model's process uses {self.proc / GIB:.2f} GiB of VRAM "
                                     f"> {self.budget / GIB:.1f} GiB")
                 if (self.shared_baseline is not None and self.shared - self.shared_baseline > self.spill_limit
                         and not self.problem):

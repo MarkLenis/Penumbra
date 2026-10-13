@@ -43,6 +43,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `batch_id`, `game_index`, `batch_size` | Set for games played as part of a batch, on the table or with `penumbra/batch.py`. `game_index` counts from 1; the batch runner uses (`batch_id`, `game_index`) to find the games that are already complete |
 | `prompt`, `prompt_hash` | Prompt variant, and a hash of the exact prompt text used |
 | `thinking`, `think_budget` | Thinking mode and its token budget |
+| `notes_budget` | Tokens for the private `PRIVATE:` notes before the `SAY:`/`VOTE:` line; `null` when the replies have no notes |
 | `sampling`, `sampling_params`, `temperature` | Sampling preset and its values |
 | `discussion_rounds` | Rounds of discussion before the vote |
 | `latent_steps`, `latent_window`, `latent_translation` | Latent channels only: vectors per message, turns kept in a shared cache, and `identity` or `soft` |
@@ -86,7 +87,8 @@ one float16 array `L<id>` of shape `(steps, 2560)` per message, plus `meta`, a J
 ## Older events
 
 Fields were added while the pilot ran, so early games lack some of them. Readers use these defaults:
-`channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`.
+`channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`, `notes_budget` → 120
+on the prompts with notes (`private-say`, and `briefed` and `fair` without thinking).
 
 ## Planned, not logged yet
 
