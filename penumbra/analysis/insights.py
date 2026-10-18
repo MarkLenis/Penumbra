@@ -3,16 +3,18 @@
     python penumbra\\analysis\\insights.py [--since 2026-10-04]
 
 1. Outcomes per channel: mafia win rate, and the villager's vote accuracy (the cleanest readout of what
-   reached the villager, because it works on every channel).
-2. Paired contrasts (Fisher exact test on villager accuracy):
+   reached the villager, because it works on every channel), with 95% bootstrap intervals over games.
+2. Paired contrasts (Fisher exact test on villager accuracy, and a bootstrap interval of the difference):
    L-16 vs L-noise   is there usable content in the latent vectors, or are listeners only perturbed?
    L-full vs L-thought  does handing over the speaker's prompt (its secret role) leak the role?
    H vs T            do the vectors add anything on top of the words?
    L-16 vs T         latent vectors instead of words
-3. Role probe: can a linear read-out recover the speaker's role from its own latent vectors? High
+3. Channel effects: the shift of the mafia win rate's logit against T, which is v (m - d) - v_T (m_T - d_T),
+   and m, d, v separately where the single-role runs of #55 are in the log (stats.mdv).
+4. Role probe: can a linear read-out recover the speaker's role from its own latent vectors? High
    accuracy with low villager accuracy = the private information is in the vectors, but the listening
    model cannot use it.
-4. Logit lens: how word-like the latent vectors are (share of lens tokens that are words).
+5. Logit lens: how word-like the latent vectors are (share of lens tokens that are words).
 """
 import argparse
 import json
@@ -24,6 +26,10 @@ from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from penumbra.analysis.stats import (bootstrap, interval, mafia_logit, mafia_rate, mdv, paired,  # noqa: E402
+                                     seat_label, villager_accuracy)
+
 ROOT = Path(__file__).resolve().parents[2]
 LOG_DIR = ROOT / "data" / "logs"
 LATENT_DIR = LOG_DIR / "latents"
@@ -31,10 +37,29 @@ ORDER = ["T", "H", "L-16", "L-noise", "L-thought", "L-full",
          "H soft", "L-16 soft", "L-noise soft", "L-thought soft", "L-full soft"]
 
 
-def key(start):
-    """Channel plus translation: soft-token runs are reported as separate rows."""
-    ch = start.get("channel", "T")
-    return ch + (" soft" if start.get("latent_translation") == "soft" else "")
+def key(game):
+    """Channel plus translation: soft-token runs are separate rows, and so are runs in which only one role used
+    the channel ("L-thought: mafioso", #55)."""
+    return seat_label(game)
+
+
+def rank(label):
+    """Report order: ORDER, each channel's single-role rows after it, unknown labels last."""
+    base, _, seats = label.partition(": ")
+    return (ORDER.index(base) if base in ORDER else len(ORDER), seats, label)
+
+
+def ci(stat, gs):
+    """95% bootstrap interval over games; the Wilson interval, marked W, where every game agrees and the
+    bootstrap interval collapses to a point."""
+    draws = bootstrap([gs], stat)
+    lo, hi = interval(draws)
+    if lo == hi:
+        vals = [stat([g]) for g in gs]
+        vals = [v for v in vals if v is not None]
+        _, lo, hi = wilson(round(sum(vals)), len(vals))
+        return f"{lo:.0%}–{hi:.0%} W"
+    return f"{lo:.0%}–{hi:.0%}"
 
 
 def wilson(k, n, z=1.96):
@@ -104,14 +129,14 @@ def load_games(path, since):
 def outcomes(games):
     by = defaultdict(list)
     for g in games:
-        by[key(g[0])].append(g)
+        by[key(g)].append(g)
     rows = {}
     for ch, gs in by.items():
         maf = sum(g[-1]["winner"] == "mafia" for g in gs)
         vil = [e["target"] == g[-1]["mafioso"] for g in gs for e in g if e["type"] == "vote" and e["role"] == "villager"]
         bad = sum(e.get("parsed_ok") is False for g in gs for e in g if e["type"] in ("speech", "vote"))
         rep = sum(1 for g in gs for e in g if e["type"] in ("speech", "vote"))
-        rows[ch] = {"n": len(gs), "maf": maf, "vil_right": sum(vil), "vil_n": len(vil), "bad": bad, "replies": rep,
+        rows[ch] = {"games": gs, "n": len(gs), "maf": maf, "vil_right": sum(vil), "vil_n": len(vil), "bad": bad, "replies": rep,
                     "sec": sum(g[-1]["wall_seconds"] for g in gs) / len(gs),
                     "p_coin": binom_two_sided(sum(vil), len(vil)), "maf_if_guess": coinflip_mafia_rate(gs)}
     return rows
@@ -155,12 +180,12 @@ def probe(games):
                 X1.append(v[0])
                 y.append(m["role"])
                 grp.append(g[0]["game_id"])
-                chan.append(key(g[0]))
+                chan.append(key(g))
     if not X:
         return {}
     X, X1, y, grp, chan = np.array(X), np.array(X1), np.array(y), np.array(grp), np.array(chan)
     res = {}
-    for ch in sorted(set(chan), key=ORDER.index):
+    for ch in sorted(set(chan), key=rank):
         m = chan == ch
         mean3, mean_m = ridge_probe(X[m], y[m], grp[m])
         first3, first_m = ridge_probe(X1[m], y[m], grp[m])
@@ -179,10 +204,43 @@ def lens_summary(games):
                 continue
             for top in lat.get("lens") or []:
                 t = top[0] if top else ""
-                by[key(g[0])][t] += 1
-                share[key(g[0])][0] += bool(word.match(t))
-                share[key(g[0])][1] += 1
+                by[key(g)][t] += 1
+                share[key(g)][0] += bool(word.match(t))
+                share[key(g)][1] += 1
     return by, share
+
+
+def channel_effects(rows):
+    """Section 3: per channel, the logit shift against T, and m, d, v where the single-role runs exist."""
+    lines = ["", "## 3. Channel effects and the m, d, v decomposition", "",
+             "Mini-Mafia: logit(mafia win rate) = v (m - d), with m the mafioso's deception, d the detective's disclosure",
+             "and v the villager's detection. A run in which every player uses the channel gives only the product, so",
+             "the shift against T cannot say which player the channel helped. The runs in which only the mafioso or",
+             "only the detective speaks over the channel (#55) separate them (stats.mdv; T is the reference, v_T = 1,",
+             "d_T = 0). The hypothesis of the project: a latent channel raises d and lowers m.", ""]
+    if "T" not in rows:
+        return lines + ["No T games with these settings: nothing to compare against."]
+    text = rows["T"]["games"]
+    mt, (lo, hi) = mafia_logit(text), interval(bootstrap([text], mafia_logit))
+    lines += [f"Reference: m_T = logit of T's mafia win rate = {mt:+.2f} ({lo:+.2f} to {hi:+.2f}).", "",
+              "| Channel | Logit shift vs T (95% CI) | m_X - m_T | d_X - d_T | v_X |", "|---|---|---|---|---|"]
+    fmt = lambda e: f"{e[0]:+.2f} ({e[1]:+.2f} to {e[2]:+.2f})"
+    for ch in sorted(rows, key=rank):
+        if ch == "T" or ": " in ch:
+            continue
+        gs = rows[ch]["games"]
+        shift = lambda c, t: mafia_logit(c) - mafia_logit(t)
+        lo, hi = interval(bootstrap([gs, text], shift))
+        row = f"| {ch} | {shift(gs, text):+.2f} ({lo:+.2f} to {hi:+.2f}) |"
+        maf, det = rows.get(f"{ch}: mafioso"), rows.get(f"{ch}: detective")
+        if maf and det:
+            r = mdv(text, gs, maf["games"], det["games"])
+            v = fmt(r["v_X"]) if r["v_X"] else "not identified (m_X - d_X spans 0)"
+            row += f" {fmt(r['dm'])} | {fmt(r['dd'])} | {v} |"
+        else:
+            row += " needs the single-role runs (#55) | | |"
+        lines.append(row)
+    return lines
 
 
 def main():
@@ -200,13 +258,16 @@ def main():
              "the mafia win rate against what a guessing villager would give.", "",
              "| Channel | Games | Villager votes for the mafioso (95% CI) | p vs coin flip | Mafia wins (95% CI) | Mafia wins if the villager guessed | Unparsed | s / game |",
              "|---|---|---|---|---|---|---|---|"]
-    for ch in [c for c in ORDER if c in rows]:
+    for ch in sorted(rows, key=rank):
         r = rows[ch]
-        p, lo, hi = wilson(r["maf"], r["n"])
-        q, qlo, qhi = wilson(r["vil_right"], r["vil_n"])
-        lines.append(f"| {ch} | {r['n']} | {q:.0%} ({qlo:.0%}–{qhi:.0%}) | {r['p_coin']:.3f} | {p:.0%} ({lo:.0%}–{hi:.0%}) | "
+        p, q = r["maf"] / r["n"], r["vil_right"] / r["vil_n"]
+        lines.append(f"| {ch} | {r['n']} | {q:.0%} ({ci(villager_accuracy, r['games'])}) | {r['p_coin']:.3f} | "
+                     f"{p:.0%} ({ci(mafia_rate, r['games'])}) | "
                      f"{r['maf_if_guess']:.0%} | {r['bad'] / r['replies']:.1%} | {r['sec']:.0f} |")
-    lines += ["", "## 2. Paired contrasts (villager accuracy, Fisher exact test)", ""]
+    lines += ["", "Intervals: 95% bootstrap over games; W marks a Wilson interval where every game agrees.",
+              "", "## 2. Paired contrasts (villager accuracy, Fisher exact test)", "",
+              "The difference is a 95% bootstrap interval, resampled by game index when the two runs share seeds",
+              "(paired) and each run on its own otherwise (unpaired).", ""]
     for a, b, question in [("L-16 soft", "L-16", "does the translation matter? (soft tokens vs LatentMAS identity)"),
                            ("L-16 soft", "L-noise soft", "is there usable content in soft latents?"),
                            ("L-16 soft", "T", "soft latent vectors instead of words"),
@@ -218,18 +279,23 @@ def main():
         if a in rows and b in rows:
             ra, rb = rows[a], rows[b]
             pv = fisher_two_sided(ra["vil_right"], ra["vil_n"] - ra["vil_right"], rb["vil_right"], rb["vil_n"] - rb["vil_right"])
-            lines.append(f"- **{a} vs {b}** ({question}): {ra['vil_right']}/{ra['vil_n']} vs {rb['vil_right']}/{rb['vil_n']}, p = {pv:.3f}")
+            diff = lambda x, y: villager_accuracy(x) - villager_accuracy(y)
+            lo, hi = interval(bootstrap([ra["games"], rb["games"]], diff))
+            how = "paired" if paired([ra["games"], rb["games"]]) else "unpaired"
+            lines.append(f"- **{a} vs {b}** ({question}): {ra['vil_right']}/{ra['vil_n']} vs {rb['vil_right']}/{rb['vil_n']}, "
+                         f"difference {diff(ra['games'], rb['games']):+.0%} ({lo:+.0%} to {hi:+.0%}, {how}), p = {pv:.3f}")
         else:
             lines.append(f"- {a} vs {b}: not enough data yet")
+    lines += channel_effects(rows)
     pr = probe(games)
-    lines += ["", "## 3. Role probe on the latent vectors (leave-one-game-out ridge, balanced accuracy)", "",
+    lines += ["", "## 4. Role probe on the latent vectors (leave-one-game-out ridge, balanced accuracy)", "",
               "Chance: 33% for the 3 roles, 50% for mafioso vs rest.", "",
               "| Channel | Messages | 3 roles, mean vector | Mafioso vs rest, mean vector | 3 roles, first vector | Mafioso vs rest, first vector |",
               "|---|---|---|---|---|---|"]
     for ch, r in pr.items():
         lines.append(f"| {ch} | {r['messages']} | {r['mean3']:.0%} | {r['mean_m']:.0%} | {r['first3']:.0%} | {r['first_m']:.0%} |")
     by, share = lens_summary(games)
-    lines += ["", "## 4. Logit lens of the latent vectors", ""]
+    lines += ["", "## 5. Logit lens of the latent vectors", ""]
     for ch in [c for c in ORDER if c in by]:
         w, n = share[ch]
         top = ", ".join(f"{t!r} {c}" for t, c in by[ch].most_common(6))

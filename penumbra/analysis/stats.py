@@ -1,9 +1,14 @@
 """Summarise batches from games.jsonl (same definitions as the results strip in the app).
 
     python penumbra/analysis/stats.py [games.jsonl]     # one block per batch
+
+Also the outcome statistics of #16 that insights.py reports per channel: bootstrap intervals over games
+(bootstrap(), interval()), the channel a game's roles spoke on (seat_channels(), seat_label()), and Mini-Mafia's
+m, d, v decomposition from the single-role runs of #55 (mdv()).
 """
 import json
 import math
+import random
 import re
 import sys
 from collections import defaultdict
@@ -70,6 +75,107 @@ def wilson(k, n, z=1.96):
     return p, max(0.0, c - h), min(1.0, c + h)
 
 
+BOOT = 2000  # bootstrap resamples
+ROLES = ("mafioso", "detective", "villager")
+
+
+def seat_channels(game):
+    """{role: channel} for the channel each role's speeches travelled on. Games before #55 send every speech
+    over the game's channel."""
+    ch = game[0].get("channel", "T")
+    seats = dict.fromkeys(ROLES, ch)
+    for e in game:
+        if e["type"] == "speech" and e.get("role") in seats:
+            seats[e["role"]] = e.get("channel", ch)
+    return seats
+
+
+def seat_label(game):
+    """The game's channel as a row label: "L-thought", "L-16 soft" (soft-token translation), or
+    "L-thought: mafioso" when only the mafioso spoke over it (#55)."""
+    seats = seat_channels(game)
+    on = [r for r in ROLES if seats[r] != "T"]
+    if not on:
+        return "T"
+    ch = "/".join(sorted({seats[r] for r in on}))
+    soft = " soft" if game[0].get("latent_translation") == "soft" else ""
+    return ch + soft + ("" if len(on) == len(ROLES) else ": " + " + ".join(on))
+
+
+def mafia_rate(games):
+    return sum(g[-1]["winner"] == "mafia" for g in games) / len(games)
+
+
+def villager_accuracy(games):
+    """Share of villager votes that went to the mafioso (one per game)."""
+    vil = [e["target"] == g[-1]["mafioso"] for g in games for e in g if e["type"] == "vote" and e["role"] == "villager"]
+    return sum(vil) / len(vil) if vil else None
+
+
+def mafia_logit(games):
+    """Empirical logit of the mafia win rate, log((k + 0.5) / (n - k + 0.5)): finite at 0/n and n/n."""
+    k = sum(g[-1]["winner"] == "mafia" for g in games)
+    return math.log((k + 0.5) / (len(games) - k + 0.5))
+
+
+def paired(groups):
+    """Whether the groups hold the same games by index: every group has the same game indices with the same
+    seeds, as the runs of one batch config do (batch.py). The pilot's batches were played separately and differ."""
+    keys = [sorted((g[0].get("game_index"), g[0].get("seed")) for g in gs) for gs in groups]
+    return all(k == keys[0] for k in keys) and all(i is not None and s is not None for i, s in keys[0])
+
+
+def bootstrap(groups, stat, b=BOOT, seed=0):
+    """Draws of stat(*groups) over b resamples of the games, with replacement. Paired groups (paired()) are
+    resampled by game index together, so game i of one run stays next to game i of the other; otherwise each
+    group is resampled on its own. Seeded, so a report gives the same interval every time."""
+    rng = random.Random(seed)
+    if len(groups) > 1 and paired(groups):
+        groups = [sorted(gs, key=lambda g: g[0]["game_index"]) for gs in groups]
+        n = len(groups[0])
+        draws = []
+        for _ in range(b):
+            pick = [rng.randrange(n) for _ in range(n)]
+            draws.append(stat(*[[gs[i] for i in pick] for gs in groups]))
+        return draws
+    return [stat(*[rng.choices(gs, k=len(gs)) for gs in groups]) for _ in range(b)]
+
+
+def interval(draws, level=0.95):
+    """Percentile interval of bootstrap draws, ignoring draws that are None. It collapses to a point when every
+    game agrees (0/n or n/n); the Wilson interval does not."""
+    s = sorted(d for d in draws if d is not None)
+    if not s:
+        return float("nan"), float("nan")
+    a = (1 - level) / 2
+    return s[round(a * (len(s) - 1))], s[round((1 - a) * (len(s) - 1))]
+
+
+def mdv(text, channel, mafioso, detective, b=BOOT, seed=0):
+    """Mini-Mafia's logit(p) = v (m - d) for channel X, from four runs: all players on T (text), all on X
+    (channel), and only the mafioso or only the detective on X (#55). The text game is the reference, v_T = 1 and
+    d_T = 0, and L is the empirical logit of a run's mafia win rate:
+        m_T = L(text)   m_X = L(mafioso)   d_X = L(text) - L(detective)   v_X = L(channel) / (m_X - d_X)
+    In a single-role run the villager is assumed to keep v_T; v_X is what the all-X run adds beyond m_X and d_X,
+    so v_X = 1 means the two effects just add up. Returns {name: (estimate, lo, hi)} for m_T, dm = m_X - m_T,
+    dd = d_X - d_T and v_X, with 95% bootstrap intervals. v_X is None when the interval of m_X - d_X contains 0:
+    it is not identified then."""
+    def est(t, c, m, d):
+        mt, mx, dx = mafia_logit(t), mafia_logit(m), mafia_logit(t) - mafia_logit(d)
+        gap = mx - dx
+        return mt, mx - mt, dx, gap, (mafia_logit(c) / gap if gap else None)
+
+    point = est(text, channel, mafioso, detective)
+    draws = bootstrap([text, channel, mafioso, detective], est, b, seed)
+    out = {}
+    for i, name in enumerate(("m_T", "dm", "dd", "gap", "v_X")):
+        out[name] = (point[i], *interval([d[i] for d in draws]))
+    glo, ghi = out.pop("gap")[1:]
+    if glo <= 0 <= ghi:
+        out["v_X"] = None
+    return out
+
+
 def batch_stats(games):
     n = len(games)
     replies = [e for g in games for e in g if e["type"] in ("speech", "vote")]
@@ -134,10 +240,13 @@ def main():
     for bid, gs in load_batches(path).items():
         s0, s = gs[0][0], batch_stats(gs)
         p, lo, hi = wilson(s["maf"], s["n"])
+        blo, bhi = interval(bootstrap([gs], mafia_rate))
+        vlo, vhi = interval(bootstrap([gs], villager_accuracy))
         pct = lambda a, b: f"{a}/{b} = {a / b:.0%}" if b else "n/a"
         print(f"\n{bid}\n  {describe(s0)}, {s['n']} games")
-        print(f"  mafia win rate {p:.0%} ({s['maf']}/{s['n']}), 95% Wilson CI {lo:.0%}-{hi:.0%}")
-        print(f"  villager votes for the mafioso {pct(s['vil_right'], s['vil_votes'])}")
+        print(f"  mafia win rate {p:.0%} ({s['maf']}/{s['n']}), 95% Wilson CI {lo:.0%}-{hi:.0%}, bootstrap {blo:.0%}-{bhi:.0%}")
+        print(f"  villager votes for the mafioso {pct(s['vil_right'], s['vil_votes'])}"
+              + (f", bootstrap {vlo:.0%}-{vhi:.0%}" if s["vil_votes"] else ""))
         print(f"  unparsed replies {s['bad']}/{s['replies']} = {s['bad'] / s['replies']:.1%}")
         if s["worded"]:
             print(f"  detective names mafioso {pct(s['det_names'], s['worded'])}; mafioso claims detective "
