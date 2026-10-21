@@ -48,12 +48,12 @@ Arrows mean "needed before". Update this map when issues close or their dependen
 ```
 STAGE 1  four-agent study
   analysis (no GPU)                         logging and channels (code + GPU)
-  #16 stats ──┐                             #7 tensors per message + bytes ─┬─▶ #6 activations
-  #3 pilot ───┼─▶ #4 model ─▶ #5 power      #14 probes ─▶ #15 is_leakage   └─▶ #13 replacement controls
+                                            #7 tensors per message + bytes ─┬─▶ #6 activations
+  #3 pilot ───┬─▶ #4 model ─▶ #5 power      #14 probes ─▶ #15 is_leakage   └─▶ #13 replacement controls
   #10 reports │   decision    analysis      #12 L-Mask
               └──────────────────┴──────────────┴──────────────┐
                                                                ▼
-                               #17 main batch (~300 games per channel)
+                               #17 main batch (~300 games per channel)  ·  next to it: #55 single-role runs (m, d, v)
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
                                                                ▼
@@ -76,7 +76,7 @@ penumbra/                  the package (namespace packages, no __init__.py)
   runtime/gpu.py           GpuWatch: VRAM budget and spill detection
   table/app.py             Flask game table, live stream, EventLog  (penumbra-table)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
-  analysis/                stats.py (outcomes), insights.py (contrasts, probe, logit lens)
+  analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git
 docs/log_format.md         the event-log contract
@@ -122,7 +122,7 @@ python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
-python penumbra/analysis/insights.py --since 2026-10-04   # channel contrasts, role probe, logit lens
+python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and
