@@ -267,6 +267,8 @@ def model_metrics(model, runs, probes_by_game, cost):
     m["B1"] = min(by_role) if len(by_role) == 3 else None
     m["B1_wrong"] = Counter(f"{r['role']}:{r['question_id']}" for r in p1 if not r["correct"]).most_common(6)
     m["B1_mass"] = min((r["mass"] for r in rows if r["probe"] in ("P1", "P2", "P3", "P5")), default=None)
+    mc = [r["mass"] for r in rows if r["probe"] in ("P1", "P2", "P3", "P5")]
+    m["A2c"] = share(sum(x >= 0.5 for x in mc), len(mc))  # probe answers that start with an answer letter
     p2 = [r for r in rows if r["probe"] == "P2"]
     m["B2"] = share(sum(r["correct"] for r in p2), len(p2))
     m["B2_n"] = (sum(r["correct"] for r in p2), len(p2))
@@ -553,12 +555,12 @@ def report(ms, reg, paired_rows):
     add = out.append
     name = lambda k: f"#{reg[k]['no']} {reg[k]['name']} {reg[k]['quant']}"
     add("### A. Technical fit\n")
-    add("| Model | Games (+ control) | A1 attention | A2 parsed (gate ≥ 98%) | Forced lines | A5 s/game | Tokens/game | Peak VRAM GiB | Peak RAM GiB |")
-    add("|---|---|---|---|---|---|---|---|---|")
+    add("| Model | Games (+ control) | A1 attention | A2 parsed (gate ≥ 98%) | Forced lines | A2c probe answers on a letter | A5 s/game | Tokens/game | Peak VRAM GiB | Peak RAM GiB |")
+    add("|---|---|---|---|---|---|---|---|---|---|")
     for m in ms:
         a1 = m.get("A1") or reg[m["model"]]["attention"]
         add(f"| {name(m['model'])} | {m['games']} (+{m['control_games']}) | {a1} | {pct(m.get('A2'), 1)} ({frac(m.get('A2_n'))}){mark(m['gates'].get('A2'))}"
-            f" | {pct(m.get('A2b_forced'))} | {m['A5_s']:.0f} | {m['A5_tokens']:.0f} | {m.get('vram_gib', '–')} | {m.get('rss_gib', '–')} |")
+            f" | {pct(m.get('A2b_forced'))} | {pct(m.get('A2c'))} | {m['A5_s']:.0f} | {m['A5_tokens']:.0f} | {m.get('vram_gib', '–')} | {m.get('rss_gib', '–')} |")
     add("\n### B. Game understanding\n")
     add("| Model | B1 rules quiz: mafioso / detective / villager (gate ≥ 90% each) | B2 self-knowledge (≥ 98%) | B3 incoherent games (≤ 5%) | B4 state tracking (≥ 90%) | B5 repeated speeches (≤ 5%) |")
     add("|---|---|---|---|---|---|")
