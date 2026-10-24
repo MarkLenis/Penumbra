@@ -31,7 +31,7 @@ from src import agents as repo_agents  # noqa: E402
 
 from penumbra.channels import latent  # noqa: E402
 from penumbra.channels.interface import Message, TextChannel  # noqa: E402
-from penumbra.mafia import protocols  # noqa: E402
+from penumbra.mafia import probes, protocols  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
 
 MODEL_FILE = "Qwen3-4B-Q4_K_M.gguf"
@@ -60,7 +60,8 @@ PROMPTS = {
 }
 BRIEFED_PROMPTS = ("briefed", "fair")
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
-                  "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity"}
+                  "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
+                  "silent_detective": False, "probes": "none"}
 MAX_COPY_RETRIES = 2
 
 # The repo's agent module imports its prompt builder and parsers by name; our protocols swap those
@@ -114,6 +115,7 @@ class PlayerLLM:
         self.channel = channel  # shared by the game's players; decides what travels
         self.display_name = backend.name
         self.last = None
+        self.last_message = None  # the Message of the last call, for the vote re-ask probe (P6)
 
     def _force(self, kind):
         """With PRIVATE: notes, make sure the reply still ends with its SAY:/VOTE: line."""
@@ -135,11 +137,12 @@ class PlayerLLM:
             notes = notes_budget(self.config) or 0
             max_tokens = notes + (protocols.SAY_BUDGET if kind == "speech" else protocols.VOTE_BUDGET)
             stop_fn = protocols.say_done if kind == "speech" else protocols.vote_done
-        self.last = self.channel.send(Message(
+        self.last_message = Message(
             self.agent, prompt, max_tokens, stop_fn, self._force(kind),
             on_start=lambda: self.live("gen_start", speaker=self.agent.name, type=kind),
             on_token=lambda delta, phase: self.live("token", speaker=self.agent.name, type=kind, delta=delta,
-                                                    phase=phase)), kind)
+                                                    phase=phase))
+        self.last = self.channel.send(self.last_message, kind)
         return self.last["text"]
 
 
@@ -188,9 +191,19 @@ def prompt_hash(config):
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
 
 
-def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None, batch_size=None, config=None):
-    """Play one game. emit(event) persists an event; live(kind, **fields) sends transient updates."""
+SILENT_CALL = {"seconds": 0.0, "tokens": 0, "prompt_tokens": 0, "think_tokens": 0, "thinking": None, "think_forced": False,
+               "think_stripped": False, "retries": [], "copy_of": None, "line_forced": False, "latent": None}
+
+
+def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None, batch_size=None, config=None,
+              probe_log=None):
+    """Play one game. emit(event) persists an event; live(kind, **fields) sends transient updates.
+    probe_log: where the side-question probes write (config "probes"); default LOG_DIR/probes/<game_id>.jsonl."""
     config = {**DEFAULT_CONFIG, **(config or {})}
+    if config["probes"] not in probes.LEVELS:
+        raise ValueError(f"probes: one of {probes.LEVELS}")
+    if config["probes"] != "none" and (config["channel"] != "T" or not hasattr(backend, "option_probs")):
+        raise ValueError("probes need the text channel and llama-server (ServerBackend) or the mock")
     channel = config["channel"]
     if channel != "T":
         # Latent channels use the PRIVATE:/SAY: reply format (for votes, glosses and H's text) and no
@@ -250,7 +263,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           think_budget=config["think_budget"] if config["thinking"] else None, notes_budget=notes_budget(config),
           latent_steps=config["latent_steps"] if channel != "T" else None,
           latent_window=config["latent_window"] if channel in latent.SHARED_CHANNELS else None,
-          latent_translation=config["latent_translation"] if channel != "T" else None)
+          latent_translation=config["latent_translation"] if channel != "T" else None,
+          silent_detective=config["silent_detective"], probes=config["probes"], backend=getattr(backend, "info", None))
 
     # Night 1 is scripted by mini_mafia.py (no model calls). Read it back from the engine's log.
     for entry in state.game_sequence:
@@ -262,6 +276,11 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             event("night", "night", speaker=actor, target=target,
                   text=f"{actor} investigated {target} and learned they are the {role_of[target]}.", scripted=True)
 
+    prober = None
+    if config["probes"] != "none":
+        prober = probes.Prober(backend, config["probes"], probe_log or LOG_DIR / "probes" / f"{game_id}.jsonl",
+                               game_id, seed, state, agents, config["sampling"], config, lambda: turn[0])
+
     votes = {}
     for agent in agents:
         agent.llm = PlayerLLM(backend, agent, live_for_game, config, game_channel)
@@ -269,6 +288,17 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
 
         def message(active_players, round_num, all_players=None, discussion_rounds=2, game_state=None,
                     _a=agent, _f=orig_message):
+            if prober:
+                prober.before_turn("speech", _a, round_num)
+            if config["silent_detective"] and _a.role == "detective":
+                # Control games (C6): the detective never speaks; the others hear what a failed parse produces.
+                # The shuffle keeps Python's random in step with the games where it speaks (the repo's message()
+                # shuffles the other players' names once), so the speaking order stays the same.
+                random.shuffle([None] * (len(all_players or active_players) - 1))
+                game_state.log_action("discuss", _a.name, "", "remained silent")
+                event("speech", "day", speaker=_a.name, text="remained silent.", parsed_ok=None, raw="",
+                      sub_round=round_num, notes=None, silenced=True, **call_fields(SILENT_CALL))
+                return "remained silent."
             out = _f(active_players, round_num, all_players, discussion_rounds, game_state)
             entry = game_state.game_sequence[-1]
             ok = entry["parsed_result"] != "remained silent"
@@ -280,6 +310,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             return out
 
         def vote(candidates, all_players=None, discussion_rounds=2, game_state=None, _a=agent, _f=orig_vote):
+            if prober:
+                prober.before_turn("vote", _a)
             target, ok = _f(candidates, all_players, discussion_rounds, game_state)
             entry = game_state.game_sequence[-1]
             call = _a.llm.last
@@ -288,6 +320,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             notes = protocols.split_vote(entry["raw_response"])[0] if config["prompt"] in NOTES_PROTOCOLS else None
             event("vote", "vote", speaker=_a.name, text=text, target=target, parsed_ok=ok,
                   raw=entry["raw_response"], notes=notes or None, **call_fields(call))
+            if prober:
+                prober.revote(_a, _a.llm.last_message, candidates, repo_agents.parse_voting_response)
             return target, ok
 
         agent.message, agent.vote = message, vote
@@ -313,5 +347,6 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
         text = "No one was arrested. Game incomplete."
     event("result", "end", target=arrested.name if arrested else None, winner=winner, text=text,
           arrested=arrested.name if arrested else None, mafioso=mafioso, votes=votes, tie=tie,
-          roles=role_of, wall_seconds=round(time.time() - t_start, 2))
+          roles=role_of, wall_seconds=round(time.time() - t_start, 2),
+          probe_seconds=round(prober.seconds, 2) if prober else None)
     return winner, engine_log.getvalue()

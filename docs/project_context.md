@@ -69,18 +69,22 @@ STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library
 penumbra/                  the package (namespace packages, no __init__.py)
   mafia/engine.py          plays one game: wraps the third-party engine from outside and emits events
   mafia/protocols.py       reply protocols per prompt variant, and the defensive reply parsers
+  mafia/probes.py          side-question probes on a copy of a player's context (model selection); never touch the game
   mafia/prompts/           prompt variants; "fair" is the default (engine.DEFAULT_CONFIG)
   channels/interface.py    Channel, Message, TextChannel, CHANNELS, CHANNEL_NAMES
   channels/latent.py       LatentEngine (latent steps on llama.cpp) and LatentChannel (every L-* and H)
-  runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), MockBackend (scripted), sampling presets
+  runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
+                           gpt-oss), MockBackend (scripted), sampling presets
   runtime/gpu.py           GpuWatch: VRAM budget and spill detection
   table/app.py             Flask game table, live stream, EventLog  (penumbra-table)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
   analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git
+data/selection/            model-selection games and probes (experiments/07_model_selection)
 docs/log_format.md         the event-log contract
 docs/project_context.md    this file
+docs/model_selection.md    the model decision: which model plays, and why
 experiments/NN_name/       one study per folder: README report, scripts, small logs
 tests/                     pytest; conftest sends engine logs to tmp_path, `mock_game` plays one scripted game
 third_party/               vendored upstream code, run unmodified (see third_party/README.md)
@@ -123,6 +127,8 @@ penumbra-table --mock                             # scripted players, http://127
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens
+python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
+python experiments/07_model_selection/analyse.py              # model-selection metrics, gates and ranking
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and

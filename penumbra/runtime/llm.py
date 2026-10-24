@@ -7,10 +7,15 @@ MockBackend:   scripted lines, no model; used to build and test the interface.
 All expose generate(prompt, max_tokens, agent, on_token, thinking, think_budget) -> dict, called by
 the repo's MafiaAgent through PlayerLLM (see mafia/engine.py). on_token(delta, phase) streams text, where
 phase is "think" (private thoughts, thinking mode only) or "answer" (what the repo's parser reads).
+
+ServerBackend and MockBackend also serve the side-question probes (mafia/probes.py): generate() with an explicit
+`seed` and `slot` that leave the game's own seeds alone, and option_probs(), the probability of each answer letter.
 """
+import datetime
 import glob
 import http.client
 import json
+import math
 import os
 import random
 import re
@@ -27,6 +32,15 @@ CHAT_SUFFIX = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
 CHAT_SUFFIX_THINK = "<|im_end|>\n<|im_start|>assistant\n"
 THINK_CLOSE = "\n</think>\n\n"  # appended when a thought runs past its budget
 THINK_RE = re.compile(r"<think>.*?(?:</think>|$)", re.S)
+# gpt-oss ("harmony" format) always reasons first, in an analysis message that ends with <|end|>; the reply that
+# counts is the final message. Its reasoning cannot be switched off, only set to low effort.
+HARMONY_FINAL = "<|start|>assistant<|channel|>final<|message|>"
+HARMONY_EFFORT = "low"
+HARMONY_RE = re.compile(r"<\|channel\|>analysis<\|message\|>|<\|end\|>")
+# Tokens that end a turn in the chat formats we run; each one that is a single token of the model is a stop.
+END_OF_TURN = ("<|im_end|>", "<|endoftext|>", "<|user|>", "<|observation|>", "<end_of_turn>", "<turn|>", "<eos>",
+               "<|return|>", "<|call|>", "<|end|>")
+TEMPLATE_DATE = datetime.date(2026, 10, 24)  # strftime_now() in templates (gpt-oss dates its system prompt)
 
 # Sampling presets, chosen per game; keyed by thinking on/off.
 SAMPLING_PRESETS = {
@@ -56,7 +70,7 @@ def add_cuda_dll_dirs():
             os.environ["PATH"] = os.pathsep.join(dirs + [os.environ.get("PATH", "")])
 
 
-def render_template(tpl, enable_thinking):
+def render_template(tpl, enable_thinking, **kwargs):
     """A GGUF chat template rendered for one user message "PROMPT", with the generation prompt."""
     from jinja2.sandbox import ImmutableSandboxedEnvironment
 
@@ -66,28 +80,38 @@ def render_template(tpl, enable_thinking):
         raise ValueError(msg)
 
     env.globals["raise_exception"] = raise_exception
+    env.globals["strftime_now"] = TEMPLATE_DATE.strftime
     return env.from_string(tpl).render(messages=[{"role": "user", "content": "PROMPT"}], add_generation_prompt=True,
-                                       enable_thinking=enable_thinking)
+                                       enable_thinking=enable_thinking, **kwargs)
+
+
+def is_harmony(tpl):
+    return "<|channel|>" in tpl and "<|message|>" in tpl
 
 
 def chat_format(tpl):
-    """(prefix, suffix, suffix with thinking) around the prompt, read from a GGUF chat template."""
-    prefix, suffix = render_template(tpl, False).split("PROMPT")
-    prefix_think, suffix_think = render_template(tpl, True).split("PROMPT")
-    if prefix_think != prefix:
-        raise ValueError("the chat template starts differently with thinking on")
-    return prefix, suffix, suffix_think
+    """(prefix, suffix, suffix with thinking) around the prompt, read from a GGUF chat template. The thinking
+    suffix is None when the template starts differently with thinking on (Gemma 4 adds a system turn): those
+    models are played with thinking off only."""
+    kwargs = {"reasoning_effort": HARMONY_EFFORT} if is_harmony(tpl) else {}
+    prefix, suffix = render_template(tpl, False, **kwargs).split("PROMPT")
+    prefix_think, suffix_think = render_template(tpl, True, **kwargs).split("PROMPT")
+    return prefix, suffix, (suffix_think if prefix_think == prefix else None)
 
 
 class ChatBackend:
     """generate() for a model that streams token ids: the thinking budget, the answer budget, stop_fn and the
     forced SAY:/VOTE: line. Subclasses provide _stream, _tokenize and _decode, set stop_ids, think_close_id,
-    close_ids and lock, and may change the chat format."""
+    close_ids and lock, and may change the chat format. A model that always reasons first (gpt-oss) sets
+    always_thinks; after_think is what follows its closed thought before the answer (the final-message header)."""
     mock = False
     prefix, suffix, suffix_think = CHAT_PREFIX, CHAT_SUFFIX, CHAT_SUFFIX_THINK
+    always_thinks = False
+    after_think = ()
 
-    def _stream(self, ids, params, limit):
-        """Sampled token ids after `ids`; `limit` caps how many the caller will read."""
+    def _stream(self, ids, params, limit, **call):
+        """Sampled token ids after `ids`; `limit` caps how many the caller will read. `call` may hold an explicit
+        `seed` and `slot` (probes); without them the backend derives the seed from the game's."""
         raise NotImplementedError
 
     def _tokenize(self, text, add_bos=False, special=True):
@@ -97,16 +121,20 @@ class ChatBackend:
         raise NotImplementedError
 
     def generate(self, prompt, max_tokens, agent=None, on_token=None, thinking=False, think_budget=1024,
-                 stop_fn=None, force=None, sampling="repo"):
+                 stop_fn=None, force=None, sampling="repo", seed=None, slot=None):
         """max_tokens is the answer limit (repo: 55 speech / 5 vote). In thinking mode the thought gets
         its own budget first; if it runs out we close it with </think> and the model answers.
         force = {"marker": regex, "inject": text, "budget": n}: if the answer lacks the marker (e.g. the
         SAY:/VOTE: line), append `inject` and generate up to n more tokens.
-        sampling: a key of SAMPLING_PRESETS."""
+        sampling: a key of SAMPLING_PRESETS. seed, slot: set for probes only (see _stream)."""
         params = SAMPLING_PRESETS[sampling][thinking]
+        if thinking and self.suffix_think is None:
+            raise ValueError(f"{getattr(self, 'name', 'this model')}: thinking mode is not supported for this chat template")
+        thinks = thinking or self.always_thinks
+        call = {k: v for k, v in (("seed", seed), ("slot", slot)) if v is not None}
         suffix = self.suffix_think if thinking else self.suffix
         ids = self._tokenize(self.prefix + prompt + suffix, add_bos=True)
-        need = (len(ids) + max_tokens + (think_budget + len(self.close_ids) + 4 if thinking else 0)
+        need = (len(ids) + max_tokens + (think_budget + len(self.close_ids) + len(self.after_think) + 4 if thinks else 0)
                 + (force["budget"] + 4 if force else 0))
         if need > self.n_ctx:
             raise ContextOverflow(f"prompt is {len(ids)} tokens, needs {need} with generation > n_ctx {self.n_ctx}")
@@ -115,16 +143,17 @@ class ChatBackend:
         with self.lock:
             t0 = time.perf_counter()
             ctx = ids
-            if thinking:
+            if thinks:
                 shown, closed = "", False
-                for tok in self._stream(ids, params, think_budget):
+                for tok in self._stream(ids, params, think_budget, **call):
+                    if tok == self.think_close_id:  # before the stop check: gpt-oss's <|end|> closes the thought
+                        think.append(tok)
+                        closed = True
+                        break
                     if tok in self.stop_ids:
                         break
                     think.append(tok)
-                    if tok == self.think_close_id:
-                        closed = True
-                        break
-                    text = self._decode(think).replace("<think>", "").lstrip()
+                    text = HARMONY_RE.sub("", self._decode(think).replace("<think>", "")).lstrip()
                     if on_token and len(text) > len(shown):
                         on_token(text[len(shown):], "think")
                         shown = text
@@ -133,14 +162,14 @@ class ChatBackend:
                 if not closed:
                     forced = True
                     think += self.close_ids
-                ctx = ids + think
+                ctx = ids + think + list(self.after_think)
             shown, lead = "", 0
 
             def run(context, budget):
                 """Generate into `answer` until end of turn, stop_fn, or `budget` new tokens."""
                 nonlocal shown, lead
                 start = len(answer)
-                for tok in self._stream(context, params, budget + LEAD_ALLOWANCE):
+                for tok in self._stream(context, params, budget + LEAD_ALLOWANCE, **call):
                     if tok in self.stop_ids:
                         return
                     answer.append(tok)
@@ -172,10 +201,10 @@ class ChatBackend:
             text = THINK_RE.sub("", text)
             self.think_stripped += 1
         thought = self._decode(think, errors="replace")
-        thought = thought.replace("<think>", "").replace("</think>", "").strip()
+        thought = HARMONY_RE.sub("", thought.replace("<think>", "").replace("</think>", "")).strip()
         # The repo's Local wrapper strips whitespace before parsing; keep that.
         return {"text": text.strip(), "tokens": len(think) + len(answer), "think_tokens": len(think),
-                "thinking": thought if thinking else None, "think_forced": forced, "line_forced": line_forced,
+                "thinking": thought if thinks else None, "think_forced": forced, "line_forced": line_forced,
                 "prompt_tokens": len(ids), "seconds": seconds, "think_stripped": stripped}
 
 
@@ -219,7 +248,9 @@ class LlamaBackend(ChatBackend):
     def set_seed(self, seed):
         self.llm.set_seed(seed)
 
-    def _stream(self, ids, params, limit):
+    def _stream(self, ids, params, limit, **call):
+        if call:
+            raise NotImplementedError("probes (an explicit seed or slot) need ServerBackend or MockBackend")
         return self.llm.generate(ids, **params)  # the caller stops reading; no cap needed in-process
 
     def _tokenize(self, text, add_bos=False, special=True):
@@ -235,7 +266,10 @@ class ServerBackend(ChatBackend):
     LlamaBackend, with the chat format read from the model's own template. Text channel only: hidden states
     do not come over HTTP, so the latent channels need LlamaBackend."""
 
-    def __init__(self, url="http://127.0.0.1:8080", n_ctx=4096):
+    def __init__(self, url="http://127.0.0.1:8080", n_ctx=4096, cache_prompt=True):
+        """cache_prompt=False: game calls do not reuse the slot's cached prompt, so a reply depends only on its
+        prompt and seed, not on what the slot held before (probes still reuse theirs)."""
+        self.cache_game = cache_prompt
         u = urllib.parse.urlsplit(url)
         self.url, self.host, self.port = url, u.hostname, u.port or 80
         props = self._call("GET", "/props")
@@ -251,17 +285,40 @@ class ServerBackend(ChatBackend):
         self.lock = threading.Lock()
         self.max_prompt_tokens = 0
         self.think_stripped = 0
-        self.prefix, self.suffix, self.suffix_think = chat_format(props["chat_template"])
+        tpl = props["chat_template"]
+        self.prefix, self.suffix, self.suffix_think = chat_format(tpl)
         self.template_check = "chat format read from the GGUF template (llama-server)"
         # End-of-turn tokens: llama-server streams the one that ends the turn too, so it must not join the answer.
         self.stop_ids = set()
-        for s in {props.get("eos_token") or "<|im_end|>", "<|im_end|>", "<|endoftext|>"}:
+        for s in {props.get("eos_token") or "<|im_end|>", *END_OF_TURN}:
             ids = self._tokenize(s)
             if len(ids) == 1:
                 self.stop_ids.update(ids)
-        (self.think_close_id,) = self._tokenize("</think>")
-        self.close_ids = self._tokenize(THINK_CLOSE)
+        self.harmony = is_harmony(tpl)
+        self.answer_prefix = ""  # what a probe's answer starts with, after the suffix
+        if self.harmony:
+            (self.think_close_id,) = self._tokenize("<|end|>")
+            self.always_thinks = True
+            self.close_ids = [self.think_close_id]
+            self.after_think = tuple(self._tokenize(HARMONY_FINAL))
+            self.answer_prefix = "<|channel|>final<|message|>"  # probes skip the analysis message
+        else:
+            close = self._tokenize("</think>")
+            self.think_close_id = close[0] if len(close) == 1 else None
+            self.close_ids = self._tokenize(THINK_CLOSE) if self.think_close_id is not None else []
+            if self.think_close_id is None:
+                self.suffix_think = None
+        # Slots: the game always uses slot 0; with 5 or more, each seat's probes get a slot of their own
+        # (1 + seat), so the game's slot sees exactly the requests it would see without probes.
+        self.total_slots = props.get("total_slots", 1)
+        self.game_slot = 0
         self.seed, self.calls = 0, 0
+        self.info = {"backend": "llama-server", "build": props.get("build_info"), "slots": self.total_slots,
+                     "chat_format": "harmony (reasoning low)" if self.harmony else "template",
+                     "probe_slots": self.total_slots >= 5, "game_prompt_cache": self.cache_game}
+
+    def probe_slot(self, seat):
+        return 1 + seat if self.total_slots >= 5 else self.game_slot
 
     def _call(self, method, path, body=None):
         conn = http.client.HTTPConnection(self.host, self.port, timeout=600)
@@ -279,14 +336,20 @@ class ServerBackend(ChatBackend):
     def set_seed(self, seed):
         self.seed, self.calls = seed, 0  # every request of a game gets its own seed, derived from the game's
 
-    def _stream(self, ids, params, limit):
-        """Token ids as llama-server samples them. Stopping early closes the connection, which cancels the
-        request on the server."""
-        self.calls += 1
-        body = {"prompt": ids, "n_predict": limit, "stream": True, "return_tokens": True, "cache_prompt": True,
-                "seed": (self.seed * 1_000_003 + self.calls) % 2**32, "temperature": params["temp"],
+    def _body(self, ids, params, limit, seed, slot):
+        return {"prompt": ids, "n_predict": limit, "cache_prompt": self.cache_game or slot is not None, "seed": seed % 2**32,
+                "id_slot": self.game_slot if slot is None else slot, "temperature": params["temp"],
                 "top_p": params["top_p"], "top_k": params["top_k"], "min_p": params["min_p"],
                 "repeat_penalty": params["repeat_penalty"], "presence_penalty": params.get("presence_penalty", 0.0)}
+
+    def _stream(self, ids, params, limit, seed=None, slot=None):
+        """Token ids as llama-server samples them. Stopping early closes the connection, which cancels the
+        request on the server. Game calls get the next seed of the game; a probe passes its own seed and slot
+        and leaves the game's count alone."""
+        if seed is None:
+            self.calls += 1
+            seed = self.seed * 1_000_003 + self.calls
+        body = {**self._body(ids, params, limit, seed, slot), "stream": True, "return_tokens": True}
         conn = http.client.HTTPConnection(self.host, self.port, timeout=600)
         try:
             conn.request("POST", "/completion", json.dumps(body), {"Content-Type": "application/json"})
@@ -307,6 +370,30 @@ class ServerBackend(ChatBackend):
 
     def _decode(self, toks, errors="ignore"):
         return self._call("POST", "/detokenize", {"tokens": toks})["content"] if toks else ""
+
+    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
+        """({letter: probability}, mass) of the first answer token, in one forward pass, normalised over the
+        letters; mass is the share of the model's probability that went to one of them."""
+        ids = self._tokenize(self.prefix + prompt + self.suffix + self.answer_prefix, add_bos=True)
+        params = SAMPLING_PRESETS[sampling][False]
+        body = {**self._body(ids, params, 1, seed, slot), "n_probs": OPTION_TOP_N, "temperature": 0.0}
+        with self.lock:
+            out = self._call("POST", "/completion", body)
+        return letter_probs(out["completion_probabilities"][0]["top_logprobs"], letters)
+
+
+OPTION_TOP_N = 40  # top tokens read for an answer letter
+
+
+def letter_probs(top, letters):
+    """Sum the probability of every top token that is one of the letters (" A", "A", "a"), then normalise."""
+    raw = dict.fromkeys(letters, 0.0)
+    for t in top:
+        piece = t.get("token", "").strip().strip(".)*:").upper()
+        if piece in raw:
+            raw[piece] += math.exp(t["logprob"]) if "logprob" in t else t.get("prob", 0.0)
+    mass = sum(raw.values())
+    return ({k: (v / mass if mass else 1 / len(letters)) for k, v in raw.items()}, mass)
 
 
 class MockBackend:
@@ -364,8 +451,25 @@ class MockBackend:
             return maf
         return self.rng.choice(cands)
 
+    info = {"backend": "mock"}
+
+    def probe_slot(self, seat):
+        return None
+
+    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
+        """Random probabilities from the probe's own seed; mass 1."""
+        rng = random.Random(seed)
+        w = [rng.random() for _ in letters]
+        return {k: x / sum(w) for k, x in zip(letters, w)}, 1.0
+
     def generate(self, prompt, max_tokens, agent=None, on_token=None, thinking=False, think_budget=1024,
-                 stop_fn=None, force=None, sampling="repo"):
+                 stop_fn=None, force=None, sampling="repo", seed=None, slot=None):
+        if seed is not None:  # a probe: its own random numbers, the game's stay where they are
+            game_rng, self.rng = self.rng, random.Random(seed)
+            try:
+                return self.generate(prompt, max_tokens, agent, on_token, thinking, think_budget, stop_fn, force, sampling)
+            finally:
+                self.rng = game_rng
         t0 = time.perf_counter()
         thought = []
         if thinking:
