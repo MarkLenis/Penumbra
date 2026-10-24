@@ -49,6 +49,10 @@ STAGES = {
     "invariance": [{"name": "inv2-a", "channel": "T", "n": 10, "seed": SEED + 9},
                    {"name": "inv2-b", "channel": "T", "n": 10, "seed": SEED + 9},
                    {"name": "inv2-p", "channel": "T", "n": 10, "probes": "all", "seed": SEED + 9}],
+    # The same check on a MoE model with its experts in CPU RAM, smaller (4 games per run).
+    "invariance-moe": [{"name": "inv2-a", "channel": "T", "n": 4, "seed": SEED + 9},
+                       {"name": "inv2-b", "channel": "T", "n": 4, "seed": SEED + 9},
+                       {"name": "inv2-p", "channel": "T", "n": 4, "probes": "all", "seed": SEED + 9}],
     "prompt2": [{"name": "briefed", "channel": "T", "n": 30, "prompt": "briefed", "probes": "belief", "seed": SEED + 1}],
     "smoke": [{"name": "smoke", "channel": "T", "n": 2, "probes": "all", "seed": SEED + 99}],
 }

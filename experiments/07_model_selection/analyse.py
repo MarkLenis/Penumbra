@@ -641,6 +641,8 @@ def main(argv=None):
     ap.add_argument("--games", default=str(GAMES))
     ap.add_argument("--probes", default=str(PROBES))
     args = ap.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # the tables use ≥, ✓ and ✗
     reg = model_registry()
     all_games = load_games(args.games)
     probes_by_game = load_probes(args.probes)
@@ -656,8 +658,9 @@ def main(argv=None):
         print("no selection games in the log yet")
         return 0
     print(report(ms, reg, quant_rows(all_games, metrics, reg)))
-    eligible = [m for m in ms if m["passes"]] or [m for m in ms if m["passes_but_D1"]]
-    basis = "all gates" if any(m["passes"] for m in ms) else "all gates but D1 (no model passes D1)"
+    eligible, basis = [m for m in ms if m["passes"]], "all gates"
+    if not eligible and not any(m["gates"]["D1"] for m in ms):  # decision rule 4: then D1 is a game-design question
+        eligible, basis = [m for m in ms if m["passes_but_D1"]], "all gates but D1 (no model passes D1)"
     print(f"\n### Ranking ({basis})\n")
     if eligible:
         print("| Weights | " + " | ".join(f"#{i}" for i in range(1, len(eligible) + 1)) + " |")
@@ -671,7 +674,10 @@ def main(argv=None):
             t = terms(m, fastest)
             print(f"| {reg[m['model']]['name']} {reg[m['model']]['quant']} | " + " | ".join("–" if t[k] is None else f"{t[k]:.2f}" for k in TERMS) + " |")
     else:
-        print("No model passes the gates.")
+        print("No model passes the gates. Closest, by the number of failed gates:\n")
+        for m in sorted(ms, key=lambda m: sum(v is False for v in m["gates"].values())):
+            failed = [k for k, v in m["gates"].items() if v is False]
+            print(f"- {reg[m['model']]['name']} {reg[m['model']]['quant']}: fails {len(failed)} ({', '.join(failed)})")
     if args.json:
         Path(args.json).write_text(json.dumps(metrics, indent=1, default=str) + "\n", encoding="utf-8")
     return 0
