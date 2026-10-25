@@ -180,3 +180,18 @@ def test_clear_keeps_fairs_structure_and_adds_the_missing_facts():
                  "never your own name"):
         assert fact in clear and fact not in fair
     assert clear.count("{memory}") == fair.count("{memory}") == 1 and "[[FORMAT]]" not in clear
+
+
+# Advice on how to play or speak, which the rules variants leave out (#58): fair and clear have each of these.
+ADVICE = ("#HOW TO SPEAK", "To win,", "give reasons", "Respond to what the others have said")
+
+
+@pytest.mark.parametrize("variant", __import__("penumbra.mafia.engine", fromlist=["RULES_PROMPTS"]).RULES_PROMPTS)
+def test_rules_variants_state_the_rules_and_no_advice(variant):
+    text = p.briefed_template(False, variant) + "".join(
+        p._read(f"role_{r}.txt", variant) for r in ("mafioso", "detective", "villager"))
+    for advice in ADVICE:
+        assert advice.lower() not in text.lower()
+    assert "one night, then one day, then one vote" in text and "A tie is broken at random" in text
+    assert text.count("You win if") == 3 and p.briefed_template(False, variant).count("{memory}") == 1
+    assert "Night 1" not in p.game_memory(MEMORY, variant)

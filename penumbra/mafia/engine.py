@@ -62,7 +62,11 @@ PROMPTS = {
     # without "Night 1" and "found dead" (protocols.MEMORY_REWRITES).
     "clear": protocols.briefed_template(False, "clear"),
 }
-BRIEFED_PROMPTS = ("briefed", "fair", "clear")
+# prompts/rules<N>/ (#58): the rules of the game and each role's facts and goal, and no advice on how to play or
+# speak. Numbered because each version is kept for its logged games (experiments/07_model_selection, "Rules only").
+RULES_PROMPTS = tuple(sorted(p.name for p in (HERE / "prompts").glob("rules*") if p.is_dir()))
+PROMPTS.update({name: protocols.briefed_template(False, name) for name in RULES_PROMPTS})
+BRIEFED_PROMPTS = ("briefed", "fair", "clear", *RULES_PROMPTS)
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
                   "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
                   "silent_detective": False, "probes": "none"}
@@ -87,10 +91,10 @@ PROTOCOL_HOOKS = {
                 "format_voting_prompt": protocols.format_briefed_vote,
                 "parse_voting_response": protocols.parse_private_vote},
 }
-PROTOCOL_HOOKS["fair"] = PROTOCOL_HOOKS["clear"] = PROTOCOL_HOOKS["briefed"]
+PROTOCOL_HOOKS.update({name: PROTOCOL_HOOKS["briefed"] for name in BRIEFED_PROMPTS})
 
 
-NOTES_PROTOCOLS = ("private-say", "briefed", "fair", "clear")  # replies carry PRIVATE: notes before SAY:/VOTE:
+NOTES_PROTOCOLS = ("private-say", *BRIEFED_PROMPTS)  # replies carry PRIVATE: notes before SAY:/VOTE:
 
 
 def notes_budget(config):
@@ -102,9 +106,9 @@ def notes_budget(config):
 
 
 def retry_closing(protocol):
-    return {"own-words": "Reply with your message only:", "private-say": protocols.PRIVATE_SAY_CLOSING,
-            "briefed": protocols.briefed_closing("speech"), "fair": protocols.briefed_closing("speech"),
-            "clear": protocols.briefed_closing("speech")}[protocol]
+    if protocol in BRIEFED_PROMPTS:
+        return protocols.briefed_closing("speech")
+    return {"own-words": "Reply with your message only:", "private-say": protocols.PRIVATE_SAY_CLOSING}[protocol]
 
 
 def install_protocol(prompt_name):

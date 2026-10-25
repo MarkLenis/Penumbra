@@ -5,6 +5,8 @@ config through penumbra/batch.py, stops the server, and records what the run cos
     python experiments/07_model_selection/run.py q3-4b-q4 invariance         # 3 x 10 games, same seeds (README, Stage 0)
     python experiments/07_model_selection/run.py q3-30b-q4 screen --dry-run  # what is done and what is left
     python experiments/07_model_selection/run.py q3-30b-q4 extend            # finalists: 30 more games + 15 control
+    python experiments/07_model_selection/run.py q3-8b-q4 try5 --prompt rules4 --log data/selection/prompt_dev/games.jsonl
+                                                       # 5 games with another prompt (rules_only.md)
 
 Every model gets the same server settings (SERVER_ARGS: 5 slots, each with its own KV cache, --fit to keep 1.7 GB of
 VRAM free, so the budget of 6.5 GiB holds, no host prompt cache) and the same game settings (STAGES). The stage's batch config is written to
@@ -69,6 +71,11 @@ STAGES = {
                        {"name": "inv2-p", "channel": "T", "n": 4, "probes": "all", "seed": SEED + 9}],
     "prompt2": [{"name": "briefed", "channel": "T", "n": 30, "prompt": "briefed", "probes": "belief", "seed": SEED + 1}],
     "smoke": [{"name": "smoke", "channel": "T", "n": 2, "probes": "all", "seed": SEED + 99}],
+    # Prompt development (#58, README "Rules only"): the first 5 games of the screen's "full" run (same seeds, so the
+    # same roles and kills), no probes. Used with --prompt.
+    "try5": [{"name": "try5", "channel": "T", "n": 5, "seed": SEED}],
+    # 5 games the prompt was not developed on: the first 5 seeds of the screen's "belief" run.
+    "check5": [{"name": "check5", "channel": "T", "n": 5, "seed": SEED + 1}],
 }
 
 
@@ -99,14 +106,17 @@ def sha256(path):
     return known[key]
 
 
-def write_config(key, m, stage, log=LOG):
+def write_config(key, m, stage, log=LOG, prompt=None):
+    """prompt: a prompt variant instead of the model's; it is added to the batch name (sel-<model>-<prompt>-<run>)."""
+    name = f"{key}-{prompt}" if prompt else key
+    prompt = prompt or m.get("prompt")
     cfg = {"description": f"Model selection (experiments/07_model_selection), stage {stage}: {m['name']} {m['quant']} "
                           f"in llama-server ({' '.join(SERVER_ARGS[:-4])}).",
-           "name": f"sel-{key}", "seed": SEED, "log": log,
+           "name": f"sel-{name}", "seed": SEED, "log": log,
            "server": {"url": f"http://127.0.0.1:{PORT}", "model": m["file"], "cache_prompt": False},
            "n_ctx": 4096, "budget_gib": BUDGET_GIB, "order": "interleave",
-           "defaults": {**DEFAULTS, **({"prompt": m["prompt"]} if m.get("prompt") else {})}, "runs": STAGES[stage]}
-    path = (HERE / "configs" if log == LOG else Path(log).parent) / f"{key}-{stage}.json"
+           "defaults": {**DEFAULTS, **({"prompt": prompt} if prompt else {})}, "runs": STAGES[stage]}
+    path = (HERE / "configs" if log == LOG else Path(log).parent) / f"{name}-{stage}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     return path
@@ -157,10 +167,11 @@ def main(argv=None):
     ap.add_argument("stage", choices=sorted(STAGES))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--log", default=LOG, help="games log (a scratch path to try something; its config goes next to it)")
+    ap.add_argument("--prompt", help="prompt variant instead of the model's (prompt development, stage try5)")
     args = ap.parse_args(argv)
     m = models()[args.model]
     path = model_path(m)
-    cfg_path = write_config(args.model, m, args.stage, args.log)
+    cfg_path = write_config(args.model, m, args.stage, args.log, args.prompt)
     config = batch.load_config(cfg_path)
     todo = batch.plan(config, batch.scan_log(config["log"]))
     print(batch.describe(config, todo))

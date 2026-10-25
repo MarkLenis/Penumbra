@@ -9,6 +9,7 @@ defensively, and a reply that repeats an earlier message is regenerated.
 Installed into the repo's agent module per game by engine.py; the repo's files are not edited.
 """
 import difflib
+import json
 import re
 from pathlib import Path
 
@@ -187,6 +188,12 @@ MEMORY_REWRITES = {"clear": [
     (re.compile(r"^Day 1 begins\.$", re.M), "The day begins. It is the only day of the game, and it ends with the vote."),
     (re.compile(r"^(\w+) was found dead\.$", re.M), r"\1 was killed by the mafioso during the night and is out of the game."),
 ]}
+# prompts/rules<N>/ use the same memory lines, unless the folder brings its own memory.json
+# ([["pattern", "replacement"], ...]).
+for _folder in sorted(BRIEFED_DIR.parent.glob("rules*")):
+    _own = _folder / "memory.json"
+    MEMORY_REWRITES[_folder.name] = ([(re.compile(p, re.M), r) for p, r in json.loads(_own.read_text(encoding="utf-8"))]
+                                     if _own.exists() else MEMORY_REWRITES["clear"])
 
 
 def _read(name, folder=None):
