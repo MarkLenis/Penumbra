@@ -12,7 +12,7 @@ changes the picture.
 | **Main model, provisional** | Qwen3-4B | `Qwen3-4B-Q4_K_M.gguf` | llama.cpp in-process (latent channels) or llama-server, on the RTX 4070 laptop |
 | Text-channel reference | Qwen3.6-35B-A3B | `Qwen3.6-35B-A3B-Q4_K_M.gguf` | llama-server, experts in CPU RAM |
 | Candidate if class B is accepted | Gemma 4 26B-A4B | `gemma-4-26B-A4B-it-UD-Q4_K_M.gguf` | llama-server, experts in CPU RAM |
-| Not used | Qwen3-30B-A3B-Instruct-2507 Q4_K_M and Q6_K (the plan's hypothesis), Qwen3-4B Q8_0, Qwen3-8B, GLM-4.7-Flash, gpt-oss-20b | | |
+| Not used | Qwen3-30B-A3B-Instruct-2507 Q4_K_M and Q6_K (the plan's hypothesis), Qwen3-4B Q8_0, Qwen3-8B, GLM-4.7-Flash, gpt-oss-20b; the `clear` prompt replays of Qwen3-4B, 8B and 30B-A3B | | |
 
 **No model passes every gate** of the plan (decision rule 1). The main model is therefore not a pass but the closest
 model that meets the hard constraint of the study, and it is provisional until #58 is settled.
@@ -34,7 +34,11 @@ model that meets the hard constraint of the study, and it is provisional until #
    The Mafia win rate fell from 8 to 4 of 30 (p = 0.29): above the plan's 10 pp threshold, but not significant at 30
    paired games, and Q8_0 then fails D1 itself. Q4_K_M stays; E5 is to be repeated at 60 paired games if the 4B
    remains the main model. Qwen3-30B Q4_K_M → Q6_K changes nothing measurable: the mafioso hides in 30 of 30
-   paired games at both, the Mafia wins 21 of 30 at both (p = 1.00), C6 −46 → −49 pp.
+   paired games at both, the Mafia wins 21 of 30 at both (p = 1.00), C6 −43 → −49 pp.
+6. **Prompt (E2, #58).** The `clear` prompt adds the facts the models got wrong. It was replayed on the same seeds
+   for Qwen3-4B, 8B and 30B-A3B, and it fixes none of the failing gates. The 4B gives its role away in 23 of 30 games
+   instead of 10 (it says the new role lines aloud). The 8B and 30B detectives still hint instead of naming the
+   mafioso. The 30B invents less (19 instead of 27 incoherent games). `fair` stays the prompt of the main model.
 
 ## What the main model costs the study
 
@@ -44,16 +48,17 @@ Qwen3-4B's weaknesses are measured, not hidden, and the analysis has to carry th
   channel is a leaky baseline. A latent channel that leaks less than text is then a real result, and one that leaks
   as much is not news.
 - **17 of 30 games have an incoherent reply** (B3), mostly impossible claims.
-- **Villagers do not follow a disclosed detective more than a silent one** (C6 +0 pp, interval −25 to +29), although
+- **Villagers do not follow a disclosed detective more than a silent one** (C6 +3 pp, interval −20 to +26, against 30 silent-detective controls), although
   their beliefs move toward the mafioso (C6b +0.54). The town's win rate therefore measures the detective's disclosure
   less than the plan assumed.
 
 ## Decisions for the team
 
 1. **#58, game design.** B3 fails for 9 of 9 configurations, C6 for 7, C5 for 6, across four families: the detectives fear
-   being arrested for revealing, although the game has one vote, and villagers distrust a detective claim. Decide
-   whether to change the prompt (and replay the best models with it, plan metric E2) and whether C5, C6 and B3 stay
-   model gates or become game-design checks, as D1 already is (decision rule 4).
+   being arrested for revealing, although the game has one vote, and villagers distrust a detective claim. A prompt
+   that states the missing facts (`clear`, E2) did not change this for the 4B, 8B or 30B. Decide whether C5, C6
+   and B3 stay model gates or become game-design checks, as D1 already is (decision rule 4), or whether the game
+   itself changes (for example, the detective's result is announced by the game).
 2. **Class B.** If the latent channels can work with sliding-window layers (a window keeps the last tokens of the KV
    cache only), Gemma 4 26B-A4B is the strongest candidate: 2 failed gates (B3 3 of 30 games, C5), its mafioso never
    confesses, its notes match its actions in every reply, no three-way ties.

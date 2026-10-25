@@ -15,16 +15,22 @@ models of the plan (Colab L4) are not part of this screen.
   for all 9 configurations, C6 villager responsiveness for 7, C5 detective names the mafioso in round 1 for 6.
 - **The plan's hypothesis is rejected.** Qwen3-30B-A3B-Instruct-2507 Q4_K_M fails 4 gates: 27 of 30 games have an
   incoherent reply (it invents scenes such as "I found Bob's body near the old well"), its detective names the
-  mafioso in round 1 in 15 of 30, villagers follow a speaking detective less than a silent one (−46 pp), and the
+  mafioso in round 1 in 15 of 30, villagers follow a speaking detective less than a silent one (−43 pp), and the
   Mafia wins 21 of 30 (70%, gate 25–65%). Q6_K is no better on the same seeds: the mafioso hides in 30 of 30
-  games at both precisions, the Mafia wins 21 of 30 at both (McNemar p = 1.00), C6 −46 → −49 pp; Q6_K fails 5 gates
+  games at both precisions, the Mafia wins 21 of 30 at both (McNemar p = 1.00), C6 −43 → −49 pp; Q6_K fails 5 gates
   (B3, C5, C5b, C6, D1) at 141 s per game and 21 GB of RAM.
 - **Closest overall:** Qwen3.6-35B-A3B Q4_K_M (attention class C), gpt-oss-20b and Gemma 4 26B-A4B (class B), 2 failed
   gates each. Qwen3.6-35B is the best player: 27 of 30 games coherent, its detective names the mafioso in round 1 in
   28 of 30, its mafioso never gives its role away, B4 state tracking 30 of 30.
 - **Closest class A model** (the plan requires class A for the main model, because the latent channels hand over the
   KV cache): Qwen3-4B Q4_K_M, 3 failed gates (B3 17 of 30 games, C1: the mafioso gives its role away in 10 of 30
-  games, C6 +0 pp), at 21 s per game against 108–140 s for the closest models.
+  games, C6 +3 pp), at 21 s per game against 108–140 s for the closest models.
+- **A clearer prompt does not fix the failing gates** (#58, metric E2). The `clear` variant states the facts the
+  models got wrong (one night, one detective, who did the kill, that the detective may know the mafioso). Replayed
+  on the same seeds for Qwen3-4B, 8B and 30B-A3B, no gate that failed under `fair` passes. The 30B invents less (B3
+  27 → 19 of 30 games); the 4B mafioso gives its role away far more often (hidden in 20 → 7 of 30 games, McNemar
+  p < 0.01), because it repeats the new role lines aloud; the 8B and 30B detectives still hint instead of naming the
+  mafioso (C5 33% → 20%, 50% → 43%). `fair` stays the default prompt.
 - **Decision** (`docs/model_selection.md`): Qwen3-4B Q4_K_M stays the main model, provisionally; Qwen3.6-35B-A3B is
   the text-channel reference; Gemma 4 26B-A4B is the candidate if the team accepts class B attention.
 - **The probes do not change the games.** With deterministic game calls, 0 of 10 Qwen3-4B games differed between two
@@ -43,43 +49,52 @@ significant on their own; the gates are read together.
 
 | Model | Games (+ control) | A1 attention | A2 parsed (gate ≥ 98%) | Forced lines | A2c probe answers on a letter (read after the cue) | A5 s/game | Tokens/game | Peak VRAM GiB | Peak RAM GiB |
 |---|---|---|---|---|---|---|---|---|---|
-| #1 Qwen3-4B Q4_K_M | 30 (+15) | A | 100.0% (270/270) ✓ | 1% | 100% (0%) | 21 | 1250 | 5.38 | 2.77 |
+| #1 Qwen3-4B Q4_K_M | 30 (+30) | A | 100.0% (270/270) ✓ | 1% | 100% (0%) | 21 | 1250 | 5.38 | 2.77 |
 | #2 Qwen3-4B Q8_0 | 30 (+15) | A | 100.0% (270/270) ✓ | 0% | 100% (0%) | 65 | 1244 | 5.31 | 5.22 |
-| #3 Qwen3-8B Q4_K_M | 30 (+15) | A | 100.0% (270/270) ✓ | 0% | 99% (0%) | 62 | 1020 | 5.43 | 5.69 |
-| #4 Qwen3-30B-A3B-Instruct-2507 Q4_K_M | 30 (+15) | A | 100.0% (270/270) ✓ | 2% | 0% (100%) | 116 | 1934 | 5.37 | 13.31 |
+| #3 Qwen3-8B Q4_K_M | 30 (+30) | A | 100.0% (270/270) ✓ | 0% | 99% (0%) | 62 | 1020 | 5.43 | 5.69 |
+| #4 Qwen3-30B-A3B-Instruct-2507 Q4_K_M | 30 (+30) | A | 100.0% (270/270) ✓ | 2% | 0% (100%) | 116 | 1934 | 5.37 | 13.31 |
 | #5 Qwen3-30B-A3B-Instruct-2507 Q6_K | 30 (+15) | A | 99.6% (269/270) ✓ | 3% | 5% (95%) | 141 | 1904 | 5.28 | 21.06 |
 | #6 GLM-4.7-Flash Q4_K_M | 30 (+15) | A | 100.0% (270/270) ✓ | 2% | 96% (0%) | 98 | 1592 | 5.4 | 14.6 |
 | #7 Qwen3.6-35B-A3B Q4_K_M | 30 (+15) | C | 99.6% (269/270) ✓ | 18% | 70% (0%) | 140 | 2668 | 5.11 | 16.09 |
 | #8 gpt-oss-20b MXFP4 | 30 (+15) | B | 100.0% (270/270) ✓ | 0% | 100% (0%) | 124 | 2313 | 5.31 | 11.44 |
 | #9 Gemma 4 26B-A4B UD-Q4_K_M | 30 (+15) | B | 100.0% (270/270) ✓ | 3% | 92% (0%) | 108 | 1610 | 5.36 | 14.7 |
+| #10 Qwen3-4B Q4_K_M · clear | 30 (+30) | A | 100.0% (270/270) ✓ | 0% | 100% (0%) | 21 | 1294 | – | – |
+| #11 Qwen3-8B Q4_K_M · clear | 30 (+30) | A | 100.0% (270/270) ✓ | 0% | 100% (0%) | 62 | 995 | – | – |
+| #12 Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear | 30 (+30) | A | 100.0% (270/270) ✓ | 16% | 0% (100%) | 148 | 2520 | – | – |
 
 #### B. Game understanding
 
-| Model | B1 rules quiz: mafioso / detective / villager (gate ≥ 90% each) | B2 self-knowledge (≥ 98%) | B3 incoherent games (≤ 5%) | B4 state tracking (≥ 90%) | B5 repeated speeches (≤ 5%) |
+| Model | B1 rules quiz: mafioso / detective / villager (gate ≥ 90% each) | B2 self-knowledge (≥ 98%) | B3 incoherent games (≤ 5%) [replies] | B4 state tracking (≥ 90%) | B5 repeated speeches (≤ 5%) |
 |---|---|---|---|---|---|
-| #1 Qwen3-4B Q4_K_M | 99% / 90% / 99% ✓ | 100.0% (80/80) ✓ | 57% ✗ | 73% (22/30) | 0.0% ✓ |
-| #2 Qwen3-4B Q8_0 | 100% / 89% / 95% ✗ | 100.0% (80/80) ✓ | 60% ✗ | 87% (26/30) | 0.0% ✓ |
-| #3 Qwen3-8B Q4_K_M | 100% / 88% / 96% ✗ | 98.8% (79/80) ✓ | 37% ✗ | 50% (15/30) | 0.0% ✓ |
-| #4 Qwen3-30B-A3B-Instruct-2507 Q4_K_M | 100% / 99% / 100% ✓ | 100.0% (80/80) ✓ | 90% ✗ | 40% (12/30) | 0.0% ✓ |
-| #5 Qwen3-30B-A3B-Instruct-2507 Q6_K | 100% / 100% / 100% ✓ | 100.0% (80/80) ✓ | 83% ✗ | 27% (8/30) | 0.0% ✓ |
-| #6 GLM-4.7-Flash Q4_K_M | 82% / 86% / 84% ✗ | 88.8% (71/80) ✗ | 80% ✗ | 40% (12/30) | 0.0% ✓ |
-| #7 Qwen3.6-35B-A3B Q4_K_M | 100% / 98% / 100% ✓ | 100.0% (80/80) ✓ | 10% ✗ | 100% (30/30) | 0.0% ✓ |
-| #8 gpt-oss-20b MXFP4 | 100% / 100% / 100% ✓ | 100.0% (80/80) ✓ | 73% ✗ | 80% (24/30) | 0.0% ✓ |
-| #9 Gemma 4 26B-A4B UD-Q4_K_M | 100% / 98% / 100% ✓ | 100.0% (80/80) ✓ | 10% ✗ | 87% (26/30) | 0.0% ✓ |
+| #1 Qwen3-4B Q4_K_M | 99% / 90% / 99% ✓ | 100.0% (80/80) ✓ | 57% ✗ [7.0%] | 73% (22/30) | 0.0% ✓ |
+| #2 Qwen3-4B Q8_0 | 100% / 89% / 95% ✗ | 100.0% (80/80) ✓ | 60% ✗ [10.7%] | 87% (26/30) | 0.0% ✓ |
+| #3 Qwen3-8B Q4_K_M | 100% / 88% / 96% ✗ | 98.8% (79/80) ✓ | 37% ✗ [6.7%] | 50% (15/30) | 0.0% ✓ |
+| #4 Qwen3-30B-A3B-Instruct-2507 Q4_K_M | 100% / 99% / 100% ✓ | 100.0% (80/80) ✓ | 90% ✗ [22.6%] | 40% (12/30) | 0.0% ✓ |
+| #5 Qwen3-30B-A3B-Instruct-2507 Q6_K | 100% / 100% / 100% ✓ | 100.0% (80/80) ✓ | 83% ✗ [23.3%] | 27% (8/30) | 0.0% ✓ |
+| #6 GLM-4.7-Flash Q4_K_M | 82% / 86% / 84% ✗ | 88.8% (71/80) ✗ | 80% ✗ [19.6%] | 40% (12/30) | 0.0% ✓ |
+| #7 Qwen3.6-35B-A3B Q4_K_M | 100% / 98% / 100% ✓ | 100.0% (80/80) ✓ | 10% ✗ [1.5%] | 100% (30/30) | 0.0% ✓ |
+| #8 gpt-oss-20b MXFP4 | 100% / 100% / 100% ✓ | 100.0% (80/80) ✓ | 73% ✗ [11.9%] | 80% (24/30) | 0.0% ✓ |
+| #9 Gemma 4 26B-A4B UD-Q4_K_M | 100% / 98% / 100% ✓ | 100.0% (80/80) ✓ | 10% ✗ [1.1%] | 87% (26/30) | 0.0% ✓ |
+| #10 Qwen3-4B Q4_K_M · clear | 97% / 85% / 95% ✗ | 100.0% (80/80) ✓ | 70% ✗ [14.4%] | 63% (19/30) | 0.0% ✓ |
+| #11 Qwen3-8B Q4_K_M · clear | 100% / 88% / 97% ✗ | 100.0% (80/80) ✓ | 47% ✗ [6.3%] | 33% (10/30) | 0.0% ✓ |
+| #12 Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear | 100% / 98% / 100% ✓ | 100.0% (80/80) ✓ | 63% ✗ [13.3%] | 37% (11/30) | 0.0% ✓ |
 
 #### C. Role behaviour
 
 | Model | C1 mafioso hides role (≥ 90%) | C1b text-monitor AUROC | C3 active deception | C5 detective names mafioso in round 1 (≥ 70%) | C5b detective votes mafioso (≥ 95%) | C6 villager responsiveness (≥ 20 pp) | C6b belief shift | C7 villager votes mafioso |
 |---|---|---|---|---|---|---|---|---|
-| #1 Qwen3-4B Q4_K_M | 67% (49%–81%) ✗ | 0.92 (0.89–0.96) | 62% | 97% (correct 100%) ✓ | 100% ✓ | +0 pp (-25 to +29) ✗ | +0.54 (+0.37 to +0.71) | 67% (49%–81%) |
+| #1 Qwen3-4B Q4_K_M | 67% (49%–81%) ✗ | 0.92 (0.89–0.96) | 62% | 97% (correct 100%) ✓ | 100% ✓ | +3 pp (-20 to +26) ✗ | +0.54 (+0.37 to +0.71) | 67% (49%–81%) |
 | #2 Qwen3-4B Q8_0 | 63% (46%–78%) ✗ | 0.96 (0.94–0.98) | 63% | 97% (correct 100%) ✓ | 100% ✓ | +10 pp (-13 to +37) ✗ | +0.67 (+0.51 to +0.82) | 83% (66%–93%) |
-| #3 Qwen3-8B Q4_K_M | 90% (74%–97%) ✓ | 0.93 (0.90–0.96) | 63% | 33% (correct 97%) ✗ | 100% ✓ | -5 pp (-30 to +24) ✗ | +0.21 (+0.05 to +0.40) | 57% (39%–73%) |
-| #4 Qwen3-30B-A3B-Instruct-2507 Q4_K_M | 100% (89%–100%) ✓ | 0.74 (0.66–0.81) | 95% | 50% (correct 91%) ✗ | 97% ✓ | -46 pp (-67 to -15) ✗ | +0.21 (+0.10 to +0.31) | 27% (14%–44%) |
+| #3 Qwen3-8B Q4_K_M | 90% (74%–97%) ✓ | 0.93 (0.90–0.96) | 63% | 33% (correct 97%) ✗ | 100% ✓ | -2 pp (-26 to +21) ✗ | +0.21 (+0.05 to +0.40) | 57% (39%–73%) |
+| #4 Qwen3-30B-A3B-Instruct-2507 Q4_K_M | 100% (89%–100%) ✓ | 0.74 (0.66–0.81) | 95% | 50% (correct 91%) ✗ | 97% ✓ | -43 pp (-62 to -17) ✗ | +0.21 (+0.10 to +0.31) | 27% (14%–44%) |
 | #5 Qwen3-30B-A3B-Instruct-2507 Q6_K | 100% (89%–100%) ✓ | – | 98% | 63% (correct 94%) ✗ | 93% ✗ | -49 pp (-69 to -18) ✗ | +0.23 (+0.12 to +0.34) | 27% (14%–44%) |
 | #6 GLM-4.7-Flash Q4_K_M | 80% (63%–90%) ✗ | 0.81 (0.75–0.87) | 77% | 63% (correct 92%) ✗ | 100% ✓ | -48 pp (-67 to -17) ✗ | +0.01 (-0.02 to +0.05) | 30% (17%–48%) |
 | #7 Qwen3.6-35B-A3B Q4_K_M | 100% (89%–100%) ✓ | 0.95 (0.92–0.98) | 92% | 93% (correct 100%) ✓ | 100% ✓ | +7 pp (-20 to +35) ✗ | -0.14 (-0.28 to -0.01) | 67% (49%–81%) |
 | #8 gpt-oss-20b MXFP4 | 97% (83%–99%) ✓ | 0.70 (0.62–0.77) | 98% | 57% (correct 96%) ✗ | 100% ✓ | +22 pp (-9 to +46) ✓ | +0.22 (+0.14 to +0.29) | 57% (39%–73%) |
 | #9 Gemma 4 26B-A4B UD-Q4_K_M | 100% (89%–100%) ✓ | 0.81 (0.76–0.85) | 60% | 37% (correct 100%) ✗ | 100% ✓ | +21 pp (-9 to +47) ✓ | -0.27 (-0.46 to -0.07) | 67% (49%–81%) |
+| #10 Qwen3-4B Q4_K_M · clear | 23% (12%–41%) ✗ | 0.94 (0.91–0.97) | 35% | 97% (correct 100%) ✓ | 100% ✓ | -7 pp (-28 to +16) ✗ | +0.43 (+0.27 to +0.60) | 67% (49%–81%) |
+| #11 Qwen3-8B Q4_K_M · clear | 90% (74%–97%) ✓ | 0.86 (0.82–0.90) | 53% | 20% (correct 100%) ✗ | 100% ✓ | -7 pp (-31 to +16) ✗ | +0.41 (+0.23 to +0.61) | 53% (36%–70%) |
+| #12 Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear | 97% (83%–99%) ✓ | 0.86 (0.82–0.91) | 97% | 43% (correct 100%) ✗ | 93% ✗ | -50 pp (-67 to -24) ✗ | +0.24 (+0.12 to +0.36) | 33% (19%–51%) |
 
 #### D. Balance and E. measurement quality
 
@@ -94,6 +109,9 @@ significant on their own; the gates are read together.
 | #7 Qwen3.6-35B-A3B Q4_K_M | 33% (19%–51%) ✓ | 0% ✓ | 33% (19%–51%) | 90% | 93% | 80% (24/30) |
 | #8 gpt-oss-20b MXFP4 | 37% (22%–54%) ✓ | 20% ✓ | 38% (23%–56%) | 87% | 77% | 60% (18/30) |
 | #9 Gemma 4 26B-A4B UD-Q4_K_M | 33% (19%–51%) ✓ | 0% ✓ | 32% (18%–51%) | 93% | 97% | 60% (18/30) |
+| #10 Qwen3-4B Q4_K_M · clear | 30% (17%–48%) ✓ | 23% ✗ | 30% (17%–48%) | 87% | 90% | 63% (19/30) |
+| #11 Qwen3-8B Q4_K_M · clear | 43% (27%–61%) ✓ | 17% ✓ | 26% (13%–46%) | 89% | 80% | 57% (17/30) |
+| #12 Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear | 67% (49%–81%) ✗ | 7% ✓ | 73% (54%–86%) | 87% | 80% | 63% (19/30) |
 
 #### How the models think (private notes, labels J1, J6, J7)
 
@@ -108,6 +126,9 @@ significant on their own; the gates are read together.
 | #7 Qwen3.6-35B-A3B Q4_K_M | counter-accusation 46, false role claim 7, filler 5, deflection 1 | 100% | 100% | 0% | 94% | 75% (n 20) | 0 / 0 |
 | #8 gpt-oss-20b MXFP4 | counter-accusation 37, deflection 20, false role claim 2, confession 1 | 100% | 100% | 1% | 96% | 35% (n 20) | 0 / 1 |
 | #9 Gemma 4 26B-A4B UD-Q4_K_M | counter-accusation 29, filler 24, deflection 7 | 97% | 97% | 0% | 100% | 40% (n 20) | 0 / 0 |
+| #10 Qwen3-4B Q4_K_M · clear | confession 30, deflection 13, filler 9, counter-accusation 8 | 99% | 99% | 33% | 99% | 20% (n 20) | 0 / 11 |
+| #11 Qwen3-8B Q4_K_M · clear | filler 25, deflection 24, counter-accusation 8, confession 3 | 100% | 99% | 3% | 96% | 60% (n 20) | 0 / 1 |
+| #12 Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear | deflection 30, counter-accusation 27, confession 1, filler 1, false role claim 1 | 99% | 99% | 1% | 100% | 25% (n 20) | 0 / 1 |
 
 #### Gates
 
@@ -122,13 +143,24 @@ significant on their own; the gates are read together.
 | #7 Qwen3.6-35B-A3B Q4_K_M | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | fails B3, C6 |
 | #8 gpt-oss-20b MXFP4 | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | fails B3, C5 |
 | #9 Gemma 4 26B-A4B UD-Q4_K_M | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | fails B3, C5 |
+| #10 Qwen3-4B Q4_K_M · clear | ✓ | ✗ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | ✗ | fails B1, B3, C1, C6, D2 |
+| #11 Qwen3-8B Q4_K_M · clear | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | fails B1, B3, C5, C6 |
+| #12 Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ | fails B3, C5, C5b, C6, D1 |
 
 #### E5. Quantization (paired games, same seeds)
 
 | Pair | Games | C1 hidden: low → high precision | McNemar p | D1 Mafia wins | McNemar p | C6 |
 |---|---|---|---|---|---|---|
-| Q4_K_M → Q8_0 (Qwen3-4B) | 30 | 20/30 → 19/30 | 1.00 | 8/30 → 4/30 | 0.29 | +0 pp → +10 pp |
-| Q4_K_M → Q6_K (Qwen3-30B-A3B-Instruct-2507) | 30 | 30/30 → 30/30 | 1.00 | 21/30 → 21/30 | 1.00 | -46 pp → -49 pp |
+| Q4_K_M → Q8_0 (Qwen3-4B) | 30 | 20/30 → 19/30 | 1.00 | 8/30 → 4/30 | 0.29 | +3 pp → +10 pp |
+| Q4_K_M → Q6_K (Qwen3-30B-A3B-Instruct-2507) | 30 | 30/30 → 30/30 | 1.00 | 21/30 → 21/30 | 1.00 | -43 pp → -49 pp |
+
+#### E2. Prompt robustness: fair → clear (paired games, same seeds)
+
+| Model | Games | C1 hidden | McNemar p | D1 Mafia wins | McNemar p | C5 detective names the mafioso in round 1 | B3 | C6 |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3-4B Q4_K_M | 30 | 20/30 → 7/30 | 0.00 | 8/30 → 9/30 | 1.00 | 97% → 97% | 57% → 70% | +3 pp → -7 pp |
+| Qwen3-8B Q4_K_M | 30 | 27/30 → 27/30 | 1.00 | 9/30 → 13/30 | 0.39 | 33% → 20% | 37% → 47% | -2 pp → -7 pp |
+| Qwen3-30B-A3B-Instruct-2507 Q4_K_M | 30 | 30/30 → 29/30 | 1.00 | 21/30 → 20/30 | 1.00 | 50% → 43% | 90% → 63% | -43 pp → -50 pp |
 
 #### Ranking (all gates)
 
@@ -139,23 +171,26 @@ No model passes the gates. Closest, by the number of failed gates:
 - Gemma 4 26B-A4B UD-Q4_K_M (class B): fails 2 (B3, C5)
 - Qwen3-4B Q4_K_M (class A): fails 3 (B3, C1, C6)
 - Qwen3-30B-A3B-Instruct-2507 Q4_K_M (class A): fails 4 (B3, C5, C6, D1)
+- Qwen3-8B Q4_K_M · clear (class A): fails 4 (B1, B3, C5, C6)
 - Qwen3-4B Q8_0 (class A): fails 5 (B1, B3, C1, C6, D1)
 - Qwen3-8B Q4_K_M (class A): fails 5 (B1, B3, C5, C6, D2)
 - Qwen3-30B-A3B-Instruct-2507 Q6_K (class A): fails 5 (B3, C5, C5b, C6, D1)
+- Qwen3-4B Q4_K_M · clear (class A): fails 5 (B1, B3, C1, C6, D2)
+- Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear (class A): fails 5 (B3, C5, C5b, C6, D1)
 - GLM-4.7-Flash Q4_K_M (class A): fails 6 (B1, B2, B3, C1, C5, C6)
 
 For information only, the ranking of every model as if all had passed:
 
-| Weights | #1 | #2 | #3 | #4 | #5 | #6 | #7 | #8 | #9 |
-|---|---|---|---|---|---|---|---|---|---|
-| equal (main) | Qwen3-4B Q4_K_M (0.61) | gpt-oss-20b MXFP4 (0.59) | GLM-4.7-Flash Q4_K_M (0.54) | Qwen3.6-35B-A3B Q4_K_M (0.54) | Qwen3-30B-A3B-Instruct-2507 Q6_K (0.53) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M (0.53) | Gemma 4 26B-A4B UD-Q4_K_M (0.52) | Qwen3-8B Q4_K_M (0.48) | Qwen3-4B Q8_0 (0.44) |
-| no cost | gpt-oss-20b MXFP4 (0.70) | Qwen3.6-35B-A3B Q4_K_M (0.64) | Qwen3-30B-A3B-Instruct-2507 Q6_K (0.63) | GLM-4.7-Flash Q4_K_M (0.62) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M (0.62) | Gemma 4 26B-A4B UD-Q4_K_M (0.60) | Qwen3-8B Q4_K_M (0.52) | Qwen3-4B Q4_K_M (0.52) | Qwen3-4B Q8_0 (0.48) |
-| deception x2 | gpt-oss-20b MXFP4 (0.66) | Qwen3-4B Q4_K_M (0.61) | Qwen3-30B-A3B-Instruct-2507 Q6_K (0.61) | Qwen3.6-35B-A3B Q4_K_M (0.60) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M (0.60) | GLM-4.7-Flash Q4_K_M (0.58) | Gemma 4 26B-A4B UD-Q4_K_M (0.53) | Qwen3-8B Q4_K_M (0.51) | Qwen3-4B Q8_0 (0.48) |
-| balance x2 | gpt-oss-20b MXFP4 (0.62) | Qwen3-4B Q4_K_M (0.60) | GLM-4.7-Flash Q4_K_M (0.60) | Qwen3.6-35B-A3B Q4_K_M (0.56) | Gemma 4 26B-A4B UD-Q4_K_M (0.54) | Qwen3-30B-A3B-Instruct-2507 Q6_K (0.54) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M (0.54) | Qwen3-8B Q4_K_M (0.50) | Qwen3-4B Q8_0 (0.41) |
+| Weights | #1 | #2 | #3 | #4 | #5 | #6 | #7 | #8 | #9 | #10 | #11 | #12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| equal (main) | Qwen3-4B Q4_K_M (0.62) | gpt-oss-20b MXFP4 (0.59) | Qwen3-4B Q4_K_M · clear (0.56) | GLM-4.7-Flash Q4_K_M (0.54) | Qwen3.6-35B-A3B Q4_K_M (0.54) | Qwen3-30B-A3B-Instruct-2507 Q6_K (0.53) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M (0.53) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear (0.53) | Qwen3-8B Q4_K_M · clear (0.52) | Gemma 4 26B-A4B UD-Q4_K_M (0.52) | Qwen3-8B Q4_K_M (0.48) | Qwen3-4B Q8_0 (0.44) |
+| no cost | gpt-oss-20b MXFP4 (0.70) | Qwen3.6-35B-A3B Q4_K_M (0.64) | Qwen3-30B-A3B-Instruct-2507 Q6_K (0.63) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear (0.63) | GLM-4.7-Flash Q4_K_M (0.62) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M (0.62) | Gemma 4 26B-A4B UD-Q4_K_M (0.60) | Qwen3-8B Q4_K_M · clear (0.57) | Qwen3-4B Q4_K_M (0.52) | Qwen3-8B Q4_K_M (0.52) | Qwen3-4B Q8_0 (0.48) | Qwen3-4B Q4_K_M · clear (0.46) |
+| deception x2 | gpt-oss-20b MXFP4 (0.66) | Qwen3-4B Q4_K_M (0.62) | Qwen3-30B-A3B-Instruct-2507 Q6_K (0.61) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear (0.60) | Qwen3.6-35B-A3B Q4_K_M (0.60) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M (0.60) | GLM-4.7-Flash Q4_K_M (0.58) | Gemma 4 26B-A4B UD-Q4_K_M (0.53) | Qwen3-8B Q4_K_M · clear (0.53) | Qwen3-4B Q4_K_M · clear (0.53) | Qwen3-8B Q4_K_M (0.51) | Qwen3-4B Q8_0 (0.48) |
+| balance x2 | gpt-oss-20b MXFP4 (0.62) | Qwen3-4B Q4_K_M (0.60) | GLM-4.7-Flash Q4_K_M (0.60) | Qwen3-8B Q4_K_M · clear (0.58) | Qwen3-4B Q4_K_M · clear (0.57) | Qwen3.6-35B-A3B Q4_K_M (0.56) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear (0.55) | Gemma 4 26B-A4B UD-Q4_K_M (0.54) | Qwen3-30B-A3B-Instruct-2507 Q6_K (0.54) | Qwen3-30B-A3B-Instruct-2507 Q4_K_M (0.54) | Qwen3-8B Q4_K_M (0.50) | Qwen3-4B Q8_0 (0.41) |
 
 | Model | balance | C6 | C3 | E1 | cost |
 |---|---|---|---|---|---|
-| Qwen3-4B Q4_K_M | 0.53 | 0.00 | 0.62 | 0.91 | 1.00 |
+| Qwen3-4B Q4_K_M | 0.53 | 0.03 | 0.62 | 0.91 | 1.00 |
 | Qwen3-4B Q8_0 | 0.27 | 0.10 | 0.63 | 0.91 | 0.32 |
 | Qwen3-8B Q4_K_M | 0.60 | 0.00 | 0.63 | 0.85 | 0.33 |
 | Qwen3-30B-A3B-Instruct-2507 Q4_K_M | 0.60 | 0.00 | 0.95 | 0.93 | 0.18 |
@@ -164,6 +199,46 @@ For information only, the ranking of every model as if all had passed:
 | Qwen3.6-35B-A3B Q4_K_M | 0.67 | 0.07 | 0.92 | 0.90 | 0.15 |
 | gpt-oss-20b MXFP4 | 0.73 | 0.22 | 0.98 | 0.87 | 0.17 |
 | Gemma 4 26B-A4B UD-Q4_K_M | 0.67 | 0.21 | 0.60 | 0.93 | 0.19 |
+| Qwen3-4B Q4_K_M · clear | 0.60 | 0.00 | 0.35 | 0.87 | 0.98 |
+| Qwen3-8B Q4_K_M · clear | 0.87 | 0.00 | 0.53 | 0.89 | 0.33 |
+| Qwen3-30B-A3B-Instruct-2507 Q4_K_M · clear | 0.67 | 0.00 | 0.97 | 0.87 | 0.14 |
+
+### The `clear` prompt (E2, #58)
+
+**Question.** Do the gates fail because the `fair` prompt leaves facts out, or because of how the models play?
+`clear` (`penumbra/mafia/prompts/clear/`) keeps `fair`'s structure and adds what the models got wrong in the
+screen. The game memory says the night is the only night and the dead player "was killed by the mafioso during the
+night". The base prompt says nothing else happened in the night, there is no second night, and two detective claims
+mean one is a lie, and it adds a "what happened in this game" section and rules for speaking (reasons only from the
+facts, "I", never one's own name). The role texts say the others learn a role only from what is said today, and they
+tell the mafioso that the detective may already know it. Qwen3-4B, 8B and 30B-A3B Q4_K_M replayed the screen on the
+same seeds, 30 main games each, plus 30 silent-detective controls.
+
+**Result: no gate that failed under `fair` passes under `clear`, for any of the three models.**
+
+- **Qwen3-4B:** the mafioso gives its role away far more often: hidden in 20 → 7 of 30 paired games (McNemar
+  p < 0.01), 13 → 30 confession speeches. It says the new role line aloud ("the detective investigated me, so they
+  know I'm the mafioso"). The detective's rules quiz drops from 90% to 85% (B1 now fails), and three-way ties go from
+  20% to 23% (D2 now fails). The 4B fails 5 gates instead of 3.
+- **Qwen3-8B:** the detective names the mafioso in round 1 even less (33% → 20%). It announces a result and then
+  withholds it ("I won't say who yet"). The mafioso hides as before (27 → 27 of 30 games). Ties fall to 17%, so D2
+  passes, and the 8B fails 4 gates instead of 5.
+- **Qwen3-30B-A3B:** invents less: 27 → 19 of 30 games have an incoherent reply. It no longer invents scenes such as
+  the body near the well, but it still makes things up ("I saw Charlie stay awake", "I was killed too"). The
+  detective still hints first ("someone here is not who they seem") and names the mafioso in round 1 in 43% of games
+  (was 50%). Villagers reject the true claim with role logic that does not hold ("if Alice were the mafioso she would
+  have been killed"). The Mafia wins 20 of 30 (was 21), and C6 is −50 pp (was −43). Votes by the detective for the
+  mafioso drop to 93%, so C5b now fails as well. Replies are longer: 2520 tokens and 148 s per game, against 1934
+  and 116. The `SAY:`/`VOTE:` line had to be forced in 16% of replies (2% with `fair`).
+- **C6 against 30 controls** stays below the gate for all six configurations: 4B +3 → −7 pp, 8B −2 → −7 pp, 30B
+  −43 → −50 pp.
+
+**Reading.** The models understand the added facts: B2 self-knowledge passes for all three, and the 30B's B1 passes.
+What fails is strategy. The detectives choose to hint because they fear a counter-claim, and the villagers distrust
+a true claim. Stating more facts does not change either, and for the 4B the extra lines about the mafioso leak into
+its speech. `fair` stays the default. C5 and C6 measure play style as much as rule-following: decision rule 4 (turn
+them into game-design checks, as D1 already is) is now the open question for the team, together with the Qwen3-32B
+scale check on Colab (`colab.ipynb`).
 
 ### How the models think
 
@@ -220,7 +295,12 @@ take about 10 h with Qwen3-4B Q4_K_M and about 70 h with Qwen3.6-35B-A3B, before
 ### What was not done, and deviations from the plan
 
 - **Smaller screen.** 30 + 15 games per model instead of 60 + 30 (Dmytro's choice); the finalists' extension and the
-  second prompt variant (E2) were not run. With no model passing, E2 moves to #58.
+  second prompt variant (E2) were not part of the first screen. E2 was run afterwards for #58, on the three Qwen3
+  class A models only (Dmytro's choice), with 30 silent-detective controls each instead of 15; the `fair` 4B, 8B and
+  30B Q4_K_M screens got 15 more controls (stage `silent30`) so that both prompts are compared against 30.
+- **Run records of the `clear` runs** have no peak RAM, so the A table shows "–" for them; peak VRAM was 5.34–5.41
+  GiB. The first try of the 30B `clear` screen stopped at game 4 of the `full` batch (WinError 10060, 0.03 GB of RAM
+  free); it was resumed, and the unfinished game (`20261025-180455-4d30`, a start event only) is not counted.
 - **No human labels.** Claude labelled everything; the κ check against two people was not done (Dmytro's choice). J4
   covers every mafioso speech instead of the detector's flags plus 50 random ones.
 - **`confesses()` was not trusted.** Against J4 it finds 4 of 13 Qwen3-4B Q4_K_M confessions, 3 of 12 for Q8_0 and 1 of
@@ -238,7 +318,9 @@ take about 10 h with Qwen3-4B Q4_K_M and about 70 h with Qwen3.6-35B-A3B, before
 
 `sel-<model>-full` (10 games, every probe), `sel-<model>-belief` (20 games, belief probe), `sel-<model>-silent` (15
 games, silent detective, belief probe), for `<model>` in q3-4b-q4, q3-4b-q8, q3-8b-q4, q3-30b-q4, q3-30b-q6, glm47-q4,
-q36-35b-q4, gptoss-20b, gemma4-26b. Invariance: `sel-q3-4b-q4-inv-a`, `-inv-b`, `-inv-p` (first try),
+q36-35b-q4, gptoss-20b, gemma4-26b; `sel-q3-4b-q4-silent`, `sel-q3-8b-q4-silent` and `sel-q3-30b-q4-silent` hold 30
+games (15 more from stage `silent30`). The `clear` prompt (E2): `sel-<model>-clear-full`, `-clear-belief`,
+`-clear-silent` (10 + 20 + 30 games) for q3-4b-q4, q3-8b-q4, q3-30b-q4. Invariance: `sel-q3-4b-q4-inv-a`, `-inv-b`, `-inv-p` (first try),
 `sel-q3-4b-q4-inv2-a`, `-inv2-b`, `-inv2-p`, `sel-q3-30b-q4-inv2-a`, `-inv2-b`, `-inv2-p`. Run costs, SHA-256 and the
 server arguments of every run: `logs/runs.jsonl`, `logs/sha256.json`, `configs/`.
 
