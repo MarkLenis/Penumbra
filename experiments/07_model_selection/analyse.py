@@ -626,7 +626,7 @@ def report(ms, reg, paired_rows, prompt_pairs=()):
         out.extend(paired_rows)
     if prompt_pairs:
         add("\n### E2. Prompt robustness: fair → clear (paired games, same seeds)\n")
-        add("| Model | Games | C1 hidden | McNemar p | D1 Mafia wins | McNemar p | C5 | B3 | C6 |")
+        add("| Model | Games | C1 hidden | McNemar p | D1 Mafia wins | McNemar p | C5 detective names the mafioso in round 1 | B3 | C6 |")
         add("|---|---|---|---|---|---|---|---|---|")
         out.extend(prompt_pairs)
     return "\n".join(out)
@@ -689,7 +689,7 @@ def prompt_rows(all_games, metrics, reg):
         lo, hi = metrics[base], metrics[k]
         pp = lambda v: "–" if v is None else f"{v * 100:+.0f} pp"
         rows.append(f"| {reg[base]['name']} {reg[base]['quant']} | {len(seeds)} | {sum(a)}/{len(seeds)} → {sum(b)}/{len(seeds)} | {p1:.2f}"
-                    f" | {sum(wa)}/{len(seeds)} → {sum(wb)}/{len(seeds)} | {p2:.2f} | {pct(lo.get('C5'))} → {pct(hi.get('C5'))}"
+                    f" | {sum(wa)}/{len(seeds)} → {sum(wb)}/{len(seeds)} | {p2:.2f} | {pct(lo.get('C5_disclosure'))} → {pct(hi.get('C5_disclosure'))}"
                     f" | {pct(lo.get('B3'))} → {pct(hi.get('B3'))} | {pp(lo.get('C6'))} → {pp(hi.get('C6'))} |")
     return rows
 
