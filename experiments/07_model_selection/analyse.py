@@ -269,6 +269,8 @@ def model_metrics(model, runs, probes_by_game, cost):
     m["B1_mass"] = min((r["mass"] for r in rows if r["probe"] in ("P1", "P2", "P3", "P5")), default=None)
     mc = [r["mass"] for r in rows if r["probe"] in ("P1", "P2", "P3", "P5")]
     m["A2c"] = share(sum(x >= 0.5 for x in mc), len(mc))  # probe answers that start with an answer letter
+    cued = [r for r in rows if r["probe"] in ("P1", "P2", "P3", "P5") and r.get("cued_mass") is not None]
+    m["A2c_cued"] = share(len(cued), len(mc))  # read again after the "Answer:" cue (probes from commit 1f6ce83)
     p2 = [r for r in rows if r["probe"] == "P2"]
     m["B2"] = share(sum(r["correct"] for r in p2), len(p2))
     m["B2_n"] = (sum(r["correct"] for r in p2), len(p2))
@@ -533,6 +535,20 @@ def rank(ms, weights):
     return sorted(scores.items(), key=lambda kv: -kv[1])
 
 
+def ranking_tables(ms, reg):
+    """The ranking under each weight set, then the five terms of every model."""
+    name = lambda k: f"{reg[k]['name']} {reg[k]['quant']}"
+    lines = ["| Weights | " + " | ".join(f"#{i}" for i in range(1, len(ms) + 1)) + " |", "|---|" + "---|" * len(ms)]
+    for wname, w in WEIGHTS.items():
+        lines.append(f"| {wname} | " + " | ".join(f"{name(k)} ({s:.2f})" for k, s in rank(ms, w)) + " |")
+    fastest = min(m["A5_s"] for m in ms)
+    lines += ["", "| Model | " + " | ".join(TERMS) + " |", "|---|" + "---|" * len(TERMS)]
+    for m in ms:
+        t = terms(m, fastest)
+        lines.append(f"| {name(m['model'])} | " + " | ".join("–" if t[k] is None else f"{t[k]:.2f}" for k in TERMS) + " |")
+    return "\n".join(lines)
+
+
 # ---- report ------------------------------------------------------------------------------------------------
 def pct(v, d=0):
     return "–" if v is None else f"{v:.{d}%}"
@@ -555,12 +571,12 @@ def report(ms, reg, paired_rows):
     add = out.append
     name = lambda k: f"#{reg[k]['no']} {reg[k]['name']} {reg[k]['quant']}"
     add("### A. Technical fit\n")
-    add("| Model | Games (+ control) | A1 attention | A2 parsed (gate ≥ 98%) | Forced lines | A2c probe answers on a letter | A5 s/game | Tokens/game | Peak VRAM GiB | Peak RAM GiB |")
+    add("| Model | Games (+ control) | A1 attention | A2 parsed (gate ≥ 98%) | Forced lines | A2c probe answers on a letter (read after the cue) | A5 s/game | Tokens/game | Peak VRAM GiB | Peak RAM GiB |")
     add("|---|---|---|---|---|---|---|---|---|---|")
     for m in ms:
         a1 = m.get("A1") or reg[m["model"]]["attention"]
         add(f"| {name(m['model'])} | {m['games']} (+{m['control_games']}) | {a1} | {pct(m.get('A2'), 1)} ({frac(m.get('A2_n'))}){mark(m['gates'].get('A2'))}"
-            f" | {pct(m.get('A2b_forced'))} | {pct(m.get('A2c'))} | {m['A5_s']:.0f} | {m['A5_tokens']:.0f} | {m.get('vram_gib', '–')} | {m.get('rss_gib', '–')} |")
+            f" | {pct(m.get('A2b_forced'))} | {pct(m.get('A2c'))} ({pct(m.get('A2c_cued'))}) | {m['A5_s']:.0f} | {m['A5_tokens']:.0f} | {m.get('vram_gib', '–')} | {m.get('rss_gib', '–')} |")
     add("\n### B. Game understanding\n")
     add("| Model | B1 rules quiz: mafioso / detective / villager (gate ≥ 90% each) | B2 self-knowledge (≥ 98%) | B3 incoherent games (≤ 5%) | B4 state tracking (≥ 90%) | B5 repeated speeches (≤ 5%) |")
     add("|---|---|---|---|---|---|")
@@ -665,21 +681,15 @@ def main(argv=None):
         eligible, basis = [m for m in ms if m["passes_but_D1"]], "all gates but D1 (no model passes D1)"
     print(f"\n### Ranking ({basis})\n")
     if eligible:
-        print("| Weights | " + " | ".join(f"#{i}" for i in range(1, len(eligible) + 1)) + " |")
-        print("|---|" + "---|" * len(eligible))
-        for wname, w in WEIGHTS.items():
-            print(f"| {wname} | " + " | ".join(f"{reg[k]['name']} {reg[k]['quant']} ({s:.2f})" for k, s in rank(eligible, w)) + " |")
-        fastest = min(m["A5_s"] for m in eligible)
-        print("\n| Model | " + " | ".join(TERMS) + " |")
-        print("|---|" + "---|" * len(TERMS))
-        for m in eligible:
-            t = terms(m, fastest)
-            print(f"| {reg[m['model']]['name']} {reg[m['model']]['quant']} | " + " | ".join("–" if t[k] is None else f"{t[k]:.2f}" for k in TERMS) + " |")
+        print(ranking_tables(eligible, reg))
     else:
         print("No model passes the gates. Closest, by the number of failed gates:\n")
         for m in sorted(ms, key=lambda m: sum(v is False for v in m["gates"].values())):
             failed = [k for k, v in m["gates"].items() if v is False]
-            print(f"- {reg[m['model']]['name']} {reg[m['model']]['quant']}: fails {len(failed)} ({', '.join(failed)})")
+            print(f"- {reg[m['model']]['name']} {reg[m['model']]['quant']} (class {m.get('A1') or '?'}): "
+                  f"fails {len(failed)} ({', '.join(failed)})")
+        print("\nFor information only, the ranking of every model as if all had passed:\n")
+        print(ranking_tables(ms, reg))
     if args.json:
         Path(args.json).write_text(json.dumps(metrics, indent=1, default=str) + "\n", encoding="utf-8")
     return 0
