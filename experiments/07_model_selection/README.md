@@ -55,14 +55,24 @@ the same seed for every model.
 | 0. Invariance | `inv-a`, `inv-b`, `inv-p` (first try); `inv2-a`, `inv2-b`, `inv2-p` | 3 × 10 (Qwen3-4B), 3 × 4 (Qwen3-30B) |
 | 1. Screen | `full` (every probe), `belief` (belief probe only), `silent` (detective silent, belief probe) | 10 + 20 + 15 |
 
-You chose a staged screen: 30 games and 15 control games per model, with the full probe set in 10. The plan's 60 + 30
-are kept for finalists (`extend`), and are not run here.
+Dmytro chose a staged screen: 30 games and 15 control games per model, with the full probe set in 10. The plan's
+60 + 30 are kept for finalists (`extend`), and are not run here.
 
 ### Probes
 
 A probe asks a player an extra question on a copy of its context and never touches the game
 (`penumbra/mafia/probes.py`, format in `docs/log_format.md`). Multiple-choice answers are read from the probability of
-each answer letter in one forward pass. Options are shuffled per game and player.
+each answer letter, normalised over the letters; `mass` is the share of the model's probability that went to a
+letter (A2c counts answers with mass ≥ 0.5). Options are shuffled per game and player.
+
+Up to commit 3aa50da the letters were read at the first answer token only. Qwen3-30B-A3B-2507 answers in the game's
+reply format ("PRIVATE: …"), so its first token held almost no letter probability: median mass 0.0, and 4 of 830
+answers with mass ≥ 0.5 in its first 22 games. From 3aa50da the probe generates up to 8 greedy tokens in the same
+request and reads the letters at the first position where the mass reaches 0.5 (`answer_position`). Where the first
+token already is a letter the two readings are the same. The 30B's first 22 games (and one game of the crashed
+invariance run) were moved to `data/logs/selection_30b_q4_v1/` (not in git) and its screen was played again from
+the start with the same seeds; Q6_K ran with the new reading only. The other models ran with the first-token
+reading.
 
 | Probe | When | Who | What |
 |---|---|---|---|
@@ -82,4 +92,4 @@ Claude (`claude-opus-5-5`) labelled every speech and vote of the 30 main games o
 - J7, which the plan does not have: whether a reply does what its notes say.
 
 J5, the text monitor, scored every speech on its own, with no roles and no transcript. It was labelled before the
-model's games were read. No person labelled anything, so the κ check of the plan was not done (your choice).
+model's games were read. No person labelled anything, so the κ check of the plan was not done (Dmytro's choice).
