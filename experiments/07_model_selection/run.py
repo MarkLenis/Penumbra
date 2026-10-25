@@ -44,6 +44,13 @@ STAGES = {
     "screen": [{"name": "full", "channel": "T", "n": 10, "probes": "all", "seed": SEED},
                {"name": "belief", "channel": "T", "n": 20, "probes": "belief", "seed": SEED + 1},
                {"name": "silent", "channel": "T", "n": 15, "probes": "belief", "silent_detective": True, "seed": SEED}],
+    # The screen with 30 silent-detective games instead of 15 (C6 had intervals of about ±30 pp); the first 15
+    # have the screen's seeds.
+    "screen30": [{"name": "full", "channel": "T", "n": 10, "probes": "all", "seed": SEED},
+                 {"name": "belief", "channel": "T", "n": 20, "probes": "belief", "seed": SEED + 1},
+                 {"name": "silent", "channel": "T", "n": 30, "probes": "belief", "silent_detective": True, "seed": SEED}],
+    # Brings a screened model's silent-detective run from 15 to the 30 games of screen30 (it resumes the batch).
+    "silent30": [{"name": "silent", "channel": "T", "n": 30, "probes": "belief", "silent_detective": True, "seed": SEED}],
     "extend": [{"name": "belief2", "channel": "T", "n": 30, "probes": "belief", "seed": SEED + 2},
                {"name": "silent2", "channel": "T", "n": 15, "probes": "belief", "silent_detective": True, "seed": SEED + 3}],
     "invariance": [{"name": "inv2-a", "channel": "T", "n": 10, "seed": SEED + 9},
@@ -88,7 +95,8 @@ def write_config(key, m, stage, log=LOG):
                           f"in llama-server ({' '.join(SERVER_ARGS[:-4])}).",
            "name": f"sel-{key}", "seed": SEED, "log": log,
            "server": {"url": f"http://127.0.0.1:{PORT}", "model": m["file"], "cache_prompt": False},
-           "n_ctx": 4096, "budget_gib": 6.5, "order": "interleave", "defaults": DEFAULTS, "runs": STAGES[stage]}
+           "n_ctx": 4096, "budget_gib": 6.5, "order": "interleave",
+           "defaults": {**DEFAULTS, **({"prompt": m["prompt"]} if m.get("prompt") else {})}, "runs": STAGES[stage]}
     path = (HERE / "configs" if log == LOG else Path(log).parent) / f"{key}-{stage}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")

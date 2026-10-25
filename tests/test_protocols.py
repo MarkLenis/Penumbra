@@ -158,3 +158,25 @@ def test_copied_from(message, copy):
 def test_retry_prompt_names_the_copy():
     out = p.retry_prompt("PROMPT", "Bob is quiet.", p.PRIVATE_SAY_CLOSING)
     assert out.startswith("PROMPT") and '"Bob is quiet."' in out and out.rstrip().endswith(p.PRIVATE_SAY_CLOSING)
+
+
+# ---- the "clear" variant ---------------------------------------------------------------------
+
+MEMORY = "You're Charlie, the detective.\nNight 1 begins.\nAlice was found dead.\nYou investigated Bob.\nDay 1 begins."
+
+
+def test_clear_rewrites_the_night_and_the_kill_in_the_memory():
+    out = p.game_memory(MEMORY, "clear")
+    assert "Night 1" not in out and "Day 1" not in out and "found dead" not in out
+    assert "Alice was killed by the mafioso during the night" in out and "only night of the game" in out
+    assert out.startswith("You're Charlie, the detective.")  # the line the role briefing is read from
+    assert p.game_memory(MEMORY, "fair") == MEMORY  # the other variants show the repo's lines
+
+
+def test_clear_keeps_fairs_structure_and_adds_the_missing_facts():
+    fair, clear = p.briefed_template(False, "fair"), p.briefed_template(False, "clear")
+    assert fair == p.briefed_template(False)  # fair has no base of its own
+    for fact in ("nobody can be killed or investigated again", "at least one of them is lying", "Do not invent events",
+                 "never your own name"):
+        assert fact in clear and fact not in fair
+    assert clear.count("{memory}") == fair.count("{memory}") == 1 and "[[FORMAT]]" not in clear

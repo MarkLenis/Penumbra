@@ -235,3 +235,18 @@ def test_a_server_config_may_turn_the_game_prompt_cache_off(tmp_path):
     cfg.write_text(json.dumps({"name": "t", "seed": 1, "server": {**server, "cache_prompt": "no"}, "runs": [{"channel": "T", "n": 1}]}))
     with pytest.raises(batch.ConfigError):
         batch.load_config(cfg)
+
+
+def test_probes_see_the_memory_the_players_see(tmp_path):
+    asked = []
+    backend = llm.MockBackend(delay=0)
+    real = backend.option_probs
+
+    def option_probs(prompt, letters, seed, slot=None, sampling="repo"):
+        asked.append(prompt)
+        return real(prompt, letters, seed, slot, sampling)
+
+    backend.option_probs = option_probs
+    engine.play_game(backend, lambda e: None, lambda *a, **k: None, "g", 3,
+                     config={"prompt": "clear", "probes": "belief"}, probe_log=tmp_path / "p.jsonl")
+    assert asked and all("found dead" not in q and "only night of the game" in q for q in asked)

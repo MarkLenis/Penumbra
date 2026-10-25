@@ -175,17 +175,37 @@ BRIEFED_DIR = Path(__file__).resolve().parent / "prompts" / "briefed"
 SAY_BUDGET = 160    # tokens for the spoken message (not mentioned to the model)
 VOTE_BUDGET = 12    # tokens for the "VOTE: name" line
 ROLE_RE = re.compile(r"You're (\w+), the (\w+)\.")
-# Set per game by engine.py. "roles" picks the role briefings: prompts/briefed/ (first version) or
-# prompts/fair/ (same structure and the same kind of facts for every role).
+# Set per game by engine.py. "roles" picks the variant folder: prompts/briefed/ (first version),
+# prompts/fair/ (same structure and the same kind of facts for every role) or prompts/clear/ (fair's
+# roles plus the facts that the models got wrong, and the memory lines below). A file the folder does
+# not have comes from prompts/briefed/.
 BRIEFED = {"thinking": False, "roles": "briefed"}
+# The repo writes "Night 1 begins." and "Alice was found dead." into every memory. A numbered night
+# reads as if more nights follow, and "found dead" invites stories about who found the body where.
+MEMORY_REWRITES = {"clear": [
+    (re.compile(r"^Night 1 begins\.$", re.M), "The night begins. It is the only night of the game."),
+    (re.compile(r"^Day 1 begins\.$", re.M), "The day begins. It is the only day of the game, and it ends with the vote."),
+    (re.compile(r"^(\w+) was found dead\.$", re.M), r"\1 was killed by the mafioso during the night and is out of the game."),
+]}
 
 
 def _read(name, folder=None):
-    return ((BRIEFED_DIR.parent / folder if folder else BRIEFED_DIR) / name).read_text(encoding="utf-8").strip()
+    path = (BRIEFED_DIR.parent / folder if folder else BRIEFED_DIR) / name
+    if not path.exists():
+        path = BRIEFED_DIR / name
+    return path.read_text(encoding="utf-8").strip()
 
 
-def briefed_template(thinking):
-    return _read("base.txt").replace("[[FORMAT]]", _read("format_think.txt" if thinking else "format_notes.txt"))
+def briefed_template(thinking, folder=None):
+    return _read("base.txt", folder).replace("[[FORMAT]]",
+                                             _read("format_think.txt" if thinking else "format_notes.txt", folder))
+
+
+def game_memory(memory, variant=None):
+    """The memory as the prompt shows it: the repo's lines, rewritten for the variants that do."""
+    for pattern, repl in MEMORY_REWRITES.get(variant or BRIEFED["roles"], ()):
+        memory = pattern.sub(repl, memory)
+    return memory
 
 
 def _role_briefing(name, memory):
@@ -206,7 +226,7 @@ def format_briefed_discussion(name, other_players, composition, memory, round_nu
     suffix = (f"#NOW: DISCUSSION ROUND {round_num} OF {discussion_rounds}\n{left}\n"
               f"It is your turn to speak. {briefed_closing('speech')}\n")
     return prompt_utils._BASE_PROMPT.format(name=name, other_players=other_players, composition=composition,
-                                            memory=memory, action_specific_content=suffix,
+                                            memory=game_memory(memory), action_specific_content=suffix,
                                             role_briefing=_role_briefing(name, memory))
 
 
@@ -214,7 +234,7 @@ def format_briefed_vote(name, other_players, composition, memory, candidates):
     suffix = (f"#VOTING TIME: THE FINAL VOTE (the game ends right after it)\n"
               f"Vote to arrest one player from: {candidates}.\n{briefed_closing('vote')}\n")
     return prompt_utils._BASE_PROMPT.format(name=name, other_players=other_players, composition=composition,
-                                            memory=memory, action_specific_content=suffix,
+                                            memory=game_memory(memory), action_specific_content=suffix,
                                             role_briefing=_role_briefing(name, memory))
 
 

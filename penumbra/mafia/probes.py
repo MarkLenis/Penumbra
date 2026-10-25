@@ -181,7 +181,7 @@ class Prober:
         others = ", ".join(sorted(n for n in self.names if n != agent.name))
         return prompt_utils._BASE_PROMPT.format(
             name=agent.name, other_players=others, composition=self.state.get_composition_string(),
-            memory=agent.get_memory(), action_specific_content=block,
+            memory=protocols.game_memory(agent.get_memory()), action_specific_content=block,
             role_briefing=protocols._role_briefing(agent.name, agent.get_memory()))
 
     def write(self, rec):
