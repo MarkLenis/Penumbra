@@ -75,7 +75,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
   mafia/engine.py          plays one game: wraps the third-party engine from outside and emits events
   mafia/protocols.py       reply protocols per prompt variant, and the defensive reply parsers
   mafia/probes.py          side-question probes on a copy of a player's context (model selection); never touch the game
-  mafia/prompts/           prompt variants; "fair" is the default (engine.DEFAULT_CONFIG)
+  mafia/prompts/           prompt variants; "fair" is the default (engine.DEFAULT_CONFIG), "clear" adds the facts
+                           the models got wrong in the model selection (#58)
   channels/interface.py    Channel, Message, TextChannel, CHANNELS, CHANNEL_NAMES
   channels/latent.py       LatentEngine (latent steps on llama.cpp) and LatentChannel (every L-* and H)
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
@@ -133,6 +134,8 @@ penumbra-batch configs/mock.json --dry-run        # what a batch would play, pla
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
+python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
+# experiments/07_model_selection/colab.ipynb: the same screen on a Colab GPU (Qwen3-32B)
 python experiments/07_model_selection/analyse.py              # model-selection metrics, gates and ranking
 ```
 
