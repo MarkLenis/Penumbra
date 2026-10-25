@@ -94,6 +94,18 @@ def test_letter_probabilities_add_up_the_spellings_of_a_letter():
     assert probs["A"] == pytest.approx(a / mass, rel=1e-6) and sum(probs.values()) == pytest.approx(1)
 
 
+def test_the_answer_is_read_where_the_letter_comes():
+    def pos(*tokens):
+        return {"top_logprobs": [{"token": t, "logprob": lp} for t, lp in tokens]}
+    private = [pos(("PRIVATE", -0.01), ("A", -6.0)), pos((":", -0.01)), pos((" B", -0.2), (" A", -1.8))]
+    probs, mass, i = llm.answer_position(private, "AB")
+    assert i == 2 and probs["B"] > 0.8 and mass > 0.5
+    direct = [pos(("A", -0.1), ("B", -2.5)), pos(("<|im_end|>", -0.01))]
+    assert llm.answer_position(direct, "AB")[2] == 0  # a letter first: the same reading as one token
+    never = [pos(("The", -0.1), ("A", -4.0)), pos((" answer", -0.1))]
+    assert llm.answer_position(never, "AB")[1:] == (pytest.approx(2.718281828 ** -4, rel=1e-6), 0)
+
+
 def test_p4_answers_are_parsed_into_names():
     names = ["Alice", "Bob", "Charlie", "Diana"]
     assert probes.parse_p4("CLAIMED DETECTIVE: Bob\nACCUSED: Alice and diana", names) == (["Bob"], ["Alice", "Diana"])

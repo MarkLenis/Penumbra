@@ -383,17 +383,33 @@ class ServerBackend(ChatBackend):
         return self._call("POST", "/detokenize", {"tokens": toks})["content"] if toks else ""
 
     def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
-        """({letter: probability}, mass) of the first answer token, in one forward pass, normalised over the
-        letters; mass is the share of the model's probability that went to one of them."""
+        """({letter: probability}, mass, position) of the answer, normalised over the letters; mass is the share
+        of the model's probability that went to one of them. A few greedy tokens are generated in one request and
+        the letters are read where the answer is (answer_position); for most models that is the first token."""
         ids = self._tokenize(self.prefix + prompt + self.suffix + self.answer_prefix, add_bos=True)
         params = SAMPLING_PRESETS[sampling][False]
-        body = {**self._body(ids, params, 1, seed, slot), "n_probs": OPTION_TOP_N, "temperature": 0.0}
+        body = {**self._body(ids, params, ANSWER_SEARCH, seed, slot), "n_probs": OPTION_TOP_N, "temperature": 0.0}
         with self.lock:
             out = self._call("POST", "/completion", body)
-        return letter_probs(out["completion_probabilities"][0]["top_logprobs"], letters)
+        return answer_position(out["completion_probabilities"], letters)
 
 
 OPTION_TOP_N = 40  # top tokens read for an answer letter
+# Greedy tokens a probe answer may take before its letter. Qwen3-30B-A3B-2507 answers in the game's reply format
+# ("PRIVATE: B"), so its first token holds almost no letter probability.
+ANSWER_SEARCH = 8
+
+
+def answer_position(positions, letters):
+    """letter_probs() at the first generated position where most of the probability is on a letter, with that
+    position; the first position when no position gets there."""
+    found = [letter_probs(p["top_logprobs"], letters) for p in positions]
+    for i, (probs, mass) in enumerate(found):
+        if mass >= 0.5:
+            return probs, mass, i
+    if found:
+        return (*found[0], 0)
+    return {k: 1 / len(letters) for k in letters}, 0.0, 0
 
 
 def letter_probs(top, letters):
@@ -468,10 +484,10 @@ class MockBackend:
         return None
 
     def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
-        """Random probabilities from the probe's own seed; mass 1."""
+        """Random probabilities from the probe's own seed; mass 1, at the first token."""
         rng = random.Random(seed)
         w = [rng.random() for _ in letters]
-        return {k: x / sum(w) for k, x in zip(letters, w)}, 1.0
+        return {k: x / sum(w) for k, x in zip(letters, w)}, 1.0, 0
 
     def generate(self, prompt, max_tokens, agent=None, on_token=None, thinking=False, think_budget=1024,
                  stop_fn=None, force=None, sampling="repo", seed=None, slot=None):
