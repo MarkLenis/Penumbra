@@ -63,6 +63,11 @@ STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
 STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website
 ```
 
+Model decision (#4): the laptop screen #57 found no model that passes every gate; the provisional choice and the
+open team decisions are in `docs/model_selection.md`. Two issues came out of it and are needed before #17: #58 (game
+design: detectives hide their result, villagers do not follow it) and #59 (the confession detector misses most
+confessions of other models).
+
 ## Layout
 
 ```
