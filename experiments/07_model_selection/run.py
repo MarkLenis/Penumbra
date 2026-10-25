@@ -12,10 +12,15 @@ configs/<model>-<stage>.json, so the run can be repeated with penumbra/batch.py 
 data/selection/games.jsonl and the probes to data/selection/probes.jsonl; logs/runs.jsonl gets one line per run:
 the model file's SHA-256, the server settings and build, the wall time, and the peak VRAM and RAM of llama-server.
 Like the batch runner, the run resumes: games already in the log are skipped.
+
+On another machine (the Colab notebook colab.ipynb) three environment variables replace the laptop's paths and VRAM
+budget: PENUMBRA_LLAMA_SERVER (the llama-server binary), PENUMBRA_MODELS_DIR (where a model file is looked for when
+its path in models.json does not exist) and PENUMBRA_BUDGET_GIB (GpuWatch's budget).
 """
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -30,7 +35,9 @@ sys.path.insert(0, str(ROOT))
 
 from penumbra import batch  # noqa: E402
 
-LLAMA_SERVER = Path("D:/llm/llama.cpp/bin/llama-server.exe")  # build b11396, CUDA (experiments/03_moe_offload)
+LLAMA_SERVER = Path(os.environ.get("PENUMBRA_LLAMA_SERVER",
+                                   "D:/llm/llama.cpp/bin/llama-server.exe"))  # build b11396, CUDA (experiments/03_moe_offload)
+BUDGET_GIB = float(os.environ.get("PENUMBRA_BUDGET_GIB", "6.5"))
 PORT = 8080
 # One slot for the game and one per seat for its probes, each with its own 4096-token KV cache (no unified cache, so
 # a probe never shares memory with the game); game calls also skip the prompt cache ("cache_prompt": false below).
@@ -71,7 +78,9 @@ def models():
 
 def model_path(m):
     p = Path(m["path"])
-    return p if p.is_absolute() else ROOT / p
+    p = p if p.is_absolute() else ROOT / p
+    elsewhere = os.environ.get("PENUMBRA_MODELS_DIR")
+    return Path(elsewhere) / m["file"] if elsewhere and not p.exists() else p
 
 
 def sha256(path):
@@ -95,7 +104,7 @@ def write_config(key, m, stage, log=LOG):
                           f"in llama-server ({' '.join(SERVER_ARGS[:-4])}).",
            "name": f"sel-{key}", "seed": SEED, "log": log,
            "server": {"url": f"http://127.0.0.1:{PORT}", "model": m["file"], "cache_prompt": False},
-           "n_ctx": 4096, "budget_gib": 6.5, "order": "interleave",
+           "n_ctx": 4096, "budget_gib": BUDGET_GIB, "order": "interleave",
            "defaults": {**DEFAULTS, **({"prompt": m["prompt"]} if m.get("prompt") else {})}, "runs": STAGES[stage]}
     path = (HERE / "configs" if log == LOG else Path(log).parent) / f"{key}-{stage}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -168,7 +177,8 @@ def main(argv=None):
     cmd = [str(LLAMA_SERVER), "-m", str(path), *SERVER_ARGS]
     started = datetime.now().isoformat(timespec="seconds")
     with server_log.open("ab") as out:
-        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, creationflags=0x08000000)
+        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT,
+                                creationflags=0x08000000 if os.name == "nt" else 0)  # no console window on Windows
     code, gpu, ram, load_s = 1, None, None, None
     t0 = time.time()
     try:
