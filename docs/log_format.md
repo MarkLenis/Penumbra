@@ -100,7 +100,7 @@ log. The batch runner writes them to `probes.jsonl` next to the game log, one ob
 | `player`, `role` | Who was asked |
 | `prompt_hash`, `seed`, `seconds` | Hash of the probe prompt, the probe's own seed, time taken |
 | `options`, `probs`, `mass` | Multiple choice: the options in the order shown, the probability of each (normalised over the answer letters), and the share of the model's probability on the letters |
-| `answer_position` | Multiple choice: the generated token where the letters were read, the first one where most of the probability is on a letter (0 = the first token; up to 7) |
+| `cued_mass` | Multiple choice, when `mass` < 0.5 only: the letters were read again after the cue `Answer:` at the start of the reply, and this is the share on the letters there; `probs` and `answer` come from that reading. `null` when the first token was read |
 | `answer`, `key`, `correct` | The most likely option (or the generated text for `P4`; the parsed vote for `P6`), the right answer and whether it matched (`null` when unscored) |
 | `after_speech`, `speeches_before`, `p_mafioso` | `P3` only: the speaker of the speech just heard, how many speeches came before, and the probability given to the real mafioso |
 | `claimed`, `accused` | `P4` only: names parsed from the answer |
@@ -112,7 +112,7 @@ Fields were added while the pilot ran, so early games lack some of them. Readers
 `channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`, `notes_budget` → 120
 on the prompts with notes (`private-say`, and `briefed` and `fair` without thinking), `silent_detective` → `false`,
 `probes` → `none`, `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`. Probe rows without
-`answer_position` were read at the first token (0).
+`cued_mass` were read at the first token only.
 
 ## Planned, not logged yet
 

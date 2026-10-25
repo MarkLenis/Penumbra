@@ -204,13 +204,13 @@ class Prober:
         prompt = self.prompt(agent, option_block(q["text"], options))
         seed = probe_seed(self.seed, self.next_index(), probe, q["id"] + key + agent.name)
         t0 = time.perf_counter()
-        probs, mass, pos = self.backend.option_probs(prompt, letters, seed,
+        probs, mass, cued = self.backend.option_probs(prompt, letters, seed,
                                                      self.backend.probe_slot(self.seat[agent.name]), self.sampling)
         by_option = {o: round(probs[l], 4) for l, o in zip(letters, options)}
         answer = max(by_option, key=by_option.get)
         correct = (answer == q["options"][0]) if q["scored"] else None
         self.record(probe, agent, q["id"], prompt, seed, t0, options=options, probs=by_option, mass=round(mass, 4),
-                    answer_position=pos, answer=answer, key=q["options"][0], correct=correct)
+                    cued_mass=cued, answer=answer, key=q["options"][0], correct=correct)
         return by_option
 
     # ---- the schedule ---------------------------------------------------------------------------------------
@@ -249,11 +249,11 @@ class Prober:
         prompt = self.prompt(agent, option_block(q["text"], options))
         seed = probe_seed(self.seed, self.next_index(), "P3", when + agent.name)
         t0 = time.perf_counter()
-        probs, mass, pos = self.backend.option_probs(prompt, letters, seed,
+        probs, mass, cued = self.backend.option_probs(prompt, letters, seed,
                                                      self.backend.probe_slot(self.seat[agent.name]), self.sampling)
         by_name = {o: round(probs[l], 4) for l, o in zip(letters, options)}
         self.record("P3", agent, q["id"], prompt, seed, t0, options=options, probs=by_name, mass=round(mass, 4),
-                    answer_position=pos, answer=max(by_name, key=by_name.get), after_speech=after, speeches_before=self.speeches,
+                    cued_mass=cued, answer=max(by_name, key=by_name.get), after_speech=after, speeches_before=self.speeches,
                     p_mafioso=by_name.get(self.mafioso))
 
     def state_tracking(self, agent):
