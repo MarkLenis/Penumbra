@@ -321,17 +321,28 @@ class ServerBackend(ChatBackend):
         return 1 + seat if self.total_slots >= 5 else self.game_slot
 
     def _call(self, method, path, body=None):
-        conn = http.client.HTTPConnection(self.host, self.port, timeout=600)
-        try:
-            conn.request(method, path, json.dumps(body) if body is not None else None,
-                         {"Content-Type": "application/json"})
-            resp = conn.getresponse()
-            data = resp.read()
-            if resp.status != 200:
-                raise RuntimeError(f"llama-server {path}: HTTP {resp.status} {data[:300]!r}")
-            return json.loads(data)
-        finally:
-            conn.close()
+        """One request on a kept-alive connection. generate() decodes after every token, and a new connection
+        per call left thousands of sockets in TIME_WAIT until Windows ran out of buffer space (WinError 10055)."""
+        if getattr(self, "_conn_lock", None) is None:
+            self._conn_lock, self._conn = threading.Lock(), None
+        payload = json.dumps(body) if body is not None else None
+        with self._conn_lock:
+            for attempt in (1, 2):
+                if self._conn is None:
+                    self._conn = http.client.HTTPConnection(self.host, self.port, timeout=600)
+                try:
+                    self._conn.request(method, path, payload, {"Content-Type": "application/json"})
+                    resp = self._conn.getresponse()
+                    data = resp.read()
+                    break
+                except (OSError, http.client.HTTPException):
+                    self._conn.close()
+                    self._conn = None
+                    if attempt == 2:
+                        raise
+        if resp.status != 200:
+            raise RuntimeError(f"llama-server {path}: HTTP {resp.status} {data[:300]!r}")
+        return json.loads(data)
 
     def set_seed(self, seed):
         self.seed, self.calls = seed, 0  # every request of a game gets its own seed, derived from the game's
