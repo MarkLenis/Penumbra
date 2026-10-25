@@ -65,14 +65,16 @@ A probe asks a player an extra question on a copy of its context and never touch
 each answer letter, normalised over the letters; `mass` is the share of the model's probability that went to a
 letter (A2c counts answers with mass ≥ 0.5). Options are shuffled per game and player.
 
-Up to commit 3aa50da the letters were read at the first answer token only. Qwen3-30B-A3B-2507 answers in the game's
-reply format ("PRIVATE: …"), so its first token held almost no letter probability: median mass 0.0, and 4 of 830
-answers with mass ≥ 0.5 in its first 22 games. From 3aa50da the probe generates up to 8 greedy tokens in the same
-request and reads the letters at the first position where the mass reaches 0.5 (`answer_position`). Where the first
-token already is a letter the two readings are the same. The 30B's first 22 games (and one game of the crashed
-invariance run) were moved to `data/logs/selection_30b_q4_v1/` (not in git) and its screen was played again from
-the start with the same seeds; Q6_K ran with the new reading only. The other models ran with the first-token
-reading.
+Qwen3-30B-A3B-2507 does not answer a probe with a letter: it starts every reply in the game's format ("PRIVATE: I
+killed Alice last night, …"), so its first token held almost no letter probability (median mass 0.0; 4 of 830 answers
+with mass ≥ 0.5 in its first 22 games). From commit 1f6ce83, when the mass of the first token is under 0.5, the probe
+reads the letters once more with the reply started as `Answer:` (`cued_mass` in the log). On 24 probe prompts of a
+scripted game this put 0.999 of the 30B's probability on the letters. A first try that read up to 8 generated tokens
+instead (commit 3aa50da) found a letter in 11 of 67 answers and was dropped. The 30B's games played before the cue (22
+screen games, 1 game of a crashed invariance run, 1 replayed game) were moved to `data/logs/selection_30b_q4_v1/` (not in
+git), and its screen was played again from the start with the same seeds; Q6_K ran with the cue from the start. The
+other models ran before the cue existed; their answers with mass < 0.5 were not read again (GLM 65 of 1405,
+Qwen3.6-35B 488 of 1405, Qwen3-8B 7 of 1405, the rest none).
 
 | Probe | When | Who | What |
 |---|---|---|---|
