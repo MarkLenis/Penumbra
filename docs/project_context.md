@@ -76,7 +76,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
   mafia/protocols.py       reply protocols per prompt variant, and the defensive reply parsers
   mafia/probes.py          side-question probes on a copy of a player's context (model selection); never touch the game
   mafia/prompts/           prompt variants; "fair" is the default (engine.DEFAULT_CONFIG), "clear" adds the facts
-                           the models got wrong in the model selection (#58)
+                           the models got wrong in the model selection (#58), "rules1"-"rules4" state the rules
+                           and give no advice (experiments/07_model_selection/rules_only.md)
   channels/interface.py    Channel, Message, TextChannel, CHANNELS, CHANNEL_NAMES
   channels/latent.py       LatentEngine (latent steps on llama.cpp) and LatentChannel (every L-* and H)
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
@@ -87,7 +88,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
   analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git
-data/selection/            model-selection games and probes (experiments/07_model_selection)
+data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
+                           5-game prompt tries
 docs/log_format.md         the event-log contract
 docs/project_context.md    this file
 docs/model_selection.md    the model decision: which model plays, and why
@@ -136,6 +138,7 @@ python penumbra/analysis/insights.py                      # per channel: bootstr
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
 python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
 # experiments/07_model_selection/colab.ipynb: the same screen on a Colab GPU (Qwen3-32B)
+python experiments/07_model_selection/run.py q3-4b-q4 try5 --prompt rules4 --log data/selection/prompt_dev/games.jsonl  # 5 games to try a prompt
 python experiments/07_model_selection/analyse.py              # model-selection metrics, gates and ranking
 ```
 

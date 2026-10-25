@@ -240,6 +240,18 @@ its speech. `fair` stays the default. C5 and C6 measure play style as much as ru
 them into game-design checks, as D1 already is) is now the open question for the team, together with the Qwen3-32B
 scale check on Colab (`colab.ipynb`).
 
+### Rules only (#58)
+
+`fair` and `clear` both advise the players ("the others must never find out", "give reasons", "do not invent").
+[`rules_only.md`](rules_only.md) removes all advice and keeps only the rules. It reports four 5-game iterations per
+model (Qwen3-4B, 8B, 30B-A3B), each changing only the wording of a rule that a model had misread, and a check of the
+final version, `rules4`, on 5 more seeds. Without advice:
+- the 4B mafioso confesses in 3–5 of 5 games;
+- the 30B detective almost never states its result, and the 30B keeps inventing behaviour;
+- the 8B is the steadiest player, but its town lost 4 of the 5 check games.
+
+No gate was computed for `rules4`; that needs the 30-game screen.
+
 ### How the models think
 
 Read from the private notes (and gpt-oss's analysis channel), the J1, J3, J6 and J7 labels, and the probes.

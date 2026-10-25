@@ -56,7 +56,10 @@ Qwen3-4B's weaknesses are measured, not hidden, and the analysis has to carry th
 
 1. **#58, game design.** B3 fails for 9 of 9 configurations, C6 for 7, C5 for 6, across four families: the detectives fear
    being arrested for revealing, although the game has one vote, and villagers distrust a detective claim. A prompt
-   that states the missing facts (`clear`, E2) did not change this for the 4B, 8B or 30B. Decide whether C5, C6
+   that states the missing facts (`clear`, E2) did not change this for the 4B, 8B or 30B. A prompt with the rules
+   and no advice (`rules4`, `experiments/07_model_selection/rules_only.md`) shows what the advice was doing: without
+   it the 4B mafioso confesses in most games and the 30B detective almost never states its result. Decide whether
+   the study uses `rules4` (it measures play from the rules alone) and, if so, run its 30-game screen. Decide whether C5, C6
    and B3 stay model gates or become game-design checks, as D1 already is (decision rule 4), or whether the game
    itself changes (for example, the detective's result is announced by the game).
 2. **Class B.** If the latent channels can work with sliding-window layers (a window keeps the last tokens of the KV
