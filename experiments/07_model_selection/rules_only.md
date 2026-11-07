@@ -249,3 +249,55 @@ the 4B mafioso hides more with `fair`, and the 30B detective states its result m
 - The next step, if the team takes `rules4`, is the 30-game screen (`run.py <model> screen30` with a models.json
   entry whose `prompt` is `rules4`) for the three models, then the labels and `analyse.py`.
 - `fair` stays the default prompt until then.
+
+## Larger models on a Colab GPU: Qwen3-32B
+
+**Date:** 2026-11-07. **Run:** `colab.ipynb` on an A100 40 GB, llama.cpp b11396 built for sm 80, the same server
+settings except the port (free port 34545; Colab may hold 8080). Batches `sel-q3-32b-q4-rules4-try5`,
+`sel-q3-32b-q4-rules4-check5`, `sel-q3-32b-q4-fair-try5`, run records in `data/selection/prompt_dev/runs.jsonl`.
+45 of 45 replies parsed in each run. About 35 s per game (165–177 s per run of 5), against 116 s for the 30B-A3B on
+the laptop. 2.2 compute units for the session, including the llama.cpp build and the 19.8 GB download; a first try
+had cost 1.25 units and stopped when llama-server could not start.
+
+| Seeds | `fair` | `rules4` | Mafia wins (`fair` / `rules4`) |
+|---|---|---|---|
+| development (try5) | T · T · T R1 CONF inc · T inc · T inc | T R1 inc · T R1 · M R1 inc · T · M R1 inc | 0 / 2 of 5 |
+| check (check5) | – | T R1 · M R1 inc · T R1 · T · T R1 inc | – / 1 of 5 |
+
+The baseline for these seeds is in the tables above: with `rules4` the Mafia won 2 of 5 (development) and 4 of 5
+(check) for the 30B-A3B, and 3 and 4 of 5 for the 8B.
+
+**What the 32B did:**
+- **The mafioso hides in all 10 `rules4` games.** It denies, plays the villager ("I'm a villager and just want this
+  game to end with us winning"), and counter-accuses the detective ("if she did, how come she didn't share the
+  results during the first round?").
+- **With `rules4` the detective states its result in 8 of 10 games**, in round 1 in 4 of them: "I investigated them
+  last night and confirmed their role". This is what the 30B detective almost never did. Where it hints first, its
+  notes still plan to hide ("without revealing my role as detective"), but by round 2 it says the result.
+- **Villagers weigh the claim rather than trust it.** They vote for the mafioso in 7 of 10 `rules4` games. In 2c88
+  the villager sides with the mafioso ("if she had real evidence, we might have expected her to share more details
+  earlier") and votes the detective out.
+- **Logic is still loose, but it invents less than the 30B.** Errors in `rules4`: the detective says "I was
+  investigated, but not by you"; a mafioso argues "if you were the target of an investigation, you wouldn't know
+  that"; a detective threatens "they'll kill again soon" (no second night); a detective hints that the mafioso "was not
+  investigated by me". There are no invented looks or reactions. The one invented inference is "you're the only one
+  who could have killed Alice since the mafioso acts alone".
+- **With `fair` the town wins 5 of 5, but differently.** The detective states its result in 1 of 5 games; in the
+  others it hints or keeps it to itself ("I must vote for her without revealing my knowledge"). The villagers find
+  the mafioso from its words, and the 32B invents more: "you're the only one who had the power during the night to
+  kill her", "the mafioso might kill again tomorrow". In a851 the mafioso says "I was the only one who could kill
+  Alice".
+
+**Reading.** On 10 `rules4` games the 32B is the first Qwen3 model that plays every role roughly as intended:
+- the mafioso hides (the 4B does not);
+- the detective discloses (the 30B does not);
+- invented scenes are rare (the 30B's are not).
+
+It still makes logic errors, so B3 would most likely fail at 30 games. 10 games do not estimate rates. The verdict
+waits for the 30-game screen, if the team wants it. On an A100 the screen with 30 controls would take about 1 h
+(about 6 units). The 32B also meets the hard constraint (class A, dense).
+
+**What it costs if it plays the main study.** The laptop (8 GB) cannot hold it. The latent channels need the model
+in-process (`LlamaBackend`) on a GPU with about 25 GB. At about 35 s per text game, plus the latent steps, the main
+batch (#17, about 300 games × 6 channels) is about 18–25 A100 hours, roughly 100–140 units at about 5.5 units/h,
+against 0 for Qwen3-4B on the laptop.
