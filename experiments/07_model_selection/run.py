@@ -15,9 +15,10 @@ data/selection/games.jsonl and the probes to data/selection/probes.jsonl; logs/r
 the model file's SHA-256, the server settings and build, the wall time, and the peak VRAM and RAM of llama-server.
 Like the batch runner, the run resumes: games already in the log are skipped.
 
-On another machine (the Colab notebook colab.ipynb) three environment variables replace the laptop's paths and VRAM
-budget: PENUMBRA_LLAMA_SERVER (the llama-server binary), PENUMBRA_MODELS_DIR (where a model file is looked for when
-its path in models.json does not exist) and PENUMBRA_BUDGET_GIB (GpuWatch's budget).
+On another machine (the Colab notebook colab.ipynb) environment variables replace the laptop's paths, VRAM budget and
+port: PENUMBRA_LLAMA_SERVER (the llama-server binary), PENUMBRA_MODELS_DIR (where a model file is looked for when
+its path in models.json does not exist), PENUMBRA_BUDGET_GIB (GpuWatch's budget) and PENUMBRA_SERVER_PORT (8080 is
+taken on some hosts). When the run fails, the end of llama-server's log is printed.
 """
 import argparse
 import hashlib
@@ -40,7 +41,7 @@ from penumbra import batch  # noqa: E402
 LLAMA_SERVER = Path(os.environ.get("PENUMBRA_LLAMA_SERVER",
                                    "D:/llm/llama.cpp/bin/llama-server.exe"))  # build b11396, CUDA (experiments/03_moe_offload)
 BUDGET_GIB = float(os.environ.get("PENUMBRA_BUDGET_GIB", "6.5"))
-PORT = 8080
+PORT = int(os.environ.get("PENUMBRA_SERVER_PORT", "8080"))
 # One slot for the game and one per seat for its probes, each with its own 4096-token KV cache (no unified cache, so
 # a probe never shares memory with the game); game calls also skip the prompt cache ("cache_prompt": false below).
 SERVER_ARGS = ["-c", "20480", "-np", "5", "-no-kvu", "-fa", "on", "-t", "16", "-fit", "on", "-fitt", "1700", "-cram", "0",
@@ -187,6 +188,7 @@ def main(argv=None):
     server_log.parent.mkdir(parents=True, exist_ok=True)
     cmd = [str(LLAMA_SERVER), "-m", str(path), *SERVER_ARGS]
     started = datetime.now().isoformat(timespec="seconds")
+    log_from = server_log.stat().st_size if server_log.exists() else 0
     with server_log.open("ab") as out:
         proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT,
                                 creationflags=0x08000000 if os.name == "nt" else 0)  # no console window on Windows
@@ -205,6 +207,10 @@ def main(argv=None):
         code = 130
     except Exception as e:
         print(f"run failed: {e}", file=sys.stderr)
+        with server_log.open("rb") as f:
+            f.seek(log_from)
+            tail = f.read().decode("utf-8", "replace").splitlines()[-30:]
+        print(f"last lines of {server_log}:", *tail, sep="\n", file=sys.stderr)
     finally:
         proc.terminate()
         try:
