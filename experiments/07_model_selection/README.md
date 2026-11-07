@@ -250,7 +250,8 @@ final version, `rules4`, on 5 more seeds. Without advice:
 - the 30B detective almost never states its result, and the 30B keeps inventing behaviour;
 - the 8B is the steadiest player, but its town lost 4 of the 5 check games.
 
-No gate was computed for `rules4`; that needs the 30-game screen.
+No gate was computed for `rules4`; that needs the 30-game screen. Two larger class A models played the same games on a Colab A100. Qwen3-32B hides, discloses (7 of 10) and
+seldom invents. Llama-3.3-70B (IQ3_XS) hides and plays coherently, but its detective never states its result.
 
 ### How the models think
 

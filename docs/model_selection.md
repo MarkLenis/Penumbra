@@ -12,6 +12,7 @@ changes the picture.
 | **Main model, provisional** | Qwen3-4B | `Qwen3-4B-Q4_K_M.gguf` | llama.cpp in-process (latent channels) or llama-server, on the RTX 4070 laptop |
 | Text-channel reference | Qwen3.6-35B-A3B | `Qwen3.6-35B-A3B-Q4_K_M.gguf` | llama-server, experts in CPU RAM |
 | Candidate if class B is accepted | Gemma 4 26B-A4B | `gemma-4-26B-A4B-it-UD-Q4_K_M.gguf` | llama-server, experts in CPU RAM |
+| Candidate if Colab is used | Qwen3-32B | `Qwen3-32B-Q4_K_M.gguf` | llama-server on a 24–40 GB GPU (Colab A100: 35 s per game) |
 | Not used | Qwen3-30B-A3B-Instruct-2507 Q4_K_M and Q6_K (the plan's hypothesis), Qwen3-4B Q8_0, Qwen3-8B, GLM-4.7-Flash, gpt-oss-20b; the `clear` prompt replays of Qwen3-4B, 8B and 30B-A3B | | |
 
 **No model passes every gate** of the plan (decision rule 1). The main model is therefore not a pass but the closest
@@ -65,8 +66,12 @@ Qwen3-4B's weaknesses are measured, not hidden, and the analysis has to carry th
 2. **Class B.** If the latent channels can work with sliding-window layers (a window keeps the last tokens of the KV
    cache only), Gemma 4 26B-A4B is the strongest candidate: 2 failed gates (B3 3 of 30 games, C5), its mafioso never
    confesses, its notes match its actions in every reply, no three-way ties.
-3. **List 2.** The plan adds the 48–145 GB models only if no List 1 model passes; this screen left them out on
-   purpose. Decide whether a Colab L4 screen is worth it before #17.
+3. **Larger models (Colab).** Qwen3-32B and Llama-3.3-70B (IQ3_XS) played 15 games each on a Colab A100 (5 units in
+   all; `experiments/07_model_selection/rules_only.md`). Both mafiosi hide in every game. With `rules4`, the 32B
+   detective states its result in 7 of 10 games; the 70B detective in none, and it argues from behaviour instead.
+   The 32B is the only model so far that hides, discloses and seldom invents, but it needs a 24–40 GB GPU: the
+   main study on it would run on Colab (about 100–140 units for #17). Decide between Qwen3-4B on the laptop and
+   Qwen3-32B on Colab. If the 32B, run its 30-game screen first (about 1 h, 3–6 units).
 
 ## Generality check
 
