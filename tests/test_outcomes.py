@@ -17,7 +17,8 @@ def game(i, mafia_wins, channel="T", seats=None, batch="b", seed=None):
     gid = f"20261018-120000-{batch}{i:03d}"
     ev = [{"game_id": gid, "type": "start", "channel": channel, "batch_id": batch, "game_index": i,
            "seed": i if seed is None else seed, "prompt": "fair", "prompt_hash": "0123456789", "thinking": False,
-           "sampling": "qwen", "mock": False, "role": None, "speaker": None}]
+           "sampling": "qwen", "mock": False, "role": None, "speaker": None,
+           "latent_roles": [r for r in NAMES if r in seats] if channel != "T" else None}]
     for role, name in NAMES.items():
         ev.append({"game_id": gid, "type": "speech", "role": role, "speaker": name, "text": "hi", "parsed_ok": True,
                    "channel": channel if role in seats else "T"})
@@ -42,6 +43,10 @@ def test_seat_label_names_the_roles_on_the_channel():
     soft = game(1, True, "L-16", ["detective"])
     soft[0]["latent_translation"] = "soft"
     assert stats.seat_label(soft) == "L-16 soft: detective"
+    old = game(1, True, "L-thought", ["mafioso"])  # without latent_roles: read from the speech events
+    del old[0]["latent_roles"]
+    assert stats.seat_label(old) == "L-thought: mafioso"
+    assert stats.seat_channels(game(1, True, "L-16")[:1]) == dict.fromkeys(stats.ROLES, "L-16")
 
 
 def test_bootstrap_is_seeded_and_pairs_runs_with_the_same_seeds():

@@ -30,6 +30,9 @@ Config (JSON; paths are relative to the repo root):
 Game settings (in "defaults" or in a run): prompt, thinking, think_budget, sampling, notes_budget (tokens for
 the PRIVATE: notes, default 120), channel, latent_steps, latent_window, latent_translation, as on the table. A run may also set "name" (replaces the settings label in
 its batch_id, e.g. to repeat the same settings) and "seed" (its own base seed instead of the shared one).
+latent_roles (latent channels only) lists the roles whose speeches go over the channel, default all three;
+["mafioso"] or ["detective"] gives the single-role runs of #55 (the other players speak text), which
+stats.mdv() needs to separate m, d and v. configs/single_role.example.json has them next to the main runs.
 Exit codes: 0 all games done, 1 a game failed, 2 stopped on VRAM, 3 bad config or log, 130 interrupted.
 """
 import argparse
@@ -71,6 +74,8 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "latent_steps": _int(0, 128),
     "latent_window": _int(0, 12),  # 0 = keep every turn
     "latent_translation": _one_of(("identity", "soft")),
+    "latent_roles": lambda v: (isinstance(v, (list, tuple)) and 0 < len(v) == len(set(v))
+                               and all(r in engine.ROLES for r in v)),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "server", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
 RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
@@ -92,6 +97,9 @@ def settings_of(defaults, run):
     for key, ok in SETTINGS.items():
         if not ok(cfg[key]):
             raise ConfigError(f"bad {key}: {cfg[key]!r}")
+    cfg["latent_roles"] = [r for r in engine.ROLES if r in cfg["latent_roles"]]
+    if cfg["channel"] == "T" and len(cfg["latent_roles"]) < len(engine.ROLES):
+        raise ConfigError("latent_roles: only on a latent channel")
     if cfg["channel"] != "T":  # what play_game does too: no thinking block, PRIVATE:/SAY: replies
         cfg["thinking"] = False
         if cfg["prompt"] not in engine.BRIEFED_PROMPTS:
@@ -233,6 +241,7 @@ def logged_settings(settings, config):
             "latent_steps": settings["latent_steps"] if ch != "T" else None,
             "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
             "latent_translation": settings["latent_translation"] if ch != "T" else None,
+            "latent_roles": engine.latent_roles(settings),
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
                if settings["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else {})}
@@ -249,7 +258,8 @@ def plan(config, games):
             g = games.get((run["batch_id"], i), {"complete": [], "partial": []})
             for start in g["complete"]:
                 changed = [f"seed {start.get('seed')} -> {seed}"] if start.get("seed") != seed else []
-                changed += [f"{k} {start.get(k)!r} -> {v!r}" for k, v in expected.items() if start.get(k) != v]
+                logged = {**start, "latent_roles": engine.logged_latent_roles(start)}  # default for older games
+                changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
                     raise ConfigError(
                         f"{start['game_id']} in the log is game {i} of {run['batch_id']}, but the config changed "
@@ -276,7 +286,9 @@ def describe(config, todo):
                      + (f", notes {s['notes_budget']}" if s["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else "")
                      + (f", steps {s['latent_steps']}" if s["channel"] != "T" else "")
                      + (f", window {s['latent_window']}" if s["channel"] in SHARED_CHANNELS else "")
-                     + (f", {s['latent_translation']}" if s["channel"] != "T" else "") + "]")
+                     + (f", {s['latent_translation']}" if s["channel"] != "T" else "")
+                     + (f", only {' + '.join(s['latent_roles'])} on the channel"
+                        if s["channel"] != "T" and len(s["latent_roles"]) < len(engine.ROLES) else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)
 

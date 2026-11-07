@@ -4,7 +4,8 @@ Nothing in the repo is modified. We call mini_mafia.create_mini_mafia_game() and
 exactly as the benchmark does, and observe the game from outside:
   * each agent's .llm is swapped for PlayerLLM, which sends the engine's prompt through the game's
     channel (channel.send(message, mode), the same call for every channel) to our backend (one shared
-    model) and streams tokens to the browser;
+    model) and streams tokens to the browser. On a latent channel, `latent_roles` names the roles whose
+    speeches go over it; the other players speak text (#55, the single-role runs that separate m, d, v);
   * each agent's message()/vote() is wrapped to emit one event after the engine has parsed the
     response (parse results come from the engine's own game_sequence log).
 """
@@ -38,6 +39,7 @@ MODEL_FILE = "Qwen3-4B-Q4_K_M.gguf"
 MODEL_PATH = ROOT / "models" / MODEL_FILE
 LOG_DIR = ROOT / "data" / "logs"  # per-game engine logs, caches, latent vectors (not in git)
 SEAT_ORDER = ["Alice", "Bob", "Charlie", "Diana"]  # names used by mini_mafia.py
+ROLES = ("mafioso", "detective", "villager")
 
 # Prompt variants. "repo" is src/prompt.txt as shipped. "explained" (prompts/explained.txt) states the
 # Mini-Mafia rules and goal precisely, with no strategy advice. Same placeholders, same response formats,
@@ -60,7 +62,8 @@ PROMPTS = {
 }
 BRIEFED_PROMPTS = ("briefed", "fair")
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
-                  "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity"}
+                  "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
+                  "latent_roles": ROLES}
 MAX_COPY_RETRIES = 2
 
 # The repo's agent module imports its prompt builder and parsers by name; our protocols swap those
@@ -99,6 +102,27 @@ def notes_budget(config):
 def retry_closing(protocol):
     return {"own-words": "Reply with your message only:", "private-say": protocols.PRIVATE_SAY_CLOSING,
             "briefed": protocols.briefed_closing("speech"), "fair": protocols.briefed_closing("speech")}[protocol]
+
+
+def latent_roles(config):
+    """The roles whose speeches go over the game's latent channel, in ROLES order; None on T. Every role by
+    default; a single role for the runs of #55, in which the other players speak text."""
+    if config["channel"] == "T":
+        return None
+    roles = config.get("latent_roles") or ROLES
+    if isinstance(roles, str):
+        roles = [roles]
+    unknown = set(roles) - set(ROLES)
+    if unknown:
+        raise ValueError(f"latent_roles: unknown roles {sorted(unknown)}")
+    return [r for r in ROLES if r in roles]
+
+
+def logged_latent_roles(start):
+    """latent_roles of a start event, with the default of games logged before #55: every role on the channel."""
+    if start.get("channel", "T") == "T":
+        return None
+    return start.get("latent_roles") or list(ROLES)
 
 
 def install_protocol(prompt_name):
@@ -171,7 +195,8 @@ def open_channel(backend, config, game_id, seed):
     return latent.LatentChannel(None if backend.mock else latent_engine(backend), config["channel"],
                                 config["latent_steps"], config["sampling"], seed, game_id, LOG_DIR / "latents",
                                 text_backend=backend if backend.mock else None,
-                                window=config["latent_window"] or None, translation=config["latent_translation"])
+                                window=config["latent_window"] or None, translation=config["latent_translation"],
+                                roles=latent_roles(config))
 
 
 def model_config(backend):
@@ -204,6 +229,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
         protocols.BRIEFED["thinking"] = config["thinking"]
         prompt_utils._BASE_PROMPT = protocols.briefed_template(config["thinking"])
     install_protocol(config["prompt"])
+    on_channel = latent_roles(config)
     random.seed(seed)
     backend.set_seed(seed)
     cfg = model_config(backend)
@@ -226,7 +252,9 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
 
     def event(type, phase, speaker=None, text="", target=None, winner=None, parsed_ok=None,
               seconds=0.0, tokens=0, **extra):
-        ev = {"game_id": game_id, "turn": turn[0], "phase": phase, "channel": channel,
+        # a speech or vote logs the channel of its speaker's seat: T for a role that speaks text (#55)
+        own = channel if type not in ("speech", "vote") or on_channel is None or role_of.get(speaker) in on_channel else "T"
+        ev = {"game_id": game_id, "turn": turn[0], "phase": phase, "channel": own,
               "speaker": speaker, "role": role_of.get(speaker), "type": type, "text": text,
               "target": target, "winner": winner, "parsed_ok": parsed_ok,
               "seconds": round(seconds, 3), "tokens": tokens,
@@ -250,7 +278,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           think_budget=config["think_budget"] if config["thinking"] else None, notes_budget=notes_budget(config),
           latent_steps=config["latent_steps"] if channel != "T" else None,
           latent_window=config["latent_window"] if channel in latent.SHARED_CHANNELS else None,
-          latent_translation=config["latent_translation"] if channel != "T" else None)
+          latent_translation=config["latent_translation"] if channel != "T" else None, latent_roles=on_channel)
 
     # Night 1 is scripted by mini_mafia.py (no model calls). Read it back from the engine's log.
     for entry in state.game_sequence:
