@@ -299,7 +299,7 @@ waits for the 30-game screen, if the team wants it. On an A100 the screen with 3
 
 **What it costs if it plays the main study.** The laptop (8 GB) cannot hold it. The latent channels need the model
 in-process (`LlamaBackend`) on a GPU with about 25 GB. At about 35 s per text game, plus the latent steps, the main
-batch (#17, about 300 games × 6 channels) is about 18–25 A100 hours, roughly 100–140 units at about 5.5 units/h,
+batch (#17, about 300 games × 6 channels) is about 18–25 A100 hours, roughly 110–150 units at the measured 6 units/h,
 against 0 for Qwen3-4B on the laptop.
 
 ## Larger models on a Colab GPU: Llama-3.3-70B
@@ -351,11 +351,11 @@ never a stated result.
 - **The Qwen3-32B is the only model that hides, discloses and seldom invents.** It is the best fit for the study's
   three roles, on 10 games. Llama-3.3-70B plays the most coherent games, but without the detective's information
   the latent channels would have little to carry. That is the information the study wants to see leak or move.
-- **Neither larger model fits the laptop.** The main study on the 32B would run on Colab: about 100–140 units for
+- **Neither larger model fits the laptop.** The main study on the 32B would run on Colab: about 110–150 units for
   #17, as estimated above.
 
 **Not done.**
 - 10 games per model give no gate.
 - No probes and no J-labels for these games.
 - The 70B ran at IQ3_XS, not Q4_K_M.
-- The next step for a chosen model is its 30-game screen (`screen30`), about 1 h and 3–6 units on an A100.
+- The next step for a chosen model is its 30-game screen (`screen30`), about 1 h and 6 units on an A100.

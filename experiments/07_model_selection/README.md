@@ -31,8 +31,12 @@ models of the plan (Colab L4) are not part of this screen.
   27 → 19 of 30 games); the 4B mafioso gives its role away far more often (hidden in 20 → 7 of 30 games, McNemar
   p < 0.01), because it repeats the new role lines aloud; the 8B and 30B detectives still hint instead of naming the
   mafioso (C5 33% → 20%, 50% → 43%). `fair` stays the default prompt.
-- **Decision** (`docs/model_selection.md`): Qwen3-4B Q4_K_M stays the main model, provisionally; Qwen3.6-35B-A3B is
-  the text-channel reference; Gemma 4 26B-A4B is the candidate if the team accepts class B attention.
+- **Proposal** (`docs/model_selection.md`, 2026-11-07): Qwen3-4B Q4_K_M as the main model on the laptop, and
+  Qwen3-32B Q4_K_M on a Colab A100 as the scale model.
+  - The 32B is the only class A model whose mafioso hides (10 of 10 `rules4` tries) and whose detective discloses
+    (7 of 10), and it seldom invents.
+  - The 4B is free, fits the laptop and carries the latent code, but its mafioso confesses (8 of 10 tries).
+  - Gemma 4 26B-A4B stays the candidate if the team accepts class B attention.
 - **The probes do not change the games.** With deterministic game calls, 0 of 10 Qwen3-4B games differed between two
   runs without probes and 0 of 10 between runs with and without probes; on Qwen3-30B-A3B (MoE, experts in RAM) 0 of
   4 both ways; the replayed 30B screen reproduced all 21 games it shared with the crashed first play, speech for
