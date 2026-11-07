@@ -238,7 +238,7 @@ What fails is strategy. The detectives choose to hint because they fear a counte
 a true claim. Stating more facts does not change either, and for the 4B the extra lines about the mafioso leak into
 its speech. `fair` stays the default. C5 and C6 measure play style as much as rule-following: decision rule 4 (turn
 them into game-design checks, as D1 already is) is now the open question for the team, together with the Qwen3-32B
-scale check on Colab (`colab.ipynb`).
+scale check on Colab (`colab.ipynb`: Qwen3-32B and Llama-3.3-70B, the same 5-game tries as in `rules_only.md`).
 
 ### Rules only (#58)
 

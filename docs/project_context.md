@@ -137,7 +137,7 @@ python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
 python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
-# experiments/07_model_selection/colab.ipynb: the same screen on a Colab GPU (Qwen3-32B)
+# experiments/07_model_selection/colab.ipynb: the 5-game tries on a Colab GPU (Qwen3-32B, Llama-3.3-70B)
 python experiments/07_model_selection/run.py q3-4b-q4 try5 --prompt rules4 --log data/selection/prompt_dev/games.jsonl  # 5 games to try a prompt
 python experiments/07_model_selection/analyse.py              # model-selection metrics, gates and ranking
 ```
