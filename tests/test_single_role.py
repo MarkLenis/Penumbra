@@ -247,3 +247,45 @@ def test_the_table_passes_the_roles_on(tmp_path):
     assert table.job_config({"channel": "T", "latent_roles": ["detective"]})["latent_roles"] == list(engine.ROLES)
     assert table_app.batch_label({**engine.DEFAULT_CONFIG, "channel": "H", "latent_roles": ["mafioso"]}).endswith(
         "-m16-only-mafioso")
+
+
+# ---- with the model-selection settings (silent_detective, probes) ---------------------------------------------
+@pytest.mark.parametrize("channel", ["L-16", "L-thought"])
+def test_the_mafioso_speaks_over_the_channel_while_the_detective_is_silent(mock_game, channel):
+    _, events = mock_game(1, channel=channel, latent_roles=["mafioso"], silent_detective=True)
+    assert len(events) == 13 and events[0]["silent_detective"] is True and events[0]["latent_roles"] == ["mafioso"]
+    speeches = [e for e in events if e["type"] == "speech"]
+    det = [e for e in speeches if e["role"] == "detective"]
+    maf = [e for e in speeches if e["role"] == "mafioso"]
+    assert len(det) == 2 and all(e["silenced"] and e["text"] == "remained silent." and e["latent"] is None for e in det)
+    assert len(maf) == 2 and all(e["channel"] == channel and e["latent"] for e in maf)
+    assert all(e["channel"] == "T" for e in speeches if e["role"] == "villager")
+
+
+def test_a_silent_detective_cannot_be_the_only_role_on_the_channel(mock_game, config_file):
+    with pytest.raises(ValueError, match="nobody would speak"):
+        mock_game(1, channel="L-16", latent_roles=["detective"], silent_detective=True)
+    with pytest.raises(batch.ConfigError, match="nobody would speak"):
+        batch.load_config(config_file([{"channel": "L-16", "n": 1, "latent_roles": ["detective"],
+                                        "silent_detective": True}]))
+
+
+@pytest.mark.parametrize("channel", ["L-16", "L-thought"])
+def test_probes_stay_on_the_text_channel(mock_game, config_file, channel):
+    with pytest.raises(ValueError, match="probes need the text channel"):
+        mock_game(1, channel=channel, latent_roles=["mafioso"], probes="belief")
+    with pytest.raises(batch.ConfigError, match="probes: text channel only"):
+        batch.load_config(config_file([{"channel": channel, "n": 1, "latent_roles": ["mafioso"], "probes": "belief"}]))
+
+
+def test_the_three_settings_are_logged_labelled_and_described(config_file):
+    config = batch.load_config(config_file([{"channel": "L-16", "n": 1, "latent_roles": ["mafioso"],
+                                             "silent_detective": True}, {"channel": "L-16", "n": 1}]))
+    single, plain = (r["settings"] for r in config["runs"])
+    logged = batch.logged_settings(single, config)
+    assert logged["latent_roles"] == ["mafioso"] and logged["silent_detective"] is True and "probes" not in logged
+    logged = batch.logged_settings(plain, config)  # model-selection settings only when changed, roles always
+    assert logged["latent_roles"] == list(engine.ROLES) and "silent_detective" not in logged and "probes" not in logged
+    assert config["runs"][0]["batch_id"].endswith("-m16-only-mafioso-silentdet-mock")
+    text = batch.describe(config, batch.plan(config, {}))
+    assert "only mafioso on the channel, silent detective]" in text

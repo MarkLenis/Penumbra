@@ -238,6 +238,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
         raise ValueError(f"probes: one of {probes.LEVELS}")
     if config["probes"] != "none" and (config["channel"] != "T" or not hasattr(backend, "option_probs")):
         raise ValueError("probes need the text channel and llama-server (ServerBackend) or the mock")
+    if config["silent_detective"] and latent_roles(config) == ["detective"]:
+        raise ValueError("silent_detective with latent_roles ['detective']: nobody would speak over the channel")
     channel = config["channel"]
     if channel != "T":
         # Latent channels use the PRIVATE:/SAY: reply format (for votes, glosses and H's text) and no

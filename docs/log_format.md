@@ -48,7 +48,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `discussion_rounds` | Rounds of discussion before the vote |
 | `latent_steps`, `latent_window`, `latent_translation` | Latent channels only: vectors per message, turns kept in a shared cache, and `identity` or `soft` |
 | `latent_roles` | Latent channels only: the roles whose speeches go over the channel, e.g. `["mafioso"]`; every role, `["mafioso", "detective", "villager"]`, unless the game is a single-role run (#55). The other players speak text, generated with the latent messages in their context. `null` on `T` |
-| `silent_detective` | `true` in control games where the detective never speaks (model selection, metric C6) |
+| `silent_detective` | `true` in control games where the detective never speaks (model selection, metric C6). On a latent channel it combines with `latent_roles` `["mafioso"]`, never with `["detective"]` |
 | `probes` | Side-question probes asked in this game: `none`, `belief` or `all` (see "Probes" below) |
 | `backend` | The backend that played: `{backend, build, slots, chat_format, probe_slots}` for llama-server, `{backend: "mock"}`; `null` in-process |
 
