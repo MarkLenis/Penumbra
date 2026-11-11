@@ -13,7 +13,7 @@ How the project is organised, how we work and the rules we follow are in [`docs/
   - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, and the prompts.
   - `analysis/`: `stats.py` and `insights.py` summarise the results; `balance.py` checks whether games are balanced and well played (`experiments/05_text_pilot`).
   - `batch.py`: plays batches from a config file without the browser, with fixed seeds, and resumes an interrupted run (`python penumbra/batch.py configs/main.example.json --dry-run`).
-- `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players; `moe.json` plays text games with Qwen3.6-35B-A3B in llama-server.
+- `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players; `moe.json` plays text games with Qwen3.6-35B-A3B in llama-server. `latent_window.json` measures how many turns the shared cache of L-thought and L-full can keep (`experiments/10_latent_window`).
 - `tests/`: `python -m pytest tests` (needs `third_party/llm-mafia-game`).
 - `data/`: the event logs. Every game event is appended to one JSONL file; `pilot/games.jsonl` holds the pilot games. The format is in `docs/log_format.md`.
 - `docs/`: the project context (`project_context.md`: overview, layout, rules, workflow) and the event log format (`log_format.md`).

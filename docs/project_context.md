@@ -50,7 +50,7 @@ STAGE 1  four-agent study
   analysis (no GPU)                         logging and channels (code + GPU)
                                             #7 tensors per message + bytes ─┬─▶ #6 activations
   #3 pilot ───┬─▶ #4 model ─▶ #5 power      #14 probes ─▶ #15 is_leakage   └─▶ #13 replacement controls
-  #10 reports │   decision    analysis      #12 L-Mask
+  #10 reports │   decision    analysis      #12 L-Mask   #63 latent window limit (soft vs identity)
               └──────────────────┴──────────────┴──────────────┐
                                                                ▼
                                #17 main batch (~300 games per channel)  ·  next to it: #55 single-role runs (m, d, v)
@@ -77,7 +77,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
   table/app.py             Flask game table, live stream, EventLog  (penumbra-table)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
   analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens)
-configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17)
+configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17),
+                           latent_window.json (window limit of the shared cache, #63)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git
 docs/log_format.md         the event-log contract
 docs/project_context.md    this file
