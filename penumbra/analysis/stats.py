@@ -94,12 +94,13 @@ def seat_channels(game):
 
 
 def seat_label(game):
-    """The game's channel as a row label: "L-thought", "L-16 soft" (soft-token translation), or
-    "L-thought: mafioso" when only the mafioso spoke over it (#55)."""
+    """The game's channel as a row label: "L-thought", "L-16 soft" (soft-token translation),
+    "L-thought: mafioso" when only the mafioso spoke over it (#55), or "T engine" for T generated through the
+    latent engine (text_runtime "latent", #70), which stays apart from T on the backend."""
     seats = seat_channels(game)
     on = [r for r in ROLES if seats[r] != "T"]
     if not on:
-        return "T"
+        return "T engine" if game[0].get("text_runtime") == "latent" else "T"
     ch = "/".join(sorted({seats[r] for r in on}))
     soft = " soft" if game[0].get("latent_translation") == "soft" else ""
     return ch + soft + ("" if len(on) == len(ROLES) else ": " + " + ".join(on))
@@ -217,6 +218,8 @@ def describe(s0):
     ch = s0.get("channel", "T")
     think = f"thinking (budget {s0['think_budget']})" if s0.get("thinking") else "no thinking"
     extra = ""
+    if ch == "T" and s0.get("text_runtime") == "latent":
+        extra = ", text through the latent engine"
     if ch != "T":
         extra = f", latent steps {s0.get('latent_steps')}" + (f", window {s0['latent_window']}" if s0.get("latent_window") else "")
     return (f"channel {ch}{extra} | prompt {s0.get('prompt', 'repo')}"

@@ -33,7 +33,7 @@ from penumbra.analysis.stats import (bootstrap, interval, mafia_logit, mafia_rat
 ROOT = Path(__file__).resolve().parents[2]
 LOG_DIR = ROOT / "data" / "logs"
 LATENT_DIR = LOG_DIR / "latents"
-ORDER = ["T", "H", "L-16", "L-noise", "L-thought", "L-full",
+ORDER = ["T", "T engine", "H", "L-16", "L-noise", "L-thought", "L-full",
          "H soft", "L-16 soft", "L-noise soft", "L-thought soft", "L-full soft"]
 
 

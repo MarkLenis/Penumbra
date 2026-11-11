@@ -83,6 +83,7 @@ def batch_label(config):
             + (f"-w{config['latent_window']}" if config["channel"] in ("L-thought", "L-full") else "")
             + ("-soft" if config["channel"] != "T" and config.get("latent_translation") == "soft" else "")
             + single_role_label(config)
+            + ("-rtlatent" if engine.text_runtime(config) == "latent" else "")
             + ("-silentdet" if config.get("silent_detective") else "")
             + (f"-probes{config['probes']}" if config.get("probes", "none") != "none" else ""))
 
@@ -241,7 +242,7 @@ class Table:
                 "sampling": self.args.sampling, "channel": "T", "latent_steps": engine.DEFAULT_CONFIG["latent_steps"],
                 "latent_window": engine.DEFAULT_CONFIG["latent_window"],
                 "latent_translation": engine.DEFAULT_CONFIG["latent_translation"],
-                "latent_roles": list(engine.ROLES)}
+                "latent_roles": list(engine.ROLES), "text_runtime": engine.DEFAULT_CONFIG["text_runtime"]}
 
     def job_config(self, body):
         """Game settings from a request body, falling back to the command-line defaults."""
@@ -266,6 +267,10 @@ class Table:
         roles = [roles] if isinstance(roles, str) else roles
         if cfg["channel"] != "T" and isinstance(roles, list) and set(roles) & set(engine.ROLES):
             cfg["latent_roles"] = [r for r in engine.ROLES if r in roles]  # the rest speak text (#55)
+        if body.get("text_runtime") in engine.TEXT_RUNTIMES:  # T only (#70)
+            cfg["text_runtime"] = body["text_runtime"]
+        if engine.text_runtime(cfg) == "latent":  # the latent engine has no thinking mode
+            cfg["thinking"] = False
         if cfg["channel"] != "T":  # latent channels: no thinking block, PRIVATE:/SAY: reply format
             cfg["thinking"] = False
             if cfg["prompt"] not in engine.BRIEFED_PROMPTS:
