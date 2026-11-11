@@ -17,7 +17,7 @@ from penumbra import batch  # noqa: E402
 from penumbra.mafia import engine  # noqa: E402
 
 # Fields that differ between two plays of the same seed.
-VOLATILE = {"game_id", "ts", "seconds", "wall_seconds"}
+VOLATILE = {"game_id", "message_id", "ts", "seconds", "wall_seconds"}
 
 
 @pytest.fixture

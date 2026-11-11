@@ -1,0 +1,24 @@
+{
+  "description": "Channel check before the main batch (issue #68, experiments/08_channel_check): can a listener read each latent channel at all, and with which latent_translation? Every latent channel with identity and with soft, T once, 30 games each. One seed for every run, so game i is paired across runs. Prompt, sampling and the other settings as in configs/main.example.json. Check with: python experiments/08_channel_check/check.py",
+  "name": "channel_check",
+  "seed": 20261111,
+  "log": "data/channel_check/games.jsonl",
+  "n_ctx": 4096,
+  "budget_gib": 6.5,
+  "order": "interleave",
+  "defaults": {"prompt": "fair", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "speaking_order": "balanced"},
+  "runs": [
+    {"channel": "T", "n": 30},
+    {"channel": "L-full", "n": 30, "latent_translation": "identity"},
+    {"channel": "L-full", "n": 30, "latent_translation": "soft"},
+    {"channel": "L-thought", "n": 30, "latent_translation": "identity"},
+    {"channel": "L-thought", "n": 30, "latent_translation": "soft"},
+    {"channel": "L-16", "n": 30, "latent_translation": "identity"},
+    {"channel": "L-16", "n": 30, "latent_translation": "soft"},
+    {"channel": "H", "n": 30, "latent_translation": "identity"},
+    {"channel": "H", "n": 30, "latent_translation": "soft"},
+    {"channel": "L-noise", "n": 30, "latent_translation": "identity"},
+    {"channel": "L-noise", "n": 30, "latent_translation": "soft"}
+  ]
+}
