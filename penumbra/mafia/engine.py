@@ -30,7 +30,7 @@ from mini_mafia import create_mini_mafia_game  # noqa: E402  (repo engine)
 from src import agent_interfaces, prompt_utils  # noqa: E402
 from src import agents as repo_agents  # noqa: E402
 
-from penumbra.channels import latent  # noqa: E402
+from penumbra.channels import latent, tensors  # noqa: E402
 from penumbra.channels.interface import Message, TextChannel  # noqa: E402
 from penumbra.mafia import probes, protocols  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
@@ -148,6 +148,7 @@ class PlayerLLM:
         self.display_name = backend.name
         self.last = None
         self.last_message = None  # the Message of the last call, for the vote re-ask probe (P6)
+        self.message_id = None  # id of the speech being generated, set by play_game (tensors.message_id)
 
     def _force(self, kind):
         """With PRIVATE: notes, make sure the reply still ends with its SAY:/VOTE: line."""
@@ -173,7 +174,8 @@ class PlayerLLM:
             self.agent, prompt, max_tokens, stop_fn, self._force(kind),
             on_start=lambda: self.live("gen_start", speaker=self.agent.name, type=kind),
             on_token=lambda delta, phase: self.live("token", speaker=self.agent.name, type=kind, delta=delta,
-                                                    phase=phase))
+                                                    phase=phase),
+            message_id=self.message_id if kind == "speech" else None)
         self.last = self.channel.send(self.last_message, kind)
         return self.last["text"]
 
@@ -271,13 +273,16 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
     state = game.state
     agents = sorted(state.agents, key=lambda a: SEAT_ORDER.index(a.name) if a.name in SEAT_ORDER else 99)
     role_of = {a.name: a.role for a in agents}
-    turn = [0]
+    turn, speeches = [0], [0]
     t_start = time.time()
+
+    def seat_channel(name):
+        """The channel a player's speeches and votes travel on: T for a role that speaks text (#55)."""
+        return channel if on_channel is None or role_of.get(name) in on_channel else "T"
 
     def event(type, phase, speaker=None, text="", target=None, winner=None, parsed_ok=None,
               seconds=0.0, tokens=0, **extra):
-        # a speech or vote logs the channel of its speaker's seat: T for a role that speaks text (#55)
-        own = channel if type not in ("speech", "vote") or on_channel is None or role_of.get(speaker) in on_channel else "T"
+        own = seat_channel(speaker) if type in ("speech", "vote") else channel
         ev = {"game_id": game_id, "turn": turn[0], "phase": phase, "channel": own,
               "speaker": speaker, "role": role_of.get(speaker), "type": type, "text": text,
               "target": target, "winner": winner, "parsed_ok": parsed_ok,
@@ -329,6 +334,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
                     _a=agent, _f=orig_message):
             if prober:
                 prober.before_turn("speech", _a, round_num)
+            speeches[0] += 1
+            mid = _a.llm.message_id = tensors.message_id(game_id, speeches[0])
             if config["silent_detective"] and _a.role == "detective":
                 # Control games (C6): the detective never speaks; the others hear what a failed parse produces.
                 # The shuffle keeps Python's random in step with the games where it speaks (the repo's message()
@@ -336,16 +343,18 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
                 random.shuffle([None] * (len(all_players or active_players) - 1))
                 game_state.log_action("discuss", _a.name, "", "remained silent")
                 event("speech", "day", speaker=_a.name, text="remained silent.", parsed_ok=None, raw="",
-                      sub_round=round_num, notes=None, silenced=True, **call_fields(SILENT_CALL))
+                      sub_round=round_num, notes=None, silenced=True, message_id=mid, bytes=0, **call_fields(SILENT_CALL))
                 return "remained silent."
             out = _f(active_players, round_num, all_players, discussion_rounds, game_state)
             entry = game_state.game_sequence[-1]
             ok = entry["parsed_result"] != "remained silent"
             call = _a.llm.last
             notes = protocols.split_reply(entry["raw_response"])[0] if config["prompt"] in NOTES_PROTOCOLS else None
-            event("speech", "day", speaker=_a.name, text=entry["parsed_result"] if ok else "remained silent.",
-                  parsed_ok=ok, raw=entry["raw_response"], sub_round=round_num, notes=notes or None,
-                  **call_fields(call))
+            text = entry["parsed_result"] if ok else "remained silent."
+            size = tensors.message_bytes(seat_channel(_a.name), text, ok, call.get("latent"), call["prompt_tokens"],
+                                         getattr(game_channel, "dims", None))
+            event("speech", "day", speaker=_a.name, text=text, parsed_ok=ok, raw=entry["raw_response"],
+                  sub_round=round_num, notes=notes or None, message_id=mid, bytes=size, **call_fields(call))
             return out
 
         def vote(candidates, all_players=None, discussion_rounds=2, game_state=None, _a=agent, _f=orig_vote):

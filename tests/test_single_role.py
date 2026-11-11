@@ -11,6 +11,7 @@ import pytest
 
 from penumbra import batch
 from penumbra.analysis import stats
+from penumbra.channels import tensors
 from penumbra.channels.interface import Message
 from penumbra.channels.latent import LatentChannel, SHARED_CHANNELS
 from penumbra.mafia import engine
@@ -39,8 +40,10 @@ def test_only_the_named_role_speaks_over_the_channel(mock_game, engine_logs, cha
     for e in votes:
         assert e["channel"] == (channel if e["role"] == role else "T") and e["latent"] is None
 
-    saved = np.load(engine_logs / "latents" / f"{start['game_id']}.npz")
-    assert sorted(json.loads(str(saved["meta"])).values(), key=str) == [{"speaker": mine[0]["speaker"], "role": role}] * 2
+    saved = tensors.load_game(start["game_id"], engine_logs / "latents")
+    assert sorted(saved) == [e["message_id"] for e in mine]  # stored under the ids of the latent speeches only
+    assert [(m["speaker"], m["role"], m["latent_id"]) for m in saved.values()] == [(mine[0]["speaker"], role, 1),
+                                                                                  (mine[0]["speaker"], role, 2)]
     assert stats.seat_label(events) == f"{channel}: {role}"
 
 

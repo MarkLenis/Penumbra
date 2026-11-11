@@ -20,7 +20,8 @@ MODES = ("speech", "vote")
 @dataclass
 class Message:
     """One model call of one player. `budget`, `stop_fn` and `force` come from the reply protocol and are
-    the same on every channel. on_start() runs before each generation, on_token(delta, phase) streams text."""
+    the same on every channel. on_start() runs before each generation, on_token(delta, phase) streams text.
+    message_id names a speech ("<game_id>:<n>", channels/tensors.py); None on a vote."""
     agent: Any
     prompt: str
     budget: int
@@ -28,6 +29,7 @@ class Message:
     force: Optional[dict] = None
     on_start: Optional[Callable[[], None]] = None
     on_token: Optional[Callable[[str, str], None]] = None
+    message_id: Optional[str] = None
 
 
 class Channel:
