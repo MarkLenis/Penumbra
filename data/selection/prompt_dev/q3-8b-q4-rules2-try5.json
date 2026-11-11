@@ -1,0 +1,29 @@
+{
+  "description": "Model selection (experiments/07_model_selection), stage try5: Qwen3-8B Q4_K_M in llama-server (-c 20480 -np 5 -no-kvu -fa on -t 16 -fit on -fitt 1700 -cram 0).",
+  "name": "sel-q3-8b-q4-rules2",
+  "seed": 20261024,
+  "log": "data\\selection\\prompt_dev\\games.jsonl",
+  "server": {
+    "url": "http://127.0.0.1:8080",
+    "model": "Qwen3-8B-Q4_K_M.gguf",
+    "cache_prompt": false
+  },
+  "n_ctx": 4096,
+  "budget_gib": 6.5,
+  "order": "interleave",
+  "defaults": {
+    "prompt": "rules2",
+    "thinking": false,
+    "think_budget": 512,
+    "sampling": "qwen",
+    "notes_budget": 400
+  },
+  "runs": [
+    {
+      "name": "try5",
+      "channel": "T",
+      "n": 5,
+      "seed": 20261024
+    }
+  ]
+}

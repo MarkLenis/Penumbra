@@ -10,13 +10,13 @@ How the project is organised, how we work and the rules we follow are in [`docs/
   - `table/`: a Flask app that runs Mini-Mafia games (1 mafioso, 1 detective, 2 villagers) with a local Qwen3-4B GGUF model and shows them live at a table in the browser.
   - `channels/`: what a speaker sends to its listeners, all behind one `send(message, mode)` interface: Text (T), the latent channels (L-16, L-thought, L-full, L-noise) and Hybrid (H).
   - `runtime/`: the model backends (llama.cpp in-process, a model in llama-server, and a scripted mock) and the VRAM watch.
-  - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, and the prompts.
+  - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, the prompts, and the side-question probes (`probes.py`) of the model selection.
   - `analysis/`: `stats.py` and `insights.py` summarise the results; `balance.py` checks whether games are balanced and well played (`experiments/05_text_pilot`).
   - `batch.py`: plays batches from a config file without the browser, with fixed seeds, and resumes an interrupted run (`python penumbra/batch.py configs/main.example.json --dry-run`).
 - `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players; `moe.json` plays text games with Qwen3.6-35B-A3B in llama-server. `main.example.json` is the shape of the main batch, and `single_role.example.json` adds the runs in which only the mafioso or only the detective speaks over a latent channel, to separate m, d and v.
 - `tests/`: `python -m pytest tests` (needs `third_party/llm-mafia-game`).
-- `data/`: the event logs. Every game event is appended to one JSONL file; `pilot/games.jsonl` holds the pilot games. The format is in `docs/log_format.md`.
-- `docs/`: the project context (`project_context.md`: overview, layout, rules, workflow) and the event log format (`log_format.md`).
+- `data/`: the event logs. Every game event is appended to one JSONL file; `pilot/games.jsonl` holds the pilot games, `selection/` the model-selection games and probes (`selection/prompt_dev/`: the 5-game prompt tries). The format is in `docs/log_format.md`.
+- `docs/`: the project context (`project_context.md`: overview, layout, rules, workflow), the event log format (`log_format.md`) and the model decision (`model_selection.md`).
 - `experiments/`: one folder per study, with its report, scripts and logs.
 - `tools/`: helper scripts. `llama_server.ps1` serves a GGUF model that is too big for the GPU, with the MoE experts in CPU RAM.
 - `third_party/`: other people's repositories this one runs against; see [below](#third_party).

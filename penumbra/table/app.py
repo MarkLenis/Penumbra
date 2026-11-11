@@ -82,7 +82,9 @@ def batch_label(config):
             + (f"-m{config['latent_steps']}" if config["channel"] != "T" else "")
             + (f"-w{config['latent_window']}" if config["channel"] in ("L-thought", "L-full") else "")
             + ("-soft" if config["channel"] != "T" and config.get("latent_translation") == "soft" else "")
-            + single_role_label(config))
+            + single_role_label(config)
+            + ("-silentdet" if config.get("silent_detective") else "")
+            + (f"-probes{config['probes']}" if config.get("probes", "none") != "none" else ""))
 
 
 def single_role_label(config):

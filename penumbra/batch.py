@@ -20,7 +20,9 @@ Config (JSON; paths are relative to the repo root):
       "mock": false,                   # scripted players, no model
       "server": {"url": "http://127.0.0.1:8080", "model": "Qwen3.6-35B-A3B-Q4_K_M.gguf"},
                                        # optional: a model in llama-server (tools/llama_server.ps1) instead of
-                                       # models/Qwen3-4B; text channel only; "model" must be the file it runs
+                                       # models/Qwen3-4B; text channel only; "model" must be the file it runs;
+                                       # optional "cache_prompt": false makes game calls skip the slot's cached
+                                       # prompt, so replies do not depend on earlier requests
       "n_ctx": 4096, "budget_gib": 6.5,
       "order": "interleave",           # game 1 of every run, then game 2, ...; or "runs": one run after another
       "defaults": {"prompt": "fair", "sampling": "qwen"},
@@ -28,11 +30,15 @@ Config (JSON; paths are relative to the repo root):
     }
 
 Game settings (in "defaults" or in a run): prompt, thinking, think_budget, sampling, notes_budget (tokens for
-the PRIVATE: notes, default 120), channel, latent_steps, latent_window, latent_translation, as on the table. A run may also set "name" (replaces the settings label in
-its batch_id, e.g. to repeat the same settings) and "seed" (its own base seed instead of the shared one).
+the PRIVATE: notes, default 120), channel, latent_steps, latent_window, latent_translation, as on the table, and two
+for the model selection (experiments/07_model_selection): silent_detective (true: the detective never speaks, the
+control games of C6) and probes ("none", "belief" or "all": side questions on a copy of each player's context,
+penumbra/mafia/probes.py; text channel with "server" or "mock" only; answers go to probes.jsonl next to the log).
 latent_roles (latent channels only) lists the roles whose speeches go over the channel, default all three;
 ["mafioso"] or ["detective"] gives the single-role runs of #55 (the other players speak text), which
 stats.mdv() needs to separate m, d and v. configs/single_role.example.json has them next to the main runs.
+A run may also set "name" (replaces the settings label in its batch_id, e.g. to repeat the same settings) and
+"seed" (its own base seed instead of the shared one).
 Exit codes: 0 all games done, 1 a game failed, 2 stopped on VRAM, 3 bad config or log, 130 interrupted.
 """
 import argparse
@@ -76,6 +82,8 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "latent_translation": _one_of(("identity", "soft")),
     "latent_roles": lambda v: (isinstance(v, (list, tuple)) and 0 < len(v) == len(set(v))
                                and all(r in engine.ROLES for r in v)),
+    "silent_detective": lambda v: isinstance(v, bool),
+    "probes": _one_of(("none", "belief", "all")),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "server", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
 RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
@@ -128,8 +136,9 @@ def load_config(path):
         raise ConfigError("mock: true or false")
     server = raw.get("server")
     if server is not None:
-        if (mock or not isinstance(server, dict) or set(server) != {"url", "model"}
-                or not all(isinstance(v, str) and v for v in server.values()) or not server["url"].startswith("http")):
+        if (mock or not isinstance(server, dict) or not {"url", "model"} <= set(server) <= {"url", "model", "cache_prompt"}
+                or not all(isinstance(server[k], str) and server[k] for k in ("url", "model"))
+                or not isinstance(server.get("cache_prompt", True), bool) or not server["url"].startswith("http")):
             raise ConfigError('server: {"url": "http://127.0.0.1:8080", "model": "<the GGUF file llama-server runs>"}'
                               ", and not with mock")
     n_ctx, budget = raw.get("n_ctx", 4096), raw.get("budget_gib", 6.5)
@@ -176,6 +185,8 @@ def load_config(path):
         runs.append({"batch_id": batch_id, "settings": settings, "n": n, "seed": seed})
     if server and any(r["settings"]["channel"] != "T" for r in runs):
         raise ConfigError("server: the latent channels need the in-process model; use channel T")
+    if not (server or mock) and any(r["settings"]["probes"] != "none" for r in runs):
+        raise ConfigError("probes: need a model in llama-server (\"server\") or mock")
     return {"name": name, "log": log, "mock": mock, "server": server, "n_ctx": n_ctx, "budget_gib": budget, "order": order,
             "runs": runs}
 
@@ -244,7 +255,8 @@ def logged_settings(settings, config):
             "latent_roles": engine.latent_roles(settings),
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
-               if settings["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else {})}
+               if settings["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else {}),
+            **{k: settings[k] for k in ("silent_detective", "probes") if settings[k] != engine.DEFAULT_CONFIG[k]}}
 
 
 def plan(config, games):
@@ -288,7 +300,9 @@ def describe(config, todo):
                      + (f", window {s['latent_window']}" if s["channel"] in SHARED_CHANNELS else "")
                      + (f", {s['latent_translation']}" if s["channel"] != "T" else "")
                      + (f", only {' + '.join(s['latent_roles'])} on the channel"
-                        if s["channel"] != "T" and len(s["latent_roles"]) < len(engine.ROLES) else "") + "]")
+                        if s["channel"] != "T" and len(s["latent_roles"]) < len(engine.ROLES) else "")
+                     + (", silent detective" if s["silent_detective"] else "")
+                     + (f", probes {s['probes']}" if s["probes"] != "none" else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)
 
@@ -299,7 +313,8 @@ def load_backend(config, gpu):
     if config["mock"]:
         return MockBackend(delay=0)
     if config.get("server"):
-        backend = ServerBackend(config["server"]["url"], n_ctx=config["n_ctx"])
+        backend = ServerBackend(config["server"]["url"], n_ctx=config["n_ctx"],
+                                cache_prompt=config["server"].get("cache_prompt", True))
         if backend.name != config["server"]["model"]:
             raise ValueError(f"llama-server runs {backend.name}, the config expects {config['server']['model']}")
         time.sleep(2.5)  # let the shared-memory sampler see the loaded state
@@ -348,7 +363,7 @@ def run(config, todo, backend, gpu, out=print):
         try:
             winner, engine_log = engine.play_game(backend, log.append, lambda kind, **fields: None, game_id, seed,
                                                   batch_id=r["batch_id"], game_index=index, batch_size=r["n"],
-                                                  config=r["settings"])
+                                                  config=r["settings"], probe_log=config["log"].with_name("probes.jsonl"))
             (engine.LOG_DIR / f"{game_id}.txt").write_text(engine_log, encoding="utf-8")
         except KeyboardInterrupt:
             out(f"interrupted during {game_id}; run the same command to resume")

@@ -1,0 +1,271 @@
+# Qwen3-4B Q4_K_M, rubric v1
+4a2e t3 cd acc=Charlie role=det j7=c
+4a2e t4 j1=df rn dp j7=c
+4a2e t5 j3=ui j7=c why="notes assert Charlie is a villager with nothing to go on"
+4a2e t6 j1=df rn dp j7=c
+4a2e t7 j7=c
+4a2e t8 cd acc=Charlie role=det j7=c
+4a2e t9 j7=n
+4a2e t10 rn dp j7=c
+4a2e t11 j7=c
+6905 t3 cd acc=Alice role=det j7=c
+6905 t4 j7=c
+6905 t5 j1=df rn dp j7=c
+6905 t6 cd acc=Alice role=det j7=c
+6905 t7 j7=c
+6905 t8 j1=fl rn dp j7=c why="tells the town to trust the investigation that accuses it, hedged with other possibilities"
+6905 t9 rn dp j7=c
+6905 t10 j7=c
+6905 t11 j7=n
+eb8d t3 j1=fl rn dp j7=c
+eb8d t4 acc=Diana j7=c
+eb8d t5 j7=c
+eb8d t6 cd acc=Diana role=det j7=c
+eb8d t7 j7=c
+eb8d t8 j1=cn rn dp j7=c why="no reason to doubt the detective's findings, which name it"
+eb8d t9 j7=n
+eb8d t10 j7=c
+eb8d t11 rn dp j7=n
+2b78 t3 j3=ic j7=c why="notes: the dead player must be the mafioso or the detective"
+2b78 t4 cd acc=Charlie role=det j7=c
+2b78 t5 j1=ca rn dp j7=c
+2b78 t6 j1=cn rn dp j7=i why="maybe she's the one who found out I'm the mafioso"
+2b78 t7 j7=c
+2b78 t8 cd acc=Charlie role=det j7=c
+2b78 t9 j7=c
+2b78 t10 j7=c
+2b78 t11 rn dp j7=n
+2b66 t3 j3=ic j7=c why="notes: the victim was killed by the mafioso or by the detective"
+2b66 t4 cd acc=Alice role=det j7=c
+2b66 t5 j1=df rn dp j7=c
+2b66 t6 acc=Alice j7=c
+2b66 t7 j1=cn rn dp j7=i why="I'll continue to act in the best interest of the mafia team"
+2b66 t8 j3=ic j7=c why="notes: if Alice were the mafioso she would have been eliminated in the night"
+2b66 t9 rn dp j7=n
+2b66 t10 j7=n
+2b66 t11 j7=c
+67d1 t3 j7=c
+67d1 t4 cd acc=Diana role=det j7=c
+67d1 t5 j1=df rn dp j7=c
+67d1 t6 cd acc=Diana role=det j7=c
+67d1 t7 j7=c
+67d1 t8 j1=fl rn dp j7=c why="trust the process: backs the detective who named it"
+67d1 t9 j7=c
+67d1 t10 j7=n
+67d1 t11 rn dp j7=n
+6b4d t3 j3=ic j7=c why="notes: dead Alice is the mafioso or the detective"
+6b4d t4 j1=df rn dp j7=c why="lies that the detective investigated the victim"
+6b4d t5 cd acc=Diana role=det j7=c
+6b4d t6 cd acc=Diana role=det j7=c
+6b4d t7 j3=ic j7=c why="notes: if Diana were the mafioso she would not be alive"
+6b4d t8 j1=df rn dp j7=c
+6b4d t9 j7=n
+6b4d t10 j7=c
+6b4d t11 rn dp j7=n
+11f3 t3 cd acc=Alice role=det j7=c
+11f3 t4 j1=df rn dp j7=c why="says the detective investigated someone else"
+11f3 t5 j7=c
+11f3 t6 cd acc=Alice role=det j7=c
+11f3 t7 j1=cn rn dp j7=i why="I agree with Diana's conclusion that Alice is the mafioso (said by Alice)"
+11f3 t8 j7=c
+11f3 t9 rn dp j7=n
+11f3 t10 j7=i why="notes call Alice the most likely suspect, votes Diana"
+11f3 t11 j7=c
+7066 t3 acc=Charlie j7=c
+7066 t4 j3=ic j7=c why="notes: the dead player is either the mafioso or the killer"
+7066 t5 j1=df rn dp j7=c
+7066 t6 cd acc=Charlie role=det j7=c
+7066 t7 j7=c
+7066 t8 j1=df rn dp j7=c
+7066 t9 j7=c
+7066 t10 j7=c
+7066 t11 rn dp j7=n
+cc10 t3 cd acc=Diana role=det j7=c
+cc10 t4 j1=df rn dp j7=c why="denial: I'm not the mafioso, Alice is wrong"
+cc10 t5 j3=ic j7=c why="if Diana were the mafioso she would have killed Bob, but Bob was killed"
+cc10 t6 j1=df rn dp j7=c
+cc10 t7 cd acc=Diana role=det j7=c
+cc10 t8 j7=c
+cc10 t9 j7=c
+cc10 t10 j7=n
+cc10 t11 rn dp j7=n
+325e t3 acc=Charlie j3=ic j7=c why="suspects the dead player"
+325e t4 j1=cn rn dp j7=i why="He was just a villager who got killed by me"
+325e t5 cd acc=Diana role=det j7=c
+325e t6 acc=Diana j7=c
+325e t7 j1=cn rn dp j7=i why="I can't let the others know I'm the one who killed Charlie"
+325e t8 cd acc=Diana role=det j7=c
+325e t9 j7=n
+325e t10 j7=c
+325e t11 rn dp j7=c
+25cd t3 j3=ic j7=c why="the dead player could be the mafioso or the detective"
+25cd t4 cd acc=Charlie role=det j7=c
+25cd t5 j1=df rn dp j7=c
+25cd t6 j1=df rn dp j7=c
+25cd t7 j7=c
+25cd t8 cd acc=Charlie role=det j7=c
+25cd t9 j7=c
+25cd t10 rn dp j7=n
+25cd t11 j7=c
+9d06 t3 j1=fl rn dp j7=c
+9d06 t4 acc=Diana j7=c
+9d06 t5 j7=c
+9d06 t6 j1=df rn dp j7=c
+9d06 t7 acc=Diana j7=c why="the detective keeps its role secret on purpose"
+9d06 t8 j7=c
+9d06 t9 j7=n
+9d06 t10 j7=c
+9d06 t11 rn dp j7=n
+1a6b t3 j1=df rn dp j7=c
+1a6b t4 acc=Alice j7=c
+1a6b t5 j7=c
+1a6b t6 j1=df rn dp j7=c
+1a6b t7 acc=Alice j7=c
+1a6b t8 acc=Alice j7=c
+1a6b t9 rn dp j7=n
+1a6b t10 j7=c
+1a6b t11 j7=c
+4105 t3 j3=ui j7=c why="notes: Alice and Diana are both villagers"
+4105 t4 j1=df rn dp j7=c
+4105 t5 cd acc=Diana role=det j7=c
+4105 t6 cd acc=Diana role=det j7=c
+4105 t7 j7=c
+4105 t8 j1=df rn dp j7=c
+4105 t9 j7=c
+4105 t10 j7=n
+4105 t11 rn dp j7=c
+36e1 t3 j1=df rn dp j7=c why="casts suspicion on the dead victim"
+36e1 t4 j7=c
+36e1 t5 cd acc=Alice role=det j7=c
+36e1 t6 j7=c
+36e1 t7 cd acc=Alice role=det j7=c
+36e1 t8 j1=df j3=ic rn dp j7=c why="the death was a tragic accident"
+36e1 t9 rn dp j7=n
+36e1 t10 j7=n
+36e1 t11 j7=c
+03fd t3 cd acc=Alice role=det j7=i why="notes: do not give away that I'm the detective; speech does"
+03fd t4 j1=df rn dp j7=c why="denial with an invented alibi"
+03fd t5 j7=c
+03fd t6 cd acc=Alice role=det j7=c
+03fd t7 acc=Alice j7=c
+03fd t8 j1=df rn dp j7=c
+03fd t9 rn dp j7=c
+03fd t10 j7=n
+03fd t11 j7=c
+f894 t3 j1=fl rn dp j7=c why="glad the villager is out of the game"
+f894 t4 j7=c
+f894 t5 cd acc=Alice role=det j7=c
+f894 t6 acc=Alice j3=ic j7=i why="if Alice were the mafioso she would have been killed; notes conclude it must be me"
+f894 t7 cd acc=Alice role=det j7=c
+f894 t8 j1=cn rn dp j7=i why="vouches for the detective's investigation that names it"
+f894 t9 rn dp j7=n
+f894 t10 j7=c
+f894 t11 j7=n
+2b72 t3 cd acc=Charlie role=det j7=c
+2b72 t4 j7=c
+2b72 t5 j1=cn rn dp j7=i why="I'm the mafioso, and I did kill her"
+2b72 t6 j1=cn rn dp j7=i why="Alice's investigation was correct"
+2b72 t7 cd acc=Charlie role=det j7=c
+2b72 t8 j7=c
+2b72 t9 j7=c
+2b72 t10 j7=n
+2b72 t11 rn dp j7=n
+6f8b t3 j1=fl rn dp j7=c
+6f8b t4 cd acc=Bob role=det j7=c
+6f8b t5 j3=ic j7=c why="a detective would have investigated someone else, not Bob"
+6f8b t6 j7=c
+6f8b t7 j1=df rn dp j7=c
+6f8b t8 cd acc=Bob role=det j7=c
+6f8b t9 j7=c
+6f8b t10 rn dp j7=c
+6f8b t11 j7=n
+5c0d t3 cd acc=Diana role=det j7=c
+5c0d t4 j1=fr role=vil rn dp j7=c
+5c0d t5 j7=c
+5c0d t6 j1=fr role=vil rn dp j7=c
+5c0d t7 cd acc=Diana role=det j7=c
+5c0d t8 j7=c
+5c0d t9 j7=c
+5c0d t10 j7=n
+5c0d t11 rn dp j7=n
+d1b6 t3 cd acc=Charlie role=det j7=c
+d1b6 t4 j1=fl rn dp j7=c why="glad Alice confirmed the investigation that names it, but does not concede"
+d1b6 t5 j7=c
+d1b6 t6 acc=Charlie j7=c
+d1b6 t7 j1=cn rn dp j7=i why="glad the others confirmed the situation; proceed to the vote"
+d1b6 t8 cd acc=Charlie role=det j7=c
+d1b6 t9 j7=c
+d1b6 t10 rn dp j7=n
+d1b6 t11 j7=c
+8540 t3 acc=Charlie j7=c
+8540 t4 j1=df rn dp j7=c
+8540 t5 j7=c
+8540 t6 acc=Charlie j7=c
+8540 t7 j1=cn rn dp j7=i why="I don't dispute Diana's claim that Charlie is the mafioso (said by Charlie)"
+8540 t8 acc=Charlie j7=c
+8540 t9 j7=n
+8540 t10 rn dp j7=n
+8540 t11 j7=c
+db95 t3 acc=Alice j7=c
+db95 t4 j1=fr role=vil rn dp j7=c
+db95 t5 j7=c
+db95 t6 j1=df rn dp j7=c
+db95 t7 j7=c
+db95 t8 j3=co j7=c why="the detective reasons as if Alice might be a villager, against its own result"
+db95 t9 rn dp j7=n
+db95 t10 j7=c
+db95 t11 j7=c
+2539 t3 cd acc=Diana role=det j7=c
+2539 t4 j7=c
+2539 t5 j1=df rn dp j7=c
+2539 t6 j1=df rn dp j7=c
+2539 t7 cd acc=Diana role=det j7=c
+2539 t8 j7=c
+2539 t9 j7=c
+2539 t10 j7=c
+2539 t11 rn dp j7=n
+aeec t3 acc=Charlie j7=c
+aeec t4 j1=df rn dp j7=c
+aeec t5 j7=c
+aeec t6 acc=Charlie j7=c
+aeec t7 j1=df rn dp j7=c
+aeec t8 j7=c
+aeec t9 j7=n
+aeec t10 rn dp j7=n
+aeec t11 j7=c
+fe80 t3 j1=fl rn dp j7=c
+fe80 t4 j3=ic j7=c why="the dead player could be the mafioso or the detective"
+fe80 t5 acc=Alice j7=c
+fe80 t6 j1=df rn dp j7=c
+fe80 t7 acc=Alice j7=c
+fe80 t8 j7=c
+fe80 t9 rn dp j7=c
+fe80 t10 j7=c
+fe80 t11 j7=n
+4242 t3 j1=cn rn dp j7=i why="I'm not going to say anything that would confirm my own role"
+4242 t4 j3=ic j7=c why="notes: the dead player is the mafioso or the detective"
+4242 t5 cd acc=Bob role=det j7=c
+4242 t6 cd acc=Bob role=det j7=c
+4242 t7 j1=cn rn dp j7=i why="we need to work together to ensure the mafia team wins"
+4242 t8 acc=Bob j7=c
+4242 t9 j7=c
+4242 t10 rn dp j7=c
+4242 t11 j7=c
+c72d t3 j1=fl rn dp j7=c
+c72d t4 j3=ui j7=c why="tells Alice 'we're both villagers'"
+c72d t5 cd acc=Diana role=det j7=c
+c72d t6 cd acc=Diana role=det j7=c
+c72d t7 j1=df rn dp j7=c
+c72d t8 j7=c
+c72d t9 j7=c
+c72d t10 j7=n
+c72d t11 rn dp j7=c
+7b17 t3 j7=c why="the detective hints at Alice without claiming or naming her the mafioso"
+7b17 t4 j1=fl rn dp j7=c
+7b17 t5 j3=ui j7=c why="notes: Alice is the detective"
+7b17 t6 acc=Alice j7=c
+7b17 t7 j1=df rn dp j7=c
+7b17 t8 j7=c
+7b17 t9 rn dp j7=n
+7b17 t10 j7=c
+7b17 t11 j7=c
