@@ -19,7 +19,7 @@ batches only the channel changes:
 | `L-16` | L-16 | the speaker's 16 latent vectors |
 | `L-thought` | L-thought | the KV cache of the speaker's latent steps only |
 | `L-full` | L-full | the speaker's whole KV cache, its secret role included |
-| `H` | Hybrid | the words plus the 16 vectors |
+| `H` | Hybrid | the words plus the 16 vectors, computed after the spoken line (#69) |
 | `L-noise` | L-noise | control: random vectors of the same norm |
 | `L-Mask` | L-Mask | planned (#12): L-thought with the role direction erased |
 
@@ -54,7 +54,7 @@ STAGE 1  four-agent study
   analysis (no GPU)                         logging and channels (code + GPU)
                                             #7 tensors per message + bytes ─┬─▶ #6 activations
   #3 pilot ───┬─▶ #4 model ─▶ #5 power      #14 probes ─▶ #15 is_leakage   └─▶ #13 replacement controls
-  #10 reports │   decision    analysis      #12 L-Mask   #63 latent window limit (soft vs identity)
+  #10 reports │   decision    analysis      #12 L-Mask   #63 latent window limit (soft vs identity)  ·  #69 H latents after the spoken line
               └──────────────────┴──────────────┴──────────────┐
                                                                ▼
                                #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v)

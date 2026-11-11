@@ -47,6 +47,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `sampling`, `sampling_params`, `temperature` | Sampling preset and its values |
 | `discussion_rounds` | Rounds of discussion before the vote |
 | `latent_steps`, `latent_window`, `latent_translation` | Latent channels only: vectors per message, turns kept in a shared cache, and `identity` or `soft` |
+| `latent_from` | Latent channels only: where each speech's latent steps start. `say` on `H`: after the reply, so the vectors follow the `PRIVATE:` notes and the spoken `SAY:` line they are sent with (#69). `prompt` on the other latent channels: at the end of the prompt, before any words. `null` on `T` |
 | `latent_roles` | Latent channels only: the roles whose speeches go over the channel, e.g. `["mafioso"]`; every role, `["mafioso", "detective", "villager"]`, unless the game is a single-role run (#55). The other players speak text, generated with the latent messages in their context. `null` on `T` |
 | `silent_detective` | `true` in control games where the detective never speaks (model selection, metric C6). On a latent channel it combines with `latent_roles` `["mafioso"]`, never with `["detective"]` |
 | `probes` | Side-question probes asked in this game: `none`, `belief` or `all` (see "Probes" below) |
@@ -80,6 +81,7 @@ On a latent channel a speech carries a `latent` object:
 | `id` | Number of the message in its game; the marker `⟦L<id>⟧` in `text` refers to it |
 | `steps` | Number of latent vectors |
 | `translation` | `identity` or `soft`: how a hidden state became the next input vector |
+| `latent_from` | `say` or `prompt`, as in the start event: whether the first step started from the end of the spoken line (`H`) or from the end of the prompt |
 | `lens` | For each vector, the top 3 tokens of the output layer (logit lens) |
 | `norm` | Mean L2 norm of the vectors |
 | `noise` | `true` on `L-noise`: the vectors are random |
@@ -113,7 +115,9 @@ Fields were added while the pilot ran, so early games lack some of them. Readers
 `channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`, `notes_budget` → 120
 on the prompts with notes (`private-say`, and `briefed` and `fair` without thinking), `latent_roles` → every role
 on a latent channel (before #55 every speech and vote travelled on the game's channel), `silent_detective` →
-`false`, `probes` → `none`, `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`. Probe rows without
+`false`, `probes` → `none`, `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
+on a latent channel, in the start event and in `latent` (before #69 the latent steps of `H` also started at the end
+of the prompt, and its words were generated on a fork). Probe rows without
 `cued_mass` were read at the first token only.
 
 ## Planned, not logged yet

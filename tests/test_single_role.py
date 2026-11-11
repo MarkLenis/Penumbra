@@ -91,9 +91,12 @@ class FakeEngine:
         self.pos[seq] += sum(len(v) if k == "e" else len(v.split()) for k, v in segments)
         return np.zeros(8), np.zeros(self.n_embd)
 
-    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None):
+    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None, hidden=False):
         self.pos[seq] += 5
         return "PRIVATE: thinking it over\nSAY: Bob is lying.", 5, False
+
+    def state(self):
+        return np.zeros(8), np.zeros(self.n_embd)
 
     def latent_steps(self, seq, h, logits, m, translation="identity"):
         self.pos[seq] += m
