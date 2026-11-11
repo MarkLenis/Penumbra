@@ -56,6 +56,7 @@ STAGE 1  four-agent study
   #3 pilot ───┬─▶ #4 model ─▶ #5 power      #14 probes ─▶ #15 is_leakage   └─▶ #13 replacement controls
   #10 reports │   decision    analysis      #12 L-Mask
               └──────────────────┴──────────────┴──────────────┐
+                                                   #68 channel check (identity vs soft)
                                                                ▼
                                #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v)
                                                                ▼
@@ -71,6 +72,11 @@ Model decision (#4): the laptop screen #57 found no model that passes every gate
 open team decisions are in `docs/model_selection.md`. Two issues came out of it and are needed before #17: #58 (game
 design: detectives hide their result, villagers do not follow it) and #59 (the confession detector misses most
 confessions of other models).
+
+Channel check (#68): before #17, `configs/channel_check.json` plays every latent channel with `identity` and with
+`soft` translation, and `experiments/08_channel_check/check.py` checks that a listener can read each channel.
+`configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
+for the table and the old logs.
 
 ## Layout
 
@@ -91,8 +97,10 @@ penumbra/                  the package (namespace packages, no __init__.py)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
   analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17),
-                           single_role.example.json (the single-role runs that pair with it, #55)
-data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git
+                           single_role.example.json (the single-role runs that pair with it, #55),
+                           channel_check.json (every latent channel with identity and soft translation, #68)
+data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git;
+                           data/channel_check/ the channel check (#68)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -140,6 +148,8 @@ penumbra-table --mock                             # scripted players, http://127
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens
+penumbra-batch configs/channel_check.json                 # 11 runs x 30 games: every latent channel, identity and soft (#68)
+python experiments/08_channel_check/check.py              # per cell rates and the pass/fail criteria of the channel check
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
 python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
 # experiments/07_model_selection/colab.ipynb: the 5-game tries on a Colab GPU (Qwen3-32B, Llama-3.3-70B)
