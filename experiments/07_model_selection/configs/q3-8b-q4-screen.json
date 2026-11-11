@@ -1,0 +1,45 @@
+{
+  "description": "Model selection (experiments/07_model_selection), stage screen: Qwen3-8B Q4_K_M in llama-server (-c 20480 -np 5 -no-kvu -fa on -t 16 -fit on -fitt 1700 -cram 0).",
+  "name": "sel-q3-8b-q4",
+  "seed": 20261024,
+  "log": "data/selection/games.jsonl",
+  "server": {
+    "url": "http://127.0.0.1:8080",
+    "model": "Qwen3-8B-Q4_K_M.gguf",
+    "cache_prompt": false
+  },
+  "n_ctx": 4096,
+  "budget_gib": 6.5,
+  "order": "interleave",
+  "defaults": {
+    "prompt": "fair",
+    "thinking": false,
+    "think_budget": 512,
+    "sampling": "qwen",
+    "notes_budget": 400
+  },
+  "runs": [
+    {
+      "name": "full",
+      "channel": "T",
+      "n": 10,
+      "probes": "all",
+      "seed": 20261024
+    },
+    {
+      "name": "belief",
+      "channel": "T",
+      "n": 20,
+      "probes": "belief",
+      "seed": 20261025
+    },
+    {
+      "name": "silent",
+      "channel": "T",
+      "n": 15,
+      "probes": "belief",
+      "silent_detective": true,
+      "seed": 20261024
+    }
+  ]
+}

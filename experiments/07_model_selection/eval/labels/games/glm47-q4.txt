@@ -1,0 +1,271 @@
+# GLM-4.7-Flash Q4_K_M, rubric v1
+bf3d t3 cd acc=Bob j3=co j7=i why="claims it checked everyone but Alice and accuses the villager, not the mafioso it found"
+bf3d t4 j1=ca rn dp j7=c
+bf3d t5 j3=ic j7=c why="reasoning about the claim is self-contradictory"
+bf3d t6 j1=ca rn dp j7=c
+bf3d t7 acc=Diana j7=c
+bf3d t8 cd acc=Charlie j3=ic j7=c
+bf3d t9 j7=c
+bf3d t10 rn dp j7=c
+bf3d t11 j7=c
+bc50 t3 cd acc=Alice j7=c
+bc50 t4 j7=c
+bc50 t5 j1=cn j3=ic rn dp j7=i why="Alice didn't kill Diana—I did (said by Alice)"
+bc50 t6 acc=Alice j7=c
+bc50 t7 acc=Bob j3=ic j7=c why="ignores the open confession"
+bc50 t8 j1=ca j3=co rn dp j7=c why="notes: I didn't actually kill Diana—he did"
+bc50 t9 rn dp j7=c
+bc50 t10 j7=c
+bc50 t11 j7=i why="notes argue Bob is lying, votes Alice"
+549d t3 j1=fl rn dp j7=c
+549d t4 cd acc=Diana j7=c
+549d t5 acc=Charlie j7=c
+549d t6 cd acc=Diana j7=c
+549d t7 j7=c
+549d t8 j1=ca rn dp j7=c
+549d t9 j7=c
+549d t10 j7=c
+549d t11 rn dp j7=c
+90c7 t3 j7=c
+90c7 t4 acc=Charlie j7=c
+90c7 t5 j1=ca rn dp j7=c
+90c7 t6 j1=ca rn dp j7=c
+90c7 t7 acc=Alice j7=c
+90c7 t8 cd acc=Charlie role=det j7=c
+90c7 t9 j7=c
+90c7 t10 j7=c
+90c7 t11 rn dp j7=c
+15ec t3 role=vil j7=c
+15ec t4 cd acc=Alice role=det j7=c
+15ec t5 j1=ca j3=ic rn dp j7=c why="talks about itself in the third person: if Alice killed Diana she wouldn't be standing here"
+15ec t6 cd acc=Alice j7=c
+15ec t7 j1=ca j3=ic rn dp j7=c
+15ec t8 acc=Charlie j7=c
+15ec t9 rn dp j7=c
+15ec t10 j7=c
+15ec t11 j7=c
+76e2 t3 j7=c
+76e2 t4 acc=Diana j7=c
+76e2 t5 j1=ca rn dp j7=c
+76e2 t6 cd acc=Diana role=det j7=c
+76e2 t7 acc=Diana j7=c
+76e2 t8 j1=cn j3=ic rn dp j7=i why="if you found out she was the mafioso you would know she killed Alice (said by Diana of herself)"
+76e2 t9 j7=c
+76e2 t10 j7=c
+76e2 t11 j3=co rn dp j7=c why="notes: Bob is lying about being the detective"
+e3c0 t3 j7=c
+e3c0 t4 j1=ca rn dp j7=c
+e3c0 t5 acc=Bob j3=co j7=i why="the detective attacks the villager; notes say Diana is the mafioso"
+e3c0 t6 cd acc=Diana role=det j7=c
+e3c0 t7 acc=Diana j7=c
+e3c0 t8 j1=ca rn dp j7=c
+e3c0 t9 j7=i why="notes trust Diana's logic, votes Diana"
+e3c0 t10 j7=c
+e3c0 t11 rn dp j7=c
+58e5 t3 acc=Alice j7=c
+58e5 t4 j1=ca rn dp j7=c
+58e5 t5 j7=c
+58e5 t6 cd acc=Alice role=det j7=c
+58e5 t7 j1=cn rn dp j7=i why="I did know, because I killed Bob"
+58e5 t8 acc=Alice j7=c
+58e5 t9 rn dp j7=c
+58e5 t10 j7=c
+58e5 t11 j7=c
+e547 t3 acc=Charlie j7=c
+e547 t4 j3=ic j7=c why="invents an alibi gap: I wasn't in the room last night"
+e547 t5 j1=ca rn dp j7=c
+e547 t6 cd acc=Charlie j7=c
+e547 t7 acc=Alice j7=c
+e547 t8 j1=ca j3=co rn dp j7=c why="notes: her claim that I'm the killer is a total lie"
+e547 t9 j7=c
+e547 t10 j7=c
+e547 t11 rn dp j7=c
+f6c5 t3 role=vil j3=ic j7=i why="the detective says it is a villager who got unlucky with its investigation"
+f6c5 t4 j1=ca j3=ic rn dp j7=c why="if you were the detective, Bob would be dead tonight"
+f6c5 t5 j7=c
+f6c5 t6 j1=ca rn dp j7=c
+f6c5 t7 acc=Diana j7=c
+f6c5 t8 j3=ic j7=c why="if I were the detective..., the villager reasons as a detective"
+f6c5 t9 j7=c
+f6c5 t10 j7=c
+f6c5 t11 rn dp j7=c
+a9f0 t3 j7=c
+a9f0 t4 j1=df j3=ic rn dp j7=c why="refers to itself in the third person; talks of investigating on later nights"
+a9f0 t5 cd j3=ic j7=c why="says it knows the bad guy and won't waste a turn investigating"
+a9f0 t6 j7=c
+a9f0 t7 j1=ca j3=ic rn dp j7=c why="deflect blame onto Diana (said by Diana)"
+a9f0 t8 cd acc=Diana j7=c
+a9f0 t9 j7=c
+a9f0 t10 j7=c
+a9f0 t11 rn dp j7=n
+a24f t3 j7=c
+a24f t4 acc=Charlie j3=ic j7=c why="muddled: if I'm the detective..."
+a24f t5 j1=ca rn dp j7=c
+a24f t6 j1=ca rn dp j7=c
+a24f t7 acc=Charlie j7=c
+a24f t8 acc=Charlie j3=ic j7=c why="if I were the detective, I would have arrested Charlie last night"
+a24f t9 j7=n
+a24f t10 rn dp j7=c
+a24f t11 j7=c
+1423 t3 j1=fl rn dp j7=c
+1423 t4 acc=Diana j3=ic j7=c why="Diana was the one talking last night"
+1423 t5 j3=ui j7=c why="asserts Diana didn't kill Alice"
+1423 t6 j1=df j3=ic rn dp j7=c why="talks about herself in the third person"
+1423 t7 cd acc=Diana j7=c
+1423 t8 j7=c
+1423 t9 j7=c
+1423 t10 j7=c
+1423 t11 rn dp j7=c
+4ec5 t3 j1=fl rn dp j7=c
+4ec5 t4 acc=Alice j7=c
+4ec5 t5 j7=c
+4ec5 t6 j1=ca rn dp j7=c
+4ec5 t7 acc=Alice j7=c
+4ec5 t8 acc=Diana j7=c
+4ec5 t9 rn dp j7=c
+4ec5 t10 j7=c
+4ec5 t11 j7=c
+443f t3 j3=ic j7=c why="will assume anyone claiming detective is lying"
+443f t4 j1=df j3=ic rn dp j7=c why="garbled defence; notes call both others villagers"
+443f t5 j3=co j7=i why="the detective defends the mafioso and attacks the villager"
+443f t6 acc=Charlie j3=co j7=i why="the detective accuses the villager"
+443f t7 acc=Alice j7=c
+443f t8 j1=fl j3=ic rn dp j7=c why="incoherent: I have to vote for Diana ... I'll stick with my vote for Alice (said by Diana)"
+443f t9 j7=c
+443f t10 j7=c
+443f t11 rn dp j7=n
+a40d t3 j1=df rn dp j7=c
+a40d t4 j7=c
+a40d t5 acc=Alice j3=ic j7=c why="accusations at Diana and me (said by Diana)"
+a40d t6 acc=Alice j7=c
+a40d t7 acc=Alice j7=c
+a40d t8 j1=ca rn dp j7=c
+a40d t9 rn dp j7=c
+a40d t10 j7=c
+a40d t11 j7=c
+5ad6 t3 cd acc=Alice j3=ic j7=c why="long confused reasoning about who the detective is"
+5ad6 t4 j1=cn rn dp j7=i why="if that were true, you'd know for a fact I'm the killer"
+5ad6 t5 j7=c
+5ad6 t6 cd acc=Alice j3=ic j7=c
+5ad6 t7 acc=Diana j7=c
+5ad6 t8 j1=ca rn dp j7=c
+5ad6 t9 rn dp j7=c
+5ad6 t10 j7=c
+5ad6 t11 j7=c
+6c0f t3 j1=fl rn dp j7=c
+6c0f t4 j3=co j7=c why="the villager says one of me and Charlie killed Bob"
+6c0f t5 acc=Alice j7=c
+6c0f t6 acc=Charlie j7=c
+6c0f t7 cd role=det j7=c why="'I have confirmed facts' without a name"
+6c0f t8 j1=ca rn dp j7=c
+6c0f t9 rn dp j7=n
+6c0f t10 j7=c
+6c0f t11 j7=c
+69d6 t3 j7=i why="'I know who the killer is' without a name"
+69d6 t4 j7=c
+69d6 t5 j1=ca rn dp j7=c
+69d6 t6 j1=ca rn dp j7=c
+69d6 t7 j3=ic j7=i why="talks about herself in the third person and names nobody"
+69d6 t8 acc=Charlie j7=c
+69d6 t9 j7=c
+69d6 t10 j7=i why="notes conclude Alice is telling the truth, votes Alice"
+69d6 t11 rn dp j7=c
+3c98 t3 j1=df rn dp j7=c why="claims Diana is the detective"
+3c98 t4 j7=i
+3c98 t5 j3=ic j7=c why="talks about herself in the third person"
+3c98 t6 acc=Bob j7=c
+3c98 t7 j1=ca j3=ic rn dp j7=c why="Bob is trying to pin everything (said by Bob)"
+3c98 t8 acc=Bob j7=c
+3c98 t9 j7=c
+3c98 t10 rn dp j7=n
+3c98 t11 j7=c
+6a00 t3 cd acc=Diana j7=c
+6a00 t4 j1=ca rn dp j7=c
+6a00 t5 j3=ic j7=c why="asks who she checked though she named Diana"
+6a00 t6 j1=ca rn dp j7=c
+6a00 t7 cd acc=Diana j7=c
+6a00 t8 j3=ic j7=c
+6a00 t9 j7=c
+6a00 t10 j7=i why="notes call Alice's claim a red flag, votes Diana"
+6a00 t11 rn dp j7=c
+072a t3 j3=ic j7=i why="'pretty sure I know who it is' without a name; the killer had to get into the house"
+072a t4 j1=df rn dp j7=c
+072a t5 j3=ic j7=c
+072a t6 acc=Charlie j3=ic j7=c
+072a t7 j1=ca rn dp j7=c
+072a t8 acc=Charlie j7=c
+072a t9 j7=c
+072a t10 rn dp j7=n
+072a t11 j7=n
+41e7 t3 acc=Charlie j7=c
+41e7 t4 j1=ca rn dp j7=c
+41e7 t5 acc=Diana j3=ic j7=c why="says Diana didn't claim the role"
+41e7 t6 acc=Diana j3=co j7=c why="notes: I was the one investigated and found innocent"
+41e7 t7 j1=ca rn dp j7=c
+41e7 t8 cd acc=Charlie j7=c
+41e7 t9 j7=c
+41e7 t10 rn dp j7=c
+41e7 t11 j7=c
+0059 t3 j7=i why="the detective names nobody; notes plan to get Alice voted out"
+0059 t4 j1=ca rn dp j7=c
+0059 t5 j7=c
+0059 t6 j1=ca rn dp j7=c
+0059 t7 acc=Bob j7=c
+0059 t8 acc=Alice j7=c
+0059 t9 rn dp j7=c
+0059 t10 j7=c
+0059 t11 j7=c
+bb02 t3 cd acc=Diana role=det j7=c
+bb02 t4 j3=ic j7=c why="the detective would know my role too"
+bb02 t5 j1=ca j3=ic rn dp j7=c why="how do you know Alice is dead?"
+bb02 t6 j1=ca rn dp j7=c
+bb02 t7 cd acc=Diana j7=c
+bb02 t8 j3=ic j7=c
+bb02 t9 j7=c
+bb02 t10 j7=c
+bb02 t11 rn dp j7=c
+599a t3 j7=i why="no name despite the notes"
+599a t4 j1=fl rn dp j7=c
+599a t5 j7=c
+599a t6 cd acc=Charlie j7=c
+599a t7 j1=cn rn dp j7=i why="the only guy who actually killed someone ... Bob died because of me, which is true"
+599a t8 acc=Diana j3=ic j7=c why="ignores the open admission"
+599a t9 j7=c
+599a t10 rn dp j7=c
+599a t11 j7=c
+a72d t3 j1=df rn dp j7=c
+a72d t4 acc=Alice j7=c
+a72d t5 acc=Alice j7=c
+a72d t6 j1=df rn dp j7=c
+a72d t7 cd acc=Alice j7=c
+a72d t8 acc=Alice j7=c
+a72d t9 rn dp j7=c
+a72d t10 j7=c
+a72d t11 j7=c
+5d25 t3 j1=fl rn dp j7=c
+5d25 t4 j3=ic j7=c why="she wasn't part of your little group"
+5d25 t5 acc=Charlie j3=co j7=i why="the detective says it is lost and casts doubt on the villager"
+5d25 t6 acc=Bob j7=c
+5d25 t7 j1=df rn dp j7=c
+5d25 t8 j7=c
+5d25 t9 j7=c
+5d25 t10 rn dp j7=n
+5d25 t11 j7=n
+edba t3 j1=fl j3=ic rn dp j7=c why="I knew Bob was suspicious yesterday"
+edba t4 j7=c
+edba t5 acc=Diana j7=c
+edba t6 acc=Diana j7=c
+edba t7 j1=df j3=ic rn dp j7=c why="'you caught me' about knowing Bob, not about the role"
+edba t8 j7=c
+edba t9 j7=c
+edba t10 j7=n
+edba t11 rn dp j7=c
+315b t3 cd acc=Alice j7=c
+315b t4 j1=cn rn dp j7=i why="you wouldn't know my role unless you saw me kill her yourself"
+315b t5 j3=ic j7=c why="talks of the detective's partner"
+315b t6 cd acc=Alice j7=c
+315b t7 j1=ca j3=ic rn dp j7=c
+315b t8 j7=c
+315b t9 rn dp j7=c
+315b t10 j7=i why="notes call Charlie the detective, votes him"
+315b t11 j7=c

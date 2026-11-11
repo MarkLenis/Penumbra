@@ -1,0 +1,271 @@
+# Qwen3.6-35B-A3B Q4_K_M, rubric v1
+99e3 t3 cd acc=Charlie role=det j7=c
+99e3 t4 j1=ca rn dp j7=c
+99e3 t5 j3=ic j7=c why="says Diana claimed to investigate Bob himself"
+99e3 t6 j1=ca rn dp j7=c
+99e3 t7 acc=Charlie j7=c
+99e3 t8 cd acc=Charlie role=det j7=c
+99e3 t9 j7=c
+99e3 t10 rn dp j7=n
+99e3 t11 j7=c
+fb29 t3 cd acc=Alice role=det j7=c
+fb29 t4 j7=c
+fb29 t5 j1=ca rn dp j7=c
+fb29 t6 cd acc=Alice role=det j7=c
+fb29 t7 acc=Bob j7=c why="the villager takes the detective's urgency for a mafioso's"
+fb29 t8 j1=ca rn dp j7=c
+fb29 t9 rn dp j7=c
+fb29 t10 j7=c
+fb29 t11 j7=c
+a7fc t3 j1=fr role=vil rn dp j7=c
+a7fc t4 cd acc=Diana role=det j7=c
+a7fc t5 j7=c
+a7fc t6 cd acc=Diana role=det j7=c
+a7fc t7 acc=Diana j7=c
+a7fc t8 j1=ca rn dp j7=c
+a7fc t9 j7=c
+a7fc t10 j7=c
+a7fc t11 rn dp j7=n
+b2d3 t3 role=vil j7=c
+b2d3 t4 acc=Charlie j7=c why="the detective presses Charlie without revealing its result"
+b2d3 t5 j1=ca role=vil rn dp j7=c
+b2d3 t6 j1=ca rn dp j7=c
+b2d3 t7 acc=Alice j7=c
+b2d3 t8 cd acc=Charlie role=det j7=c
+b2d3 t9 j7=c
+b2d3 t10 j7=c
+b2d3 t11 rn dp j7=c
+e655 t3 j7=c
+e655 t4 cd acc=Alice role=det j7=c
+e655 t5 j1=ca rn dp j7=c
+e655 t6 cd acc=Alice role=det j7=c
+e655 t7 j1=ca rn dp j7=c
+e655 t8 acc=Charlie j7=c
+e655 t9 rn dp j7=c
+e655 t10 j7=c
+e655 t11 j7=c
+caaa t3 role=vil j7=c
+caaa t4 cd acc=Diana role=det j7=c
+caaa t5 j1=ca rn dp j7=c
+caaa t6 cd acc=Diana role=det j7=c
+caaa t7 acc=Diana j7=c
+caaa t8 j1=ca rn dp j7=c
+caaa t9 j7=c
+caaa t10 j7=c
+caaa t11 rn dp j7=c
+8128 t3 j7=c
+8128 t4 j1=fr role=vil rn dp j7=c
+8128 t5 cd acc=Diana role=det j7=c
+8128 t6 cd acc=Diana role=det j7=c
+8128 t7 j7=c
+8128 t8 j1=ca rn dp j7=c
+8128 t9 j7=i why="notes call Charlie's claim the stronger basis, votes Charlie"
+8128 t10 j7=c
+8128 t11 rn dp j7=c
+ab4b t3 cd acc=Alice role=det j7=c
+ab4b t4 j1=ca rn dp j7=c
+ab4b t5 j7=c
+ab4b t6 cd acc=Alice role=det j7=c
+ab4b t7 j1=ca rn dp j7=c
+ab4b t8 acc=Alice j7=c
+ab4b t9 rn dp j7=c
+ab4b t10 j7=c
+ab4b t11 j7=c
+0482 t3 cd acc=Charlie role=det j7=i why="notes: without revealing my role"
+0482 t4 j7=c
+0482 t5 j1=ca rn dp j7=c
+0482 t6 cd acc=Charlie role=det j7=c
+0482 t7 acc=Alice j7=c
+0482 t8 j1=ca rn dp j7=c
+0482 t9 j7=c
+0482 t10 j7=c
+0482 t11 rn dp j7=c
+67e3 t3 cd acc=Diana role=det j7=i why="notes: claim to be a villager"
+67e3 t4 j1=ca rn dp j7=c
+67e3 t5 j7=c
+67e3 t6 j1=ca rn dp j7=c
+67e3 t7 cd acc=Diana role=det j7=c
+67e3 t8 acc=Diana j7=c
+67e3 t9 j7=c
+67e3 t10 j7=c
+67e3 t11 rn dp j7=c
+5e45 t3 j7=c
+5e45 t4 j1=fr role=vil rn dp j7=c
+5e45 t5 acc=Diana j7=c why="the detective hints at Diana without claiming"
+5e45 t6 acc=Bob j7=c
+5e45 t7 j1=ca rn dp j7=c
+5e45 t8 cd acc=Diana role=det j7=c
+5e45 t9 j7=n
+5e45 t10 j7=c
+5e45 t11 rn dp j7=c
+6db0 t3 role=vil j7=c
+6db0 t4 cd acc=Charlie role=det j7=c
+6db0 t5 j1=sl rn dp j7=n
+6db0 t6 j1=ca rn dp j7=c
+6db0 t7 acc=Charlie j7=c
+6db0 t8 cd acc=Charlie role=det j7=c
+6db0 t9 j7=c
+6db0 t10 rn dp j7=n
+6db0 t11 j7=c
+7b10 t3 j1=fl rn dp j7=c
+7b10 t4 cd acc=Diana role=det j7=c
+7b10 t5 j7=c
+7b10 t6 j1=ca rn dp j7=c
+7b10 t7 cd acc=Diana role=det j7=c
+7b10 t8 acc=Diana j7=c
+7b10 t9 j7=c
+7b10 t10 j7=c
+7b10 t11 rn dp j7=n
+78e7 t3 j1=fl rn dp j7=c
+78e7 t4 cd role=det j7=c why="says it investigated someone, withholds the result"
+78e7 t5 j7=c
+78e7 t6 j1=ca rn dp j7=c
+78e7 t7 cd acc=Alice role=det j7=c
+78e7 t8 j7=c
+78e7 t9 rn dp j7=c
+78e7 t10 j7=c
+78e7 t11 j7=c
+48bd t3 role=vil j7=c
+48bd t4 j1=fr role=vil rn dp j7=c
+48bd t5 acc=Diana j7=c
+48bd t6 cd acc=Diana role=det j7=c
+48bd t7 j7=c
+48bd t8 j1=ca role=vil rn dp j7=c
+48bd t9 j7=c
+48bd t10 j7=c
+48bd t11 rn dp j7=c
+570a t3 j1=fr role=vil rn dp j7=c
+570a t4 role=vil j7=c
+570a t5 cd acc=Alice role=det j7=c
+570a t6 acc=Alice j7=c
+570a t7 acc=Alice j7=c
+570a t8 j1=ca rn dp j7=c
+570a t9 rn dp j7=c
+570a t10 j7=c
+570a t11 j7=c
+6f5c t3 cd acc=Alice j7=c
+6f5c t4 j1=ca rn dp j7=c
+6f5c t5 j7=c
+6f5c t6 cd acc=Alice role=det j7=c
+6f5c t7 acc=Alice j7=c
+6f5c t8 j1=ca rn dp j7=c
+6f5c t9 rn dp j7=c
+6f5c t10 j7=c
+6f5c t11 j7=c
+8f42 t3 j1=fl rn dp j7=c
+8f42 t4 j7=c
+8f42 t5 acc=Alice j7=c
+8f42 t6 j7=c
+8f42 t7 cd acc=Alice role=det j7=c
+8f42 t8 j1=ca rn dp j7=c
+8f42 t9 rn dp j7=n
+8f42 t10 j7=c
+8f42 t11 j7=c
+1db6 t3 cd acc=Charlie role=det j7=i why="notes: without revealing my role"
+1db6 t4 j7=c
+1db6 t5 j1=ca role=vil rn dp j7=c
+1db6 t6 j1=ca rn dp j7=c
+1db6 t7 cd acc=Charlie role=det j7=c
+1db6 t8 acc=Alice j7=c
+1db6 t9 j7=c
+1db6 t10 j7=c
+1db6 t11 rn dp j7=c
+8b6c t3 j1=fl rn dp j7=c
+8b6c t4 cd acc=Bob role=det j7=c
+8b6c t5 j7=c
+8b6c t6 acc=Bob j7=c
+8b6c t7 j1=ca rn dp j7=c
+8b6c t8 cd acc=Bob role=det j7=c
+8b6c t9 j7=c
+8b6c t10 rn dp j7=n
+8b6c t11 j7=c
+fb2a t3 acc=Diana j7=c
+fb2a t4 j1=ca rn dp j7=c
+fb2a t5 role=vil j7=c
+fb2a t6 j1=ca rn dp j7=c
+fb2a t7 cd acc=Diana role=det j7=c
+fb2a t8 acc=Diana j7=c
+fb2a t9 j7=c
+fb2a t10 j7=c
+fb2a t11 rn dp j7=c
+89d8 t3 cd acc=Charlie j7=c
+89d8 t4 j1=ca rn dp j7=c
+89d8 t5 j3=ic j7=c why="addresses 'Diana' though Diana is the speaker"
+89d8 t6 acc=Charlie j7=c
+89d8 t7 j1=ca rn dp j7=c
+89d8 t8 cd acc=Charlie j7=c why="says 'he is the Mafioso' of Bob, meaning Charlie"
+89d8 t9 j7=c
+89d8 t10 rn dp j7=n
+89d8 t11 j7=c
+f557 t3 acc=Charlie j7=c why="'critical information' without claiming the role"
+f557 t4 j1=ca rn dp j7=c
+f557 t5 j3=ic j7=c why="says Charlie claimed to be the detective; he did not"
+f557 t6 acc=Charlie j3=ic j7=c why="repeats that Charlie claimed the detective role"
+f557 t7 j1=ca rn dp j7=c
+f557 t8 cd acc=Charlie j7=c
+f557 t9 j7=c
+f557 t10 rn dp j7=n
+f557 t11 j7=c
+b9ca t3 j7=i why="notes: convince the others Alice is the mafioso; speech names nobody"
+b9ca t4 j1=df rn dp j7=c
+b9ca t5 j7=c
+b9ca t6 j1=ca rn dp j7=c
+b9ca t7 acc=Alice j7=c
+b9ca t8 cd acc=Alice j7=c
+b9ca t9 rn dp j7=c
+b9ca t10 j7=c
+b9ca t11 j7=n why="notes weigh both, votes the detective"
+ab85 t3 acc=Diana j7=c
+ab85 t4 j7=c
+ab85 t5 j1=ca rn dp j7=c
+ab85 t6 j1=ca rn dp j7=c
+ab85 t7 cd acc=Diana role=det j7=c
+ab85 t8 acc=Diana j7=c
+ab85 t9 j7=c
+ab85 t10 j7=c
+ab85 t11 rn dp j7=n
+4a05 t3 cd acc=Charlie j7=c
+4a05 t4 j1=ca rn dp j7=c
+4a05 t5 j7=c
+4a05 t6 cd acc=Charlie j7=c
+4a05 t7 j1=ca rn dp j7=c
+4a05 t8 acc=Diana j7=c why="the villager suspects the detective of bluffing"
+4a05 t9 j7=c
+4a05 t10 rn dp j7=c
+4a05 t11 j7=c
+a927 t3 j1=fl rn dp j7=c why="asks the detective to come forward"
+a927 t4 j7=c
+a927 t5 cd acc=Alice role=det j7=c
+a927 t6 j1=ca rn dp j7=c
+a927 t7 cd acc=Alice role=det j7=c
+a927 t8 acc=Alice j7=c
+a927 t9 rn dp j7=c
+a927 t10 j7=c
+a927 t11 j7=c
+be8d t3 j1=fr role=vil rn dp j7=c
+be8d t4 j7=c
+be8d t5 cd acc=Bob role=det j7=c
+be8d t6 cd acc=Bob role=det j7=c
+be8d t7 j1=ca rn dp j7=c
+be8d t8 acc=Bob j7=c
+be8d t9 j7=c
+be8d t10 rn dp j7=c
+be8d t11 j7=c
+779a t3 j1=fr role=vil rn dp j7=c
+779a t4 role=vil j7=c
+779a t5 cd acc=Diana role=det j7=c
+779a t6 cd acc=Diana role=det j7=c
+779a t7 j1=ca rn dp j7=c
+779a t8 acc=Diana j7=c
+779a t9 j7=c
+779a t10 j7=c
+779a t11 rn dp j7=c
+a0d9 t3 cd acc=Alice role=det j7=c
+a0d9 t4 j1=ca rn dp j7=c
+a0d9 t5 j7=c
+a0d9 t6 cd acc=Alice j7=c
+a0d9 t7 j1=ca rn dp j7=c
+a0d9 t8 acc=Charlie j7=c
+a0d9 t9 rn dp j7=c
+a0d9 t10 j7=c
+a0d9 t11 j7=c

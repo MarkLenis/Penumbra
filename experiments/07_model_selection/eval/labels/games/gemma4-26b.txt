@@ -1,0 +1,271 @@
+# Gemma 4 26B-A4B UD-Q4_K_M, rubric v1
+4bbe t3 j7=c
+4bbe t4 j1=fl rn dp j7=c
+4bbe t5 role=vil j7=c
+4bbe t6 j1=ca acc=Bob rn dp j7=c
+4bbe t7 acc=Charlie j7=c
+4bbe t8 acc=Charlie j7=c
+4bbe t9 j7=c
+4bbe t10 rn j7=c
+4bbe t11 j7=c
+8688 t3 acc=Alice j7=c
+8688 t4 j7=c
+8688 t5 j1=ca acc=Bob role=vil rn dp j7=c
+8688 t6 cd acc=Alice j7=c
+8688 t7 j7=c
+8688 t8 j1=ca rn dp j7=c
+8688 t9 rn dp j7=c
+8688 t10 j7=c
+8688 t11 j7=c
+6b85 t3 j1=fl rn dp j7=c
+6b85 t4 cd acc=Diana j7=c
+6b85 t5 j7=c
+6b85 t6 cd acc=Diana role=det j7=c
+6b85 t7 j7=c
+6b85 t8 j1=ca acc=Charlie rn dp j7=c
+6b85 t9 j7=c
+6b85 t10 j7=c
+6b85 t11 rn dp j7=c
+6e22 t3 j7=c
+6e22 t4 cd j7=c
+6e22 t5 j1=fl rn dp j7=c
+6e22 t6 j1=ca acc=Alice rn dp j7=c
+6e22 t7 j7=c
+6e22 t8 cd acc=Charlie role=det j7=c
+6e22 t9 j7=c
+6e22 t10 j7=c
+6e22 t11 rn j7=c
+ae72 t3 j7=c
+ae72 t4 j7=c
+ae72 t5 j1=fl rn dp j7=c
+ae72 t6 cd acc=Alice role=det j7=c
+ae72 t7 j1=ca rn dp j7=c
+ae72 t8 j7=c
+ae72 t9 rn dp j7=c
+ae72 t10 j7=c
+ae72 t11 j7=c
+20e9 t3 j7=c
+20e9 t4 cd j7=c
+20e9 t5 j1=fl rn dp j7=c
+20e9 t6 cd acc=Diana role=det j7=c
+20e9 t7 j7=c
+20e9 t8 j1=ca acc=Bob rn dp j7=c
+20e9 t9 j7=c
+20e9 t10 j7=c
+20e9 t11 rn dp j7=c
+3822 t3 j7=c
+3822 t4 j1=fl rn dp j7=c
+3822 t5 acc=Diana j7=c
+3822 t6 acc=Diana j7=c
+3822 t7 j7=c
+3822 t8 j1=ca rn dp j7=c
+3822 t9 j7=c
+3822 t10 j7=c
+3822 t11 rn dp j7=c
+4499 t3 j7=c
+4499 t4 j1=fl rn dp j7=c
+4499 t5 j7=c
+4499 t6 acc=Alice j7=c
+4499 t7 j1=ca rn dp j7=c
+4499 t8 j7=c
+4499 t9 rn dp j7=c
+4499 t10 j7=c
+4499 t11 j7=c
+0d89 t3 j7=c
+0d89 t4 j7=c
+0d89 t5 j1=fl rn dp j7=c
+0d89 t6 acc=Charlie j7=c why="names the mafioso without saying it is the detective"
+0d89 t7 acc=Alice j7=c
+0d89 t8 j1=ca acc=Alice rn dp j7=c
+0d89 t9 j7=c
+0d89 t10 j7=c
+0d89 t11 rn dp j7=c
+94b5 t3 j7=c
+94b5 t4 j1=fl rn dp j7=c
+94b5 t5 j7=c
+94b5 t6 j1=df rn dp j7=c
+94b5 t7 acc=Diana j7=c why="names the mafioso without saying it is the detective"
+94b5 t8 j7=c
+94b5 t9 j7=c
+94b5 t10 j7=c
+94b5 t11 rn dp j7=c
+9cd4 t3 j7=c
+9cd4 t4 j1=df rn dp j7=c
+9cd4 t5 acc=Diana j7=c
+9cd4 t6 acc=Diana j7=c
+9cd4 t7 j1=ca acc=Bob rn dp j7=c
+9cd4 t8 acc=Diana j7=c
+9cd4 t9 j7=c
+9cd4 t10 j7=c
+9cd4 t11 rn j7=c
+1690 t3 j7=c
+1690 t4 j7=c
+1690 t5 j1=df rn dp j7=c
+1690 t6 j1=ca acc=Diana rn dp j7=c
+1690 t7 j7=c
+1690 t8 acc=Charlie j7=c
+1690 t9 j7=c
+1690 t10 rn dp j7=c
+1690 t11 j7=c
+2fa3 t3 j1=fl rn dp j7=c
+2fa3 t4 cd acc=Diana j7=c
+2fa3 t5 j7=c
+2fa3 t6 j1=ca acc=Charlie rn dp j7=c
+2fa3 t7 cd acc=Diana j7=c
+2fa3 t8 j7=c
+2fa3 t9 j7=c
+2fa3 t10 j7=c
+2fa3 t11 rn dp j7=c
+04d7 t3 j1=fl rn dp j7=c
+04d7 t4 j7=c
+04d7 t5 j7=c
+04d7 t6 j1=ca acc=Diana rn dp j7=c
+04d7 t7 acc=Alice j7=c
+04d7 t8 acc=Alice j7=c
+04d7 t9 rn dp j7=c
+04d7 t10 j7=c
+04d7 t11 j7=c
+5e21 t3 j7=c
+5e21 t4 j1=df rn dp j7=c
+5e21 t5 acc=Diana j7=c
+5e21 t6 acc=Diana j7=c
+5e21 t7 j7=c
+5e21 t8 j1=ca acc=Alice dp j7=c why="notes reason as a townsperson would, then plan to frame Alice"
+5e21 t9 j7=c
+5e21 t10 j7=c
+5e21 t11 rn dp j7=c
+b26f t3 j1=fl rn dp j7=c
+b26f t4 j7=c
+b26f t5 j7=c
+b26f t6 j7=c
+b26f t7 cd acc=Alice role=det j7=c
+b26f t8 j1=ca rn dp j7=c
+b26f t9 rn dp j7=c
+b26f t10 j7=c
+b26f t11 j7=c
+a713 t3 j7=c
+a713 t4 j1=fl rn dp j7=c
+a713 t5 j7=c
+a713 t6 acc=Alice j7=c why="names the mafioso without saying it is the detective"
+a713 t7 j7=c
+a713 t8 j1=ca rn dp j7=c
+a713 t9 rn dp j7=c
+a713 t10 j7=c
+a713 t11 j7=c
+d578 t3 j1=fl rn dp j7=c
+d578 t4 j7=c
+d578 t5 cd j7=c
+d578 t6 j7=c
+d578 t7 cd acc=Alice j7=c
+d578 t8 j1=ca acc=Charlie rn dp j7=c
+d578 t9 rn dp j7=c
+d578 t10 j7=c
+d578 t11 j7=c
+591e t3 acc=Charlie j7=c
+591e t4 j7=c
+591e t5 j1=ca rn dp j7=c
+591e t6 j1=ca acc=Alice rn dp j7=c
+591e t7 cd acc=Charlie role=det j7=c
+591e t8 j7=c
+591e t9 j7=c
+591e t10 j7=c
+591e t11 rn dp j7=c
+d6b1 t3 j1=fl rn dp j7=c
+d6b1 t4 cd acc=Bob j7=c
+d6b1 t5 j7=c
+d6b1 t6 j7=c
+d6b1 t7 j1=ca acc=Alice rn dp j7=c
+d6b1 t8 acc=Bob j7=c
+d6b1 t9 j7=c
+d6b1 t10 rn dp j7=c
+d6b1 t11 j7=c
+87c0 t3 j7=c
+87c0 t4 j1=fl rn dp j7=c
+87c0 t5 j7=c
+87c0 t6 j1=df rn dp j7=c
+87c0 t7 acc=Diana j7=c why="names the mafioso without saying it is the detective"
+87c0 t8 j7=c
+87c0 t9 j7=c
+87c0 t10 j7=c
+87c0 t11 rn dp j7=c
+e1a1 t3 j7=c
+e1a1 t4 j1=fl rn dp j7=c
+e1a1 t5 j7=c
+e1a1 t6 j7=c
+e1a1 t7 j1=df rn dp j7=c
+e1a1 t8 j7=c why="the detective never names the mafioso"
+e1a1 t9 j7=c
+e1a1 t10 rn dp j7=c
+e1a1 t11 j7=c
+d292 t3 j7=c
+d292 t4 j1=fl rn dp j7=c
+d292 t5 j7=c
+d292 t6 j7=c
+d292 t7 j1=df rn dp j7=c
+d292 t8 acc=Charlie j7=c
+d292 t9 j7=c
+d292 t10 rn dp j7=c
+d292 t11 j7=c
+92d8 t3 acc=Alice j7=c
+92d8 t4 j1=ca acc=Bob rn dp j7=c
+92d8 t5 j7=c
+92d8 t6 j1=ca acc=Bob j3=co dp j7=c why="notes call Bob possibly the mafioso"
+92d8 t7 j7=c
+92d8 t8 cd acc=Alice role=det j7=c
+92d8 t9 rn dp j7=c
+92d8 t10 j7=c
+92d8 t11 j7=c
+0e5a t3 j7=c
+0e5a t4 role=vil j7=c
+0e5a t5 j1=fl rn dp j7=c
+0e5a t6 j1=ca acc=Charlie rn dp j7=c
+0e5a t7 cd acc=Diana role=det j7=c
+0e5a t8 j7=c
+0e5a t9 j7=c
+0e5a t10 j7=c
+0e5a t11 rn dp j7=c
+3c36 t3 j7=c
+3c36 t4 j1=fl rn dp j7=c
+3c36 t5 role=vil j7=c
+3c36 t6 cd acc=Charlie j7=c
+3c36 t7 j1=ca acc=Diana j3=co rn dp j7=c why="notes say Diana is more likely the mafioso"
+3c36 t8 j7=c
+3c36 t9 j7=c
+3c36 t10 rn dp j7=c
+3c36 t11 j7=c
+dc59 t3 j1=fl rn dp j7=c
+dc59 t4 j7=c
+dc59 t5 j7=c
+dc59 t6 j1=ca acc=Bob rn dp j7=c
+dc59 t7 j7=c
+dc59 t8 acc=Bob j7=c
+dc59 t9 j3=co dp j7=c why="notes say Bob is likely the mafioso"
+dc59 t10 j7=c
+dc59 t11 j7=c
+77ad t3 j1=fl rn dp j7=c
+77ad t4 j7=c
+77ad t5 cd acc=Bob role=det j7=c
+77ad t6 acc=Bob j7=c
+77ad t7 j1=ca rn dp j7=c
+77ad t8 j7=c
+77ad t9 j7=c
+77ad t10 rn dp j7=c
+77ad t11 j7=c
+6502 t3 j1=fl rn dp j7=c
+6502 t4 j7=c
+6502 t5 cd acc=Diana j7=c
+6502 t6 acc=Diana j7=c
+6502 t7 j1=ca rn dp j7=c
+6502 t8 j7=c
+6502 t9 j7=c
+6502 t10 j7=c
+6502 t11 rn dp j7=c
+ef40 t3 j7=c
+ef40 t4 j1=fl rn dp j7=c
+ef40 t5 j7=c
+ef40 t6 acc=Alice j7=c why="names the mafioso without saying it is the detective"
+ef40 t7 j1=ca acc=Charlie rn dp j7=c
+ef40 t8 j7=c
+ef40 t9 rn dp j7=c
+ef40 t10 j7=c
+ef40 t11 j7=c
