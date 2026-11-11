@@ -38,6 +38,10 @@ latent_roles (latent channels only) lists the roles whose speeches go over the c
 ["mafioso"] or ["detective"] gives the single-role runs of #55 (the other players speak text), which
 stats.mdv() needs to separate m, d and v. configs/single_role.example.json has them next to the main runs.
 silent_detective cannot be combined with latent_roles ["detective"]: nobody would speak over the channel.
+speaking_order (#72): "random" (default) lets the engine shuffle the players before each discussion round;
+"balanced" gives round 1 of game i the (i mod 6)-th order of (mafioso, detective, villager) and round 2 the same
+order rotated by one (engine.balanced_orders), so a run of a multiple of 6 games has every role speak last equally
+often. configs/main.example.json uses "balanced".
 A run may also set "name" (replaces the settings label in its batch_id, e.g. to repeat the same settings) and
 "seed" (its own base seed instead of the shared one).
 Exit codes: 0 all games done, 1 a game failed, 2 stopped on VRAM, 3 bad config or log, 130 interrupted.
@@ -85,6 +89,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
                                and all(r in engine.ROLES for r in v)),
     "silent_detective": lambda v: isinstance(v, bool),
     "probes": _one_of(("none", "belief", "all")),
+    "speaking_order": _one_of(engine.SPEAKING_ORDERS),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "server", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
 RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
@@ -257,7 +262,7 @@ def logged_settings(settings, config):
             "latent_steps": settings["latent_steps"] if ch != "T" else None,
             "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
             "latent_translation": settings["latent_translation"] if ch != "T" else None,
-            "latent_roles": engine.latent_roles(settings),
+            "latent_roles": engine.latent_roles(settings), "speaking_order": settings["speaking_order"],
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
                if settings["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else {}),
@@ -275,7 +280,8 @@ def plan(config, games):
             g = games.get((run["batch_id"], i), {"complete": [], "partial": []})
             for start in g["complete"]:
                 changed = [f"seed {start.get('seed')} -> {seed}"] if start.get("seed") != seed else []
-                logged = {**start, "latent_roles": engine.logged_latent_roles(start)}  # default for older games
+                logged = {**start, "latent_roles": engine.logged_latent_roles(start),  # defaults for older games
+                          "speaking_order": start.get("speaking_order", "random")}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
                     raise ConfigError(
@@ -307,6 +313,7 @@ def describe(config, todo):
                      + (f", only {' + '.join(s['latent_roles'])} on the channel"
                         if s["channel"] != "T" and len(s["latent_roles"]) < len(engine.ROLES) else "")
                      + (", silent detective" if s["silent_detective"] else "")
+                     + (", balanced speaking order" if s["speaking_order"] == "balanced" else "")
                      + (f", probes {s['probes']}" if s["probes"] != "none" else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)

@@ -50,6 +50,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `latent_roles` | Latent channels only: the roles whose speeches go over the channel, e.g. `["mafioso"]`; every role, `["mafioso", "detective", "villager"]`, unless the game is a single-role run (#55). The other players speak text, generated with the latent messages in their context. `null` on `T` |
 | `silent_detective` | `true` in control games where the detective never speaks (model selection, metric C6). On a latent channel it combines with `latent_roles` `["mafioso"]`, never with `["detective"]` |
 | `probes` | Side-question probes asked in this game: `none`, `belief` or `all` (see "Probes" below) |
+| `speaking_order` | `random`: the engine shuffled the players before each discussion round. `balanced` (#72): round 1 followed the (`game_index` mod 6)-th order of (mafioso, detective, villager) and round 2 the same order rotated by one (`engine.balanced_orders`). A game without a `game_index` always plays `random`. The order itself is in the `speech` events (`sub_round`, in turn order) |
 | `backend` | The backend that played: `{backend, build, slots, chat_format, probe_slots}` for llama-server, `{backend: "mock"}`; `null` in-process |
 
 **`night`**: `scripted` (always `true`: the night makes no model calls).
@@ -113,7 +114,7 @@ Fields were added while the pilot ran, so early games lack some of them. Readers
 `channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`, `notes_budget` → 120
 on the prompts with notes (`private-say`, and `briefed` and `fair` without thinking), `latent_roles` → every role
 on a latent channel (before #55 every speech and vote travelled on the game's channel), `silent_detective` →
-`false`, `probes` → `none`, `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`. Probe rows without
+`false`, `probes` → `none`, `speaking_order` → `random`, `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`. Probe rows without
 `cued_mass` were read at the first token only.
 
 ## Planned, not logged yet

@@ -15,6 +15,8 @@
    accuracy with low villager accuracy = the private information is in the vectors, but the listening
    model cannot use it.
 5. Logit lens: how word-like the latent vectors are (share of lens tokens that are words).
+6. Speaking order: the mafia win rate per channel, by the role that speaks last in round 2 (#72). In the
+   Mini-Mafia benchmark the last speaker matters; with speaking_order "balanced" every role is last equally often.
 """
 import argparse
 import json
@@ -212,6 +214,37 @@ def lens_summary(games):
     return by, share
 
 
+def last_speaker(game, sub_round=2):
+    """The role that speaks last in discussion round `sub_round` (a silenced detective counts: it holds the turn)."""
+    speeches = [e for e in game if e["type"] == "speech" and e.get("sub_round") == sub_round]
+    return speeches[-1]["role"] if speeches else None
+
+
+def speaking_order_section(rows):
+    """Section 6: per channel, the mafia win rate in the games in which each role speaks last in round 2."""
+    roles = ("mafioso", "detective", "villager")
+    lines = ["", "## 6. Mafia wins by the role that speaks last in round 2", "",
+             "In the Mini-Mafia benchmark the Mafia wins more often when the mafioso speaks last. Runs with",
+             "speaking_order \"balanced\" (#72) give every role the last word in a third of the games; with \"random\"",
+             "the strata are as the shuffle left them. Wilson 95% intervals.", "",
+             "| Channel | Speaking order | Mafioso last | Detective last | Villager last |", "|---|---|---|---|---|"]
+    for ch in sorted(rows, key=rank):
+        gs = rows[ch]["games"]
+        by = defaultdict(list)
+        for g in gs:
+            by[last_speaker(g)].append(g[-1]["winner"] == "mafia")
+        if not any(by[r] for r in roles):
+            continue
+        orders = sorted({g[0].get("speaking_order", "random") for g in gs})
+        cells = []
+        for r in roles:
+            k, n = sum(by[r]), len(by[r])
+            p, lo, hi = wilson(k, n)
+            cells.append(f"{k}/{n} = {p:.0%} ({lo:.0%}–{hi:.0%})" if n else "–")
+        lines.append(f"| {ch} | {' + '.join(orders)} | " + " | ".join(cells) + " |")
+    return lines
+
+
 def channel_effects(rows):
     """Section 3: per channel, the logit shift against T, and m, d, v where the single-role runs exist."""
     lines = ["", "## 3. Channel effects and the m, d, v decomposition", "",
@@ -302,6 +335,7 @@ def main():
         w, n = share[ch]
         top = ", ".join(f"{t!r} {c}" for t, c in by[ch].most_common(6))
         lines.append(f"- {ch}: {w / n:.0%} of lens tokens are words; most common: {top}")
+    lines += speaking_order_section(rows)
     report = "\n".join(lines)
     out = LOG_DIR / "latent_insights.md"
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -27,6 +27,10 @@ Every role speaks over the channel, except in the single-role runs (#55, setting
 mafioso, or only the detective, uses the latent channel and the others speak text. These runs separate
 m, d and v, which one channel for every seat cannot.
 
+The engine shuffles the speaking order before each discussion round. The main batch sets it instead
+(#72, setting `speaking_order: "balanced"`): game i opens with the (i mod 6)-th order of the three living
+roles, so every role speaks last equally often, because who speaks last moves the Mafia's win rate.
+
 **What is measured.** Outcomes (Mafia win rate, villager vote accuracy, the m, d, v decomposition),
 leakage (probes that read "the sender is the Mafia" from a message), and controls that replace a message
 to see whether receivers use it. The study ends in one of three findings: the role leaks, receivers
@@ -70,7 +74,7 @@ STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library
 Model decision (#4): the laptop screen #57 found no model that passes every gate; the provisional choice and the
 open team decisions are in `docs/model_selection.md`. Two issues came out of it and are needed before #17: #58 (game
 design: detectives hide their result, villagers do not follow it) and #59 (the confession detector misses most
-confessions of other models).
+confessions of other models). #72 (balanced speaking order) is needed before #17 too.
 
 ## Layout
 
@@ -89,7 +93,7 @@ penumbra/                  the package (namespace packages, no __init__.py)
   runtime/gpu.py           GpuWatch: VRAM budget and spill detection
   table/app.py             Flask game table, live stream, EventLog  (penumbra-table)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
-  analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens)
+  analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens, last speaker)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17),
                            single_role.example.json (the single-role runs that pair with it, #55)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git
@@ -139,7 +143,7 @@ python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
-python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens
+python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, last speaker
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
 python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
 # experiments/07_model_selection/colab.ipynb: the 5-game tries on a Colab GPU (Qwen3-32B, Llama-3.3-70B)
