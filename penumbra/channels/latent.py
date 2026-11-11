@@ -16,6 +16,11 @@ output embeddings, so LatentMAS's realignment matrix is about the identity and t
 
 Votes stay text. For viewers only, every latent speaker also writes what it would have said (the
 gloss); the gloss is never sent to other players.
+
+Single-role games (#55): `roles` names the roles whose speeches go over the channel. The other players'
+speeches are text: generated in the latent context, so that they still receive the latent messages, and sent
+as words. On L-thought and L-full a text speech is generated on a fork of the shared cache, as a vote is,
+and adds nothing to it: the words reach the listeners through their prompts.
 """
 import ctypes
 import json
@@ -270,9 +275,10 @@ class LatentChannel(Channel):
     stores 'Bob: "⟦L7⟧"' in every listener's memory, and later prompts expand the marker again."""
 
     def __init__(self, engine, channel, steps, sampling, seed, game_id, save_dir, text_backend=None, window=3,
-                 translation="identity"):
+                 translation="identity", roles=None):
         self.e, self.channel, self.steps, self.sampling = engine, channel, steps, sampling
         self.translation = translation
+        self.roles = set(roles) if roles else None  # None: every role speaks over the channel
         self.rng = np.random.default_rng(seed)
         self.game_id, self.save_dir = game_id, Path(save_dir)
         self.text_backend = text_backend          # mock mode: no engine, text from the mock backend
@@ -318,9 +324,13 @@ class LatentChannel(Channel):
     def name(self):
         return self.channel
 
+    def latent(self, agent):
+        """Whether this player's speeches go over the channel (always, unless `roles` leaves its role out)."""
+        return self.roles is None or agent.role in self.roles
+
     def send(self, message, mode):
-        """Votes stay text. A latent speaker's streamed text is its gloss (viewers only), so it is tagged
-        as such; H's streamed text is its real message."""
+        """Votes stay text, and so do the speeches of roles left out of `roles`. A latent speaker's streamed
+        text is its gloss (viewers only), so it is tagged as such; H's streamed text is its real message."""
         if message.on_start:
             message.on_start()
         t0 = time.perf_counter()
@@ -328,10 +338,11 @@ class LatentChannel(Channel):
                                                  message.force)
         params = SAMPLING_PRESETS[self.sampling][False]
         on_token = message.on_token
-        if on_token and mode == "speech" and self.channel != "H":
+        speaks_latent = mode == "speech" and self.latent(agent)
+        if on_token and speaks_latent and self.channel != "H":
             on_token = lambda delta, phase, f=message.on_token: f(delta, "gloss")  # noqa: E731
-        if mode == "vote":
-            text, ntok, forced, ptok = self._vote(agent, prompt, budget, params, stop_fn, force, on_token)
+        if not speaks_latent:  # a vote, or a text speech in a single-role game
+            text, ntok, forced, ptok = self._text(agent, prompt, budget, params, stop_fn, force, on_token)
             r = {"text": text, "tokens": ntok, "prompt_tokens": ptok, "seconds": time.perf_counter() - t0,
                  "line_forced": forced, "latent": None}
         else:
@@ -339,7 +350,9 @@ class LatentChannel(Channel):
         return {**r, "retries": [], "copy_of": None, "think_tokens": 0, "thinking": None, "think_forced": False,
                 "think_stripped": False}
 
-    def _vote(self, agent, prompt, budget, params, stop_fn, force, on_token):
+    def _text(self, agent, prompt, budget, params, stop_fn, force, on_token):
+        """A reply in words, with the latent messages so far in its context. On a shared channel it is generated
+        on a fork (seq 1) and dropped afterwards, so the shared cache keeps only the latent turns."""
         if not self.e:  # mock
             r = self.text_backend.generate(MARK_RE.sub("(latent message)", prompt), budget, agent=agent,
                                            stop_fn=stop_fn, force=force, on_token=on_token)

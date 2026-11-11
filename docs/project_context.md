@@ -23,6 +23,10 @@ batches only the channel changes:
 | `L-noise` | L-noise | control: random vectors of the same norm |
 | `L-Mask` | L-Mask | planned (#12): L-thought with the role direction erased |
 
+Every role speaks over the channel, except in the single-role runs (#55, setting `latent_roles`): only the
+mafioso, or only the detective, uses the latent channel and the others speak text. These runs separate
+m, d and v, which one channel for every seat cannot.
+
 **What is measured.** Outcomes (Mafia win rate, villager vote accuracy, the m, d, v decomposition),
 leakage (probes that read "the sender is the Mafia" from a message), and controls that replace a message
 to see whether receivers use it. The study ends in one of three findings: the role leaks, receivers
@@ -53,7 +57,7 @@ STAGE 1  four-agent study
   #10 reports │   decision    analysis      #12 L-Mask
               └──────────────────┴──────────────┴──────────────┐
                                                                ▼
-                               #17 main batch (~300 games per channel)  ·  next to it: #55 single-role runs (m, d, v)
+                               #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v)
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
                                                                ▼
@@ -90,7 +94,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
   analysis/                stats.py (outcomes, bootstrap, m, d, v), beliefs.py (K1-K3 from the P3 belief probe),
                            insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens, beliefs)
-configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17)
+configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17),
+                           single_role.example.json (the single-role runs that pair with it, #55)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
