@@ -94,9 +94,12 @@ class FakeEngine:
         self.pos[seq] += sum(len(v) if k == "e" else len(v.split()) for k, v in segments)
         return np.zeros(8), np.zeros(self.n_embd)
 
-    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None):
+    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None, hidden=False):
         self.pos[seq] += 5
         return "PRIVATE: thinking it over\nSAY: Bob is lying.", 5, False
+
+    def state(self):
+        return np.zeros(8), np.zeros(self.n_embd)
 
     def latent_steps(self, seq, h, logits, m, translation="identity"):
         self.pos[seq] += m
@@ -107,15 +110,19 @@ def agent(name, role):
     return SimpleNamespace(name=name, role=role)
 
 
-def play_day(channel, roles, tmp_path, window=3):
+def play_day(channel, roles, tmp_path, window=3, silent_detective=False):
     """Two rounds of three speeches and three votes. Each listener's prompt lists the earlier messages as the
-    repo engine writes them into its memory."""
+    repo engine writes them into its memory. silent_detective: Bob's speeches never reach the channel, as in
+    engine.play_game, and the others hear that he remained silent."""
     e = FakeEngine()
     ch = LatentChannel(e, channel, 2, "qwen", 0, "g", tmp_path, window=window, roles=roles)
     seats = [agent("Alice", "mafioso"), agent("Bob", "detective"), agent("Charlie", "villager")]
     said, log = [], []
     for _ in range(2):
         for a in seats:
+            if silent_detective and a.role == "detective":
+                said.append(f"{a.name}: remained silent.")
+                continue
             before = dict(e.pos), list(ch.turns)
             r = ch.send(Message(a, "Messages so far:\n" + "\n".join(said), 50), "speech")
             said.append(f'{a.name}: "{r["text"].split("SAY:")[-1].strip()}"')
@@ -151,6 +158,23 @@ def test_text_speeches_leave_the_shared_cache_alone(tmp_path, channel):
 def test_the_window_counts_latent_turns_only(tmp_path):
     e, ch, _ = play_day("L-full", ["mafioso", "detective"], tmp_path, window=3)
     assert len(ch.turns) == 3 and len(e.removed) == 1  # 4 latent turns, the oldest forgotten; text turns never count
+
+
+@pytest.mark.parametrize("channel", SHARED_CHANNELS)
+def test_a_silent_detective_has_no_turn_in_the_shared_cache(tmp_path, channel):
+    """The silent-detective arm (#71) on L-thought and L-full: only the mafioso's and the villager's speeches enter
+    the cache, the window counts those, and the latent ids number them without a gap."""
+    e, ch, log = play_day(channel, None, tmp_path, window=3, silent_detective=True)
+    speeches = [(a, r) for a, r, before, *_ in log if before is not None]
+    assert [a.name for a, _ in speeches] == ["Alice", "Charlie"] * 2
+    assert [r["latent"]["id"] for _, r in speeches] == [1, 2, 3, 4]
+    assert [(k, v["speaker"]) for k, v in ch.store.items()] == [(1, "Alice"), (2, "Charlie"), (3, "Alice"), (4, "Charlie")]
+    first_turn = log[0][4][0]
+    assert len(ch.turns) == 3 and first_turn not in ch.turns  # 4 latent turns in a window of 3: the oldest forgotten
+    assert (0, *first_turn) in e.removed
+    assert len(e.removed) == (5 if channel == "L-thought" else 1)  # L-thought also cuts out each speaker's prompt
+    bob_votes = [fed for a, r, before, after, turns, fed in log if a.name == "Bob"]
+    assert len(bob_votes) == 1 and bob_votes[0][-1][0] == 1  # Bob only votes, on a fork of the shared cache
 
 
 @pytest.mark.parametrize("channel", ["L-16", "H", "L-noise"])
@@ -230,11 +254,12 @@ def test_the_example_config_pairs_with_the_main_batch():
     extra = batch.load_config(engine.ROOT / "configs" / "single_role.example.json")
     assert (extra["name"], extra["log"]) == (main["name"], main["log"])
     assert {r["seed"] for r in extra["runs"]} == {r["seed"] for r in main["runs"]}
+    spoken = [r for r in main["runs"] if not r["settings"]["silent_detective"]]  # not the silent arm (#71)
     roles = {(r["settings"]["channel"], tuple(r["settings"]["latent_roles"])) for r in extra["runs"]}
-    assert roles == {(r["settings"]["channel"], (role,)) for r in main["runs"] if r["settings"]["channel"] != "T"
+    assert roles == {(r["settings"]["channel"], (role,)) for r in spoken if r["settings"]["channel"] != "T"
                      for role in ("mafioso", "detective")}
     for r in extra["runs"]:  # the other settings are those of the main run on the same channel
-        same = next(m for m in main["runs"] if m["settings"]["channel"] == r["settings"]["channel"])
+        same = next(m for m in spoken if m["settings"]["channel"] == r["settings"]["channel"])
         assert {**r["settings"], "latent_roles": list(engine.ROLES)} == same["settings"] and r["n"] == same["n"]
 
 

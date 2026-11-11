@@ -17,6 +17,12 @@ output embeddings, so LatentMAS's realignment matrix is about the identity and t
 Votes stay text. For viewers only, every latent speaker also writes what it would have said (the
 gloss); the gloss is never sent to other players.
 
+Where the latent steps start (#69). On L-16, L-thought, L-full and L-noise they start at the end of the
+prompt, like LatentMAS: the vectors are the speaker's thoughts before its turn, and the gloss is generated on
+a fork that is then dropped. On H the words and the vectors are sent together, so they must be about the same
+utterance: the reply (PRIVATE: notes, then the SAY: line) is generated on seq 0 itself, and the latent steps
+continue from the end of the spoken line. The `latent_from` field of the log says which: "prompt" or "say".
+
 Single-role games (#55): `roles` names the roles whose speeches go over the channel. The other players'
 speeches are text: generated in the latent context, so that they still receive the latent messages, and sent
 as words. On L-thought and L-full a text speech is generated on a fork of the shared cache, as a vote is,
@@ -43,6 +49,14 @@ SHARED_ANCHOR = ("<|im_start|>system\nShared memory of a Mini-Mafia game. The pl
                  "in order.<|im_end|>\n")
 LATENT_CTX = 12288   # L-full keeps every speaker's whole prompt: about 6 x 1400 tokens + a vote
 N_BATCH = 512
+
+
+def latent_from(channel):
+    """Where a speech's latent steps start: "say" (after the spoken line) on H, "prompt" on the other latent
+    channels, None on T. Games logged before #69 started at the prompt on every channel."""
+    if channel == "T":
+        return None
+    return "say" if channel == "H" else "prompt"
 
 
 def strip_marks(text):
@@ -196,6 +210,10 @@ class LatentEngine:
             done += k
         self.max_used = max(self.max_used, self.pos[seq])
 
+    def state(self):
+        """(logits, hidden state) at the last decoded position; the hidden state needs a decode with hidden=True."""
+        return self.logits(), self.hidden()
+
     def logits(self):
         return np.ctypeslib.as_array(self.L.llama_get_logits_ith(self.ctx, -1), shape=(self.n_vocab,)).copy()
 
@@ -237,9 +255,10 @@ class LatentEngine:
             logits, h = self.logits(), self.hidden()
         return np.array(vecs, dtype=np.float32).reshape(-1, self.n_embd), lens
 
-    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None):
+    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None, hidden=False):
         """Sample text in `seq`, starting from `logits`. Same budget / stop / forced-line rules as
-        LlamaBackend.generate."""
+        LlamaBackend.generate. hidden=True also outputs the hidden state of every generated token, so that
+        state() afterwards gives (logits, hidden) at the end of the reply (H's latent steps start there)."""
         toks, shown = [], ""
 
         def run(lg, n):
@@ -249,7 +268,7 @@ class LatentEngine:
                 if t in self.stop_ids:
                     return
                 toks.append(t)
-                self._decode(seq, tokens=[t])
+                self._decode(seq, tokens=[t], hidden=hidden)
                 lg = self.logits()
                 text = self.detok(toks)
                 if on_token and len(text) > len(shown):
@@ -266,7 +285,7 @@ class LatentEngine:
                 forced = True
                 inject = self.tok(force["inject"] if not m else " ")
                 toks.extend(inject)
-                self._decode(seq, tokens=inject)
+                self._decode(seq, tokens=inject, hidden=hidden)
                 run(self.logits(), force["budget"])
         return self.detok(toks).strip(), len(toks), forced
 
@@ -326,6 +345,10 @@ class LatentChannel(Channel):
     @property
     def name(self):
         return self.channel
+
+    @property
+    def latent_from(self):
+        return latent_from(self.channel)
 
     def latent(self, agent):
         """Whether this player's speeches go over the channel (always, unless `roles` leaves its role out)."""
@@ -396,10 +419,16 @@ class LatentChannel(Channel):
                 lg, h = self.e.feed(0, self._segments(prompt))
             prompt_end = self.e.pos[0]
             ptok = prompt_end - start
-            # what it would have said (gloss), or the real text for H; from a fork, before any latent step
-            self.e.fork()
-            words, ntok, _ = self.e.generate(1, lg, budget, params, self.rng, stop_fn, force, on_token)
-            self.e.drop()
+            if self.latent_from == "say":
+                # H: the words are generated in seq 0 itself, and the latent steps continue after the spoken line
+                words, ntok, _ = self.e.generate(0, lg, budget, params, self.rng, stop_fn, force, on_token,
+                                                 hidden=True)
+                lg, h = self.e.state()
+            else:
+                # what it would have said (gloss), from a fork; the latent steps start at the end of the prompt
+                self.e.fork()
+                words, ntok, _ = self.e.generate(1, lg, budget, params, self.rng, stop_fn, force, on_token)
+                self.e.drop()
             vecs, lens = self.e.latent_steps(0, h, lg, self.steps, translation=self.translation)
             if self.channel == "L-noise":
                 real_norm = float(np.linalg.norm(vecs, axis=1).mean()) if len(vecs) else None
@@ -421,7 +450,7 @@ class LatentChannel(Channel):
         return {"text": reply, "tokens": ntok + self.steps, "prompt_tokens": ptok,
                 "seconds": time.perf_counter() - t0, "line_forced": False,
                 "latent": {"id": lid, "steps": self.steps, "lens": lens, "noise": self.channel == "L-noise",
-                           "translation": self.translation,
+                           "translation": self.translation, "latent_from": self.latent_from,
                            "gloss": None if self.channel == "H" else said, "gloss_notes": notes or None,
                            "norm": float(np.linalg.norm(vecs, axis=1).mean()) if len(vecs) else 0.0}}
 

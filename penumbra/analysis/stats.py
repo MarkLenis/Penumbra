@@ -235,7 +235,8 @@ def describe(s0):
         extra = f", latent steps {s0.get('latent_steps')}" + (f", window {s0['latent_window']}" if s0.get("latent_window") else "")
     return (f"channel {ch}{extra} | prompt {s0.get('prompt', 'repo')}"
             + (f" [{s0['prompt_hash']}]" if s0.get("prompt_hash") else "")
-            + f", {think}, sampling {s0.get('sampling', 'repo')}")
+            + f", {think}, sampling {s0.get('sampling', 'repo')}"
+            + (", silent detective" if s0.get("silent_detective") else ""))
 
 
 def load_batches(path):
