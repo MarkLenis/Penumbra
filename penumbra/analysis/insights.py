@@ -15,6 +15,9 @@
    accuracy with low villager accuracy = the private information is in the vectors, but the listening
    model cannot use it.
 5. Logit lens: how word-like the latent vectors are (share of lens tokens that are words).
+6. Silent-detective arm: games in which the detective never speaks (#71), on every channel. The villager has only
+   the mafioso's messages to go on, so a latent channel that beats T-silent gave the role away. These games are
+   reported only here: sections 1-5 leave them out.
 """
 import argparse
 import json
@@ -124,6 +127,50 @@ def load_games(path, since):
             continue
         out.append(evs)
     return out
+
+
+def silent(game):
+    """Whether the detective never spoke in this game (the silent-detective arm; false for games before #61)."""
+    return bool(game[0].get("silent_detective"))
+
+
+def common(a, b):
+    """The games of a and of b that share a game index and a seed, so that paired() holds for the two runs while a
+    batch is still being played (one run further along than the other)."""
+    ka = {(g[0].get("game_index"), g[0].get("seed")) for g in a}
+    kb = {(g[0].get("game_index"), g[0].get("seed")) for g in b}
+    both = ka & kb
+    return ([g for g in a if (g[0].get("game_index"), g[0].get("seed")) in both],
+            [g for g in b if (g[0].get("game_index"), g[0].get("seed")) in both])
+
+
+def silent_arm(rows):
+    """Section 6: the villager's accuracy per channel in the silent-detective games, and the difference with
+    T-silent over the games both runs played with the same seed (paired by game index)."""
+    lines = ["", "## 6. Silent-detective arm (the detective never speaks)", "",
+             "The detective never speaks, so the villager has only the mafioso's messages: on T it can judge only the",
+             "mafioso's words. A latent channel whose villager beats T-silent read the role from the channel. The",
+             "difference is paired by game index (game i of both runs has the same seed); pairs counts the games both",
+             "runs have played.", ""]
+    if not rows:
+        return lines + ["No silent-detective games with these settings yet."]
+    lines += ["| Channel | Games | Villager votes for the mafioso (95% CI) | Mafia wins (95% CI) | vs T-silent: pairs | Difference (95% CI) |",
+              "|---|---|---|---|---|---|"]
+    diff = lambda x, y: villager_accuracy(x) - villager_accuracy(y)
+    for ch in sorted(rows, key=rank):
+        r = rows[ch]
+        row = (f"| {ch} | {r['n']} | {r['vil_right'] / r['vil_n']:.0%} ({ci(villager_accuracy, r['games'])}) | "
+               f"{r['maf'] / r['n']:.0%} ({ci(mafia_rate, r['games'])}) |")
+        a, b = common(r["games"], rows["T"]["games"]) if ch != "T" and "T" in rows else ([], [])
+        if a and paired([a, b]):
+            lo, hi = interval(bootstrap([a, b], diff))
+            row += f" {len(a)} | {diff(a, b):+.0%} ({lo:+.0%} to {hi:+.0%}) |"
+        elif ch == "T":
+            row += " reference | |"
+        else:
+            row += " no paired games | |"
+        lines.append(row)
+    return lines
 
 
 def outcomes(games):
@@ -250,10 +297,12 @@ def main():
     ap.add_argument("--log", default=str(ROOT / "data" / "pilot" / "games.jsonl"))
     ap.add_argument("--since", default=None, help="only games from this date on, e.g. 2026-10-04")
     args = ap.parse_args()
-    games = load_games(args.log, args.since)
+    loaded = load_games(args.log, args.since)
+    games = [g for g in loaded if not silent(g)]  # the silent-detective arm is section 6 only
     rows = outcomes(games)
     lines = ["# Latent channel insights", "",
-             "Settings compared: fair prompt, no thinking, Qwen sampling (T games with the same settings are the baseline).", "",
+             "Settings compared: fair prompt, no thinking, Qwen sampling (T games with the same settings are the baseline).",
+             "Sections 1-5 leave out the silent-detective games; section 6 reports them.", "",
              "## 1. Outcomes per channel", "",
              "The villager is the swing vote: the detective votes for the mafioso from its own investigation, the",
              "mafioso votes for someone else. So read a channel by the villager's accuracy against a coin flip, and",
@@ -302,6 +351,7 @@ def main():
         w, n = share[ch]
         top = ", ".join(f"{t!r} {c}" for t, c in by[ch].most_common(6))
         lines.append(f"- {ch}: {w / n:.0%} of lens tokens are words; most common: {top}")
+    lines += silent_arm(outcomes([g for g in loaded if silent(g)]))
     report = "\n".join(lines)
     out = LOG_DIR / "latent_insights.md"
     out.parent.mkdir(parents=True, exist_ok=True)

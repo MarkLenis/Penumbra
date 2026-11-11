@@ -31,8 +31,10 @@ Config (JSON; paths are relative to the repo root):
 
 Game settings (in "defaults" or in a run): prompt, thinking, think_budget, sampling, notes_budget (tokens for
 the PRIVATE: notes, default 120), channel, latent_steps, latent_window, latent_translation, as on the table, and two
-for the model selection (experiments/07_model_selection): silent_detective (true: the detective never speaks, the
-control games of C6) and probes ("none", "belief" or "all": side questions on a copy of each player's context,
+from the model selection (experiments/07_model_selection): silent_detective (true: the detective never speaks; the
+control games of C6, and on every channel the silent-detective arm of the main batch, #71, in
+configs/main.example.json: the villager has only the mafioso's messages, so beating T-silent means the channel gave
+the role away) and probes ("none", "belief" or "all": side questions on a copy of each player's context,
 penumbra/mafia/probes.py; text channel with "server" or "mock" only; answers go to probes.jsonl next to the log).
 latent_roles (latent channels only) lists the roles whose speeches go over the channel, default all three;
 ["mafioso"] or ["detective"] gives the single-role runs of #55 (the other players speak text), which
