@@ -19,7 +19,7 @@ batches only the channel changes:
 | `L-16` | L-16 | the speaker's 16 latent vectors |
 | `L-thought` | L-thought | the KV cache of the speaker's latent steps only |
 | `L-full` | L-full | the speaker's whole KV cache, its secret role included |
-| `H` | Hybrid | the words plus the 16 vectors |
+| `H` | Hybrid | the words plus the 16 vectors, computed after the spoken line (#69) |
 | `L-noise` | L-noise | control: random vectors of the same norm |
 | `L-Mask` | L-Mask | planned (#12): L-thought with the role direction erased |
 
@@ -30,6 +30,14 @@ sampler). Setting `text_runtime` `"latent"` puts T on the latent engine too (#70
 Every role speaks over the channel, except in the single-role runs (#55, setting `latent_roles`): only the
 mafioso, or only the detective, uses the latent channel and the others speak text. These runs separate
 m, d and v, which one channel for every seat cannot.
+
+Next to the main runs, a silent-detective arm plays every channel again with the detective silent (#71,
+setting `silent_detective`): the villager then has only the mafioso's messages, so a villager who finds the
+mafioso more often on a latent channel than on T-silent read the role from the channel.
+
+The engine shuffles the speaking order before each discussion round. The main batch sets it instead
+(#72, setting `speaking_order: "balanced"`): game i opens with the (i mod 6)-th order of the three living
+roles, so every role speaks last equally often, because who speaks last moves the Mafia's win rate.
 
 **What is measured.** Outcomes (Mafia win rate, villager vote accuracy, the m, d, v decomposition),
 leakage (probes that read "the sender is the Mafia" from a message), and controls that replace a message
@@ -58,10 +66,11 @@ STAGE 1  four-agent study
   analysis (no GPU)                         logging and channels (code + GPU)
                                             #7 tensors per message + bytes ─┬─▶ #6 activations
   #3 pilot ───┬─▶ #4 model ─▶ #5 power      #14 probes ─▶ #15 is_leakage   └─▶ #13 replacement controls
-  #10 reports │   decision    analysis      #12 L-Mask    #70 A/A text runtime
+  #10 reports │   decision    analysis      #12 L-Mask   #63 latent window limit (soft vs identity)  ·  #69 H latents after the spoken line  ·  #70 A/A text runtime
               └──────────────────┴──────────────┴──────────────┐
+                                                   #68 channel check (identity vs soft)
                                                                ▼
-                               #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v)
+                               #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
                                                                ▼
@@ -74,7 +83,15 @@ STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library
 Model decision (#4): the laptop screen #57 found no model that passes every gate; the provisional choice and the
 open team decisions are in `docs/model_selection.md`. Two issues came out of it and are needed before #17: #58 (game
 design: detectives hide their result, villagers do not follow it) and #59 (the confession detector misses most
-confessions of other models).
+confessions of other models). #72 (balanced speaking order) is needed before #17 too.
+
+Channel check (#68): before #17, `configs/channel_check.json` plays every latent channel with `identity` and with
+`soft` translation, and `experiments/08_channel_check/check.py` checks that a listener can read each channel.
+`configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
+for the table and the old logs.
+
+Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
+counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
 ## Layout
 
@@ -89,16 +106,22 @@ penumbra/                  the package (namespace packages, no __init__.py)
   channels/interface.py    Channel, Message, TextChannel, CHANNELS, CHANNEL_NAMES
   channels/latent.py       LatentEngine (latent steps on llama.cpp), LatentChannel (every L-* and H) and
                            EngineTextChannel (T through LatentEngine, text_runtime "latent", #70)
+  channels/tensors.py      message IDs, message size in bytes per channel, latent vectors saved and read by message ID
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
                            gpt-oss), MockBackend (scripted), sampling presets
   runtime/gpu.py           GpuWatch: VRAM budget and spill detection
   table/app.py             Flask game table, live stream, EventLog  (penumbra-table)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
-  analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens)
-configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17),
-                           single_role.example.json (the single-role runs that pair with it, #55),
+  analysis/                stats.py (outcomes, bootstrap, m, d, v), beliefs.py (K1-K3 from the P3 belief probe),
+                           insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens, beliefs, last
+                           speaker, silent arm)
+configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
+                           the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
+                           with it, #55), latent_window.json (window limit of the shared cache, #63),
+                           channel_check.json (every latent channel with identity and soft translation, #68),
                            aa_runtime.json (T on the backend and on the latent engine, same seeds, #70)
-data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git
+data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
+                           in git; data/channel_check/ the channel check (#68)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -145,7 +168,10 @@ python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
-python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens
+python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, last speaker, silent arm
+python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
+penumbra-batch configs/channel_check.json                 # 11 runs x 30 games: every latent channel, identity and soft (#68)
+python experiments/08_channel_check/check.py              # per cell rates and the pass/fail criteria of the channel check
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
 python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
 # experiments/07_model_selection/colab.ipynb: the 5-game tries on a Colab GPU (Qwen3-32B, Llama-3.3-70B)

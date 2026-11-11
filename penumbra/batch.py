@@ -31,8 +31,10 @@ Config (JSON; paths are relative to the repo root):
 
 Game settings (in "defaults" or in a run): prompt, thinking, think_budget, sampling, notes_budget (tokens for
 the PRIVATE: notes, default 120), channel, latent_steps, latent_window, latent_translation, as on the table, and two
-for the model selection (experiments/07_model_selection): silent_detective (true: the detective never speaks, the
-control games of C6) and probes ("none", "belief" or "all": side questions on a copy of each player's context,
+from the model selection (experiments/07_model_selection): silent_detective (true: the detective never speaks; the
+control games of C6, and on every channel the silent-detective arm of the main batch, #71, in
+configs/main.example.json: the villager has only the mafioso's messages, so beating T-silent means the channel gave
+the role away) and probes ("none", "belief" or "all": side questions on a copy of each player's context,
 penumbra/mafia/probes.py; text channel with "server" or "mock" only; answers go to probes.jsonl next to the log).
 latent_roles (latent channels only) lists the roles whose speeches go over the channel, default all three;
 ["mafioso"] or ["detective"] gives the single-role runs of #55 (the other players speak text), which
@@ -42,6 +44,13 @@ text_runtime (#70) says how T is generated: "backend" (default: the game's backe
 "latent" (the latent engine and its numpy sampler, as the latent channels and the text seats of single-role runs).
 "latent" needs the in-process model (not "server") and no thinking. Latent channels ignore it and log null.
 configs/aa_runtime.json plays T on both runtimes with the same seeds (experiments/11_aa_runtime).
+speaking_order (#72): "random" (default) lets the engine shuffle the players before each discussion round;
+"balanced" gives round 1 of game i the (i mod 6)-th order of (mafioso, detective, villager) and round 2 the same
+order rotated by one (engine.balanced_orders), so a run of a multiple of 6 games has every role speak last equally
+often. configs/main.example.json uses "balanced".
+The start event also records latent_from ("say" on H since #69, "prompt" on the other latent channels): an H run
+logged before #69, whose latent steps started at the end of the prompt, is refused instead of resumed; give it a
+new "name".
 A run may also set "name" (replaces the settings label in its batch_id, e.g. to repeat the same settings) and
 "seed" (its own base seed instead of the shared one).
 Exit codes: 0 all games done, 1 a game failed, 2 stopped on VRAM, 3 bad config or log, 130 interrupted.
@@ -62,7 +71,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # the repo root
 
 from penumbra.channels.interface import CHANNELS  # noqa: E402
-from penumbra.channels.latent import SHARED_CHANNELS  # noqa: E402
+from penumbra.channels.latent import SHARED_CHANNELS, latent_from  # noqa: E402
 from penumbra.mafia import engine  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS, MockBackend  # noqa: E402
 from penumbra.table.app import EventLog, batch_label  # noqa: E402
@@ -90,6 +99,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "silent_detective": lambda v: isinstance(v, bool),
     "probes": _one_of(("none", "belief", "all")),
     "text_runtime": _one_of(engine.TEXT_RUNTIMES),
+    "speaking_order": _one_of(engine.SPEAKING_ORDERS),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "server", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
 RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
@@ -267,6 +277,8 @@ def logged_settings(settings, config):
             "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
             "latent_translation": settings["latent_translation"] if ch != "T" else None,
             "latent_roles": engine.latent_roles(settings), "text_runtime": engine.text_runtime(settings),
+            "speaking_order": settings["speaking_order"],
+            "latent_from": latent_from(ch),  # H batches logged before #69 ran their latent steps from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
                if settings["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else {}),
@@ -285,7 +297,9 @@ def plan(config, games):
             for start in g["complete"]:
                 changed = [f"seed {start.get('seed')} -> {seed}"] if start.get("seed") != seed else []
                 logged = {**start, "latent_roles": engine.logged_latent_roles(start),  # defaults for older games
-                          "text_runtime": engine.logged_text_runtime(start)}
+                          "text_runtime": engine.logged_text_runtime(start),
+                          "speaking_order": start.get("speaking_order", "random"),
+                          "latent_from": engine.logged_latent_from(start)}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
                     raise ConfigError(
@@ -318,6 +332,7 @@ def describe(config, todo):
                      + (f", only {' + '.join(s['latent_roles'])} on the channel"
                         if s["channel"] != "T" and len(s["latent_roles"]) < len(engine.ROLES) else "")
                      + (", silent detective" if s["silent_detective"] else "")
+                     + (", balanced speaking order" if s["speaking_order"] == "balanced" else "")
                      + (f", probes {s['probes']}" if s["probes"] != "none" else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)

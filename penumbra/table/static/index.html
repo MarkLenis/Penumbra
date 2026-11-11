@@ -268,6 +268,8 @@ details.raw pre { white-space: pre-wrap; margin: 4px 0 0; background: #fff; bord
         <select id="translationSel"><option value="identity">identity (LatentMAS)</option><option value="soft">soft tokens</option></select></label>
       <label class="speed" title="Which roles speak over a latent channel. The others speak text but still receive the latent messages. One role at a time separates m, d and v (issue #55).">Over the channel
         <select id="rolesSel" disabled><option value="">every role</option><option value="mafioso">mafioso only</option><option value="detective">detective only</option><option value="villager">villager only</option></select></label>
+      <label class="speed" title="Speaking order of a batch. random: the engine shuffles the players before each round. balanced: round 1 of game i follows the (i mod 6)-th order of the three roles, round 2 the same order rotated by one, so every role speaks last equally often (issue #72). Single games always play random.">Order
+        <select id="orderSel"><option value="random">random</option><option value="balanced">balanced (batches)</option></select></label>
       <button id="btnBatch" class="btn hot">Run 30 games</button>
       <button id="btnStop" class="btn ghost" hidden title="Stops the running batch after its current game and drops queued batches. Single games still run.">Stop batches</button>
       <button id="btnLive" class="btn ghost" hidden>Back to live</button>
@@ -920,7 +922,7 @@ document.querySelectorAll(".chan[data-ch]").forEach(b => b.onclick = () => {
 });
 const gameCfg = () => ({ channel: S.channel, prompt: $("#promptSel").value, thinking: S.channel === "T" && $("#thinkSel").checked,
   think_budget: Number($("#budgetSel").value), sampling: $("#samplingSel").value,
-  latent_translation: $("#translationSel").value,
+  latent_translation: $("#translationSel").value, speaking_order: $("#orderSel").value,
   ...($("#rolesSel").value && S.channel !== "T" ? { latent_roles: [$("#rolesSel").value] } : {}) });
 $("#btnNew").onclick = () => { S.follow = true; S.jumpNext = true; S.paused = false; syncPause(); $("#btnLive").hidden = true; post("/api/game", gameCfg()); };
 $("#btnBatch").onclick = () => { S.follow = true; S.jumpNext = true; S.paused = false; S.batchSel = null; syncPause(); $("#btnLive").hidden = true; post("/api/batch", { n: 30, ...gameCfg() }); };

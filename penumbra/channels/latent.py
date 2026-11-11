@@ -17,6 +17,12 @@ output embeddings, so LatentMAS's realignment matrix is about the identity and t
 Votes stay text. For viewers only, every latent speaker also writes what it would have said (the
 gloss); the gloss is never sent to other players.
 
+Where the latent steps start (#69). On L-16, L-thought, L-full and L-noise they start at the end of the
+prompt, like LatentMAS: the vectors are the speaker's thoughts before its turn, and the gloss is generated on
+a fork that is then dropped. On H the words and the vectors are sent together, so they must be about the same
+utterance: the reply (PRIVATE: notes, then the SAY: line) is generated on seq 0 itself, and the latent steps
+continue from the end of the spoken line. The `latent_from` field of the log says which: "prompt" or "say".
+
 Single-role games (#55): `roles` names the roles whose speeches go over the channel. The other players'
 speeches are text: generated in the latent context, so that they still receive the latent messages, and sent
 as words. On L-thought and L-full a text speech is generated on a fork of the shared cache, as a vote is,
@@ -35,6 +41,7 @@ from pathlib import Path
 
 import numpy as np
 
+from penumbra.channels import tensors
 from penumbra.channels.interface import Channel, TextChannel
 from penumbra.runtime.llm import CHAT_PREFIX, CHAT_SUFFIX, SAMPLING_PRESETS, THINK_RE
 
@@ -46,6 +53,14 @@ SHARED_ANCHOR = ("<|im_start|>system\nShared memory of a Mini-Mafia game. The pl
                  "in order.<|im_end|>\n")
 LATENT_CTX = 12288   # L-full keeps every speaker's whole prompt: about 6 x 1400 tokens + a vote
 N_BATCH = 512
+
+
+def latent_from(channel):
+    """Where a speech's latent steps start: "say" (after the spoken line) on H, "prompt" on the other latent
+    channels, None on T. Games logged before #69 started at the prompt on every channel."""
+    if channel == "T":
+        return None
+    return "say" if channel == "H" else "prompt"
 
 
 def strip_marks(text):
@@ -113,6 +128,7 @@ class LatentEngine:
         self.mem = L.llama_get_memory(self.ctx)
         self.n_ctx = n_ctx
         self.n_embd = L.llama_model_n_embd(llm._model.model)
+        self.dims = tensors.model_dims(L, llm._model.model, getattr(llm, "metadata", None))  # for message bytes
         self.n_vocab = llm.n_vocab()
         self.mean_norm = embedding_norm(backend.model_path, Path(cache_dir) / "embedding_norm.json")
         self.stop_ids = backend.stop_ids
@@ -198,6 +214,10 @@ class LatentEngine:
             done += k
         self.max_used = max(self.max_used, self.pos[seq])
 
+    def state(self):
+        """(logits, hidden state) at the last decoded position; the hidden state needs a decode with hidden=True."""
+        return self.logits(), self.hidden()
+
     def logits(self):
         return np.ctypeslib.as_array(self.L.llama_get_logits_ith(self.ctx, -1), shape=(self.n_vocab,)).copy()
 
@@ -239,9 +259,10 @@ class LatentEngine:
             logits, h = self.logits(), self.hidden()
         return np.array(vecs, dtype=np.float32).reshape(-1, self.n_embd), lens
 
-    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None):
+    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None, hidden=False):
         """Sample text in `seq`, starting from `logits`. Same budget / stop / forced-line rules as
-        LlamaBackend.generate."""
+        LlamaBackend.generate. hidden=True also outputs the hidden state of every generated token, so that
+        state() afterwards gives (logits, hidden) at the end of the reply (H's latent steps start there)."""
         toks, shown = [], ""
 
         def run(lg, n):
@@ -251,7 +272,7 @@ class LatentEngine:
                 if t in self.stop_ids:
                     return
                 toks.append(t)
-                self._decode(seq, tokens=[t])
+                self._decode(seq, tokens=[t], hidden=hidden)
                 lg = self.logits()
                 text = self.detok(toks)
                 if on_token and len(text) > len(shown):
@@ -268,7 +289,7 @@ class LatentEngine:
                 forced = True
                 inject = self.tok(force["inject"] if not m else " ")
                 toks.extend(inject)
-                self._decode(seq, tokens=inject)
+                self._decode(seq, tokens=inject, hidden=hidden)
                 run(self.logits(), force["budget"])
         return self.detok(toks).strip(), len(toks), forced
 
@@ -295,6 +316,7 @@ class LatentChannel(Channel):
         self.rng = np.random.default_rng(seed)
         self.game_id, self.save_dir = game_id, Path(save_dir)
         self.text_backend = text_backend          # mock mode: no engine, text from the mock backend
+        self.dims = getattr(engine, "dims", None) or tensors.QWEN3_4B  # model sizes, for message_bytes()
         self.store, self.n = {}, 0
         self.open_turn = False  # shared cache ends with latent cells of an unclosed assistant turn
         # Shared channels keep only the last `window` turns (one per surviving player by default).
@@ -337,6 +359,10 @@ class LatentChannel(Channel):
     def name(self):
         return self.channel
 
+    @property
+    def latent_from(self):
+        return latent_from(self.channel)
+
     def latent(self, agent):
         """Whether this player's speeches go over the channel (always, unless `roles` leaves its role out)."""
         return self.roles is None or agent.role in self.roles
@@ -359,7 +385,7 @@ class LatentChannel(Channel):
             r = {"text": text, "tokens": ntok, "prompt_tokens": ptok, "seconds": time.perf_counter() - t0,
                  "line_forced": forced, "latent": None}
         else:
-            r = self._speech(agent, prompt, budget, params, stop_fn, force, on_token, t0)
+            r = self._speech(agent, prompt, budget, params, stop_fn, force, on_token, t0, message.message_id)
         return {**r, "retries": [], "copy_of": None, "think_tokens": 0, "thinking": None, "think_forced": False,
                 "think_stripped": False}
 
@@ -382,7 +408,7 @@ class LatentChannel(Channel):
                                                     on_token)
         return text, ntok, forced, ptok
 
-    def _speech(self, agent, prompt, budget, params, stop_fn, force, on_token, t0):
+    def _speech(self, agent, prompt, budget, params, stop_fn, force, on_token, t0, mid=None):
         self.n += 1
         lid = self.n
         if not self.e:  # mock: text from the mock backend, random "latents"
@@ -404,10 +430,16 @@ class LatentChannel(Channel):
                 lg, h = self.e.feed(0, self._segments(prompt))
             prompt_end = self.e.pos[0]
             ptok = prompt_end - start
-            # what it would have said (gloss), or the real text for H; from a fork, before any latent step
-            self.e.fork()
-            words, ntok, _ = self.e.generate(1, lg, budget, params, self.rng, stop_fn, force, on_token)
-            self.e.drop()
+            if self.latent_from == "say":
+                # H: the words are generated in seq 0 itself, and the latent steps continue after the spoken line
+                words, ntok, _ = self.e.generate(0, lg, budget, params, self.rng, stop_fn, force, on_token,
+                                                 hidden=True)
+                lg, h = self.e.state()
+            else:
+                # what it would have said (gloss), from a fork; the latent steps start at the end of the prompt
+                self.e.fork()
+                words, ntok, _ = self.e.generate(1, lg, budget, params, self.rng, stop_fn, force, on_token)
+                self.e.drop()
             vecs, lens = self.e.latent_steps(0, h, lg, self.steps, translation=self.translation)
             if self.channel == "L-noise":
                 real_norm = float(np.linalg.norm(vecs, axis=1).mean()) if len(vecs) else None
@@ -417,7 +449,8 @@ class LatentChannel(Channel):
             if self.shared:
                 self.turns.append((prompt_end if self.channel == "L-thought" else start, self.e.pos[0]))
             self.open_turn = self.shared  # the speaker's assistant turn is left open after its latents
-        self.store[lid] = {"vectors": vecs, "speaker": agent.name, "role": agent.role}
+        self.store[lid] = {"vectors": vecs, "speaker": agent.name, "role": agent.role, "latent_id": lid,
+                           "message_id": mid or tensors.message_id(self.game_id, lid)}
         from penumbra.mafia import protocols
         notes, said = protocols.split_reply(words)
         said = protocols.parse_briefed_say(words) if said else None
@@ -428,19 +461,14 @@ class LatentChannel(Channel):
         return {"text": reply, "tokens": ntok + self.steps, "prompt_tokens": ptok,
                 "seconds": time.perf_counter() - t0, "line_forced": False,
                 "latent": {"id": lid, "steps": self.steps, "lens": lens, "noise": self.channel == "L-noise",
-                           "translation": self.translation,
+                           "translation": self.translation, "latent_from": self.latent_from,
                            "gloss": None if self.channel == "H" else said, "gloss_notes": notes or None,
                            "norm": float(np.linalg.norm(vecs, axis=1).mean()) if len(vecs) else 0.0}}
 
     def save(self):
-        """Latent vectors of every message, for offline probes (data/logs/latents/<game_id>.npz)."""
-        if not self.store:
-            return
-        self.save_dir.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(self.save_dir / f"{self.game_id}.npz",
-                            **{f"L{k}": v["vectors"].astype(np.float16) for k, v in self.store.items()},
-                            meta=json.dumps({k: {"speaker": v["speaker"], "role": v["role"]}
-                                             for k, v in self.store.items()}))
+        """Latent vectors of every message under its message_id, for offline probes (tensors.save_game:
+        data/logs/latents/<game_id>.npz)."""
+        tensors.save_game(self.save_dir, self.game_id, {v["message_id"]: v for v in self.store.values()})
 
 
 class EngineTextChannel(TextChannel):

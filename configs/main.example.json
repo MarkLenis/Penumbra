@@ -1,18 +1,25 @@
 {
-  "description": "Shape of the main batch (issue #17): same prompt and sampling, only the channel changes. Set n from the power analysis and add the channels that are still to come.",
+  "description": "Shape of the main batch (issue #17): same prompt and sampling, only the channel changes. The speaking order is balanced over game indices (#72), so keep n a multiple of 6. Set n from the power analysis and add the channels that are still to come. The last six runs are the silent-detective arm (#71): the detective never speaks, so a villager who finds the mafioso more often than on T-silent read the role from the channel. Same seed, so game i is paired with game i of every run; n = 150 is a placeholder until #5. latent_translation is set explicitly to soft: in the pilot (#53) every latent channel with identity played like L-noise; the channel check (configs/channel_check.json, experiments/08_channel_check, #68) confirms the choice before this batch runs.",
   "name": "main",
   "seed": 20261006,
   "log": "data/main/games.jsonl",
   "n_ctx": 4096,
   "budget_gib": 6.5,
   "order": "interleave",
-  "defaults": {"prompt": "fair", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3},
+  "defaults": {"prompt": "fair", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced"},
   "runs": [
     {"channel": "T", "n": 300},
     {"channel": "L-full", "n": 300},
     {"channel": "L-thought", "n": 300},
     {"channel": "L-16", "n": 300},
     {"channel": "H", "n": 300},
-    {"channel": "L-noise", "n": 300}
+    {"channel": "L-noise", "n": 300},
+    {"channel": "T", "n": 150, "silent_detective": true},
+    {"channel": "L-full", "n": 150, "silent_detective": true},
+    {"channel": "L-thought", "n": 150, "silent_detective": true},
+    {"channel": "L-16", "n": 150, "silent_detective": true},
+    {"channel": "H", "n": 150, "silent_detective": true},
+    {"channel": "L-noise", "n": 150, "silent_detective": true}
   ]
 }

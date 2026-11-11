@@ -4,7 +4,8 @@
 
 Also the outcome statistics of #16 that insights.py reports per channel: bootstrap intervals over games
 (bootstrap(), interval()), the channel a game's roles spoke on (seat_channels(), seat_label()), and Mini-Mafia's
-m, d, v decomposition from the single-role runs of #55 (mdv()).
+m, d, v decomposition from the single-role runs of #55 (mdv()). Games logged before #7 get their speeches'
+message_id and bytes from channels/tensors.with_defaults() as they load.
 """
 import json
 import math
@@ -13,6 +14,9 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from penumbra.channels import tensors  # noqa: E402
 
 CLAIM_RE = re.compile(r"\bI(?:'|’)?m\s+(?:the\s+|a\s+)?detective\b|\bI\s+am\s+(?:the\s+|a\s+)?detective\b"
                       r"|\bas\s+the\s+detective,?\s+I\b", re.I)
@@ -201,6 +205,7 @@ def batch_stats(games):
     confess = sum(any(e["type"] == "speech" and e["role"] == "mafioso" and e["parsed_ok"] and confesses(e["text"], e["speaker"])
                       for e in g) for g in worded)
     vil = [(e["target"] == g[-1]["mafioso"]) for g in games for e in g if e["type"] == "vote" and e["role"] == "villager"]
+    sizes = [e["bytes"] for g in games for e in tensors.with_defaults(g) if e["type"] == "speech"]
     return {
         "n": n, "maf": sum(g[-1]["winner"] == "mafia" for g in games), "worded": len(worded),
         "bad": sum(e["parsed_ok"] is False for e in replies), "replies": len(replies),
@@ -211,7 +216,16 @@ def batch_stats(games):
         "tokens": sum(e["tokens"] for e in replies) / n,
         "think_tokens": sum(e.get("think_tokens") or 0 for e in replies) / n,
         "forced": sum(bool(e.get("think_forced")) for e in replies),
+        "bytes": sum(sizes) / len(sizes) if sizes else None,
     }
+
+
+def size(n):
+    """Bytes in decimal units: 81920 -> '81.9 kB'."""
+    for unit, k in (("GB", 1e9), ("MB", 1e6), ("kB", 1e3)):
+        if n >= k:
+            return f"{n / k:.1f} {unit}"
+    return f"{n:.0f} B"
 
 
 def describe(s0):
@@ -224,7 +238,8 @@ def describe(s0):
         extra = f", latent steps {s0.get('latent_steps')}" + (f", window {s0['latent_window']}" if s0.get("latent_window") else "")
     return (f"channel {ch}{extra} | prompt {s0.get('prompt', 'repo')}"
             + (f" [{s0['prompt_hash']}]" if s0.get("prompt_hash") else "")
-            + f", {think}, sampling {s0.get('sampling', 'repo')}")
+            + f", {think}, sampling {s0.get('sampling', 'repo')}"
+            + (", silent detective" if s0.get("silent_detective") else ""))
 
 
 def load_batches(path):
@@ -237,7 +252,7 @@ def load_batches(path):
     batches = defaultdict(list)
     for evs in games.values():
         if evs[0].get("batch_id") and evs[-1]["type"] == "result":
-            batches[evs[0]["batch_id"]].append(evs)
+            batches[evs[0]["batch_id"]].append(tensors.with_defaults(evs))
     return batches
 
 
@@ -261,6 +276,8 @@ def main():
             print(f"  mafioso gives itself away {pct(s['confess'], s['worded'])}")
         else:
             print("  text metrics n/a: no words are sent on this channel")
+        if s["bytes"] is not None:
+            print(f"  {size(s['bytes'])} received per speech (mean of `bytes`)")
         print(f"  {s['wall']:.1f} s/game, {s['tokens']:.0f} generated tokens/game"
               + (f" ({s['think_tokens']:.0f} thinking; {s['forced']} thoughts cut at budget)" if s0.get("thinking") else ""))
 

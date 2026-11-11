@@ -8,11 +8,14 @@ exactly as the benchmark does, and observe the game from outside:
     speeches go over it; the other players speak text (#55, the single-role runs that separate m, d, v).
     On T, `text_runtime` "latent" generates every reply through the latent engine instead of the backend (#70);
   * each agent's message()/vote() is wrapped to emit one event after the engine has parsed the
-    response (parse results come from the engine's own game_sequence log).
+    response (parse results come from the engine's own game_sequence log);
+  * with speaking_order "balanced" (#72), the order of each discussion round is set from the game index
+    (balanced_orders) by standing in for the `random` module that src/main.py shuffles the players with.
 """
 import contextlib
 import hashlib
 import io
+import itertools
 import os
 import random
 import sys
@@ -29,9 +32,10 @@ for p in (REPO, REPO / "mini-mafia-benchmark"):
 
 from mini_mafia import create_mini_mafia_game  # noqa: E402  (repo engine)
 from src import agent_interfaces, prompt_utils  # noqa: E402
+from src import main as repo_main  # noqa: E402
 from src import agents as repo_agents  # noqa: E402
 
-from penumbra.channels import latent  # noqa: E402
+from penumbra.channels import latent, tensors  # noqa: E402
 from penumbra.channels.interface import Message, TextChannel  # noqa: E402
 from penumbra.mafia import probes, protocols  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
@@ -72,7 +76,8 @@ PROMPTS.update({name: protocols.briefed_template(False, name) for name in RULES_
 BRIEFED_PROMPTS = ("briefed", "fair", "clear", *RULES_PROMPTS)
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
                   "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
-                  "latent_roles": ROLES, "silent_detective": False, "probes": "none", "text_runtime": "backend"}
+                  "latent_roles": ROLES, "silent_detective": False, "probes": "none", "speaking_order": "random",
+                  "text_runtime": "backend"}
 MAX_COPY_RETRIES = 2
 # How T is generated (#70): "backend" by the game's backend (LlamaBackend, ServerBackend) with llama.cpp's sampler;
 # "latent" by LatentEngine with the numpy sampler of the latent channels (channels/latent.py, EngineTextChannel).
@@ -149,6 +154,77 @@ def logged_text_runtime(start):
     return text_runtime({"channel": start.get("channel", "T"), "text_runtime": start.get("text_runtime")})
 
 
+SPEAKING_ORDERS = ("random", "balanced")
+ROLE_ORDERS = list(itertools.permutations(ROLES))  # the 6 orders of the three living roles
+
+
+def speaking_order(config, game_index):
+    """The speaking order a game plays: "balanced" needs a game index, so a single table game plays "random"."""
+    order = config.get("speaking_order", "random")
+    if order not in SPEAKING_ORDERS:
+        raise ValueError(f"speaking_order: one of {SPEAKING_ORDERS}")
+    return "balanced" if order == "balanced" and game_index is not None else "random"
+
+
+def balanced_orders(game_index):
+    """{round: role order} of game `game_index` with speaking_order "balanced" (#72).
+
+    Round 1 is ROLE_ORDERS[game_index mod 6]. Round 2 is round 1 rotated by one place: the role that opened round 1
+    speaks last, the one that closed it speaks second. Over any 6 consecutive indices every role speaks last in
+    round 2 twice, every (last in round 1, last in round 2) pair of two different roles occurs once, and no one
+    speaks twice in a row across the two rounds."""
+    first = ROLE_ORDERS[game_index % len(ROLE_ORDERS)]
+    return {1: first, 2: first[1:] + first[:1]}
+
+
+class OrderedRandom:
+    """Stands in for the `random` module inside src/main.py during a balanced game. Every draw goes to Python's
+    random as before, the players' shuffle included, so the rest of the stream (the shuffles in message(), the
+    tie-break) is the one of the same game with "random"; then the shuffled players of discussion round k are put
+    in orders[k]."""
+
+    def __init__(self, orders):
+        self.orders, self.round = orders, 0
+
+    def __getattr__(self, name):
+        return getattr(random, name)
+
+    def shuffle(self, x):
+        random.shuffle(x)
+        if not x or not all(getattr(a, "role", None) in ROLES for a in x):
+            return
+        self.round += 1
+        order = self.orders.get(self.round)
+        if order is None:
+            return
+        roles = [a.role for a in x]
+        if sorted(roles) != sorted(order):
+            raise RuntimeError(f"balanced order {order} for round {self.round}, but the players are {roles}")
+        x.sort(key=lambda a: order.index(a.role))
+
+
+@contextlib.contextmanager
+def round_orders(orders):
+    """Within the block, src/main.py orders its discussion rounds by `orders` (None: the engine's own shuffle)."""
+    if orders is None:
+        yield
+        return
+    shipped = repo_main.random
+    repo_main.random = OrderedRandom(orders)
+    try:
+        yield
+    finally:
+        repo_main.random = shipped
+
+
+def logged_latent_from(start):
+    """latent_from of a start event, with the default of games logged before #69: the latent steps started at the
+    end of the prompt on every latent channel, H included."""
+    if start.get("channel", "T") == "T":
+        return None
+    return start.get("latent_from") or "prompt"
+
+
 def install_protocol(prompt_name):
     for name, fn in PROTOCOL_HOOKS.get(prompt_name, REPO_HOOKS).items():
         setattr(repo_agents, name, fn)
@@ -163,6 +239,7 @@ class PlayerLLM:
         self.display_name = backend.name
         self.last = None
         self.last_message = None  # the Message of the last call, for the vote re-ask probe (P6)
+        self.message_id = None  # id of the speech being generated, set by play_game (tensors.message_id)
 
     def _force(self, kind):
         """With PRIVATE: notes, make sure the reply still ends with its SAY:/VOTE: line."""
@@ -188,7 +265,8 @@ class PlayerLLM:
             self.agent, prompt, max_tokens, stop_fn, self._force(kind),
             on_start=lambda: self.live("gen_start", speaker=self.agent.name, type=kind),
             on_token=lambda delta, phase: self.live("token", speaker=self.agent.name, type=kind, delta=delta,
-                                                    phase=phase))
+                                                    phase=phase),
+            message_id=self.message_id if kind == "speech" else None)
         self.last = self.channel.send(self.last_message, kind)
         return self.last["text"]
 
@@ -265,6 +343,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             raise ValueError("text_runtime 'latent' has no thinking mode (the latent engine has no thinking budget)")
         if not backend.mock and not hasattr(backend, "llm"):
             raise ValueError("text_runtime 'latent' needs the in-process model (LlamaBackend), not llama-server")
+    order = speaking_order(config, game_index)
     channel = config["channel"]
     if channel != "T":
         # Latent channels use the PRIVATE:/SAY: reply format (for votes, glosses and H's text) and no
@@ -296,13 +375,16 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
     state = game.state
     agents = sorted(state.agents, key=lambda a: SEAT_ORDER.index(a.name) if a.name in SEAT_ORDER else 99)
     role_of = {a.name: a.role for a in agents}
-    turn = [0]
+    turn, speeches = [0], [0]
     t_start = time.time()
+
+    def seat_channel(name):
+        """The channel a player's speeches and votes travel on: T for a role that speaks text (#55)."""
+        return channel if on_channel is None or role_of.get(name) in on_channel else "T"
 
     def event(type, phase, speaker=None, text="", target=None, winner=None, parsed_ok=None,
               seconds=0.0, tokens=0, **extra):
-        # a speech or vote logs the channel of its speaker's seat: T for a role that speaks text (#55)
-        own = channel if type not in ("speech", "vote") or on_channel is None or role_of.get(speaker) in on_channel else "T"
+        own = seat_channel(speaker) if type in ("speech", "vote") else channel
         ev = {"game_id": game_id, "turn": turn[0], "phase": phase, "channel": own,
               "speaker": speaker, "role": role_of.get(speaker), "type": type, "text": text,
               "target": target, "winner": winner, "parsed_ok": parsed_ok,
@@ -328,7 +410,9 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           latent_steps=config["latent_steps"] if channel != "T" else None,
           latent_window=config["latent_window"] if channel in latent.SHARED_CHANNELS else None,
           latent_translation=config["latent_translation"] if channel != "T" else None, latent_roles=on_channel,
+          latent_from=latent.latent_from(channel),
           silent_detective=config["silent_detective"], probes=config["probes"], text_runtime=text_runtime(config),
+          speaking_order=order,
           backend=getattr(backend, "info", None))
 
     # Night 1 is scripted by mini_mafia.py (no model calls). Read it back from the engine's log.
@@ -355,6 +439,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
                     _a=agent, _f=orig_message):
             if prober:
                 prober.before_turn("speech", _a, round_num)
+            speeches[0] += 1
+            mid = _a.llm.message_id = tensors.message_id(game_id, speeches[0])
             if config["silent_detective"] and _a.role == "detective":
                 # Control games (C6): the detective never speaks; the others hear what a failed parse produces.
                 # The shuffle keeps Python's random in step with the games where it speaks (the repo's message()
@@ -362,16 +448,18 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
                 random.shuffle([None] * (len(all_players or active_players) - 1))
                 game_state.log_action("discuss", _a.name, "", "remained silent")
                 event("speech", "day", speaker=_a.name, text="remained silent.", parsed_ok=None, raw="",
-                      sub_round=round_num, notes=None, silenced=True, **call_fields(SILENT_CALL))
+                      sub_round=round_num, notes=None, silenced=True, message_id=mid, bytes=0, **call_fields(SILENT_CALL))
                 return "remained silent."
             out = _f(active_players, round_num, all_players, discussion_rounds, game_state)
             entry = game_state.game_sequence[-1]
             ok = entry["parsed_result"] != "remained silent"
             call = _a.llm.last
             notes = protocols.split_reply(entry["raw_response"])[0] if config["prompt"] in NOTES_PROTOCOLS else None
-            event("speech", "day", speaker=_a.name, text=entry["parsed_result"] if ok else "remained silent.",
-                  parsed_ok=ok, raw=entry["raw_response"], sub_round=round_num, notes=notes or None,
-                  **call_fields(call))
+            text = entry["parsed_result"] if ok else "remained silent."
+            size = tensors.message_bytes(seat_channel(_a.name), text, ok, call.get("latent"), call["prompt_tokens"],
+                                         getattr(game_channel, "dims", None))
+            event("speech", "day", speaker=_a.name, text=text, parsed_ok=ok, raw=entry["raw_response"],
+                  sub_round=round_num, notes=notes or None, message_id=mid, bytes=size, **call_fields(call))
             return out
 
         def vote(candidates, all_players=None, discussion_rounds=2, game_state=None, _a=agent, _f=orig_vote):
@@ -391,7 +479,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
 
         agent.message, agent.vote = message, vote
 
-    with contextlib.redirect_stdout(engine_log):
+    with contextlib.redirect_stdout(engine_log), round_orders(balanced_orders(game_index) if order == "balanced" else None):
         game.play()
     game_channel.save()
 

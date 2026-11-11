@@ -85,6 +85,7 @@ def batch_label(config):
             + single_role_label(config)
             + ("-rtlatent" if engine.text_runtime(config) == "latent" else "")
             + ("-silentdet" if config.get("silent_detective") else "")
+            + ("-balanced" if config.get("speaking_order") == "balanced" else "")
             + (f"-probes{config['probes']}" if config.get("probes", "none") != "none" else ""))
 
 
@@ -242,7 +243,8 @@ class Table:
                 "sampling": self.args.sampling, "channel": "T", "latent_steps": engine.DEFAULT_CONFIG["latent_steps"],
                 "latent_window": engine.DEFAULT_CONFIG["latent_window"],
                 "latent_translation": engine.DEFAULT_CONFIG["latent_translation"],
-                "latent_roles": list(engine.ROLES), "text_runtime": engine.DEFAULT_CONFIG["text_runtime"]}
+                "latent_roles": list(engine.ROLES), "text_runtime": engine.DEFAULT_CONFIG["text_runtime"],
+                "speaking_order": engine.DEFAULT_CONFIG["speaking_order"]}
 
     def job_config(self, body):
         """Game settings from a request body, falling back to the command-line defaults."""
@@ -271,6 +273,8 @@ class Table:
             cfg["text_runtime"] = body["text_runtime"]
         if engine.text_runtime(cfg) == "latent":  # the latent engine has no thinking mode
             cfg["thinking"] = False
+        if body.get("speaking_order") in engine.SPEAKING_ORDERS:  # "balanced" applies to batches; single games have no index
+            cfg["speaking_order"] = body["speaking_order"]
         if cfg["channel"] != "T":  # latent channels: no thinking block, PRIVATE:/SAY: reply format
             cfg["thinking"] = False
             if cfg["prompt"] not in engine.BRIEFED_PROMPTS:

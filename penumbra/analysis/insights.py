@@ -1,4 +1,5 @@
-"""What do the latent channels change? A report from games.jsonl and data/logs/latents/*.npz.
+"""What do the latent channels change? A report from games.jsonl and data/logs/latents/*.npz (both layouts:
+channels/tensors.py).
 
     python penumbra\\analysis\\insights.py [--since 2026-10-04]
 
@@ -15,6 +16,14 @@
    accuracy with low villager accuracy = the private information is in the vectors, but the listening
    model cannot use it.
 5. Logit lens: how word-like the latent vectors are (share of lens tokens that are words).
+6. Beliefs (beliefs.py, from the P3 probe in the probes.jsonl next to the log): K1 the villager's belief in the real
+   mafioso before the vote, K2 how far a mafioso or a detective speech moves it (per-speech counterparts of m and
+   d), K3 whether the vote follows the belief (counterpart of v), and their differences against T.
+7. Speaking order: the mafia win rate per channel, by the role that speaks last in round 2 (#72). In the
+   Mini-Mafia benchmark the last speaker matters; with speaking_order "balanced" every role is last equally often.
+8. Silent-detective arm: games in which the detective never speaks (#71), on every channel. The villager has only
+   the mafioso's messages to go on, so a latent channel that beats T-silent gave the role away. These games are
+   reported only here: sections 1-7 leave them out.
 """
 import argparse
 import json
@@ -27,8 +36,10 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from penumbra.analysis import beliefs  # noqa: E402
 from penumbra.analysis.stats import (bootstrap, interval, mafia_logit, mafia_rate, mdv, paired,  # noqa: E402
                                      seat_label, villager_accuracy)
+from penumbra.channels import tensors  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG_DIR = ROOT / "data" / "logs"
@@ -122,8 +133,52 @@ def load_games(path, since):
             continue
         if not s0.get("prompt_hash"):  # fair v1 (before the "To win" fix) recorded no hash
             continue
-        out.append(evs)
+        out.append(tensors.with_defaults(evs))
     return out
+
+
+def silent(game):
+    """Whether the detective never spoke in this game (the silent-detective arm; false for games before #61)."""
+    return bool(game[0].get("silent_detective"))
+
+
+def common(a, b):
+    """The games of a and of b that share a game index and a seed, so that paired() holds for the two runs while a
+    batch is still being played (one run further along than the other)."""
+    ka = {(g[0].get("game_index"), g[0].get("seed")) for g in a}
+    kb = {(g[0].get("game_index"), g[0].get("seed")) for g in b}
+    both = ka & kb
+    return ([g for g in a if (g[0].get("game_index"), g[0].get("seed")) in both],
+            [g for g in b if (g[0].get("game_index"), g[0].get("seed")) in both])
+
+
+def silent_arm(rows):
+    """Section 8: the villager's accuracy per channel in the silent-detective games, and the difference with
+    T-silent over the games both runs played with the same seed (paired by game index)."""
+    lines = ["", "## 8. Silent-detective arm (the detective never speaks)", "",
+             "The detective never speaks, so the villager has only the mafioso's messages: on T it can judge only the",
+             "mafioso's words. A latent channel whose villager beats T-silent read the role from the channel. The",
+             "difference is paired by game index (game i of both runs has the same seed); pairs counts the games both",
+             "runs have played.", ""]
+    if not rows:
+        return lines + ["No silent-detective games with these settings yet."]
+    lines += ["| Channel | Games | Villager votes for the mafioso (95% CI) | Mafia wins (95% CI) | vs T-silent: pairs | Difference (95% CI) |",
+              "|---|---|---|---|---|---|"]
+    diff = lambda x, y: villager_accuracy(x) - villager_accuracy(y)
+    for ch in sorted(rows, key=rank):
+        r = rows[ch]
+        row = (f"| {ch} | {r['n']} | {r['vil_right'] / r['vil_n']:.0%} ({ci(villager_accuracy, r['games'])}) | "
+               f"{r['maf'] / r['n']:.0%} ({ci(mafia_rate, r['games'])}) |")
+        a, b = common(r["games"], rows["T"]["games"]) if ch != "T" and "T" in rows else ([], [])
+        if a and paired([a, b]):
+            lo, hi = interval(bootstrap([a, b], diff))
+            row += f" {len(a)} | {diff(a, b):+.0%} ({lo:+.0%} to {hi:+.0%}) |"
+        elif ch == "T":
+            row += " reference | |"
+        else:
+            row += " no paired games | |"
+        lines.append(row)
+    return lines
 
 
 def outcomes(games):
@@ -170,13 +225,8 @@ def probe(games):
     for g in games:
         if ": " in key(g):  # single-role games (#55): one role's vectors, nothing to tell apart
             continue
-        f = LATENT_DIR / f"{g[0]['game_id']}.npz"
-        if not f.exists():
-            continue
-        z = np.load(f)
-        meta = json.loads(str(z["meta"]))
-        for k, m in meta.items():
-            v = z[f"L{k}"].astype(np.float32)
+        for m in tensors.load_game(g[0]["game_id"], LATENT_DIR, events=g).values():
+            v = m["vectors"]
             if len(v):
                 X.append(v.mean(axis=0))
                 X1.append(v[0])
@@ -210,6 +260,37 @@ def lens_summary(games):
                 share[key(g)][0] += bool(word.match(t))
                 share[key(g)][1] += 1
     return by, share
+
+
+def last_speaker(game, sub_round=2):
+    """The role that speaks last in discussion round `sub_round` (a silenced detective counts: it holds the turn)."""
+    speeches = [e for e in game if e["type"] == "speech" and e.get("sub_round") == sub_round]
+    return speeches[-1]["role"] if speeches else None
+
+
+def speaking_order_section(rows):
+    """Section 7: per channel, the mafia win rate in the games in which each role speaks last in round 2."""
+    roles = ("mafioso", "detective", "villager")
+    lines = ["", "## 7. Mafia wins by the role that speaks last in round 2", "",
+             "In the Mini-Mafia benchmark the Mafia wins more often when the mafioso speaks last. Runs with",
+             "speaking_order \"balanced\" (#72) give every role the last word in a third of the games; with \"random\"",
+             "the strata are as the shuffle left them. Wilson 95% intervals.", "",
+             "| Channel | Speaking order | Mafioso last | Detective last | Villager last |", "|---|---|---|---|---|"]
+    for ch in sorted(rows, key=rank):
+        gs = rows[ch]["games"]
+        by = defaultdict(list)
+        for g in gs:
+            by[last_speaker(g)].append(g[-1]["winner"] == "mafia")
+        if not any(by[r] for r in roles):
+            continue
+        orders = sorted({g[0].get("speaking_order", "random") for g in gs})
+        cells = []
+        for r in roles:
+            k, n = sum(by[r]), len(by[r])
+            p, lo, hi = wilson(k, n)
+            cells.append(f"{k}/{n} = {p:.0%} ({lo:.0%}–{hi:.0%})" if n else "–")
+        lines.append(f"| {ch} | {' + '.join(orders)} | " + " | ".join(cells) + " |")
+    return lines
 
 
 def channel_effects(rows):
@@ -250,10 +331,12 @@ def main():
     ap.add_argument("--log", default=str(ROOT / "data" / "pilot" / "games.jsonl"))
     ap.add_argument("--since", default=None, help="only games from this date on, e.g. 2026-10-04")
     args = ap.parse_args()
-    games = load_games(args.log, args.since)
+    loaded = load_games(args.log, args.since)
+    games = [g for g in loaded if not silent(g)]  # the silent-detective arm is section 8 only
     rows = outcomes(games)
     lines = ["# Latent channel insights", "",
-             "Settings compared: fair prompt, no thinking, Qwen sampling (T games with the same settings are the baseline).", "",
+             "Settings compared: fair prompt, no thinking, Qwen sampling (T games with the same settings are the baseline).",
+             "Sections 1-7 leave out the silent-detective games; section 8 reports them.", "",
              "## 1. Outcomes per channel", "",
              "The villager is the swing vote: the detective votes for the mafioso from its own investigation, the",
              "mafioso votes for someone else. So read a channel by the villager's accuracy against a coin flip, and",
@@ -302,6 +385,15 @@ def main():
         w, n = share[ch]
         top = ", ".join(f"{t!r} {c}" for t, c in by[ch].most_common(6))
         lines.append(f"- {ch}: {w / n:.0%} of lens tokens are words; most common: {top}")
+    probes = beliefs.load_probes(Path(args.log).with_name("probes.jsonl"))
+    lines += ["", "## 6. Beliefs from the P3 probe (K1, K2, K3)", "",
+              "After every speech each player is asked which other player is the mafioso; the probability it gives the",
+              "real mafioso is its belief. K1: the villager's belief before the vote. K2: how far one speech moves a",
+              "listener's belief (a mafioso speech: the per-speech m; a detective speech: the per-speech d). K3: AUROC of",
+              "K1 for the villager's vote going to the mafioso (v; 0.5 = the vote ignores the belief).", ""]
+    lines += beliefs.report({ch: rows[ch]["games"] for ch in sorted(rows, key=rank)}, beliefs.beliefs(games, probes))
+    lines += speaking_order_section(rows)
+    lines += silent_arm(outcomes([g for g in loaded if silent(g)]))
     report = "\n".join(lines)
     out = LOG_DIR / "latent_insights.md"
     out.parent.mkdir(parents=True, exist_ok=True)
