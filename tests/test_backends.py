@@ -159,3 +159,23 @@ def test_server_backend_refuses_a_smaller_context(server):
     server["n_ctx"] = 2048
     with pytest.raises(ValueError, match="-c 4096"):
         llm.ServerBackend(server["url"], n_ctx=4096)
+
+
+def test_server_backend_reuses_one_connection_for_small_requests(server, monkeypatch):
+    """generate() decodes after every token; a new connection per call exhausted Windows' sockets (WinError 10055)."""
+    opened = []
+    real = llm.http.client.HTTPConnection
+
+    class Counting(real):
+        def __init__(self, *a, **k):
+            opened.append(1)
+            super().__init__(*a, **k)
+
+    monkeypatch.setattr(llm.http.client, "HTTPConnection", Counting)
+    b = llm.ServerBackend(server["url"])
+    before = len(opened)
+    for _ in range(20):
+        b._decode([ord("a")])
+    # the fake server answers HTTP/1.0 and closes after each reply, so http.client reopens the same object's
+    # socket; what must not grow is the number of connection objects (and with a keep-alive server, sockets)
+    assert len(opened) == before

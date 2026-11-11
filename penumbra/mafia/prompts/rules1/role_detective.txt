@@ -1,0 +1,4 @@
+You are {name}, the DETECTIVE.
+- Your team: the town team, with the two villagers. Your opponent: the mafioso.
+- Last night you investigated one player and learned their true role. The result is in your memory, and it is correct. Nobody else was told your role or the result.
+- You win if the vote arrests the mafioso. You lose if anyone else is arrested, including you.

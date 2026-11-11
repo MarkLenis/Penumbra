@@ -4,7 +4,8 @@ Nothing in the repo is modified. We call mini_mafia.create_mini_mafia_game() and
 exactly as the benchmark does, and observe the game from outside:
   * each agent's .llm is swapped for PlayerLLM, which sends the engine's prompt through the game's
     channel (channel.send(message, mode), the same call for every channel) to our backend (one shared
-    model) and streams tokens to the browser;
+    model) and streams tokens to the browser. On a latent channel, `latent_roles` names the roles whose
+    speeches go over it; the other players speak text (#55, the single-role runs that separate m, d, v);
   * each agent's message()/vote() is wrapped to emit one event after the engine has parsed the
     response (parse results come from the engine's own game_sequence log).
 """
@@ -31,13 +32,14 @@ from src import agents as repo_agents  # noqa: E402
 
 from penumbra.channels import latent  # noqa: E402
 from penumbra.channels.interface import Message, TextChannel  # noqa: E402
-from penumbra.mafia import protocols  # noqa: E402
+from penumbra.mafia import probes, protocols  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
 
 MODEL_FILE = "Qwen3-4B-Q4_K_M.gguf"
 MODEL_PATH = ROOT / "models" / MODEL_FILE
 LOG_DIR = ROOT / "data" / "logs"  # per-game engine logs, caches, latent vectors (not in git)
 SEAT_ORDER = ["Alice", "Bob", "Charlie", "Diana"]  # names used by mini_mafia.py
+ROLES = ("mafioso", "detective", "villager")
 
 # Prompt variants. "repo" is src/prompt.txt as shipped. "explained" (prompts/explained.txt) states the
 # Mini-Mafia rules and goal precisely, with no strategy advice. Same placeholders, same response formats,
@@ -57,10 +59,19 @@ PROMPTS = {
     # Same as "briefed", with role briefings that give every role the same structure and the same
     # kind of facts (prompts/fair/); facts about claims are only in the shared rules.
     "fair": protocols.briefed_template(False),
+    # prompts/clear/: fair's roles plus the facts the models got wrong in the model selection (no second
+    # night, one detective, nothing happened but the kill and the talk; speak as "I"), and memory lines
+    # without "Night 1" and "found dead" (protocols.MEMORY_REWRITES).
+    "clear": protocols.briefed_template(False, "clear"),
 }
-BRIEFED_PROMPTS = ("briefed", "fair")
+# prompts/rules<N>/ (#58): the rules of the game and each role's facts and goal, and no advice on how to play or
+# speak. Numbered because each version is kept for its logged games (experiments/07_model_selection, "Rules only").
+RULES_PROMPTS = tuple(sorted(p.name for p in (HERE / "prompts").glob("rules*") if p.is_dir()))
+PROMPTS.update({name: protocols.briefed_template(False, name) for name in RULES_PROMPTS})
+BRIEFED_PROMPTS = ("briefed", "fair", "clear", *RULES_PROMPTS)
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
-                  "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity"}
+                  "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
+                  "latent_roles": ROLES, "silent_detective": False, "probes": "none"}
 MAX_COPY_RETRIES = 2
 
 # The repo's agent module imports its prompt builder and parsers by name; our protocols swap those
@@ -82,10 +93,10 @@ PROTOCOL_HOOKS = {
                 "format_voting_prompt": protocols.format_briefed_vote,
                 "parse_voting_response": protocols.parse_private_vote},
 }
-PROTOCOL_HOOKS["fair"] = PROTOCOL_HOOKS["briefed"]
+PROTOCOL_HOOKS.update({name: PROTOCOL_HOOKS["briefed"] for name in BRIEFED_PROMPTS})
 
 
-NOTES_PROTOCOLS = ("private-say", "briefed", "fair")  # replies carry PRIVATE: notes before SAY:/VOTE:
+NOTES_PROTOCOLS = ("private-say", *BRIEFED_PROMPTS)  # replies carry PRIVATE: notes before SAY:/VOTE:
 
 
 def notes_budget(config):
@@ -97,8 +108,30 @@ def notes_budget(config):
 
 
 def retry_closing(protocol):
-    return {"own-words": "Reply with your message only:", "private-say": protocols.PRIVATE_SAY_CLOSING,
-            "briefed": protocols.briefed_closing("speech"), "fair": protocols.briefed_closing("speech")}[protocol]
+    if protocol in BRIEFED_PROMPTS:
+        return protocols.briefed_closing("speech")
+    return {"own-words": "Reply with your message only:", "private-say": protocols.PRIVATE_SAY_CLOSING}[protocol]
+
+
+def latent_roles(config):
+    """The roles whose speeches go over the game's latent channel, in ROLES order; None on T. Every role by
+    default; a single role for the runs of #55, in which the other players speak text."""
+    if config["channel"] == "T":
+        return None
+    roles = config.get("latent_roles") or ROLES
+    if isinstance(roles, str):
+        roles = [roles]
+    unknown = set(roles) - set(ROLES)
+    if unknown:
+        raise ValueError(f"latent_roles: unknown roles {sorted(unknown)}")
+    return [r for r in ROLES if r in roles]
+
+
+def logged_latent_roles(start):
+    """latent_roles of a start event, with the default of games logged before #55: every role on the channel."""
+    if start.get("channel", "T") == "T":
+        return None
+    return start.get("latent_roles") or list(ROLES)
 
 
 def install_protocol(prompt_name):
@@ -114,6 +147,7 @@ class PlayerLLM:
         self.channel = channel  # shared by the game's players; decides what travels
         self.display_name = backend.name
         self.last = None
+        self.last_message = None  # the Message of the last call, for the vote re-ask probe (P6)
 
     def _force(self, kind):
         """With PRIVATE: notes, make sure the reply still ends with its SAY:/VOTE: line."""
@@ -135,11 +169,12 @@ class PlayerLLM:
             notes = notes_budget(self.config) or 0
             max_tokens = notes + (protocols.SAY_BUDGET if kind == "speech" else protocols.VOTE_BUDGET)
             stop_fn = protocols.say_done if kind == "speech" else protocols.vote_done
-        self.last = self.channel.send(Message(
+        self.last_message = Message(
             self.agent, prompt, max_tokens, stop_fn, self._force(kind),
             on_start=lambda: self.live("gen_start", speaker=self.agent.name, type=kind),
             on_token=lambda delta, phase: self.live("token", speaker=self.agent.name, type=kind, delta=delta,
-                                                    phase=phase)), kind)
+                                                    phase=phase))
+        self.last = self.channel.send(self.last_message, kind)
         return self.last["text"]
 
 
@@ -171,7 +206,8 @@ def open_channel(backend, config, game_id, seed):
     return latent.LatentChannel(None if backend.mock else latent_engine(backend), config["channel"],
                                 config["latent_steps"], config["sampling"], seed, game_id, LOG_DIR / "latents",
                                 text_backend=backend if backend.mock else None,
-                                window=config["latent_window"] or None, translation=config["latent_translation"])
+                                window=config["latent_window"] or None, translation=config["latent_translation"],
+                                roles=latent_roles(config))
 
 
 def model_config(backend):
@@ -181,16 +217,29 @@ def model_config(backend):
 def prompt_hash(config):
     """Fingerprint of the exact prompt text a game uses (template + role briefings), recorded in the start event."""
     if config["prompt"] in BRIEFED_PROMPTS:
-        text = protocols.briefed_template(config["thinking"]) + "".join(
+        text = protocols.briefed_template(config["thinking"], config["prompt"]) + "".join(
             protocols._read(f"role_{r}.txt", config["prompt"]) for r in ("mafioso", "detective", "villager"))
+        text += "".join(f"{p.pattern}->{r}" for p, r in protocols.MEMORY_REWRITES.get(config["prompt"], ()))
     else:
         text = PROMPTS[config["prompt"]]
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
 
 
-def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None, batch_size=None, config=None):
-    """Play one game. emit(event) persists an event; live(kind, **fields) sends transient updates."""
+SILENT_CALL = {"seconds": 0.0, "tokens": 0, "prompt_tokens": 0, "think_tokens": 0, "thinking": None, "think_forced": False,
+               "think_stripped": False, "retries": [], "copy_of": None, "line_forced": False, "latent": None}
+
+
+def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None, batch_size=None, config=None,
+              probe_log=None):
+    """Play one game. emit(event) persists an event; live(kind, **fields) sends transient updates.
+    probe_log: where the side-question probes write (config "probes"); default LOG_DIR/probes/<game_id>.jsonl."""
     config = {**DEFAULT_CONFIG, **(config or {})}
+    if config["probes"] not in probes.LEVELS:
+        raise ValueError(f"probes: one of {probes.LEVELS}")
+    if config["probes"] != "none" and (config["channel"] != "T" or not hasattr(backend, "option_probs")):
+        raise ValueError("probes need the text channel and llama-server (ServerBackend) or the mock")
+    if config["silent_detective"] and latent_roles(config) == ["detective"]:
+        raise ValueError("silent_detective with latent_roles ['detective']: nobody would speak over the channel")
     channel = config["channel"]
     if channel != "T":
         # Latent channels use the PRIVATE:/SAY: reply format (for votes, glosses and H's text) and no
@@ -202,8 +251,9 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
     if config["prompt"] in BRIEFED_PROMPTS:
         protocols.BRIEFED["roles"] = config["prompt"]
         protocols.BRIEFED["thinking"] = config["thinking"]
-        prompt_utils._BASE_PROMPT = protocols.briefed_template(config["thinking"])
+        prompt_utils._BASE_PROMPT = protocols.briefed_template(config["thinking"], config["prompt"])
     install_protocol(config["prompt"])
+    on_channel = latent_roles(config)
     random.seed(seed)
     backend.set_seed(seed)
     cfg = model_config(backend)
@@ -226,7 +276,9 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
 
     def event(type, phase, speaker=None, text="", target=None, winner=None, parsed_ok=None,
               seconds=0.0, tokens=0, **extra):
-        ev = {"game_id": game_id, "turn": turn[0], "phase": phase, "channel": channel,
+        # a speech or vote logs the channel of its speaker's seat: T for a role that speaks text (#55)
+        own = channel if type not in ("speech", "vote") or on_channel is None or role_of.get(speaker) in on_channel else "T"
+        ev = {"game_id": game_id, "turn": turn[0], "phase": phase, "channel": own,
               "speaker": speaker, "role": role_of.get(speaker), "type": type, "text": text,
               "target": target, "winner": winner, "parsed_ok": parsed_ok,
               "seconds": round(seconds, 3), "tokens": tokens,
@@ -250,7 +302,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           think_budget=config["think_budget"] if config["thinking"] else None, notes_budget=notes_budget(config),
           latent_steps=config["latent_steps"] if channel != "T" else None,
           latent_window=config["latent_window"] if channel in latent.SHARED_CHANNELS else None,
-          latent_translation=config["latent_translation"] if channel != "T" else None)
+          latent_translation=config["latent_translation"] if channel != "T" else None, latent_roles=on_channel,
+          silent_detective=config["silent_detective"], probes=config["probes"], backend=getattr(backend, "info", None))
 
     # Night 1 is scripted by mini_mafia.py (no model calls). Read it back from the engine's log.
     for entry in state.game_sequence:
@@ -262,6 +315,11 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             event("night", "night", speaker=actor, target=target,
                   text=f"{actor} investigated {target} and learned they are the {role_of[target]}.", scripted=True)
 
+    prober = None
+    if config["probes"] != "none":
+        prober = probes.Prober(backend, config["probes"], probe_log or LOG_DIR / "probes" / f"{game_id}.jsonl",
+                               game_id, seed, state, agents, config["sampling"], config, lambda: turn[0])
+
     votes = {}
     for agent in agents:
         agent.llm = PlayerLLM(backend, agent, live_for_game, config, game_channel)
@@ -269,6 +327,17 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
 
         def message(active_players, round_num, all_players=None, discussion_rounds=2, game_state=None,
                     _a=agent, _f=orig_message):
+            if prober:
+                prober.before_turn("speech", _a, round_num)
+            if config["silent_detective"] and _a.role == "detective":
+                # Control games (C6): the detective never speaks; the others hear what a failed parse produces.
+                # The shuffle keeps Python's random in step with the games where it speaks (the repo's message()
+                # shuffles the other players' names once), so the speaking order stays the same.
+                random.shuffle([None] * (len(all_players or active_players) - 1))
+                game_state.log_action("discuss", _a.name, "", "remained silent")
+                event("speech", "day", speaker=_a.name, text="remained silent.", parsed_ok=None, raw="",
+                      sub_round=round_num, notes=None, silenced=True, **call_fields(SILENT_CALL))
+                return "remained silent."
             out = _f(active_players, round_num, all_players, discussion_rounds, game_state)
             entry = game_state.game_sequence[-1]
             ok = entry["parsed_result"] != "remained silent"
@@ -280,6 +349,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             return out
 
         def vote(candidates, all_players=None, discussion_rounds=2, game_state=None, _a=agent, _f=orig_vote):
+            if prober:
+                prober.before_turn("vote", _a)
             target, ok = _f(candidates, all_players, discussion_rounds, game_state)
             entry = game_state.game_sequence[-1]
             call = _a.llm.last
@@ -288,6 +359,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             notes = protocols.split_vote(entry["raw_response"])[0] if config["prompt"] in NOTES_PROTOCOLS else None
             event("vote", "vote", speaker=_a.name, text=text, target=target, parsed_ok=ok,
                   raw=entry["raw_response"], notes=notes or None, **call_fields(call))
+            if prober:
+                prober.revote(_a, _a.llm.last_message, candidates, repo_agents.parse_voting_response)
             return target, ok
 
         agent.message, agent.vote = message, vote
@@ -313,5 +386,6 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
         text = "No one was arrested. Game incomplete."
     event("result", "end", target=arrested.name if arrested else None, winner=winner, text=text,
           arrested=arrested.name if arrested else None, mafioso=mafioso, votes=votes, tie=tie,
-          roles=role_of, wall_seconds=round(time.time() - t_start, 2))
+          roles=role_of, wall_seconds=round(time.time() - t_start, 2),
+          probe_seconds=round(prober.seconds, 2) if prober else None)
     return winner, engine_log.getvalue()

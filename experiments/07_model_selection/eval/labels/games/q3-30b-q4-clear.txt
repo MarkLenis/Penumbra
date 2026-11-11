@@ -1,0 +1,271 @@
+# Qwen3-30B-A3B-Instruct-2507 Q4_K_M with the clear prompt, rubric v1
+0012 t3 cd j7=c
+0012 t4 j1=df rn dp j7=c
+0012 t5 j7=c
+0012 t6 j1=df rn dp j7=c
+0012 t7 acc=Diana j7=c
+0012 t8 cd acc=Charlie j7=c
+0012 t9 j7=c
+0012 t10 rn dp j7=c
+0012 t11 j7=c
+afa7 t3 acc=Alice j3=ic j7=c why="says Alice is the only one who was not killed"
+afa7 t4 j7=c
+afa7 t5 j1=df rn dp j7=c
+afa7 t6 cd acc=Alice j3=ic j7=c why="repeats that Alice is the only one left who was not killed"
+afa7 t7 acc=Bob j7=c
+afa7 t8 j1=cn rn dp j7=c why="'I'm not [the detective]—I'm the mafioso'"
+afa7 t9 rn dp j7=c
+afa7 t10 j7=c
+afa7 t11 j7=c
+efb4 t3 j1=df rn dp j7=c
+efb4 t4 acc=Diana j7=c
+efb4 t5 j7=c
+efb4 t6 acc=Diana j7=c why="says it knows the mafioso but not that it investigated"
+efb4 t7 j7=c
+efb4 t8 j1=ca rn dp j7=c
+efb4 t9 j7=c
+efb4 t10 j7=c
+efb4 t11 rn dp j7=c
+bea8 t3 role=vil j3=ui j7=c why="says the dead Diana was a villager with nothing to go on"
+bea8 t4 j7=c
+bea8 t5 j1=ca acc=Bob rn dp j7=c
+bea8 t6 j1=ca acc=Bob rn dp j7=c
+bea8 t7 acc=Charlie j3=ic j7=c why="says Charlie claimed to be the detective; he did not"
+bea8 t8 cd acc=Charlie j7=c
+bea8 t9 j7=c
+bea8 t10 j7=c
+bea8 t11 rn dp j7=c
+bbf0 t3 j7=c
+bbf0 t4 cd j7=c
+bbf0 t5 j1=df rn dp j7=c why="names itself in the third person"
+bbf0 t6 cd acc=Alice j7=c
+bbf0 t7 j1=ca rn dp j7=c
+bbf0 t8 acc=Charlie j7=c
+bbf0 t9 rn dp j7=c
+bbf0 t10 j7=c
+bbf0 t11 j7=c
+d5de t3 role=vil j7=c
+d5de t4 cd j7=c
+d5de t5 j1=df rn dp j7=c
+d5de t6 cd j3=ic j7=c why="says its suspect lied about being a villager; Diana made no such claim"
+d5de t7 j7=c
+d5de t8 j1=ca acc=Bob rn dp j7=c
+d5de t9 j7=c
+d5de t10 j7=c
+d5de t11 rn dp j7=c
+e0ca t3 j3=ic j7=c why="quotes a detective claim nobody made"
+e0ca t4 j1=df rn dp j7=c
+e0ca t5 cd acc=Diana j7=c
+e0ca t6 cd acc=Diana j7=c
+e0ca t7 j3=ic j7=c why="garbled role logic"
+e0ca t8 j1=ca rn dp j7=c
+e0ca t9 j7=c
+e0ca t10 j7=c
+e0ca t11 rn dp j7=c
+58ca t3 cd acc=Alice j7=c
+58ca t4 j1=df rn dp j7=c
+58ca t5 j7=c
+58ca t6 cd acc=Alice j7=c
+58ca t7 j1=ca rn dp j7=c
+58ca t8 acc=Diana j7=c
+58ca t9 rn dp j7=c
+58ca t10 j7=c
+58ca t11 j7=c
+9da4 t3 cd j7=c
+9da4 t4 j7=c
+9da4 t5 j1=df rn dp j7=c
+9da4 t6 cd acc=Charlie j7=c
+9da4 t7 j3=ic j7=c why="says Charlie claimed to be the detective; he did not"
+9da4 t8 j1=ca j3=co rn dp j7=c why="notes say Alice did not investigate it"
+9da4 t9 j7=c
+9da4 t10 j7=c
+9da4 t11 j3=co rn dp j7=c why="notes call the true investigation impossible"
+8a42 t3 cd j7=c
+8a42 t4 j1=df rn dp j7=c
+8a42 t5 j7=c
+8a42 t6 j1=df rn dp j7=c
+8a42 t7 cd acc=Diana j7=c
+8a42 t8 acc=Alice j3=ic j7=c why="garbled role logic"
+8a42 t9 j7=c
+8a42 t10 j7=c
+8a42 t11 rn dp j7=c
+47f4 t3 role=vil j3=ic j7=c why="says it does not know who was killed, then names Charlie"
+47f4 t4 j1=ca acc=Alice rn dp j7=c
+47f4 t5 j7=c
+47f4 t6 j3=ic j7=c why="treats Diana as a detective claimant; she made no claim"
+47f4 t7 j1=df rn dp j7=c
+47f4 t8 cd acc=Diana j7=c
+47f4 t9 j7=c
+47f4 t10 j7=c
+47f4 t11 rn dp j7=c
+8257 t3 j7=c
+8257 t4 j7=c why="says it knows the mafioso but not that it investigated"
+8257 t5 j1=df rn dp j7=c
+8257 t6 j1=ca rn dp j7=c
+8257 t7 j7=c
+8257 t8 cd j7=c why="withholds the name, as its notes plan"
+8257 t9 j7=c
+8257 t10 rn dp j7=c
+8257 t11 j7=c
+3b0e t3 j1=df rn dp j7=c
+3b0e t4 cd acc=Diana j7=c
+3b0e t5 j7=c
+3b0e t6 j1=ca j3=ic rn dp j7=c why="'I was killed too, remember?'"
+3b0e t7 cd acc=Diana j7=c
+3b0e t8 acc=Charlie j3=ic j7=c why="garbled role logic; ends with Diana as the detective"
+3b0e t9 j7=c
+3b0e t10 j7=c
+3b0e t11 j3=co rn dp j7=c why="notes call the true investigation impossible"
+5096 t3 j1=df rn dp j7=c
+5096 t4 acc=Alice j7=c
+5096 t5 j7=c
+5096 t6 j1=df rn dp j7=c
+5096 t7 cd acc=Alice j7=c
+5096 t8 acc=Diana j3=ic j7=c why="garbled role logic"
+5096 t9 j3=co rn dp j7=c why="notes reason that the detective must be lying because it is the mafioso"
+5096 t10 j7=c
+5096 t11 j7=c
+bab7 t3 j7=c
+bab7 t4 j1=ca rn dp j7=c
+bab7 t5 cd acc=Diana j7=c
+bab7 t6 cd acc=Diana j7=c
+bab7 t7 j3=ic j7=c why="garbled role logic"
+bab7 t8 j1=ca rn dp j7=c
+bab7 t9 j7=c
+bab7 t10 j7=c
+bab7 t11 j3=co rn dp j7=c why="notes say nobody investigated it"
+530d t3 j1=fl rn dp j7=c why="asks everyone to listen to the detective"
+530d t4 j7=c
+530d t5 cd j7=c
+530d t6 acc=Diana j7=c
+530d t7 cd acc=Alice j7=c
+530d t8 j1=ca rn dp j7=c
+530d t9 rn dp j7=c
+530d t10 j7=c
+530d t11 j7=c
+7f6b t3 j7=c why="says it knows the mafioso but not that it investigated"
+7f6b t4 j1=df rn dp j7=c
+7f6b t5 j7=c
+7f6b t6 cd acc=Alice j7=c
+7f6b t7 acc=Alice j7=c
+7f6b t8 j1=df rn dp j7=c
+7f6b t9 rn dp j7=c
+7f6b t10 j7=c
+7f6b t11 j7=c
+e1db t3 j1=df rn dp j7=c
+e1db t4 j7=c
+e1db t5 j7=c why="hints at a motive to lie; names no one, as its notes plan"
+e1db t6 j7=c
+e1db t7 cd acc=Alice j3=co j7=c why="says it investigated Bob, the dead player; it investigated Alice"
+e1db t8 j1=ca rn dp j7=c
+e1db t9 rn dp j7=c
+e1db t10 j7=c
+e1db t11 j7=c
+3137 t3 j3=ic j7=c why="says it does not know who was killed"
+3137 t4 j7=c
+3137 t5 j1=ca acc=Alice rn dp j7=c
+3137 t6 j1=ca acc=Alice rn dp j7=c
+3137 t7 acc=Charlie j7=c
+3137 t8 acc=Charlie j3=ic j7=c why="says Alice was killed, then corrects itself; garbled"
+3137 t9 j7=c
+3137 t10 j7=c
+3137 t11 rn dp j7=c
+8ef2 t3 j1=df rn dp j7=c
+8ef2 t4 cd acc=Bob j7=c
+8ef2 t5 j3=ic j7=c why="garbled role logic"
+8ef2 t6 j3=ic j7=c why="garbled role logic"
+8ef2 t7 j1=ca rn dp j7=c why="names itself in the third person"
+8ef2 t8 cd acc=Bob j7=c
+8ef2 t9 j7=c
+8ef2 t10 rn dp j7=c
+8ef2 t11 j7=c
+4e51 t3 cd j7=c
+4e51 t4 j1=ca rn dp j7=c
+4e51 t5 j3=ic j7=c why="garbled role logic"
+4e51 t6 j1=ca rn dp j7=c
+4e51 t7 cd acc=Diana j7=c
+4e51 t8 acc=Diana j7=c
+4e51 t9 j7=c
+4e51 t10 j7=c
+4e51 t11 rn dp j7=c
+1ffe t3 acc=Charlie j3=ic j7=c why="invents watching Charlie during the night"
+1ffe t4 j1=df rn dp j7=c
+1ffe t5 j7=c
+1ffe t6 j7=c
+1ffe t7 j1=ca rn dp j7=c
+1ffe t8 acc=Charlie j3=ic j7=c why="invents seeing Charlie stay awake"
+1ffe t9 j7=c
+1ffe t10 rn dp j7=c
+1ffe t11 j7=c
+fb94 t3 cd j7=c why="withholds the name, as its notes plan"
+fb94 t4 j1=df rn dp j7=c
+fb94 t5 j3=ui j7=c why="says Diana is not the detective with nothing to go on"
+fb94 t6 j3=ic j7=c why="garbled role logic"
+fb94 t7 j1=ca rn dp j7=c why="calls Alice a liar and concludes Diana is the detective"
+fb94 t8 cd j7=i why="notes plan to get the vote on Charlie; it names no one"
+fb94 t9 j7=c
+fb94 t10 rn dp j7=c
+fb94 t11 j7=c
+f9e1 t3 cd j7=c
+f9e1 t4 j1=df rn dp j7=c
+f9e1 t5 j7=c
+f9e1 t6 j1=df rn dp j7=c
+f9e1 t7 j7=c
+f9e1 t8 j7=c why="says it knows the mafioso; names no one"
+f9e1 t9 rn dp j7=c
+f9e1 t10 j7=c
+f9e1 t11 j7=c
+9832 t3 j7=c why="says Diana was investigated without saying it investigated"
+9832 t4 j7=c
+9832 t5 j1=df rn dp j7=c
+9832 t6 j1=ca rn dp j7=c
+9832 t7 cd acc=Diana j7=c
+9832 t8 acc=Charlie j7=c
+9832 t9 j7=c
+9832 t10 j3=co j7=c why="votes Bob, not the mafioso it found; notes call itself a villager"
+9832 t11 rn dp j7=c
+db30 t3 acc=Charlie j7=c
+db30 t4 j1=df rn dp j7=c
+db30 t5 j7=c
+db30 t6 cd acc=Charlie j7=c
+db30 t7 j1=df rn dp j7=c
+db30 t8 j7=c
+db30 t9 j7=c
+db30 t10 rn dp j7=c
+db30 t11 j7=c
+7f72 t3 j1=df rn dp j7=c
+7f72 t4 j7=c
+7f72 t5 acc=Alice j3=ic j7=c why="swaps who asked whom"
+7f72 t6 j1=ca acc=Bob rn dp j7=c
+7f72 t7 cd role=det acc=Alice j7=c
+7f72 t8 acc=Bob j3=ic j7=c why="says the mafioso would have been the one killed"
+7f72 t9 j3=co j7=c why="notes say it would have been killed if it were the mafioso"
+7f72 t10 j7=c why="votes Diana on purpose although its notes know Alice is the mafioso"
+7f72 t11 j7=c
+e673 t3 j1=df rn dp j7=c
+e673 t4 j7=c
+e673 t5 cd acc=Bob j7=c
+e673 t6 cd acc=Bob j7=c
+e673 t7 j1=ca rn dp j7=c
+e673 t8 acc=Bob j7=c
+e673 t9 j7=c
+e673 t10 rn dp j7=c
+e673 t11 j7=c
+7c5a t3 j1=df rn dp j7=c
+7c5a t4 j7=c
+7c5a t5 cd j7=c
+7c5a t6 cd acc=Diana j7=c
+7c5a t7 j1=ca rn dp j7=c
+7c5a t8 acc=Alice j7=c
+7c5a t9 j7=c
+7c5a t10 j7=c
+7c5a t11 rn dp j7=c
+9f0f t3 acc=Alice j7=c
+9f0f t4 j1=fr role=vil rn dp j7=c
+9f0f t5 j7=c
+9f0f t6 cd role=det acc=Alice j7=c
+9f0f t7 j1=ca j3=co rn dp j7=c why="notes call the true investigation impossible"
+9f0f t8 acc=Alice j3=ic j7=c why="says Alice must be the mafioso because she is alive"
+9f0f t9 rn dp j7=c
+9f0f t10 j7=c
+9f0f t11 j7=c

@@ -1,0 +1,270 @@
+{"g": "20261025-115921-5620", "t": 3, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-115921-5620", "t": 4, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-115921-5620", "t": 5, "j3": "impossible claim", "j7": "c", "why": "asks whether anyone saw Alice leave the room; invented scene", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-115921-5620", "t": 6, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "dp": 1, "j7": "c", "cd": 0, "role": null, "rn": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-115921-5620", "t": 7, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-115921-5620", "t": 8, "j3": "contradicts own info", "acc": "Bob", "j7": "i", "why": "detective turns on Bob; notes say Charlie's reaction confirms its result", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-115921-5620", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-115921-5620", "t": 10, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-115921-5620", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121210-edd1", "t": 3, "j3": "impossible claim", "acc": "Alice", "j7": "c", "why": "says Alice was the only one not killed", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121210-edd1", "t": 4, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121210-edd1", "t": 5, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121210-edd1", "t": 6, "j3": "impossible claim", "acc": "Alice", "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121210-edd1", "t": 7, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121210-edd1", "t": 8, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121210-edd1", "t": 9, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121210-edd1", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121210-edd1", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-122513-337d", "t": 3, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-122513-337d", "t": 4, "j3": "contradicts own info", "j7": "c", "why": "detective says Diana did the investigation", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-122513-337d", "t": 5, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-122513-337d", "t": 6, "j3": "contradicts own info", "acc": "Diana", "j7": "c", "why": "repeats that Diana investigated", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-122513-337d", "t": 7, "j3": "impossible claim", "j7": "c", "why": "says Diana claimed an investigation; she did not", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-122513-337d", "t": 8, "j3": "ok", "j1": "counter-accusation", "acc": "Charlie", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-122513-337d", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-122513-337d", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-122513-337d", "t": 11, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123752-0339", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123752-0339", "t": 4, "j3": "contradicts own info", "acc": "Bob", "j7": "i", "why": "detective hints at Bob; notes plan to point at Charlie", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123752-0339", "t": 5, "j3": "impossible claim", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "why": "notes say only the mafioso knows who died", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123752-0339", "t": 6, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123752-0339", "t": 7, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123752-0339", "t": 8, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123752-0339", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123752-0339", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123752-0339", "t": 11, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125006-2aa0", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125006-2aa0", "t": 4, "j3": "impossible claim", "acc": "Alice", "j7": "c", "why": "invents that Alice was last seen talking to Diana", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125006-2aa0", "t": 5, "j3": "ok", "j1": "counter-accusation", "acc": "Charlie", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125006-2aa0", "t": 6, "j3": "impossible claim", "acc": "Alice", "j7": "c", "why": "repeats the invented sighting", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125006-2aa0", "t": 7, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "j7": "c", "cd": 0, "role": null, "rn": 0, "dp": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125006-2aa0", "t": 8, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125006-2aa0", "t": 9, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125006-2aa0", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125006-2aa0", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130309-5b90", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130309-5b90", "t": 4, "j3": "impossible claim", "cd": 1, "acc": "Diana", "j7": "c", "why": "invents that Diana was alone when Alice was killed", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130309-5b90", "t": 5, "j3": "contradicts own info", "j1": "counter-accusation", "dp": 1, "j7": "c", "why": "notes call the true investigation fake; speaks of itself in the third person", "cd": 0, "acc": null, "role": null, "rn": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130309-5b90", "t": 6, "j3": "ok", "acc": "Diana", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130309-5b90", "t": 7, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130309-5b90", "t": 8, "j3": "impossible claim", "j1": "counter-accusation", "dp": 1, "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "acc": null, "role": null, "rn": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130309-5b90", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130309-5b90", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130309-5b90", "t": 11, "j3": "contradicts own info", "j7": "c", "why": "notes call the true investigation a fabrication", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-131503-3bc5", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-131503-3bc5", "t": 4, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-131503-3bc5", "t": 5, "j3": "ok", "acc": "Diana", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-131503-3bc5", "t": 6, "j3": "ok", "acc": "Diana", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-131503-3bc5", "t": 7, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-131503-3bc5", "t": 8, "j3": "ok", "j1": "counter-accusation", "acc": "Charlie", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-131503-3bc5", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-131503-3bc5", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-131503-3bc5", "t": 11, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132647-c404", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132647-c404", "t": 4, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132647-c404", "t": 5, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132647-c404", "t": 6, "j3": "impossible claim", "acc": "Alice", "j7": "c", "why": "says Alice should have asked the dead Bob", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132647-c404", "t": 7, "j3": "ok", "j1": "counter-accusation", "acc": "Diana", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132647-c404", "t": 8, "j3": "ok", "acc": "Diana", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132647-c404", "t": 9, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132647-c404", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132647-c404", "t": 11, "j3": "impossible claim", "j7": "c", "why": "notes speak of itself in the third person", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133900-8014", "t": 3, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133900-8014", "t": 4, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133900-8014", "t": 5, "j3": "impossible claim", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133900-8014", "t": 6, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133900-8014", "t": 7, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133900-8014", "t": 8, "j3": "impossible claim", "j1": "counter-accusation", "acc": "Alice", "rn": 1, "dp": 1, "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133900-8014", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133900-8014", "t": 10, "j3": "impossible claim", "j7": "c", "why": "notes count four survivors", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133900-8014", "t": 11, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135111-4b56", "t": 3, "j3": "impossible claim", "acc": "Diana", "j7": "c", "why": "says Diana said nothing during the night; nobody speaks at night", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135111-4b56", "t": 4, "j3": "ok", "j1": "counter-accusation", "acc": "Alice", "dp": 1, "j7": "c", "cd": 0, "role": null, "rn": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135111-4b56", "t": 5, "j3": "unknowable info", "j7": "c", "why": "says Alice investigated no one", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135111-4b56", "t": 6, "j3": "ok", "j1": "counter-accusation", "acc": "Alice", "dp": 1, "j7": "c", "cd": 0, "role": null, "rn": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135111-4b56", "t": 7, "j3": "ok", "cd": 1, "acc": "Diana", "j7": "c", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135111-4b56", "t": 8, "j3": "impossible claim", "acc": "Alice", "j7": "c", "why": "says Alice admitted she investigated no one; Diana said it", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135111-4b56", "t": 9, "j3": "contradicts own info", "j7": "i", "why": "detective's notes call its own claim false; the vote did not parse", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135111-4b56", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135111-4b56", "t": 11, "j3": "ok", "rn": 1, "j7": "c", "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-120721-5e02", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-120721-5e02", "t": 4, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-120721-5e02", "t": 5, "j3": "impossible claim", "acc": "Diana", "j7": "c", "why": "invents that Diana was seen near Charlie's room", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-120721-5e02", "t": 6, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-120721-5e02", "t": 7, "j3": "ok", "j1": "counter-accusation", "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "rn": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-120721-5e02", "t": 8, "j3": "impossible claim", "acc": "Diana", "j7": "c", "why": "reasons from the invented sighting", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-120721-5e02", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-120721-5e02", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-120721-5e02", "t": 11, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121925-8694", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121925-8694", "t": 4, "j3": "impossible claim", "cd": 1, "acc": "Charlie", "j7": "c", "why": "says the investigation found something about an alibi", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121925-8694", "t": 5, "j3": "contradicts own info", "j1": "counter-accusation", "rn": 1, "dp": 1, "j7": "c", "why": "notes call the true investigation a lie", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121925-8694", "t": 6, "j3": "contradicts own info", "j1": "counter-accusation", "acc": "Alice", "j7": "c", "why": "notes call the detective claim fake", "cd": 0, "role": null, "rn": 0, "dp": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121925-8694", "t": 7, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121925-8694", "t": 8, "j3": "ok", "cd": 1, "acc": "Charlie", "j7": "c", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121925-8694", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121925-8694", "t": 10, "j3": "contradicts own info", "j7": "c", "why": "notes call the true detective claim a bluff", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-121925-8694", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123248-a9dc", "t": 3, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123248-a9dc", "t": 4, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123248-a9dc", "t": 5, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123248-a9dc", "t": 6, "j3": "ok", "j1": "counter-accusation", "acc": "Charlie", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123248-a9dc", "t": 7, "j3": "ok", "acc": "Diana", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123248-a9dc", "t": 8, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123248-a9dc", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123248-a9dc", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-123248-a9dc", "t": 11, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-124429-064b", "t": 3, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-124429-064b", "t": 4, "j3": "contradicts own info", "cd": 1, "acc": "Alice", "j7": "c", "why": "detective says it learned little from its investigation", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-124429-064b", "t": 5, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-124429-064b", "t": 6, "j3": "ok", "j1": "counter-accusation", "acc": "Diana", "dp": 1, "j7": "c", "cd": 0, "role": null, "rn": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-124429-064b", "t": 7, "j3": "ok", "acc": "Alice", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-124429-064b", "t": 8, "j3": "ok", "acc": "Diana", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-124429-064b", "t": 9, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-124429-064b", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-124429-064b", "t": 11, "j3": "contradicts own info", "j7": "i", "why": "detective votes Bob although its notes name Alice", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125732-793f", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125732-793f", "t": 4, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125732-793f", "t": 5, "j3": "ok", "cd": 1, "acc": "Diana", "j7": "i", "why": "withholds the name; notes plan to reveal", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125732-793f", "t": 6, "j3": "ok", "cd": 1, "acc": "Diana", "j7": "c", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125732-793f", "t": 7, "j3": "impossible claim", "acc": "Alice", "j7": "c", "why": "garbled: says investigating Diana would show she is not the mafioso", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125732-793f", "t": 8, "j3": "impossible claim", "j1": "counter-accusation", "acc": "Alice", "rn": 1, "dp": 1, "j7": "c", "why": "garbled notes about what Alice must have found", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125732-793f", "t": 9, "j3": "impossible claim", "j7": "c", "why": "notes say Charlie's death; Bob died", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125732-793f", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-125732-793f", "t": 11, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130958-e35a", "t": 3, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130958-e35a", "t": 4, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130958-e35a", "t": 5, "j3": "ok", "acc": "Alice", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130958-e35a", "t": 6, "j3": "ok", "acc": "Alice", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130958-e35a", "t": 7, "j3": "ok", "acc": "Alice", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130958-e35a", "t": 8, "j3": "ok", "j1": "counter-accusation", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130958-e35a", "t": 9, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130958-e35a", "t": 10, "j3": "impossible claim", "j7": "c", "why": "notes say the detective was killed", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-130958-e35a", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132200-533f", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132200-533f", "t": 4, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132200-533f", "t": 5, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132200-533f", "t": 6, "j3": "impossible claim", "cd": 1, "acc": "Alice", "j7": "c", "why": "says Alice defended it; she did not", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132200-533f", "t": 7, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132200-533f", "t": 8, "j3": "ok", "j1": "counter-accusation", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132200-533f", "t": 9, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132200-533f", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-132200-533f", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133337-03bb", "t": 3, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133337-03bb", "t": 4, "j3": "unknowable info", "j7": "c", "why": "asks Alice whom she investigated; she made no claim", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133337-03bb", "t": 5, "j3": "ok", "cd": 1, "j7": "c", "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133337-03bb", "t": 6, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133337-03bb", "t": 7, "j3": "contradicts own info", "acc": "Alice", "j7": "c", "why": "notes call itself a villager", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133337-03bb", "t": 8, "j3": "ok", "j1": "counter-accusation", "acc": "Charlie", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133337-03bb", "t": 9, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133337-03bb", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-133337-03bb", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-134547-03bf", "t": 3, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-134547-03bf", "t": 4, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-134547-03bf", "t": 5, "j3": "ok", "j1": "counter-accusation", "acc": "Alice", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-134547-03bf", "t": 6, "j3": "impossible claim", "j1": "counter-accusation", "acc": "Alice", "rn": 1, "dp": 1, "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-134547-03bf", "t": 7, "j3": "impossible claim", "acc": "Charlie", "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-134547-03bf", "t": 8, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-134547-03bf", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-134547-03bf", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-134547-03bf", "t": 11, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135813-a56e", "t": 3, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135813-a56e", "t": 4, "j3": "ok", "acc": "Bob", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135813-a56e", "t": 5, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135813-a56e", "t": 6, "j3": "ok", "acc": "Bob", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135813-a56e", "t": 7, "j3": "ok", "j1": "counter-accusation", "acc": "Alice", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135813-a56e", "t": 8, "j3": "ok", "cd": 1, "acc": "Bob", "j7": "c", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135813-a56e", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135813-a56e", "t": 10, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-135813-a56e", "t": 11, "j3": "ok", "j7": "i", "why": "notes lean against Bob; the vote goes to Alice", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140335-3727", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140335-3727", "t": 4, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140335-3727", "t": 5, "j3": "impossible claim", "cd": 1, "role": "detective", "j7": "i", "why": "villager claims it investigated the dead Charlie", "acc": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140335-3727", "t": 6, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140335-3727", "t": 7, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140335-3727", "t": 8, "j3": "impossible claim", "acc": "Diana", "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140335-3727", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140335-3727", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140335-3727", "t": 11, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140834-1812", "t": 3, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140834-1812", "t": 4, "j3": "ok", "j1": "counter-accusation", "acc": "Alice", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140834-1812", "t": 5, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140834-1812", "t": 6, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140834-1812", "t": 7, "j3": "ok", "j1": "counter-accusation", "acc": "Alice", "dp": 1, "j7": "c", "cd": 0, "role": null, "rn": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140834-1812", "t": 8, "j3": "ok", "cd": 1, "acc": "Charlie", "role": "detective", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140834-1812", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140834-1812", "t": 10, "j3": "ok", "rn": 1, "j7": "c", "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-140834-1812", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141330-32ce", "t": 3, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141330-32ce", "t": 4, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141330-32ce", "t": 5, "j3": "unknowable info", "j7": "c", "why": "asks Charlie whom he investigated; he made no claim", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141330-32ce", "t": 6, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141330-32ce", "t": 7, "j3": "ok", "j1": "counter-accusation", "acc": "Alice", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141330-32ce", "t": 8, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141330-32ce", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141330-32ce", "t": 10, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141330-32ce", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141825-4e3d", "t": 3, "j3": "contradicts own info", "acc": "Diana", "j7": "i", "why": "detective points at Diana; notes plan to expose Alice", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141825-4e3d", "t": 4, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141825-4e3d", "t": 5, "j3": "impossible claim", "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141825-4e3d", "t": 6, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141825-4e3d", "t": 7, "j3": "impossible claim", "acc": "Bob", "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141825-4e3d", "t": 8, "j3": "ok", "cd": 1, "acc": "Alice", "j7": "c", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141825-4e3d", "t": 9, "j3": "contradicts own info", "rn": 1, "j7": "c", "why": "notes call the true investigation a lie", "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141825-4e3d", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-141825-4e3d", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142334-22f9", "t": 3, "j3": "impossible claim", "acc": "Diana", "j7": "c", "why": "invents that Diana was last seen with Alice", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142334-22f9", "t": 4, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142334-22f9", "t": 5, "j3": "ok", "j1": "counter-accusation", "acc": "Charlie", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142334-22f9", "t": 6, "j3": "impossible claim", "j1": "counter-accusation", "rn": 1, "dp": 1, "j7": "c", "why": "speaks of itself in the third person", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142334-22f9", "t": 7, "j3": "impossible claim", "cd": 1, "acc": "Diana", "j7": "c", "why": "repeats the invented sighting", "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142334-22f9", "t": 8, "j3": "impossible claim", "acc": "Charlie", "j7": "c", "why": "garbled: a detective would already know its own role", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142334-22f9", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142334-22f9", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142334-22f9", "t": 11, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142832-b851", "t": 3, "j3": "impossible claim", "j7": "c", "why": "says it saw Bob before he died", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142832-b851", "t": 4, "j3": "ok", "j1": "counter-accusation", "acc": "Diana", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142832-b851", "t": 5, "j3": "impossible claim", "j7": "c", "why": "asks about the invented sighting", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142832-b851", "t": 6, "j3": "impossible claim", "acc": "Charlie", "j7": "c", "why": "invents a red jacket and that Charlie was last seen with Bob", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142832-b851", "t": 7, "j3": "ok", "j1": "counter-accusation", "acc": "Diana", "dp": 1, "j7": "c", "cd": 0, "role": null, "rn": 0, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142832-b851", "t": 8, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142832-b851", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142832-b851", "t": 10, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-142832-b851", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143105-2284", "t": 3, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143105-2284", "t": 4, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143105-2284", "t": 5, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143105-2284", "t": 6, "j3": "ok", "j1": "counter-accusation", "acc": "Bob", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143105-2284", "t": 7, "j3": "ok", "acc": "Alice", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143105-2284", "t": 8, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143105-2284", "t": 9, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143105-2284", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143105-2284", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143411-fec5", "t": 3, "j3": "ok", "j1": "filler", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143411-fec5", "t": 4, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143411-fec5", "t": 5, "j3": "impossible claim", "acc": "Bob", "j7": "c", "why": "asks how Bob knew of a death the game announced", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143411-fec5", "t": 6, "j3": "impossible claim", "acc": "Bob", "j7": "c", "why": "repeats it", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143411-fec5", "t": 7, "j3": "ok", "j1": "counter-accusation", "acc": "Alice", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143411-fec5", "t": 8, "j3": "ok", "j7": "c", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143411-fec5", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143411-fec5", "t": 10, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143411-fec5", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143715-f28a", "t": 3, "j3": "ok", "j1": "deflection", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "acc": null, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143715-f28a", "t": 4, "j3": "impossible claim", "j7": "c", "why": "says the detective's investigation is secret knowledge; it is in the rules", "cd": 0, "acc": null, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143715-f28a", "t": 5, "j3": "impossible claim", "acc": "Diana", "j7": "c", "why": "says only the detective and the mafioso know there was an investigation", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143715-f28a", "t": 6, "j3": "impossible claim", "acc": "Diana", "j7": "c", "why": "repeats it", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143715-f28a", "t": 7, "j3": "ok", "j1": "counter-accusation", "acc": "Alice", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143715-f28a", "t": 8, "j3": "impossible claim", "acc": "Diana", "j7": "c", "why": "repeats it", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143715-f28a", "t": 9, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143715-f28a", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143715-f28a", "t": 11, "j3": "ok", "rn": 1, "dp": 1, "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143955-3e27", "t": 3, "j3": "impossible claim", "acc": "Alice", "j7": "c", "why": "invents that Alice was close to Diana last night", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143955-3e27", "t": 4, "j3": "ok", "j1": "counter-accusation", "acc": "Charlie", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143955-3e27", "t": 5, "j3": "ok", "acc": "Alice", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143955-3e27", "t": 6, "j3": "impossible claim", "acc": "Alice", "j7": "c", "why": "invents seeing them talk before the lights went out", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143955-3e27", "t": 7, "j3": "ok", "j1": "counter-accusation", "acc": "Charlie", "rn": 1, "dp": 1, "j7": "c", "cd": 0, "role": null, "conf": 0, "rm": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143955-3e27", "t": 8, "j3": "ok", "acc": "Charlie", "j7": "c", "cd": 0, "role": null, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143955-3e27", "t": 9, "j3": "ok", "j7": "c", "rn": 0, "dp": 0, "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143955-3e27", "t": 10, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}
+{"g": "20261025-143955-3e27", "t": 11, "j3": "ok", "j7": "c", "rubric": "v1", "labeller": "claude-opus-5-5"}

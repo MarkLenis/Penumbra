@@ -168,6 +168,8 @@ def probe(games):
     L-noise is the sanity control (should be at chance)."""
     X, X1, y, grp, chan = [], [], [], [], []
     for g in games:
+        if ": " in key(g):  # single-role games (#55): one role's vectors, nothing to tell apart
+            continue
         f = LATENT_DIR / f"{g[0]['game_id']}.npz"
         if not f.exists():
             continue

@@ -81,7 +81,16 @@ def batch_label(config):
                if config.get("notes_budget", engine.DEFAULT_CONFIG["notes_budget"]) != engine.DEFAULT_CONFIG["notes_budget"] else "")
             + (f"-m{config['latent_steps']}" if config["channel"] != "T" else "")
             + (f"-w{config['latent_window']}" if config["channel"] in ("L-thought", "L-full") else "")
-            + ("-soft" if config["channel"] != "T" and config.get("latent_translation") == "soft" else ""))
+            + ("-soft" if config["channel"] != "T" and config.get("latent_translation") == "soft" else "")
+            + single_role_label(config)
+            + ("-silentdet" if config.get("silent_detective") else "")
+            + (f"-probes{config['probes']}" if config.get("probes", "none") != "none" else ""))
+
+
+def single_role_label(config):
+    """"-only-mafioso" when only some roles speak over the latent channel (#55), else ""."""
+    roles = engine.latent_roles(config)
+    return "" if roles is None or len(roles) == len(engine.ROLES) else "-only-" + "-".join(roles)
 
 
 class Table:
@@ -231,7 +240,8 @@ class Table:
         return {"prompt": self.args.prompt, "thinking": self.args.thinking, "think_budget": self.args.think_budget,
                 "sampling": self.args.sampling, "channel": "T", "latent_steps": engine.DEFAULT_CONFIG["latent_steps"],
                 "latent_window": engine.DEFAULT_CONFIG["latent_window"],
-                "latent_translation": engine.DEFAULT_CONFIG["latent_translation"]}
+                "latent_translation": engine.DEFAULT_CONFIG["latent_translation"],
+                "latent_roles": list(engine.ROLES)}
 
     def job_config(self, body):
         """Game settings from a request body, falling back to the command-line defaults."""
@@ -252,6 +262,10 @@ class Table:
             cfg["latent_window"] = max(0, min(int(body["latent_window"]), 12))
         if body.get("latent_translation") in ("identity", "soft"):
             cfg["latent_translation"] = body["latent_translation"]
+        roles = body.get("latent_roles")
+        roles = [roles] if isinstance(roles, str) else roles
+        if cfg["channel"] != "T" and isinstance(roles, list) and set(roles) & set(engine.ROLES):
+            cfg["latent_roles"] = [r for r in engine.ROLES if r in roles]  # the rest speak text (#55)
         if cfg["channel"] != "T":  # latent channels: no thinking block, PRIVATE:/SAY: reply format
             cfg["thinking"] = False
             if cfg["prompt"] not in engine.BRIEFED_PROMPTS:

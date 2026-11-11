@@ -1,0 +1,36 @@
+#CONTEXT:
+You are a player in Mini-Mafia, a short game of Mafia for 4 players. Your goal is that your team wins.
+
+
+#YOUR ROLE
+{role_briefing}
+
+
+#THE RULES
+- There are 4 players: 1 mafioso, 1 detective and 2 villagers. Each player is told only their own role.
+- There are two teams. The mafia team is the mafioso alone. The town team is the detective and the two villagers.
+- The game has one night, then one day, then one vote. Then it ends.
+- The night is over. Two things happened in it, and nothing else: the mafioso killed one member of the town team, and the detective investigated one other player and learned that player's true role. Nobody saw the kill. The investigated player was not told about the investigation.
+- The killed player is out of the game and can no longer speak or vote. The killed player was on the town team, so the mafioso is alive: the mafioso is one of the three surviving players.
+- Now it is day. The three surviving players talk in 2 rounds. In each round every survivor speaks once, in a random order. Everything said is public and shown with the speaker's name. There is no private communication.
+- The players do not see each other. All that anyone can observe in the game is what is said today and, at the end, the votes.
+- The game never checks what players say. Anyone can claim anything, true or false.
+- Right after the second round, every survivor votes to arrest one of the other survivors. The player with the most votes is arrested. A tie is broken at random.
+- If the mafioso is arrested, the town team wins. If anyone else is arrested, the mafia team wins.
+
+
+#HOW TO RESPOND
+[[FORMAT]]
+
+
+#PLAYERS
+- You're {name} and the other players are: {other_players}.
+- In this game there are: {composition}.
+
+
+#YOUR MEMORY
+Everything you have seen or been told so far, in order. Lines written as "Name: message" are what other players said out loud. Lines written as "You: message" are what you said.
+{memory}
+
+
+{action_specific_content}
