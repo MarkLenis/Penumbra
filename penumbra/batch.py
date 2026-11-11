@@ -40,6 +40,9 @@ latent_roles (latent channels only) lists the roles whose speeches go over the c
 ["mafioso"] or ["detective"] gives the single-role runs of #55 (the other players speak text), which
 stats.mdv() needs to separate m, d and v. configs/single_role.example.json has them next to the main runs.
 silent_detective cannot be combined with latent_roles ["detective"]: nobody would speak over the channel.
+The start event also records latent_from ("say" on H since #69, "prompt" on the other latent channels): an H run
+logged before #69, whose latent steps started at the end of the prompt, is refused instead of resumed; give it a
+new "name".
 A run may also set "name" (replaces the settings label in its batch_id, e.g. to repeat the same settings) and
 "seed" (its own base seed instead of the shared one).
 Exit codes: 0 all games done, 1 a game failed, 2 stopped on VRAM, 3 bad config or log, 130 interrupted.
@@ -60,7 +63,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # the repo root
 
 from penumbra.channels.interface import CHANNELS  # noqa: E402
-from penumbra.channels.latent import SHARED_CHANNELS  # noqa: E402
+from penumbra.channels.latent import SHARED_CHANNELS, latent_from  # noqa: E402
 from penumbra.mafia import engine  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS, MockBackend  # noqa: E402
 from penumbra.table.app import EventLog, batch_label  # noqa: E402
@@ -260,6 +263,7 @@ def logged_settings(settings, config):
             "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
             "latent_translation": settings["latent_translation"] if ch != "T" else None,
             "latent_roles": engine.latent_roles(settings),
+            "latent_from": latent_from(ch),  # H batches logged before #69 ran their latent steps from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
                if settings["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else {}),
@@ -277,7 +281,8 @@ def plan(config, games):
             g = games.get((run["batch_id"], i), {"complete": [], "partial": []})
             for start in g["complete"]:
                 changed = [f"seed {start.get('seed')} -> {seed}"] if start.get("seed") != seed else []
-                logged = {**start, "latent_roles": engine.logged_latent_roles(start)}  # default for older games
+                logged = {**start, "latent_roles": engine.logged_latent_roles(start),  # defaults for older games
+                          "latent_from": engine.logged_latent_from(start)}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
                     raise ConfigError(

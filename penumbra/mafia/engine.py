@@ -134,6 +134,14 @@ def logged_latent_roles(start):
     return start.get("latent_roles") or list(ROLES)
 
 
+def logged_latent_from(start):
+    """latent_from of a start event, with the default of games logged before #69: the latent steps started at the
+    end of the prompt on every latent channel, H included."""
+    if start.get("channel", "T") == "T":
+        return None
+    return start.get("latent_from") or "prompt"
+
+
 def install_protocol(prompt_name):
     for name, fn in PROTOCOL_HOOKS.get(prompt_name, REPO_HOOKS).items():
         setattr(repo_agents, name, fn)
@@ -303,6 +311,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           latent_steps=config["latent_steps"] if channel != "T" else None,
           latent_window=config["latent_window"] if channel in latent.SHARED_CHANNELS else None,
           latent_translation=config["latent_translation"] if channel != "T" else None, latent_roles=on_channel,
+          latent_from=latent.latent_from(channel),
           silent_detective=config["silent_detective"], probes=config["probes"], backend=getattr(backend, "info", None))
 
     # Night 1 is scripted by mini_mafia.py (no model calls). Read it back from the engine's log.

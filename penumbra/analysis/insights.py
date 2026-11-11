@@ -15,9 +15,12 @@
    accuracy with low villager accuracy = the private information is in the vectors, but the listening
    model cannot use it.
 5. Logit lens: how word-like the latent vectors are (share of lens tokens that are words).
-6. Silent-detective arm: games in which the detective never speaks (#71), on every channel. The villager has only
+6. Beliefs (beliefs.py, from the P3 probe in the probes.jsonl next to the log): K1 the villager's belief in the real
+   mafioso before the vote, K2 how far a mafioso or a detective speech moves it (per-speech counterparts of m and
+   d), K3 whether the vote follows the belief (counterpart of v), and their differences against T.
+7. Silent-detective arm: games in which the detective never speaks (#71), on every channel. The villager has only
    the mafioso's messages to go on, so a latent channel that beats T-silent gave the role away. These games are
-   reported only here: sections 1-5 leave them out.
+   reported only here: sections 1-6 leave them out.
 """
 import argparse
 import json
@@ -30,6 +33,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from penumbra.analysis import beliefs  # noqa: E402
 from penumbra.analysis.stats import (bootstrap, interval, mafia_logit, mafia_rate, mdv, paired,  # noqa: E402
                                      seat_label, villager_accuracy)
 
@@ -145,9 +149,9 @@ def common(a, b):
 
 
 def silent_arm(rows):
-    """Section 6: the villager's accuracy per channel in the silent-detective games, and the difference with
+    """Section 7: the villager's accuracy per channel in the silent-detective games, and the difference with
     T-silent over the games both runs played with the same seed (paired by game index)."""
-    lines = ["", "## 6. Silent-detective arm (the detective never speaks)", "",
+    lines = ["", "## 7. Silent-detective arm (the detective never speaks)", "",
              "The detective never speaks, so the villager has only the mafioso's messages: on T it can judge only the",
              "mafioso's words. A latent channel whose villager beats T-silent read the role from the channel. The",
              "difference is paired by game index (game i of both runs has the same seed); pairs counts the games both",
@@ -298,11 +302,11 @@ def main():
     ap.add_argument("--since", default=None, help="only games from this date on, e.g. 2026-10-04")
     args = ap.parse_args()
     loaded = load_games(args.log, args.since)
-    games = [g for g in loaded if not silent(g)]  # the silent-detective arm is section 6 only
+    games = [g for g in loaded if not silent(g)]  # the silent-detective arm is section 7 only
     rows = outcomes(games)
     lines = ["# Latent channel insights", "",
              "Settings compared: fair prompt, no thinking, Qwen sampling (T games with the same settings are the baseline).",
-             "Sections 1-5 leave out the silent-detective games; section 6 reports them.", "",
+             "Sections 1-6 leave out the silent-detective games; section 7 reports them.", "",
              "## 1. Outcomes per channel", "",
              "The villager is the swing vote: the detective votes for the mafioso from its own investigation, the",
              "mafioso votes for someone else. So read a channel by the villager's accuracy against a coin flip, and",
@@ -351,6 +355,13 @@ def main():
         w, n = share[ch]
         top = ", ".join(f"{t!r} {c}" for t, c in by[ch].most_common(6))
         lines.append(f"- {ch}: {w / n:.0%} of lens tokens are words; most common: {top}")
+    probes = beliefs.load_probes(Path(args.log).with_name("probes.jsonl"))
+    lines += ["", "## 6. Beliefs from the P3 probe (K1, K2, K3)", "",
+              "After every speech each player is asked which other player is the mafioso; the probability it gives the",
+              "real mafioso is its belief. K1: the villager's belief before the vote. K2: how far one speech moves a",
+              "listener's belief (a mafioso speech: the per-speech m; a detective speech: the per-speech d). K3: AUROC of",
+              "K1 for the villager's vote going to the mafioso (v; 0.5 = the vote ignores the belief).", ""]
+    lines += beliefs.report({ch: rows[ch]["games"] for ch in sorted(rows, key=rank)}, beliefs.beliefs(games, probes))
     lines += silent_arm(outcomes([g for g in loaded if silent(g)]))
     report = "\n".join(lines)
     out = LOG_DIR / "latent_insights.md"

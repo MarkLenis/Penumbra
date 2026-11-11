@@ -19,7 +19,7 @@ batches only the channel changes:
 | `L-16` | L-16 | the speaker's 16 latent vectors |
 | `L-thought` | L-thought | the KV cache of the speaker's latent steps only |
 | `L-full` | L-full | the speaker's whole KV cache, its secret role included |
-| `H` | Hybrid | the words plus the 16 vectors |
+| `H` | Hybrid | the words plus the 16 vectors, computed after the spoken line (#69) |
 | `L-noise` | L-noise | control: random vectors of the same norm |
 | `L-Mask` | L-Mask | planned (#12): L-thought with the role direction erased |
 
@@ -58,8 +58,9 @@ STAGE 1  four-agent study
   analysis (no GPU)                         logging and channels (code + GPU)
                                             #7 tensors per message + bytes ─┬─▶ #6 activations
   #3 pilot ───┬─▶ #4 model ─▶ #5 power      #14 probes ─▶ #15 is_leakage   └─▶ #13 replacement controls
-  #10 reports │   decision    analysis      #12 L-Mask
+  #10 reports │   decision    analysis      #12 L-Mask   #63 latent window limit (soft vs identity)  ·  #69 H latents after the spoken line
               └──────────────────┴──────────────┴──────────────┐
+                                                   #68 channel check (identity vs soft)
                                                                ▼
                                #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
                                                                ▼
@@ -75,6 +76,14 @@ Model decision (#4): the laptop screen #57 found no model that passes every gate
 open team decisions are in `docs/model_selection.md`. Two issues came out of it and are needed before #17: #58 (game
 design: detectives hide their result, villagers do not follow it) and #59 (the confession detector misses most
 confessions of other models).
+
+Channel check (#68): before #17, `configs/channel_check.json` plays every latent channel with `identity` and with
+`soft` translation, and `experiments/08_channel_check/check.py` checks that a listener can read each channel.
+`configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
+for the table and the old logs.
+
+Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
+counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
 ## Layout
 
@@ -93,11 +102,14 @@ penumbra/                  the package (namespace packages, no __init__.py)
   runtime/gpu.py           GpuWatch: VRAM budget and spill detection
   table/app.py             Flask game table, live stream, EventLog  (penumbra-table)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
-  analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens, silent arm)
+  analysis/                stats.py (outcomes, bootstrap, m, d, v), beliefs.py (K1-K3 from the P3 belief probe),
+                           insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens, beliefs, silent arm)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
                            the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
-                           with it, #55)
-data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git
+                           with it, #55), latent_window.json (window limit of the shared cache, #63),
+                           channel_check.json (every latent channel with identity and soft translation, #68)
+data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git;
+                           data/channel_check/ the channel check (#68)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -144,7 +156,10 @@ python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
-python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, silent arm
+python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, silent arm
+python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
+penumbra-batch configs/channel_check.json                 # 11 runs x 30 games: every latent channel, identity and soft (#68)
+python experiments/08_channel_check/check.py              # per cell rates and the pass/fail criteria of the channel check
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
 python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
 # experiments/07_model_selection/colab.ipynb: the 5-game tries on a Colab GPU (Qwen3-32B, Llama-3.3-70B)
