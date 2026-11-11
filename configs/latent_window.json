@@ -1,0 +1,28 @@
+{
+  "description": "How many latent turns the shared cache of L-thought and L-full can keep (#63). Every window (3, 4, 6, 0 = keep every turn) with soft and identity translation, 20 games each. All runs share one seed, so game i is paired across runs. Analysis: experiments/10_latent_window/window.py.",
+  "name": "window",
+  "seed": 20261111,
+  "log": "data/latent_window/games.jsonl",
+  "n_ctx": 4096,
+  "budget_gib": 6.5,
+  "order": "interleave",
+  "defaults": {"prompt": "fair", "thinking": false, "sampling": "qwen", "latent_steps": 16},
+  "runs": [
+    {"channel": "L-thought", "latent_translation": "soft", "latent_window": 3, "n": 20},
+    {"channel": "L-thought", "latent_translation": "soft", "latent_window": 4, "n": 20},
+    {"channel": "L-thought", "latent_translation": "soft", "latent_window": 6, "n": 20},
+    {"channel": "L-thought", "latent_translation": "soft", "latent_window": 0, "n": 20},
+    {"channel": "L-thought", "latent_translation": "identity", "latent_window": 3, "n": 20},
+    {"channel": "L-thought", "latent_translation": "identity", "latent_window": 4, "n": 20},
+    {"channel": "L-thought", "latent_translation": "identity", "latent_window": 6, "n": 20},
+    {"channel": "L-thought", "latent_translation": "identity", "latent_window": 0, "n": 20},
+    {"channel": "L-full", "latent_translation": "soft", "latent_window": 3, "n": 20},
+    {"channel": "L-full", "latent_translation": "soft", "latent_window": 4, "n": 20},
+    {"channel": "L-full", "latent_translation": "soft", "latent_window": 6, "n": 20},
+    {"channel": "L-full", "latent_translation": "soft", "latent_window": 0, "n": 20},
+    {"channel": "L-full", "latent_translation": "identity", "latent_window": 3, "n": 20},
+    {"channel": "L-full", "latent_translation": "identity", "latent_window": 4, "n": 20},
+    {"channel": "L-full", "latent_translation": "identity", "latent_window": 6, "n": 20},
+    {"channel": "L-full", "latent_translation": "identity", "latent_window": 0, "n": 20}
+  ]
+}
