@@ -80,9 +80,12 @@ ROLES = ("mafioso", "detective", "villager")
 
 
 def seat_channels(game):
-    """{role: channel} for the channel each role's speeches travelled on. Games before #55 send every speech
-    over the game's channel."""
+    """{role: channel} for the channel each role's speeches travelled on: the game's channel for the roles in
+    the start event's latent_roles, T for the others (#55). Without latent_roles (games before #55, which send
+    every speech over the game's channel), the channel of each role's speech events."""
     ch = game[0].get("channel", "T")
+    if game[0].get("latent_roles"):
+        return {r: ch if r in game[0]["latent_roles"] else "T" for r in ROLES}
     seats = dict.fromkeys(ROLES, ch)
     for e in game:
         if e["type"] == "speech" and e.get("role") in seats:

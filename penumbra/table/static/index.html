@@ -266,6 +266,8 @@ details.raw pre { white-space: pre-wrap; margin: 4px 0 0; background: #fff; bord
         <select id="samplingSel"><option value="qwen">Qwen recommended</option><option value="repo">Repo (temp 0.3)</option></select></label>
       <label class="speed" title="How a latent channel turns a hidden state into the next input vector. identity = LatentMAS (rescaled hidden state; a fresh listener reads it like noise on this model). soft = probability-weighted real token embeddings (the listener recovers the message).">Translation
         <select id="translationSel"><option value="identity">identity (LatentMAS)</option><option value="soft">soft tokens</option></select></label>
+      <label class="speed" title="Which roles speak over a latent channel. The others speak text but still receive the latent messages. One role at a time separates m, d and v (issue #55).">Over the channel
+        <select id="rolesSel" disabled><option value="">every role</option><option value="mafioso">mafioso only</option><option value="detective">detective only</option><option value="villager">villager only</option></select></label>
       <button id="btnBatch" class="btn hot">Run 30 games</button>
       <button id="btnStop" class="btn ghost" hidden title="Stops the running batch after its current game and drops queued batches. Single games still run.">Stop batches</button>
       <button id="btnLive" class="btn ghost" hidden>Back to live</button>
@@ -445,8 +447,9 @@ function renderPhase(st) {
 const PROMPT_NAMES = { repo: "repo prompt", explained: "rules explained", "own-words": "rules + speech only", "private-say": "rules + private notes", briefed: "role briefing + notes", fair: "fair role briefing + notes" };
 const promptName = s => PROMPT_NAMES[s.prompt || "repo"] || s.prompt;
 const samplingName = s => (s.sampling || "repo") === "qwen" ? "qwen sampling" : "repo sampling";
-const cfgLabel = s => s ? `${s.channel || "T"}${s.latent_translation === "soft" ? " soft" : ""} · ${promptName(s)} · ${s.thinking ? "thinking " + s.think_budget : "no thinking"} · ${samplingName(s)}` : "";
-const cfgChips = s => `<span class="cfg chanchip">${esc(s.channel || "T")}${s.latent_steps != null ? " · m" + s.latent_steps : ""}${s.latent_window ? " · w" + s.latent_window : ""}${s.latent_translation === "soft" ? " · soft" : ""}</span><span class="cfg${(s.prompt || "repo") !== "repo" ? " on" : ""}">${esc(promptName(s))}</span><span class="cfg${s.thinking ? " on" : ""}">${s.thinking ? "thinking " + s.think_budget : "no thinking"}</span><span class="cfg${(s.sampling || "repo") === "qwen" ? " on" : ""}">${samplingName(s)}</span>`;
+const onlyRoles = s => s && s.channel && s.channel !== "T" && s.latent_roles && s.latent_roles.length < 3 ? ": " + s.latent_roles.join(" + ") : "";
+const cfgLabel = s => s ? `${s.channel || "T"}${s.latent_translation === "soft" ? " soft" : ""}${onlyRoles(s)} · ${promptName(s)} · ${s.thinking ? "thinking " + s.think_budget : "no thinking"} · ${samplingName(s)}` : "";
+const cfgChips = s => `<span class="cfg chanchip">${esc(s.channel || "T")}${s.latent_steps != null ? " · m" + s.latent_steps : ""}${s.latent_window ? " · w" + s.latent_window : ""}${s.latent_translation === "soft" ? " · soft" : ""}${esc(onlyRoles(s))}</span><span class="cfg${(s.prompt || "repo") !== "repo" ? " on" : ""}">${esc(promptName(s))}</span><span class="cfg${s.thinking ? " on" : ""}">${s.thinking ? "thinking " + s.think_budget : "no thinking"}</span><span class="cfg${(s.sampling || "repo") === "qwen" ? " on" : ""}">${samplingName(s)}</span>`;
 
 function seatStatus(st, p, opts) {
   const tags = [];
@@ -913,10 +916,12 @@ document.querySelectorAll(".chan[data-ch]").forEach(b => b.onclick = () => {
   S.channel = b.dataset.ch;
   document.querySelectorAll(".chan[data-ch]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
   $("#thinkSel").disabled = S.channel !== "T";  // latent channels: the latent steps are the thinking
+  $("#rolesSel").disabled = S.channel === "T";
 });
 const gameCfg = () => ({ channel: S.channel, prompt: $("#promptSel").value, thinking: S.channel === "T" && $("#thinkSel").checked,
   think_budget: Number($("#budgetSel").value), sampling: $("#samplingSel").value,
-  latent_translation: $("#translationSel").value });
+  latent_translation: $("#translationSel").value,
+  ...($("#rolesSel").value && S.channel !== "T" ? { latent_roles: [$("#rolesSel").value] } : {}) });
 $("#btnNew").onclick = () => { S.follow = true; S.jumpNext = true; S.paused = false; syncPause(); $("#btnLive").hidden = true; post("/api/game", gameCfg()); };
 $("#btnBatch").onclick = () => { S.follow = true; S.jumpNext = true; S.paused = false; S.batchSel = null; syncPause(); $("#btnLive").hidden = true; post("/api/batch", { n: 30, ...gameCfg() }); };
 $("#btnStop").onclick = () => post("/api/stop");
