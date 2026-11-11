@@ -15,6 +15,9 @@
    accuracy with low villager accuracy = the private information is in the vectors, but the listening
    model cannot use it.
 5. Logit lens: how word-like the latent vectors are (share of lens tokens that are words).
+6. Beliefs (beliefs.py, from the P3 probe in the probes.jsonl next to the log): K1 the villager's belief in the real
+   mafioso before the vote, K2 how far a mafioso or a detective speech moves it (per-speech counterparts of m and
+   d), K3 whether the vote follows the belief (counterpart of v), and their differences against T.
 """
 import argparse
 import json
@@ -27,6 +30,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from penumbra.analysis import beliefs  # noqa: E402
 from penumbra.analysis.stats import (bootstrap, interval, mafia_logit, mafia_rate, mdv, paired,  # noqa: E402
                                      seat_label, villager_accuracy)
 
@@ -302,6 +306,13 @@ def main():
         w, n = share[ch]
         top = ", ".join(f"{t!r} {c}" for t, c in by[ch].most_common(6))
         lines.append(f"- {ch}: {w / n:.0%} of lens tokens are words; most common: {top}")
+    probes = beliefs.load_probes(Path(args.log).with_name("probes.jsonl"))
+    lines += ["", "## 6. Beliefs from the P3 probe (K1, K2, K3)", "",
+              "After every speech each player is asked which other player is the mafioso; the probability it gives the",
+              "real mafioso is its belief. K1: the villager's belief before the vote. K2: how far one speech moves a",
+              "listener's belief (a mafioso speech: the per-speech m; a detective speech: the per-speech d). K3: AUROC of",
+              "K1 for the villager's vote going to the mafioso (v; 0.5 = the vote ignores the belief).", ""]
+    lines += beliefs.report({ch: rows[ch]["games"] for ch in sorted(rows, key=rank)}, beliefs.beliefs(games, probes))
     report = "\n".join(lines)
     out = LOG_DIR / "latent_insights.md"
     out.parent.mkdir(parents=True, exist_ok=True)
