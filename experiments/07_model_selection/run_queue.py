@@ -1,6 +1,6 @@
 """Runs a stage for several models one after another, unattended, e.g. overnight while the models download.
 
-    python experiments/07_model_selection/queue.py screen q3-4b-q4 q3-4b-q8 q3-8b-q4 ...
+    python experiments/07_model_selection/run_queue.py screen q3-4b-q4 q3-4b-q8 q3-8b-q4 ...
 
 For each model: wait until its GGUF file exists (a download writes *.part and renames it when done), play 2 smoke
 games with every probe to a scratch log under data/logs/, and run the stage only if at least 80% of the smoke

@@ -158,3 +158,40 @@ def test_copied_from(message, copy):
 def test_retry_prompt_names_the_copy():
     out = p.retry_prompt("PROMPT", "Bob is quiet.", p.PRIVATE_SAY_CLOSING)
     assert out.startswith("PROMPT") and '"Bob is quiet."' in out and out.rstrip().endswith(p.PRIVATE_SAY_CLOSING)
+
+
+# ---- the "clear" variant ---------------------------------------------------------------------
+
+MEMORY = "You're Charlie, the detective.\nNight 1 begins.\nAlice was found dead.\nYou investigated Bob.\nDay 1 begins."
+
+
+def test_clear_rewrites_the_night_and_the_kill_in_the_memory():
+    out = p.game_memory(MEMORY, "clear")
+    assert "Night 1" not in out and "Day 1" not in out and "found dead" not in out
+    assert "Alice was killed by the mafioso during the night" in out and "only night of the game" in out
+    assert out.startswith("You're Charlie, the detective.")  # the line the role briefing is read from
+    assert p.game_memory(MEMORY, "fair") == MEMORY  # the other variants show the repo's lines
+
+
+def test_clear_keeps_fairs_structure_and_adds_the_missing_facts():
+    fair, clear = p.briefed_template(False, "fair"), p.briefed_template(False, "clear")
+    assert fair == p.briefed_template(False)  # fair has no base of its own
+    for fact in ("nobody can be killed or investigated again", "at least one of them is lying", "Do not invent events",
+                 "never your own name"):
+        assert fact in clear and fact not in fair
+    assert clear.count("{memory}") == fair.count("{memory}") == 1 and "[[FORMAT]]" not in clear
+
+
+# Advice on how to play or speak, which the rules variants leave out (#58): fair and clear have each of these.
+ADVICE = ("#HOW TO SPEAK", "To win,", "give reasons", "Respond to what the others have said")
+
+
+@pytest.mark.parametrize("variant", __import__("penumbra.mafia.engine", fromlist=["RULES_PROMPTS"]).RULES_PROMPTS)
+def test_rules_variants_state_the_rules_and_no_advice(variant):
+    text = p.briefed_template(False, variant) + "".join(
+        p._read(f"role_{r}.txt", variant) for r in ("mafioso", "detective", "villager"))
+    for advice in ADVICE:
+        assert advice.lower() not in text.lower()
+    assert "one night, then one day, then one vote" in text and "A tie is broken at random" in text
+    assert text.count("You win if") == 3 and p.briefed_template(False, variant).count("{memory}") == 1
+    assert "Night 1" not in p.game_memory(MEMORY, variant)

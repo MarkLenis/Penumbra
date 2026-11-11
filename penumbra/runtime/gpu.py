@@ -3,7 +3,8 @@
 Device memory comes from NVML. This laptop runs the GPU in WDDM mode with sysmem fallback on,
 so running out of VRAM does not raise an error: allocations silently spill into shared system
 RAM. We therefore also sample this process's "Shared Usage" GPU counter and treat growth
-there as out-of-memory.
+there as out-of-memory. That counter and the spill exist on Windows only; elsewhere (Linux, e.g.
+a Colab GPU) only NVML is watched, and the process's peak is the whole GPU's.
 """
 import os
 import subprocess
@@ -56,7 +57,8 @@ class GpuWatch:
     def start(self):
         if self.ok:
             threading.Thread(target=self._poll_nvml, daemon=True).start()
-            threading.Thread(target=self._poll_shared, daemon=True).start()
+            if os.name == "nt":
+                threading.Thread(target=self._poll_shared, daemon=True).start()
 
     def mark_loaded(self):
         """Call after the model is resident: later shared-memory growth means spilling."""
@@ -118,7 +120,7 @@ class GpuWatch:
             "baseline_gib": round(self.baseline / GIB, 2), "total_gib": round(self.total / GIB, 2),
             "budget_gib": round(self.budget / GIB, 2),
             "proc_gib": None if self.proc is None else round(self.proc / GIB, 2),
-            "proc_peak_gib": round(self.proc_peak / GIB, 2),
+            "proc_peak_gib": round((self.proc_peak if os.name == "nt" else self.peak) / GIB, 2),
             "shared_mib": None if self.shared is None else round(self.shared / MIB),
             "shared_baseline_mib": None if self.shared_baseline is None else round(self.shared_baseline / MIB),
             "problem": self.problem,

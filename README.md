@@ -15,7 +15,7 @@ How the project is organised, how we work and the rules we follow are in [`docs/
   - `batch.py`: plays batches from a config file without the browser, with fixed seeds, and resumes an interrupted run (`python penumbra/batch.py configs/main.example.json --dry-run`).
 - `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players; `moe.json` plays text games with Qwen3.6-35B-A3B in llama-server.
 - `tests/`: `python -m pytest tests` (needs `third_party/llm-mafia-game`).
-- `data/`: the event logs. Every game event is appended to one JSONL file; `pilot/games.jsonl` holds the pilot games, `selection/` the model-selection games and probes. The format is in `docs/log_format.md`.
+- `data/`: the event logs. Every game event is appended to one JSONL file; `pilot/games.jsonl` holds the pilot games, `selection/` the model-selection games and probes (`selection/prompt_dev/`: the 5-game prompt tries). The format is in `docs/log_format.md`.
 - `docs/`: the project context (`project_context.md`: overview, layout, rules, workflow), the event log format (`log_format.md`) and the model decision (`model_selection.md`).
 - `experiments/`: one folder per study, with its report, scripts and logs.
 - `tools/`: helper scripts. `llama_server.ps1` serves a GGUF model that is too big for the GPU, with the MoE experts in CPU RAM.

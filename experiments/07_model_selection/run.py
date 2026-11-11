@@ -5,6 +5,8 @@ config through penumbra/batch.py, stops the server, and records what the run cos
     python experiments/07_model_selection/run.py q3-4b-q4 invariance         # 3 x 10 games, same seeds (README, Stage 0)
     python experiments/07_model_selection/run.py q3-30b-q4 screen --dry-run  # what is done and what is left
     python experiments/07_model_selection/run.py q3-30b-q4 extend            # finalists: 30 more games + 15 control
+    python experiments/07_model_selection/run.py q3-8b-q4 try5 --prompt rules4 --log data/selection/prompt_dev/games.jsonl
+                                                       # 5 games with another prompt (rules_only.md)
 
 Every model gets the same server settings (SERVER_ARGS: 5 slots, each with its own KV cache, --fit to keep 1.7 GB of
 VRAM free, so the budget of 6.5 GiB holds, no host prompt cache) and the same game settings (STAGES). The stage's batch config is written to
@@ -12,10 +14,16 @@ configs/<model>-<stage>.json, so the run can be repeated with penumbra/batch.py 
 data/selection/games.jsonl and the probes to data/selection/probes.jsonl; logs/runs.jsonl gets one line per run:
 the model file's SHA-256, the server settings and build, the wall time, and the peak VRAM and RAM of llama-server.
 Like the batch runner, the run resumes: games already in the log are skipped.
+
+On another machine (the Colab notebook colab.ipynb) environment variables replace the laptop's paths, VRAM budget and
+port: PENUMBRA_LLAMA_SERVER (the llama-server binary), PENUMBRA_MODELS_DIR (where a model file is looked for when
+its path in models.json does not exist), PENUMBRA_BUDGET_GIB (GpuWatch's budget) and PENUMBRA_SERVER_PORT (8080 is
+taken on some hosts). When the run fails, the end of llama-server's log is printed.
 """
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -30,8 +38,10 @@ sys.path.insert(0, str(ROOT))
 
 from penumbra import batch  # noqa: E402
 
-LLAMA_SERVER = Path("D:/llm/llama.cpp/bin/llama-server.exe")  # build b11396, CUDA (experiments/03_moe_offload)
-PORT = 8080
+LLAMA_SERVER = Path(os.environ.get("PENUMBRA_LLAMA_SERVER",
+                                   "D:/llm/llama.cpp/bin/llama-server.exe"))  # build b11396, CUDA (experiments/03_moe_offload)
+BUDGET_GIB = float(os.environ.get("PENUMBRA_BUDGET_GIB", "6.5"))
+PORT = int(os.environ.get("PENUMBRA_SERVER_PORT", "8080"))
 # One slot for the game and one per seat for its probes, each with its own 4096-token KV cache (no unified cache, so
 # a probe never shares memory with the game); game calls also skip the prompt cache ("cache_prompt": false below).
 SERVER_ARGS = ["-c", "20480", "-np", "5", "-no-kvu", "-fa", "on", "-t", "16", "-fit", "on", "-fitt", "1700", "-cram", "0",
@@ -44,6 +54,13 @@ STAGES = {
     "screen": [{"name": "full", "channel": "T", "n": 10, "probes": "all", "seed": SEED},
                {"name": "belief", "channel": "T", "n": 20, "probes": "belief", "seed": SEED + 1},
                {"name": "silent", "channel": "T", "n": 15, "probes": "belief", "silent_detective": True, "seed": SEED}],
+    # The screen with 30 silent-detective games instead of 15 (C6 had intervals of about ±30 pp); the first 15
+    # have the screen's seeds.
+    "screen30": [{"name": "full", "channel": "T", "n": 10, "probes": "all", "seed": SEED},
+                 {"name": "belief", "channel": "T", "n": 20, "probes": "belief", "seed": SEED + 1},
+                 {"name": "silent", "channel": "T", "n": 30, "probes": "belief", "silent_detective": True, "seed": SEED}],
+    # Brings a screened model's silent-detective run from 15 to the 30 games of screen30 (it resumes the batch).
+    "silent30": [{"name": "silent", "channel": "T", "n": 30, "probes": "belief", "silent_detective": True, "seed": SEED}],
     "extend": [{"name": "belief2", "channel": "T", "n": 30, "probes": "belief", "seed": SEED + 2},
                {"name": "silent2", "channel": "T", "n": 15, "probes": "belief", "silent_detective": True, "seed": SEED + 3}],
     "invariance": [{"name": "inv2-a", "channel": "T", "n": 10, "seed": SEED + 9},
@@ -55,6 +72,11 @@ STAGES = {
                        {"name": "inv2-p", "channel": "T", "n": 4, "probes": "all", "seed": SEED + 9}],
     "prompt2": [{"name": "briefed", "channel": "T", "n": 30, "prompt": "briefed", "probes": "belief", "seed": SEED + 1}],
     "smoke": [{"name": "smoke", "channel": "T", "n": 2, "probes": "all", "seed": SEED + 99}],
+    # Prompt development (#58, README "Rules only"): the first 5 games of the screen's "full" run (same seeds, so the
+    # same roles and kills), no probes. Used with --prompt.
+    "try5": [{"name": "try5", "channel": "T", "n": 5, "seed": SEED}],
+    # 5 games the prompt was not developed on: the first 5 seeds of the screen's "belief" run.
+    "check5": [{"name": "check5", "channel": "T", "n": 5, "seed": SEED + 1}],
 }
 
 
@@ -64,7 +86,9 @@ def models():
 
 def model_path(m):
     p = Path(m["path"])
-    return p if p.is_absolute() else ROOT / p
+    p = p if p.is_absolute() else ROOT / p
+    elsewhere = os.environ.get("PENUMBRA_MODELS_DIR")
+    return Path(elsewhere) / m["file"] if elsewhere and not p.exists() else p
 
 
 def sha256(path):
@@ -83,13 +107,17 @@ def sha256(path):
     return known[key]
 
 
-def write_config(key, m, stage, log=LOG):
+def write_config(key, m, stage, log=LOG, prompt=None):
+    """prompt: a prompt variant instead of the model's; it is added to the batch name (sel-<model>-<prompt>-<run>)."""
+    name = f"{key}-{prompt}" if prompt else key
+    prompt = prompt or m.get("prompt")
     cfg = {"description": f"Model selection (experiments/07_model_selection), stage {stage}: {m['name']} {m['quant']} "
                           f"in llama-server ({' '.join(SERVER_ARGS[:-4])}).",
-           "name": f"sel-{key}", "seed": SEED, "log": log,
+           "name": f"sel-{name}", "seed": SEED, "log": log,
            "server": {"url": f"http://127.0.0.1:{PORT}", "model": m["file"], "cache_prompt": False},
-           "n_ctx": 4096, "budget_gib": 6.5, "order": "interleave", "defaults": DEFAULTS, "runs": STAGES[stage]}
-    path = (HERE / "configs" if log == LOG else Path(log).parent) / f"{key}-{stage}.json"
+           "n_ctx": 4096, "budget_gib": BUDGET_GIB, "order": "interleave",
+           "defaults": {**DEFAULTS, **({"prompt": prompt} if prompt else {})}, "runs": STAGES[stage]}
+    path = (HERE / "configs" if log == LOG else Path(log).parent) / f"{name}-{stage}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     return path
@@ -140,10 +168,11 @@ def main(argv=None):
     ap.add_argument("stage", choices=sorted(STAGES))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--log", default=LOG, help="games log (a scratch path to try something; its config goes next to it)")
+    ap.add_argument("--prompt", help="prompt variant instead of the model's (prompt development, stage try5)")
     args = ap.parse_args(argv)
     m = models()[args.model]
     path = model_path(m)
-    cfg_path = write_config(args.model, m, args.stage, args.log)
+    cfg_path = write_config(args.model, m, args.stage, args.log, args.prompt)
     config = batch.load_config(cfg_path)
     todo = batch.plan(config, batch.scan_log(config["log"]))
     print(batch.describe(config, todo))
@@ -159,8 +188,10 @@ def main(argv=None):
     server_log.parent.mkdir(parents=True, exist_ok=True)
     cmd = [str(LLAMA_SERVER), "-m", str(path), *SERVER_ARGS]
     started = datetime.now().isoformat(timespec="seconds")
+    log_from = server_log.stat().st_size if server_log.exists() else 0
     with server_log.open("ab") as out:
-        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, creationflags=0x08000000)
+        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT,
+                                creationflags=0x08000000 if os.name == "nt" else 0)  # no console window on Windows
     code, gpu, ram, load_s = 1, None, None, None
     t0 = time.time()
     try:
@@ -176,6 +207,10 @@ def main(argv=None):
         code = 130
     except Exception as e:
         print(f"run failed: {e}", file=sys.stderr)
+        with server_log.open("rb") as f:
+            f.seek(log_from)
+            tail = f.read().decode("utf-8", "replace").splitlines()[-30:]
+        print(f"last lines of {server_log}:", *tail, sep="\n", file=sys.stderr)
     finally:
         proc.terminate()
         try:
