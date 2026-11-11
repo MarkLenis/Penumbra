@@ -11,7 +11,7 @@ How the project is organised, how we work and the rules we follow are in [`docs/
   - `channels/`: what a speaker sends to its listeners, all behind one `send(message, mode)` interface: Text (T), the latent channels (L-16, L-thought, L-full, L-noise) and Hybrid (H).
   - `runtime/`: the model backends (llama.cpp in-process, a model in llama-server, and a scripted mock) and the VRAM watch.
   - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, the prompts, and the side-question probes (`probes.py`) of the model selection.
-  - `analysis/`: `stats.py` and `insights.py` summarise the results; `balance.py` checks whether games are balanced and well played (`experiments/05_text_pilot`).
+  - `analysis/`: `stats.py` and `insights.py` summarise the results; `beliefs.py` reads the belief probe (K1–K3: belief, shift after a speech, vote follows belief); `balance.py` checks whether games are balanced and well played (`experiments/05_text_pilot`).
   - `batch.py`: plays batches from a config file without the browser, with fixed seeds, and resumes an interrupted run (`python penumbra/batch.py configs/main.example.json --dry-run`).
 - `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players; `moe.json` plays text games with Qwen3.6-35B-A3B in llama-server. `main.example.json` is the shape of the main batch, and `single_role.example.json` adds the runs in which only the mafioso or only the detective speaks over a latent channel, to separate m, d and v. `latent_window.json` measures how many turns the shared cache of L-thought and L-full can keep (`experiments/10_latent_window`).
 - `tests/`: `python -m pytest tests` (needs `third_party/llm-mafia-game`).

@@ -72,6 +72,9 @@ open team decisions are in `docs/model_selection.md`. Two issues came out of it 
 design: detectives hide their result, villagers do not follow it) and #59 (the confession detector misses most
 confessions of other models).
 
+Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
+counterparts of m, d and v and their spread, which the power analysis (#5) uses.
+
 ## Layout
 
 ```
@@ -89,7 +92,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
   runtime/gpu.py           GpuWatch: VRAM budget and spill detection
   table/app.py             Flask game table, live stream, EventLog  (penumbra-table)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
-  analysis/                stats.py (outcomes, bootstrap, m, d, v), insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens)
+  analysis/                stats.py (outcomes, bootstrap, m, d, v), beliefs.py (K1-K3 from the P3 belief probe),
+                           insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens, beliefs)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17),
                            single_role.example.json (the single-role runs that pair with it, #55),
                            latent_window.json (window limit of the shared cache, #63)
@@ -140,7 +144,8 @@ python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
-python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens
+python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs
+python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
 python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
 # experiments/07_model_selection/colab.ipynb: the 5-game tries on a Colab GPU (Qwen3-32B, Llama-3.3-70B)
