@@ -2,7 +2,7 @@
 
 The engine adapter (mafia/engine.py, PlayerLLM) builds a Message for each model call and hands it to the
 game's channel; it never asks which channel that is. The text channel lives here, the latent channels in
-latent.py (LatentChannel).
+latent.py (LatentChannel), and so does T generated through the latent engine (EngineTextChannel, #70).
 
 Channel codes are what games log (`channel` in the start event, docs/log_format.md); CHANNEL_NAMES gives
 the names used in the project explanation (section 2.1, step 3, table 3). L-noise is a control that is

@@ -40,6 +40,10 @@ latent_roles (latent channels only) lists the roles whose speeches go over the c
 ["mafioso"] or ["detective"] gives the single-role runs of #55 (the other players speak text), which
 stats.mdv() needs to separate m, d and v. configs/single_role.example.json has them next to the main runs.
 silent_detective cannot be combined with latent_roles ["detective"]: nobody would speak over the channel.
+text_runtime (#70) says how T is generated: "backend" (default: the game's backend and llama.cpp's sampler) or
+"latent" (the latent engine and its numpy sampler, as the latent channels and the text seats of single-role runs).
+"latent" needs the in-process model (not "server") and no thinking. Latent channels ignore it and log null.
+configs/aa_runtime.json plays T on both runtimes with the same seeds (experiments/11_aa_runtime).
 speaking_order (#72): "random" (default) lets the engine shuffle the players before each discussion round;
 "balanced" gives round 1 of game i the (i mod 6)-th order of (mafioso, detective, villager) and round 2 the same
 order rotated by one (engine.balanced_orders), so a run of a multiple of 6 games has every role speak last equally
@@ -94,6 +98,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
                                and all(r in engine.ROLES for r in v)),
     "silent_detective": lambda v: isinstance(v, bool),
     "probes": _one_of(("none", "belief", "all")),
+    "text_runtime": _one_of(engine.TEXT_RUNTIMES),
     "speaking_order": _one_of(engine.SPEAKING_ORDERS),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "server", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
@@ -121,6 +126,8 @@ def settings_of(defaults, run):
         raise ConfigError("latent_roles: only on a latent channel")
     if cfg["channel"] != "T" and cfg["silent_detective"] and cfg["latent_roles"] == ["detective"]:
         raise ConfigError("silent_detective with latent_roles [\"detective\"]: nobody would speak over the channel")
+    if engine.text_runtime(cfg) == "latent" and cfg["thinking"]:
+        raise ConfigError("text_runtime \"latent\": no thinking mode (the latent engine has no thinking budget)")
     if cfg["channel"] != "T" and cfg["probes"] != "none":
         raise ConfigError("probes: text channel only (probes on latent channels are not implemented)")
     if cfg["channel"] != "T":  # what play_game does too: no thinking block, PRIVATE:/SAY: replies
@@ -200,6 +207,8 @@ def load_config(path):
         runs.append({"batch_id": batch_id, "settings": settings, "n": n, "seed": seed})
     if server and any(r["settings"]["channel"] != "T" for r in runs):
         raise ConfigError("server: the latent channels need the in-process model; use channel T")
+    if server and any(engine.text_runtime(r["settings"]) == "latent" for r in runs):
+        raise ConfigError("server: text_runtime \"latent\" needs the in-process model; use \"backend\"")
     if not (server or mock) and any(r["settings"]["probes"] != "none" for r in runs):
         raise ConfigError("probes: need a model in llama-server (\"server\") or mock")
     return {"name": name, "log": log, "mock": mock, "server": server, "n_ctx": n_ctx, "budget_gib": budget, "order": order,
@@ -267,7 +276,8 @@ def logged_settings(settings, config):
             "latent_steps": settings["latent_steps"] if ch != "T" else None,
             "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
             "latent_translation": settings["latent_translation"] if ch != "T" else None,
-            "latent_roles": engine.latent_roles(settings), "speaking_order": settings["speaking_order"],
+            "latent_roles": engine.latent_roles(settings), "text_runtime": engine.text_runtime(settings),
+            "speaking_order": settings["speaking_order"],
             "latent_from": latent_from(ch),  # H batches logged before #69 ran their latent steps from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
@@ -287,6 +297,7 @@ def plan(config, games):
             for start in g["complete"]:
                 changed = [f"seed {start.get('seed')} -> {seed}"] if start.get("seed") != seed else []
                 logged = {**start, "latent_roles": engine.logged_latent_roles(start),  # defaults for older games
+                          "text_runtime": engine.logged_text_runtime(start),
                           "speaking_order": start.get("speaking_order", "random"),
                           "latent_from": engine.logged_latent_from(start)}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
@@ -314,6 +325,7 @@ def describe(config, todo):
                      + f"  [channel {s['channel']}, prompt {s['prompt']}, sampling {s['sampling']}"
                      + (f", thinking {s['think_budget']}" if s["thinking"] else "")
                      + (f", notes {s['notes_budget']}" if s["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else "")
+                     + (", text through the latent engine" if engine.text_runtime(s) == "latent" else "")
                      + (f", steps {s['latent_steps']}" if s["channel"] != "T" else "")
                      + (f", window {s['latent_window']}" if s["channel"] in SHARED_CHANNELS else "")
                      + (f", {s['latent_translation']}" if s["channel"] != "T" else "")

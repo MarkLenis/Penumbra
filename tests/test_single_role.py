@@ -13,7 +13,7 @@ from penumbra import batch
 from penumbra.analysis import stats
 from penumbra.channels import tensors
 from penumbra.channels.interface import Message
-from penumbra.channels.latent import LatentChannel, SHARED_CHANNELS
+from penumbra.channels.latent import LatentChannel, LatentEngine, SHARED_CHANNELS
 from penumbra.mafia import engine
 
 LATENT = ("L-16", "L-thought", "L-full", "H", "L-noise")
@@ -104,6 +104,8 @@ class FakeEngine:
     def latent_steps(self, seq, h, logits, m, translation="identity"):
         self.pos[seq] += m
         return np.ones((m, self.n_embd), dtype=np.float32), [["x"]] * m
+
+    reply = LatentEngine.reply  # reset, feed, generate: the real code on the stand-in's bookkeeping
 
 
 def agent(name, role):

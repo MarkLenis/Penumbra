@@ -5,7 +5,8 @@ exactly as the benchmark does, and observe the game from outside:
   * each agent's .llm is swapped for PlayerLLM, which sends the engine's prompt through the game's
     channel (channel.send(message, mode), the same call for every channel) to our backend (one shared
     model) and streams tokens to the browser. On a latent channel, `latent_roles` names the roles whose
-    speeches go over it; the other players speak text (#55, the single-role runs that separate m, d, v);
+    speeches go over it; the other players speak text (#55, the single-role runs that separate m, d, v).
+    On T, `text_runtime` "latent" generates every reply through the latent engine instead of the backend (#70);
   * each agent's message()/vote() is wrapped to emit one event after the engine has parsed the
     response (parse results come from the engine's own game_sequence log);
   * with speaking_order "balanced" (#72), the order of each discussion round is set from the game index
@@ -75,8 +76,12 @@ PROMPTS.update({name: protocols.briefed_template(False, name) for name in RULES_
 BRIEFED_PROMPTS = ("briefed", "fair", "clear", *RULES_PROMPTS)
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
                   "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
-                  "latent_roles": ROLES, "silent_detective": False, "probes": "none", "speaking_order": "random"}
+                  "latent_roles": ROLES, "silent_detective": False, "probes": "none", "speaking_order": "random",
+                  "text_runtime": "backend"}
 MAX_COPY_RETRIES = 2
+# How T is generated (#70): "backend" by the game's backend (LlamaBackend, ServerBackend) with llama.cpp's sampler;
+# "latent" by LatentEngine with the numpy sampler of the latent channels (channels/latent.py, EngineTextChannel).
+TEXT_RUNTIMES = ("backend", "latent")
 
 # The repo's agent module imports its prompt builder and parsers by name; our protocols swap those
 # names for the game, the repo and explained prompts get the repo's originals back.
@@ -136,6 +141,17 @@ def logged_latent_roles(start):
     if start.get("channel", "T") == "T":
         return None
     return start.get("latent_roles") or list(ROLES)
+
+
+def text_runtime(config):
+    """How the game's text channel is generated: "backend" or "latent" on T, None on a latent channel (which
+    always generates through the latent engine)."""
+    return (config.get("text_runtime") or "backend") if config["channel"] == "T" else None
+
+
+def logged_text_runtime(start):
+    """text_runtime of a start event, with the default of games logged before #70: "backend" on T."""
+    return text_runtime({"channel": start.get("channel", "T"), "text_runtime": start.get("text_runtime")})
 
 
 SPEAKING_ORDERS = ("random", "balanced")
@@ -272,14 +288,17 @@ def latent_engine(backend):
 
 def open_channel(backend, config, game_id, seed):
     """The game's channel. The text channel re-asks a speech that copies an earlier message when the
-    protocol has a parser for it; latent channels never do."""
+    protocol has a parser for it, on either runtime; latent channels never do."""
     if config["channel"] == "T":
         protocol = config["prompt"]
         parse = PROTOCOL_HOOKS[protocol]["parse_discussion_response"] if protocol in PROTOCOL_HOOKS else None
+        retry = dict(parse=parse, retry_closing=retry_closing(protocol) if parse else None,
+                     max_copy_retries=MAX_COPY_RETRIES)
+        if text_runtime(config) == "latent":
+            return latent.EngineTextChannel(backend, None if backend.mock else latent_engine(backend),
+                                            config["sampling"], seed, **retry)
         return TextChannel(backend, thinking=config["thinking"], think_budget=config["think_budget"],
-                           sampling=config["sampling"], parse=parse,
-                           retry_closing=retry_closing(protocol) if parse else None,
-                           max_copy_retries=MAX_COPY_RETRIES)
+                           sampling=config["sampling"], **retry)
     return latent.LatentChannel(None if backend.mock else latent_engine(backend), config["channel"],
                                 config["latent_steps"], config["sampling"], seed, game_id, LOG_DIR / "latents",
                                 text_backend=backend if backend.mock else None,
@@ -317,6 +336,13 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
         raise ValueError("probes need the text channel and llama-server (ServerBackend) or the mock")
     if config["silent_detective"] and latent_roles(config) == ["detective"]:
         raise ValueError("silent_detective with latent_roles ['detective']: nobody would speak over the channel")
+    if config["text_runtime"] not in TEXT_RUNTIMES:
+        raise ValueError(f"text_runtime: one of {TEXT_RUNTIMES}")
+    if text_runtime(config) == "latent":
+        if config["thinking"]:
+            raise ValueError("text_runtime 'latent' has no thinking mode (the latent engine has no thinking budget)")
+        if not backend.mock and not hasattr(backend, "llm"):
+            raise ValueError("text_runtime 'latent' needs the in-process model (LlamaBackend), not llama-server")
     order = speaking_order(config, game_index)
     channel = config["channel"]
     if channel != "T":
@@ -385,7 +411,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           latent_window=config["latent_window"] if channel in latent.SHARED_CHANNELS else None,
           latent_translation=config["latent_translation"] if channel != "T" else None, latent_roles=on_channel,
           latent_from=latent.latent_from(channel),
-          silent_detective=config["silent_detective"], probes=config["probes"], speaking_order=order,
+          silent_detective=config["silent_detective"], probes=config["probes"], text_runtime=text_runtime(config),
+          speaking_order=order,
           backend=getattr(backend, "info", None))
 
     # Night 1 is scripted by mini_mafia.py (no model calls). Read it back from the engine's log.

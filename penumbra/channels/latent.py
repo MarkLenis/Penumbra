@@ -27,6 +27,10 @@ Single-role games (#55): `roles` names the roles whose speeches go over the chan
 speeches are text: generated in the latent context, so that they still receive the latent messages, and sent
 as words. On L-thought and L-full a text speech is generated on a fork of the shared cache, as a vote is,
 and adds nothing to it: the words reach the listeners through their prompts.
+
+EngineTextChannel (#70) is T played through LatentEngine: every speech and vote is generated the way a text reply
+of a single-role game is (LatentEngine.reply, the numpy sampler below), with no latent steps, so that T and the
+latent channels can share one sampler. Game setting text_runtime "latent"; the default "backend" keeps TextChannel.
 """
 import ctypes
 import json
@@ -38,8 +42,8 @@ from pathlib import Path
 import numpy as np
 
 from penumbra.channels import tensors
-from penumbra.channels.interface import Channel
-from penumbra.runtime.llm import CHAT_PREFIX, CHAT_SUFFIX, SAMPLING_PRESETS
+from penumbra.channels.interface import Channel, TextChannel
+from penumbra.runtime.llm import CHAT_PREFIX, CHAT_SUFFIX, SAMPLING_PRESETS, THINK_RE
 
 SHARED_CHANNELS = ("L-thought", "L-full")       # one growing KV cache per game
 VECTOR_CHANNELS = ("L-16", "H", "L-noise")      # vectors placed in each listener's own context
@@ -289,6 +293,15 @@ class LatentEngine:
                 run(self.logits(), force["budget"])
         return self.detok(toks).strip(), len(toks), forced
 
+    def reply(self, segments, budget, params, rng, stop_fn=None, force=None, on_token=None):
+        """A reply in words on a fresh context (seq 0): (text, tokens, line_forced, prompt_tokens). The text
+        replies of single-role games on L-16, H and L-noise, and every reply of EngineTextChannel."""
+        self.reset()
+        lg, _ = self.feed(0, segments)
+        ptok = self.pos[0]
+        text, ntok, forced = self.generate(0, lg, budget, params, rng, stop_fn, force, on_token)
+        return text, ntok, forced, ptok
+
 
 class LatentChannel(Channel):
     """One game on a latent channel: turns the repo engine's generate() calls into channel traffic.
@@ -391,10 +404,8 @@ class LatentChannel(Channel):
             text, ntok, forced = self.e.generate(1, lg, budget, params, self.rng, stop_fn, force, on_token)
             self.e.drop()
         else:
-            self.e.reset()
-            lg, _ = self.e.feed(0, self._segments(prompt))
-            ptok = self.e.pos[0]
-            text, ntok, forced = self.e.generate(0, lg, budget, params, self.rng, stop_fn, force, on_token)
+            text, ntok, forced, ptok = self.e.reply(self._segments(prompt), budget, params, self.rng, stop_fn, force,
+                                                    on_token)
         return text, ntok, forced, ptok
 
     def _speech(self, agent, prompt, budget, params, stop_fn, force, on_token, t0, mid=None):
@@ -458,3 +469,35 @@ class LatentChannel(Channel):
         """Latent vectors of every message under its message_id, for offline probes (tensors.save_game:
         data/logs/latents/<game_id>.npz)."""
         tensors.save_game(self.save_dir, self.game_id, {v["message_id"]: v for v in self.store.values()})
+
+
+class EngineTextChannel(TextChannel):
+    """T, generated through LatentEngine instead of the backend (text_runtime "latent", #70). Same messages and
+    the same re-ask of a speech that copies an earlier one as TextChannel (its send() is reused); only the
+    generation differs: LatentEngine.reply on the chat-wrapped prompt, the numpy sampler with this game's own
+    generator (seeded like LatentChannel's), the same path as the text replies of single-role games. No latent
+    steps, nothing saved. Thinking is not supported (LatentEngine has no thinking budget), so play_game refuses it.
+    In mock mode (engine None) the scripted backend answers, as on TextChannel."""
+    name = "T"
+
+    def __init__(self, backend, engine, sampling, seed, parse=None, retry_closing=None, max_copy_retries=2):
+        super().__init__(backend, thinking=False, sampling=sampling, parse=parse, retry_closing=retry_closing,
+                         max_copy_retries=max_copy_retries)
+        self.e = engine
+        self.rng = np.random.default_rng(seed)
+
+    def _call(self, message, prompt):
+        if not self.e:  # mock
+            return super()._call(message, prompt)
+        if message.on_start:
+            message.on_start()
+        t0 = time.perf_counter()
+        text, ntok, forced, ptok = self.e.reply([("t", CHAT_PREFIX + prompt + CHAT_SUFFIX)], message.budget,
+                                                SAMPLING_PRESETS[self.sampling][False], self.rng, message.stop_fn,
+                                                message.force, message.on_token)
+        stripped = "<think>" in text
+        if stripped:  # the backend's guard: the parser never sees a think block
+            text = THINK_RE.sub("", text).strip()
+        return {"text": text, "tokens": ntok, "prompt_tokens": ptok, "seconds": time.perf_counter() - t0,
+                "think_tokens": 0, "thinking": None, "think_forced": False, "think_stripped": stripped,
+                "line_forced": forced}
