@@ -27,6 +27,10 @@ Every role speaks over the channel, except in the single-role runs (#55, setting
 mafioso, or only the detective, uses the latent channel and the others speak text. These runs separate
 m, d and v, which one channel for every seat cannot.
 
+Next to the main runs, a silent-detective arm plays every channel again with the detective silent (#71,
+setting `silent_detective`): the villager then has only the mafioso's messages, so a villager who finds the
+mafioso more often on a latent channel than on T-silent read the role from the channel.
+
 **What is measured.** Outcomes (Mafia win rate, villager vote accuracy, the m, d, v decomposition),
 leakage (probes that read "the sender is the Mafia" from a message), and controls that replace a message
 to see whether receivers use it. The study ends in one of three findings: the role leaks, receivers
@@ -58,7 +62,7 @@ STAGE 1  four-agent study
               └──────────────────┴──────────────┴──────────────┐
                                                    #68 channel check (identity vs soft)
                                                                ▼
-                               #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v)
+                               #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
                                                                ▼
@@ -99,10 +103,10 @@ penumbra/                  the package (namespace packages, no __init__.py)
   table/app.py             Flask game table, live stream, EventLog  (penumbra-table)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
   analysis/                stats.py (outcomes, bootstrap, m, d, v), beliefs.py (K1-K3 from the P3 belief probe),
-                           insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens, beliefs)
-configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17),
-                           single_role.example.json (the single-role runs that pair with it, #55),
-                           latent_window.json (window limit of the shared cache, #63),
+                           insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens, beliefs, silent arm)
+configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
+                           the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
+                           with it, #55), latent_window.json (window limit of the shared cache, #63),
                            channel_check.json (every latent channel with identity and soft translation, #68)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git;
                            data/channel_check/ the channel check (#68)
@@ -152,7 +156,7 @@ python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
-python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs
+python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, silent arm
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
 penumbra-batch configs/channel_check.json                 # 11 runs x 30 games: every latent channel, identity and soft (#68)
 python experiments/08_channel_check/check.py              # per cell rates and the pass/fail criteria of the channel check
