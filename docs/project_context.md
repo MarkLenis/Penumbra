@@ -97,6 +97,7 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            and give no advice (experiments/07_model_selection/rules_only.md)
   channels/interface.py    Channel, Message, TextChannel, CHANNELS, CHANNEL_NAMES
   channels/latent.py       LatentEngine (latent steps on llama.cpp) and LatentChannel (every L-* and H)
+  channels/tensors.py      message IDs, message size in bytes per channel, latent vectors saved and read by message ID
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
                            gpt-oss), MockBackend (scripted), sampling presets
   runtime/gpu.py           GpuWatch: VRAM budget and spill detection
@@ -108,8 +109,8 @@ configs/                   batch configs: mock.json (smoke), main.example.json (
                            the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
                            with it, #55), latent_window.json (window limit of the shared cache, #63),
                            channel_check.json (every latent channel with identity and soft translation, #68)
-data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents) not in git;
-                           data/channel_check/ the channel check (#68)
+data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
+                           in git; data/channel_check/ the channel check (#68)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract

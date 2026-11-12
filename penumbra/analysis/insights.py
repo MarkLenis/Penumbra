@@ -1,4 +1,5 @@
-"""What do the latent channels change? A report from games.jsonl and data/logs/latents/*.npz.
+"""What do the latent channels change? A report from games.jsonl and data/logs/latents/*.npz (both layouts:
+channels/tensors.py).
 
     python penumbra\\analysis\\insights.py [--since 2026-10-04]
 
@@ -36,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from penumbra.analysis import beliefs  # noqa: E402
 from penumbra.analysis.stats import (bootstrap, interval, mafia_logit, mafia_rate, mdv, paired,  # noqa: E402
                                      seat_label, villager_accuracy)
+from penumbra.channels import tensors  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG_DIR = ROOT / "data" / "logs"
@@ -129,7 +131,7 @@ def load_games(path, since):
             continue
         if not s0.get("prompt_hash"):  # fair v1 (before the "To win" fix) recorded no hash
             continue
-        out.append(evs)
+        out.append(tensors.with_defaults(evs))
     return out
 
 
@@ -221,13 +223,8 @@ def probe(games):
     for g in games:
         if ": " in key(g):  # single-role games (#55): one role's vectors, nothing to tell apart
             continue
-        f = LATENT_DIR / f"{g[0]['game_id']}.npz"
-        if not f.exists():
-            continue
-        z = np.load(f)
-        meta = json.loads(str(z["meta"]))
-        for k, m in meta.items():
-            v = z[f"L{k}"].astype(np.float32)
+        for m in tensors.load_game(g[0]["game_id"], LATENT_DIR, events=g).values():
+            v = m["vectors"]
             if len(v):
                 X.append(v.mean(axis=0))
                 X1.append(v[0])

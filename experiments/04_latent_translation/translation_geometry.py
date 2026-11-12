@@ -15,6 +15,9 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from penumbra.channels import tensors  # noqa: E402  (reads both layouts of the saved vectors)
+
 MODEL = ROOT / "models" / "Qwen3-4B-Q4_K_M.gguf"
 
 
@@ -35,10 +38,8 @@ def main(limit=400):
         t = translation.get(f.stem)
         if not t:
             continue
-        z = np.load(f)
-        for k in z.files:
-            if k.startswith("L"):
-                vecs[t].extend(z[k].astype(np.float32))
+        for m in tensors.load_game(f.stem, f.parent).values():
+            vecs[t].extend(m["vectors"])
     rng = np.random.default_rng(0)
     rows = {"real token embeddings": E[rng.choice(len(E), limit, replace=False)]}
     for t in ("identity", "soft"):

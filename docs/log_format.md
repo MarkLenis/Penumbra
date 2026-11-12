@@ -62,6 +62,8 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `raw` | The reply exactly as the engine received it |
 | `notes` | The private part of the reply (`PRIVATE:`), never shown to other players |
 | `sub_round` | Discussion round (`speech` only) |
+| `message_id` | `speech` only: `<game_id>:<n>`, where `n` is the number of the speech in its game, from 1, counting every speech (text, latent, silenced). Latent vectors are stored under it (see "Latent messages") |
+| `bytes` | `speech` only: what a listener receives from this speech, in bytes (see "Message size") |
 | `prompt_tokens`, `think_tokens` | Size of the prompt and of the thought |
 | `thinking` | The text of the thought, in thinking mode; for gpt-oss, which always reasons first, its analysis message |
 | `think_forced`, `think_stripped`, `line_forced` | The thought was cut at its budget; a think block was removed from the answer; the `SAY:`/`VOTE:` line had to be forced |
@@ -87,9 +89,34 @@ On a latent channel a speech carries a `latent` object:
 | `noise` | `true` on `L-noise`: the vectors are random |
 | `gloss`, `gloss_notes` | What the speaker would have said in words, for viewers only. Never sent to other players. `gloss` is `null` on `H`, where the words are sent |
 
-The vectors themselves are not in the log. They are saved per game in `data/logs/latents/<game_id>.npz`:
-one float16 array `L<id>` of shape `(steps, 2560)` per message, plus `meta`, a JSON string
-`{id: {speaker, role}}`. That folder is not in git.
+The vectors themselves are not in the log. They are saved in `data/logs/latents/<game_id>.npz`, one file per
+game: one float16 array of shape `(steps, 2560)` per latent message, under the speech's `message_id`, plus
+`meta`, a JSON string `{"layout": 2, "messages": {message_id: {speaker, role, latent_id}}}`. The message ID
+names its game, so `tensors.read_tensor(message_id)` (`penumbra/channels/tensors.py`) opens that one file and
+reads that one array. A text speech has no array. That folder is not in git.
+
+Games saved before #7 use the same file name with arrays `L<id>` (the latent `id`) and `meta`
+`{id: {speaker, role}}`. `tensors.load_game()` and `read_tensor()` read both layouts; for the old one they map
+each latent `id` to its speech through the game's events, or, without them, take latent `id` k to be speech k
+(true for every game before the single-role runs of #55).
+
+## Message size
+
+`bytes` on a speech counts what reaches a listener (`tensors.message_bytes()`). Vectors and KV cells count 2
+bytes per number (float16: how llama.cpp keeps its KV cache, and how the vectors are stored). The sizes come
+from the model; mock games use Qwen3-4B's (2560-wide embeddings, 36 layers, 8 KV heads of 128).
+
+| Channel | `bytes` | Qwen3-4B, 16 steps |
+|---|---|---|
+| `T` | UTF-8 length of the spoken text | ~100 B |
+| `L-16`, `L-noise` | steps × n_embd × 2 | 81,920 B |
+| `H` | the text plus the vectors | ~82 kB |
+| `L-thought` | KV of the latent steps: steps × n_layer × n_kv_heads × (key + value head size) × 2 | 2,359,296 B |
+| `L-full` | KV of every token the turn added to the shared cache: (`prompt_tokens` + steps) × the same per token | ~140 MB for a ~930-token prompt |
+
+A speech the engine could not parse (`parsed_ok` `false`) or a silenced one reaches the listeners as "remained
+silent": its words and vectors count 0. On `L-thought` and `L-full` the KV is in the shared cache whether or not
+the reply parsed, so it counts. The KV itself is not saved yet; only the vectors are.
 
 ## Probes
 
@@ -120,8 +147,13 @@ on a latent channel, in the start event and in `latent` (before #69 the latent s
 of the prompt, and its words were generated on a fork). Probe rows without
 `cued_mass` were read at the first token only.
 
+Speeches logged before #7 have no `message_id` or `bytes`. `tensors.with_defaults()`, which `stats.py` and
+`insights.py` apply when they load a game, fills them: `message_id` from the speech's place in the game, and
+`bytes` computed from the logged `text`, `parsed_ok`, `latent.steps` and `prompt_tokens` with the rules of
+"Message size" and Qwen3-4B's sizes (every latent game before #7 ran Qwen3-4B; a text speech needs no sizes).
+
 ## Planned, not logged yet
 
-From section 2.2 of the project explanation: sender and receiver activations, the per-message
-`is_leakage` flag, the message size in bytes, and tensors stored under the ID of their message
-(they are stored per game today).
+From section 2.2 of the project explanation: sender and receiver activations (#6), the per-message
+`is_leakage` flag (#15), and the KV cache that L-thought and L-full hand over (its size is in `bytes`; the cache
+itself is not saved).

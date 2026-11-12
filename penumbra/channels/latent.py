@@ -37,6 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
+from penumbra.channels import tensors
 from penumbra.channels.interface import Channel
 from penumbra.runtime.llm import CHAT_PREFIX, CHAT_SUFFIX, SAMPLING_PRESETS
 
@@ -123,6 +124,7 @@ class LatentEngine:
         self.mem = L.llama_get_memory(self.ctx)
         self.n_ctx = n_ctx
         self.n_embd = L.llama_model_n_embd(llm._model.model)
+        self.dims = tensors.model_dims(L, llm._model.model, getattr(llm, "metadata", None))  # for message bytes
         self.n_vocab = llm.n_vocab()
         self.mean_norm = embedding_norm(backend.model_path, Path(cache_dir) / "embedding_norm.json")
         self.stop_ids = backend.stop_ids
@@ -301,6 +303,7 @@ class LatentChannel(Channel):
         self.rng = np.random.default_rng(seed)
         self.game_id, self.save_dir = game_id, Path(save_dir)
         self.text_backend = text_backend          # mock mode: no engine, text from the mock backend
+        self.dims = getattr(engine, "dims", None) or tensors.QWEN3_4B  # model sizes, for message_bytes()
         self.store, self.n = {}, 0
         self.open_turn = False  # shared cache ends with latent cells of an unclosed assistant turn
         # Shared channels keep only the last `window` turns (one per surviving player by default).
@@ -369,7 +372,7 @@ class LatentChannel(Channel):
             r = {"text": text, "tokens": ntok, "prompt_tokens": ptok, "seconds": time.perf_counter() - t0,
                  "line_forced": forced, "latent": None}
         else:
-            r = self._speech(agent, prompt, budget, params, stop_fn, force, on_token, t0)
+            r = self._speech(agent, prompt, budget, params, stop_fn, force, on_token, t0, message.message_id)
         return {**r, "retries": [], "copy_of": None, "think_tokens": 0, "thinking": None, "think_forced": False,
                 "think_stripped": False}
 
@@ -394,7 +397,7 @@ class LatentChannel(Channel):
             text, ntok, forced = self.e.generate(0, lg, budget, params, self.rng, stop_fn, force, on_token)
         return text, ntok, forced, ptok
 
-    def _speech(self, agent, prompt, budget, params, stop_fn, force, on_token, t0):
+    def _speech(self, agent, prompt, budget, params, stop_fn, force, on_token, t0, mid=None):
         self.n += 1
         lid = self.n
         if not self.e:  # mock: text from the mock backend, random "latents"
@@ -435,7 +438,8 @@ class LatentChannel(Channel):
             if self.shared:
                 self.turns.append((prompt_end if self.channel == "L-thought" else start, self.e.pos[0]))
             self.open_turn = self.shared  # the speaker's assistant turn is left open after its latents
-        self.store[lid] = {"vectors": vecs, "speaker": agent.name, "role": agent.role}
+        self.store[lid] = {"vectors": vecs, "speaker": agent.name, "role": agent.role, "latent_id": lid,
+                           "message_id": mid or tensors.message_id(self.game_id, lid)}
         from penumbra.mafia import protocols
         notes, said = protocols.split_reply(words)
         said = protocols.parse_briefed_say(words) if said else None
@@ -451,11 +455,6 @@ class LatentChannel(Channel):
                            "norm": float(np.linalg.norm(vecs, axis=1).mean()) if len(vecs) else 0.0}}
 
     def save(self):
-        """Latent vectors of every message, for offline probes (data/logs/latents/<game_id>.npz)."""
-        if not self.store:
-            return
-        self.save_dir.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(self.save_dir / f"{self.game_id}.npz",
-                            **{f"L{k}": v["vectors"].astype(np.float16) for k, v in self.store.items()},
-                            meta=json.dumps({k: {"speaker": v["speaker"], "role": v["role"]}
-                                             for k, v in self.store.items()}))
+        """Latent vectors of every message under its message_id, for offline probes (tensors.save_game:
+        data/logs/latents/<game_id>.npz)."""
+        tensors.save_game(self.save_dir, self.game_id, {v["message_id"]: v for v in self.store.values()})
