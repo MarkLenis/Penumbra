@@ -4,7 +4,7 @@
 **Issue:** #68, before the main batch (#17).
 **Config:** `configs/channel_check.json`. **Log:** `data/channel_check/games.jsonl`.
 **Model and settings:** Qwen3-4B-Q4_K_M, context 4096, `fair` prompt, no thinking, `qwen` sampling, 16 latent steps,
-window 3, as in `configs/main.example.json`. Only the channel and `latent_translation` change.
+window 3, balanced speaking order (#72), as in `configs/main.example.json`. Only the channel and `latent_translation` change.
 
 ## Question
 
@@ -82,5 +82,5 @@ fails here, or `identity` passes and `soft` does not, change it there before #17
 ## What this does not check
 
 - Whether a receiver uses the message rather than just reading it: the replacement controls of #13 do that.
-- Longer windows (#63), the speaking order, or the text channel played through the latent engine: separate PRs.
+- Longer windows (#63), the effect of the speaking order, or the text channel played through the latent engine: separate PRs.
 - Leakage of the role into the message: #14, #15.

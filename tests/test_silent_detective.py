@@ -77,4 +77,4 @@ def test_the_example_config_has_a_silent_arm_on_every_channel():
     for r in arm:  # only the silence differs from the main run on the same channel
         same = next(m for m in main if m["settings"]["channel"] == r["settings"]["channel"])
         assert {**r["settings"], "silent_detective": False} == same["settings"]
-        assert r["batch_id"].endswith("-silentdet")
+        assert "-silentdet" in r["batch_id"]  # followed by "-balanced" when the order is balanced (#72)

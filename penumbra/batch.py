@@ -40,6 +40,10 @@ latent_roles (latent channels only) lists the roles whose speeches go over the c
 ["mafioso"] or ["detective"] gives the single-role runs of #55 (the other players speak text), which
 stats.mdv() needs to separate m, d and v. configs/single_role.example.json has them next to the main runs.
 silent_detective cannot be combined with latent_roles ["detective"]: nobody would speak over the channel.
+speaking_order (#72): "random" (default) lets the engine shuffle the players before each discussion round;
+"balanced" gives round 1 of game i the (i mod 6)-th order of (mafioso, detective, villager) and round 2 the same
+order rotated by one (engine.balanced_orders), so a run of a multiple of 6 games has every role speak last equally
+often. configs/main.example.json uses "balanced".
 The start event also records latent_from ("say" on H since #69, "prompt" on the other latent channels): an H run
 logged before #69, whose latent steps started at the end of the prompt, is refused instead of resumed; give it a
 new "name".
@@ -90,6 +94,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
                                and all(r in engine.ROLES for r in v)),
     "silent_detective": lambda v: isinstance(v, bool),
     "probes": _one_of(("none", "belief", "all")),
+    "speaking_order": _one_of(engine.SPEAKING_ORDERS),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "server", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
 RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
@@ -262,7 +267,7 @@ def logged_settings(settings, config):
             "latent_steps": settings["latent_steps"] if ch != "T" else None,
             "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
             "latent_translation": settings["latent_translation"] if ch != "T" else None,
-            "latent_roles": engine.latent_roles(settings),
+            "latent_roles": engine.latent_roles(settings), "speaking_order": settings["speaking_order"],
             "latent_from": latent_from(ch),  # H batches logged before #69 ran their latent steps from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
@@ -282,6 +287,7 @@ def plan(config, games):
             for start in g["complete"]:
                 changed = [f"seed {start.get('seed')} -> {seed}"] if start.get("seed") != seed else []
                 logged = {**start, "latent_roles": engine.logged_latent_roles(start),  # defaults for older games
+                          "speaking_order": start.get("speaking_order", "random"),
                           "latent_from": engine.logged_latent_from(start)}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
@@ -314,6 +320,7 @@ def describe(config, todo):
                      + (f", only {' + '.join(s['latent_roles'])} on the channel"
                         if s["channel"] != "T" and len(s["latent_roles"]) < len(engine.ROLES) else "")
                      + (", silent detective" if s["silent_detective"] else "")
+                     + (", balanced speaking order" if s["speaking_order"] == "balanced" else "")
                      + (f", probes {s['probes']}" if s["probes"] != "none" else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)
