@@ -12,16 +12,25 @@ The notebook stays a list of short steps; what can go wrong lives here, where th
                      llama-cpp-python with CUDA for this GPU only, at the laptop's version; the wheel is kept in the
                      persistent folder, so the 10-20 min build runs once per GPU type
 - fetch_model()      the config's GGUF from Hugging Face (repo from experiments/07_model_selection/models.json)
+- build_llama_server() / llama_server() / label()
+                     the reveal judge (#59, D12: the game's own model, Qwen3-32B, in llama-server): llama-server
+                     built once per GPU type, started on the config's GGUF after the games, and reveal.py run on the log
 - play()             penumbra-batch on the config, streamed; after the first complete game of every run, stops (as Ctrl+C
-                     does: resumable) when a run parsed fewer replies than `stop_below`
+                     does: resumable) when a run parsed fewer replies than `stop_below`. With games and log: a smoke
+                     run of the first N games of every run into a scratch log (--games, --log)
 """
+import contextlib
 import json
 import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
+import tempfile
+import time
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -32,6 +41,7 @@ if str(ROOT) not in sys.path:
 from penumbra.analysis.stats import load_batches  # noqa: E402
 
 GIB = 2**30
+LLAMA_CPP_TAG = "b11396"  # llama-server of the model selection (experiments/07_model_selection/colab.ipynb)
 EXIT = {0: "all games done", 1: "a game failed: run the cell again to resume",
         2: "stopped on the VRAM budget: run again to resume, or raise budget_gib under a new batch name",
         3: "bad config or log", 130: "stopped: run the cell again to resume"}
@@ -231,15 +241,22 @@ def stop(proc):
     proc.send_signal(signal.SIGINT if os.name == "posix" else signal.SIGTERM)
 
 
-def play(config, stop_below=0.8, out=print, runner=ROOT / "penumbra" / "batch.py"):
+def play(config, stop_below=0.8, out=print, runner=ROOT / "penumbra" / "batch.py", games=None, log=None):
     """Run the batch runner on the config, printing its lines. Once every run has a complete game in the log, stop
     if one parsed fewer than `stop_below` of its replies (0 turns the check off). Returns the exit code.
+    games, log: a smoke run, the first `games` games of every run into the scratch log `log` (--games, --log).
     runner: the script to run (the tests use one that keeps the engine logs out of data/logs/)."""
     from penumbra import batch
 
     cfg = batch.load_config(config)
     ids = [r["batch_id"] for r in cfg["runs"]]
-    proc = subprocess.Popen([sys.executable, "-u", str(runner), str(config)], cwd=ROOT,
+    extra = []
+    if games:
+        if not log:
+            raise ValueError("a smoke run (games) needs a scratch log")
+        extra = ["--games", str(games), "--log", str(log)]
+    log = Path(log) if log else cfg["log"]
+    proc = subprocess.Popen([sys.executable, "-u", str(runner), str(config), *extra], cwd=ROOT,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     checked = not stop_below
     try:
@@ -247,7 +264,7 @@ def play(config, stop_below=0.8, out=print, runner=ROOT / "penumbra" / "batch.py
             out(line.rstrip("\n"))
             if checked or not (line.startswith("[") or line.startswith("log:")):
                 continue
-            rates = parse_rates(cfg["log"], ids)
+            rates = parse_rates(log, ids)
             if len(rates) < len(ids):
                 continue
             checked = True
@@ -260,3 +277,73 @@ def play(config, stop_below=0.8, out=print, runner=ROOT / "penumbra" / "batch.py
     code = proc.wait()
     out(f"exit {code}: {EXIT.get(code, 'see above')}")
     return code
+
+
+def build_llama_server(arch, root, tag=LLAMA_CPP_TAG, out=print):
+    """A static llama-server binary built with CUDA for compute capability `arch`, kept as root/llama-server-<tag>-sm<arch>
+    and reused (about 7 min the first time)."""
+    binary = Path(root) / f"llama-server-{tag}-sm{arch}"
+    if binary.exists():
+        return binary
+    out(f"building llama-server {tag} for sm_{arch} (about 7 min, once; the binary goes to {binary})")
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "llama.cpp"
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", tag, "https://github.com/ggml-org/llama.cpp",
+                        str(src)], check=True)
+        subprocess.run(["cmake", "-B", "build", "-DGGML_CUDA=ON", f"-DCMAKE_CUDA_ARCHITECTURES={arch}",
+                        "-DLLAMA_CURL=OFF", "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_BUILD_TYPE=Release"], cwd=src, check=True,
+                       stdout=subprocess.DEVNULL, env={**os.environ, "CUDACXX": nvcc()})
+        subprocess.run(["cmake", "--build", "build", "--target", "llama-server", "-j", str(os.cpu_count() or 4)],
+                       cwd=src, check=True, stdout=subprocess.DEVNULL)
+        binary.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src / "build" / "bin" / "llama-server", binary)
+    return binary
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@contextlib.contextmanager
+def llama_server(binary, model, n_ctx=8192, log=None, timeout=900, out=print):
+    """llama-server on `model`, all layers on the GPU, one slot of n_ctx; yields its URL and stops it afterwards.
+    Start it only when no game is running: the game's model and the judge's do not fit one GPU together."""
+    port = free_port()
+    url = f"http://127.0.0.1:{port}"
+    sink = open(log, "a", encoding="utf-8") if log else subprocess.DEVNULL
+    proc = subprocess.Popen([str(binary), "-m", str(model), "-c", str(n_ctx), "-np", "1", "-ngl", "999",
+                             "--host", "127.0.0.1", "--port", str(port)], stdout=sink, stderr=subprocess.STDOUT)
+    try:
+        t0 = time.time()
+        while True:
+            if proc.poll() is not None:
+                raise RuntimeError(f"llama-server exited with {proc.returncode}" + (f"; see {log}" if log else ""))
+            try:
+                with urllib.request.urlopen(url + "/health", timeout=5) as r:
+                    if r.status == 200:
+                        break
+            except OSError:
+                pass
+            if time.time() - t0 > timeout:
+                raise RuntimeError(f"llama-server not ready after {timeout} s")
+            time.sleep(2)
+        out(f"judge: {Path(model).name} in llama-server at {url}")
+        yield url
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        if log:
+            sink.close()
+
+
+def label(log, server=None, mock=False):
+    """reveal.py on a game log: J4 labels of every mafioso line and decoded latent, into labels.jsonl next to the log.
+    Resumes (labels already there for this judge and prompt are skipped). Returns the exit code."""
+    judge = ["--mock"] if mock else ["--server", server]
+    return subprocess.run([sys.executable, str(ROOT / "penumbra" / "analysis" / "reveal.py"), str(log), *judge],
+                          cwd=ROOT).returncode
