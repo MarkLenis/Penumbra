@@ -104,8 +104,10 @@ for the table and the old logs.
 Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays any batch
 config on Colab or a rented GPU of 40 GB or more and keeps the log and `data/logs/` on persistent storage; the config's
 top-level `"model"` names the GGUF (default `Qwen3-4B-Q4_K_M.gguf`). `configs/pilot_32b.json` is the pilot of the main
-question, needed after #81 and before #17. The 32B does not tie its input and output embeddings, so `identity` is not
-LatentMAS's method there; `soft` and `hard` are unaffected.
+question, needed after #81 and before #17: T through the latent engine, no `identity`, L-thought or L-full, no
+belief probes (team decisions of 14 November). After the games the notebook runs the reveal judge with the same model
+in llama-server (D12). The 32B does not tie its input and output embeddings, so `identity` is not LatentMAS's method
+there; `soft` and `hard` are unaffected.
 
 Lens numbers (#91): the main question is read first from the logit lens of the latent messages.
 `penumbra/analysis/lens.py` gives, per cell, the share of service tokens (is the message empty? H first), repeats of
