@@ -298,3 +298,11 @@ def test_the_table_passes_both_on(tmp_path):
     assert table.job_config({"channel": "L-full", "latent_from": "say_start"})["latent_from"] is None  # not there
     assert table.job_config({"channel": "T", "latent_from": "say_start"})["latent_from"] is None
     assert table.job_config({})["latent_from"] is None
+
+
+# ---- lens_p (#91) -------------------------------------------------------------------------------------------
+def test_latent_steps_log_the_top_token_probability(tmp_path):
+    _, _, r, _ = speak("L-16", tmp_path, translation="hard", start_at=None)
+    assert r["latent"]["lens_p"] == [1.0, 1.0, 1.0]  # the scripted logits put all the mass on one token
+    _, _, r, _ = speak("L-noise", tmp_path, start_at=None)
+    assert r["latent"]["lens_p"] is None  # no lens on L-noise
