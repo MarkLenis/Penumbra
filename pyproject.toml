@@ -28,7 +28,7 @@ penumbra-batch = "penumbra.batch:main"
 include = ["penumbra*"]
 
 [tool.setuptools.package-data]
-penumbra = ["mafia/prompts/*.txt", "mafia/prompts/*/*.txt", "table/static/*"]
+penumbra = ["mafia/prompts/*.txt", "mafia/prompts/*/*.txt", "analysis/*.txt", "table/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

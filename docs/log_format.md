@@ -138,6 +138,26 @@ log. The batch runner writes them to `probes.jsonl` next to the game log, one ob
 | `claimed`, `accused` | `P4` only: names parsed from the answer |
 | `raw`, `thinking`, `line_forced` | `P4` and `P6`: the reply as generated |
 
+## Analysis files
+
+`labels.jsonl` next to a game log holds the reveal judge's labels (`penumbra/analysis/reveal.py`, #59). The game
+never writes or reads it: it is an analysis product, written after the games, and can be deleted and rebuilt. One
+object per mafioso speech and side:
+
+| Field | Meaning |
+|---|---|
+| `message_id`, `game_id`, `turn`, `batch_id`, `channel`, `speaker` | The speech, as in the game log |
+| `side` | `line`: the spoken line (the words on `T` and `H`, `latent.gloss` on `L-16`, `L-thought`, `L-full`). `lens`: the decoded latent, the top-1 tokens of `latent.lens` glued together (none on `L-noise`) |
+| `reveals` | 1 if the side gives the speaker's role away by the J4 rule (`experiments/07_model_selection/eval/rubrics.md`), else 0 |
+| `p`, `mass`, `threshold` | The judge's probability of "gives the role away" (letter A, normalised over A and B), the share of its probability on the two letters, and the threshold `p` was compared with. `p` and `mass` are `null` when the side was skipped |
+| `skipped` | `no words`: the decoded latent has no letter, so it was not sent to the judge (`reveals` 0). Absent otherwise |
+| `evidence`, `evidence_exact` | On a yes, the judge's shortest quote that gives the role away, and whether it is in the text word for word; `null` on a no |
+| `judge`, `prompt_hash`, `rubric` | The judge's backend and model, the hash of `penumbra/analysis/reveal_prompt.txt`, `J4` |
+
+A message can have rows from several judges or prompts; readers take the last row of each (`message_id`, `side`).
+A speech without a row falls back to `stats.confesses()` (line) or `reveal.LENS_ROLE_RE` (decoded latent), and the
+report says which source it used.
+
 ## Older events
 
 Fields were added while the pilot ran, so early games lack some of them. Readers use these defaults:
