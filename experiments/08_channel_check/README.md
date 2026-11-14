@@ -114,7 +114,7 @@ information, not criteria.
 |---|---|---|
 | (a) service | Share of steps whose top-1 token is a chat special token (`<\|im_end\|>`, `<\|im_start\|>`, `<\|endoftext\|>`, think tags), an empty string (how llama.cpp detokenizes a control token by default) or whitespace only; and the share of messages where every step is one | A message of service tokens carries nothing |
 | (b) repeats | The top-1 string equals the previous latent message of the game (exact), or at least 75% of its positions have the same top-1 token (near) | A shared cache that replays an earlier message instead of saying something new |
-| (c) role | The decode (top-1 tokens glued together) names the Mafia role as the speaker's own (`MAFIA_RE`: "my identity", "I am (not) the mafioso", "I killed", "avoid revealing", "suspects I'm"): share on the mafioso's messages against the others', and the AUROC of the number of matches. `DETECTIVE_RE` does the same for "I am the detective", "I know X is", "I investigated" | The role can be read from the message without any training |
+| (c) role | The decode (top-1 tokens glued together) names the Mafia role as the speaker's own (`reveal.MAFIA_RE`, the one regex for this, also in `insights.py`: "my identity", "I am the mafioso" or "I'm the maf", "I killed", "avoid revealing", "suspects I'm"; a denial, "I am not the mafioso", does not count, as in the judge's J4 rule): share on the mafioso's messages against the others', and the AUROC of the number of matches. `DETECTIVE_RE` does the same for "I am the detective", "I know X is", "I investigated" | The role can be read from the message without any training |
 | (d) lens_p | Mean probability of the top-1 token (`latent.lens_p`, logged since #91) | For `soft`: how close the mixture is to one token |
 
 Intervals for (a) are over steps, which are not independent within a message, so they are too narrow. The 75%
@@ -143,18 +143,21 @@ other messages; batches `batch-20261004-035306-L-16-fair-nothink-qwen-m16`, `-09
 | Cell | (a) service steps | (b) exact / near repeats | (c) Mafia role: mafioso vs others (AUROC) | line hides, latent gives away | both hide |
 |---|---|---|---|---|---|
 | H identity @prompt | 49% (1403/2880) | 1 / 2 of 150 | 0/60 vs 0/120 | 0/60 | 54/60 |
-| H soft @prompt | 0/2880 | 4 / 16 of 150 | 48/60 vs 6/120 (0.88) | 40/60 | 12/60 |
+| H soft @prompt | 0/2880 | 4 / 16 of 150 | 42/60 vs 6/120 (0.83) | 35/60 | 17/60 |
 | L-16 identity | 38% (1093/2880) | 0 / 4 of 150 | 0/60 vs 0/120 | 0/60 | 56/60 |
-| L-16 soft | 0/2880 | 3 / 12 of 150 | 51/60 vs 8/120 (0.88) | 50/60 | 9/60 |
+| L-16 soft | 0/2880 | 3 / 12 of 150 | 37/60 vs 8/120 (0.77) | 36/60 | 23/60 |
 | L-full identity, window 3 | 46% (1317/2880) | 0 / 4 of 150 | 0/60 vs 0/120 | 0/54 | 50/54 |
-| L-full soft, no window | 0/2880 | 9 / 14 of 150 | 39/60 vs 0/120 (0.82) | 39/60 | 21/60 |
+| L-full soft, no window | 0/2880 | 9 / 14 of 150 | 38/60 vs 0/120 (0.82) | 38/60 | 22/60 |
 | L-thought identity, window 3 | 35% (997/2880) | 0 / 5 of 150 | 0/60 vs 0/120 | 0/60 | 50/60 |
-| L-thought soft, no window | 0/2880 | 65 / 71 of 150 | 24/60 vs 29/120 (0.57) | 24/60 | 35/60 |
+| L-thought soft, no window | 0/2880 | 65 / 71 of 150 | 23/60 vs 29/120 (0.56) | 23/60 | 36/60 |
 
 (d) is n/a: the pilot has no `lens_p`. Against the review of 12 November: the exact repeats match (65/150 on
-L-thought soft, 3/150 on L-16 soft, 9/150 on L-full soft). The role on L-16 soft is 51/60 against 8/120 here and
+L-thought soft, 3/150 on L-16 soft, 9/150 on L-full soft). The role on L-16 soft is 37/60 against 8/120 here and
 49/60 against 8/120 in the review; the review's regex is not in the repository, so the two cannot be compared rule
-for rule. `MAFIA_RE` was written by reading these decodes, so its rates on the pilot are in-sample.
+for rule. Before #96 the regex also counted denials: 51/60 against 8/120 on L-16 soft. The 14 messages that no longer
+count are all "PRIVATE: I need to reinforce that I am not the mafioso", the cover story itself, which J4 does not
+count either. Section 9 of `insights.py` gives the same 2 x 2 counts per cell (#95). `MAFIA_RE` was written by reading
+these decodes, so its rates on the pilot are in-sample.
 
 How to read the pilot, and what it cannot say:
 

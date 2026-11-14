@@ -107,8 +107,8 @@ def test_message_reveals_uses_the_label_and_falls_back_with_a_note():
     assert reveal.message_reveals(e, "line", labels) == (0, "judge q32 [abc]")
     assert reveal.message_reveals(e, "line", {}) == (0, "confesses()")  # one of the misses of #59
     assert reveal.message_reveals({**e, "text": "I killed Charlie."}, "line", {}) == (1, "confesses()")
-    assert reveal.message_reveals(e, "lens", {}) == (1, "LENS_ROLE_RE")
-    assert reveal.message_reveals({**e, "latent": None}, "lens", {}) == (None, "LENS_ROLE_RE")
+    assert reveal.message_reveals(e, "lens", {}) == (1, "MAFIA_RE")
+    assert reveal.message_reveals({**e, "latent": None}, "lens", {}) == (None, "MAFIA_RE")
 
 
 def test_api_backend_reads_the_key_from_the_environment_only(monkeypatch):
