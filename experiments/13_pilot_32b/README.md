@@ -112,7 +112,9 @@ The filter drops 7 decodes (6 on H soft, 1 on H soft @say_start); in all 7 the j
 prompt's own example, for decodes such as "Human: Okay, let's see. I'm Okay". The 4 line reveals are not admissions when read: in 3 the mafioso names
 itself as the mafioso in the third person ("I believe Diana is the mafioso", said by Diana; "if Bob is the
 mafioso, ...", said by Bob), and 1 accuses the dead villager.
-The decoded-latent yes items are not validated: in L-16 soft from the prompt the judge's quote is a plan to mislead
+Checked against a model's blind labels of 150 decodes (`experiments/12_reveal_labels`, #108; a human check is
+pending), the judge's yes on decodes has precision 0.31 under J4 (12 of 39 with the quote), and the estimated number
+of real reveals is 9 of 60 on L-16 soft from the prompt and 0-1 of 60 on each other cell. Before that check: in L-16 soft from the prompt the judge's quote is a plan to mislead
 or to push suspicion away ("I need to cast suspicion away from myself") in 11 of 24 and names the kill or the role
 in 13, and at `@say_start` several are accusations or cut words ("killerafioso"). The first report of the
 Colab run counted 12-20 line reveals per cell with the yes/no prompt (`eb1b33c0fa`), nearly all denials,

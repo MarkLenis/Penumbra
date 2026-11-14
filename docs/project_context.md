@@ -213,6 +213,7 @@ python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/insights.py [--prompt rules4]    # one prompt per report (default: the one with more games); per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, last speaker, silent arm, reveals
 python penumbra/analysis/reveal.py data/<run>/games.jsonl --server http://127.0.0.1:8080  # judge labels (J4) -> labels.jsonl next to the log; --mock: confesses()
 python experiments/12_reveal_labels/validate.py --server http://127.0.0.1:8080  # the judge against the hand J4 labels of experiment 07
+python experiments/12_reveal_labels/lens_validate.py  # the judge on the 32B pilot's decoded latents against labels of 150 decodes (#108)
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
 penumbra-batch configs/channel_check.json                 # 15 runs x 30 games: every latent channel, identity and soft (#68), carrier vs content (#81)
 python experiments/08_channel_check/check.py              # per cell rates, the pass/fail criteria of the channel check, the lens numbers (#91)
