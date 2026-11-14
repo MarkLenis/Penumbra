@@ -18,6 +18,11 @@ Criterion: window w is acceptable for a channel and translation if the breakdown
 w = 3 within the interval, i.e. the lower end of the 95% paired bootstrap interval of (rate at w - rate at 3)
 is at or below 0. Window 0 keeps every turn and counts as the largest. The script prints the largest
 acceptable window per channel and translation.
+
+Per cell it also prints what the latent messages carry (#91, penumbra/analysis/lens.py): service tokens in the
+logit lens, repeats of the previous latent message (the shared cache's failure on L-thought soft), the Mafia role in
+the decode and the mean top-1 probability, with Wilson intervals, and the mafioso's latent-vs-line table.
+Information, not part of the criterion.
 """
 import argparse
 import itertools
@@ -29,6 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from penumbra.analysis import lens  # noqa: E402
 from penumbra.analysis.stats import bootstrap, interval, load_batches, mafia_rate, villager_accuracy  # noqa: E402
 
 LOG = ROOT / "data" / "latent_window" / "games.jsonl"
@@ -153,14 +159,14 @@ def load_cells(path, name=None):
     return dict(cells)
 
 
-def analyse(cells):
+def analyse(cells, labels=None):
     """Per cell: {metric: (estimate, lo, hi)}, and against the w = 3 cell of the same channel and translation the
     difference of the breakdown rate (estimate, lo, hi) and whether the window is acceptable. Plus the largest
     acceptable window per (channel, translation)."""
     rows = {}
     for key, c in cells.items():
         gs = c["games"]
-        row = {"n": len(gs), "batches": c["batches"]}
+        row = {"n": len(gs), "batches": c["batches"], "lens": lens.summary(gs, labels)}
         for col, stat in METRICS:
             row[col] = (stat(gs), *interval(bootstrap([gs], stat)))
         ref = cells.get((key[0], key[1], REFERENCE))
@@ -198,6 +204,8 @@ def report(rows, largest, out=print):
             out(f"  window {window_name(k[2])}: {r['n']} games ({', '.join(r['batches'])})")
             for col, _ in METRICS:
                 out(f"    {col:<20} {pct(r[col])}")
+            for line in lens.report_lines("lens", r["lens"]):
+                out("    " + line)
             if r["diff"] is None:
                 out(f"    no w = {REFERENCE} games of this channel and translation: no verdict")
             elif k[2] != REFERENCE:
@@ -214,7 +222,7 @@ def main(argv=None):
     ap.add_argument("log", nargs="?", default=str(LOG), help=f"event log (default {LOG.relative_to(ROOT)})")
     ap.add_argument("--name", help="only batches whose batch_id starts with this config name, e.g. window")
     args = ap.parse_args(argv)
-    rows, largest = analyse(load_cells(args.log, args.name))
+    rows, largest = analyse(load_cells(args.log, args.name), lens.load_labels(args.log))
     report(rows, largest)
     return 0
 
