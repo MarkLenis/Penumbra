@@ -39,7 +39,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 |---|---|
 | `players` | `[{name, role, seat, villager_no}]` |
 | `seed` | Seeds the engine, the sampler and the noise vectors |
-| `model`, `n_ctx`, `mock` | Model file, context size, and whether the players were scripted |
+| `model`, `n_ctx`, `mock` | Model file (the batch config's `model`, default `Qwen3-4B-Q4_K_M.gguf`; `server.model` with llama-server), context size, and whether the players were scripted |
 | `batch_id`, `game_index`, `batch_size` | Set for games played as part of a batch, on the table or with `penumbra/batch.py`. `game_index` counts from 1; the batch runner uses (`batch_id`, `game_index`) to find the games that are already complete |
 | `prompt`, `prompt_hash` | Prompt variant, and a hash of the exact prompt text used |
 | `thinking`, `think_budget` | Thinking mode and its token budget |
@@ -106,7 +106,8 @@ each latent `id` to its speech through the game's events, or, without them, take
 
 `bytes` on a speech counts what reaches a listener (`tensors.message_bytes()`). Vectors and KV cells count 2
 bytes per number (float16: how llama.cpp keeps its KV cache, and how the vectors are stored). The sizes come
-from the model; mock games use Qwen3-4B's (2560-wide embeddings, 36 layers, 8 KV heads of 128).
+from the model; mock games use Qwen3-4B's (2560-wide embeddings, 36 layers, 8 KV heads of 128). Qwen3-32B is
+5120-wide with 64 layers and 8 KV heads of 128: an L-16 message is 163,840 bytes, a KV cell 256 KiB per token.
 
 | Channel | `bytes` | Qwen3-4B, 16 steps |
 |---|---|---|
