@@ -50,6 +50,19 @@ def test_the_config_plays_the_seven_conditions_on_the_32b():
     assert {r["settings"]["probes"] for r in cfg["runs"]} == {"none"}
 
 
+def test_the_silent_pilot_repeats_the_main_conditions_with_a_silent_detective():
+    # #71 on the 32B: T, L-16 soft @say_start and H soft @say_start of the pilot, the detective silent, same seed
+    cfg = batch.load_config(ROOT / "configs" / "pilot_32b_silent.json")
+    pilot_runs = {cell_of(r): r for r in batch.load_config(CONFIG)["runs"]}
+    assert [cell_of(r) for r in cfg["runs"]] == [pilot.T, ("L-16", "soft", "say_start"), ("H", "soft", "say_start")]
+    assert {r["n"] for r in cfg["runs"]} == {30} and {r["seed"] for r in cfg["runs"]} == {pilot_runs[pilot.T]["seed"]}
+    assert cfg["log"] == engine.ROOT / "data" / "pilot_32b_silent" / "games.jsonl"
+    for r in cfg["runs"]:  # only the silence differs from the pilot's run of the same cell
+        assert {**r["settings"], "silent_detective": False} == pilot_runs[cell_of(r)]["settings"]
+        assert "-silentdet" in r["batch_id"]
+        assert batch.logged_settings(r["settings"], cfg)["model"] == "Qwen3-32B-Q4_K_M.gguf"
+
+
 def test_dry_run_lists_210_games(capsys, tmp_path):
     # an empty scratch log: the played pilot's log is tracked in data/pilot_32b/ since #108
     assert batch.main([str(CONFIG), "--dry-run", "--log", str(tmp_path / "games.jsonl")]) == 0

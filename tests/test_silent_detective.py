@@ -78,3 +78,15 @@ def test_the_example_config_has_a_silent_arm_on_every_channel():
         same = next(m for m in main if m["settings"]["channel"] == r["settings"]["channel"])
         assert {**r["settings"], "silent_detective": False} == same["settings"]
         assert "-silentdet" in r["batch_id"]  # followed by "-balanced" when the order is balanced (#72)
+
+
+def test_the_silent_arm_pairs_with_t_on_the_latent_engine(engine_logs):
+    # the 32B runs play T through the latent engine (#70), labelled "T engine": it is the reference then
+    games = [play(seed, game_index=i, channel=ch, silent_detective=True, **extra)[0]
+             for ch, extra in (("T", {"text_runtime": "latent"}), ("L-16", {}))
+             for i, seed in enumerate((11, 12), 1)]
+    arm = insights.outcomes(games)
+    assert set(arm) == {"T engine", "L-16"}
+    text = "\n".join(insights.silent_arm(arm))
+    assert "| T engine | 2 |" in text and "reference" in text
+    assert "| L-16 | 2 |" in text and "no paired games" not in text

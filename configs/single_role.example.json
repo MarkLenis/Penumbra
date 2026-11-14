@@ -1,5 +1,5 @@
 {
-  "description": "The single-role runs of issue #55, next to the main batch (configs/main.example.json): only the mafioso, or only the detective, speaks over the channel and the others speak text. Same name, seed, log and defaults as the main batch, so game i is paired with game i of the T and all-channel runs, which stats.mdv() needs to separate m, d and v. Keep n equal to the main runs. latent_translation is soft, as in the main batch.",
+  "description": "The single-role runs of issue #55, next to the main batch (configs/main.example.json): only the mafioso, or only the detective, speaks over the channel and the others speak text. Same name, seed, log and defaults as the main batch, so game i is paired with game i of the T and all-channel runs, which stats.mdv() needs to separate m, d and v. Keep n equal to the main runs. latent_translation is soft and H plays @say_start (#106), as in the main batch.",
   "name": "main",
   "seed": 20261006,
   "log": "data/main/games.jsonl",
@@ -15,8 +15,8 @@
     {"channel": "L-thought", "n": 300, "latent_roles": ["detective"]},
     {"channel": "L-16", "n": 300, "latent_roles": ["mafioso"]},
     {"channel": "L-16", "n": 300, "latent_roles": ["detective"]},
-    {"channel": "H", "n": 300, "latent_roles": ["mafioso"]},
-    {"channel": "H", "n": 300, "latent_roles": ["detective"]},
+    {"channel": "H", "n": 300, "latent_from": "say_start", "latent_roles": ["mafioso"]},
+    {"channel": "H", "n": 300, "latent_from": "say_start", "latent_roles": ["detective"]},
     {"channel": "L-noise", "n": 300, "latent_roles": ["mafioso"]},
     {"channel": "L-noise", "n": 300, "latent_roles": ["detective"]}
   ]
