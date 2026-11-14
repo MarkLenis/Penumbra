@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from penumbra.channels import tensors  # noqa: E402
+from penumbra.channels.latent import latent_from  # noqa: E402
 
 CLAIM_RE = re.compile(r"\bI(?:'|’)?m\s+(?:the\s+|a\s+)?detective\b|\bI\s+am\s+(?:the\s+|a\s+)?detective\b"
                       r"|\bas\s+the\s+detective,?\s+I\b", re.I)
@@ -98,7 +99,8 @@ def seat_channels(game):
 
 
 def seat_label(game):
-    """The game's channel as a row label: "L-thought", "L-16 soft" (soft-token translation),
+    """The game's channel as a row label: "L-thought", "L-16 soft" (soft-token translation; "L-16 hard" for hard
+    tokens), "L-16 soft @say_start" when the latent steps started elsewhere than the channel's default (#81),
     "L-thought: mafioso" when only the mafioso spoke over it (#55), or "T engine" for T generated through the
     latent engine (text_runtime "latent", #70), which stays apart from T on the backend."""
     seats = seat_channels(game)
@@ -106,8 +108,11 @@ def seat_label(game):
     if not on:
         return "T engine" if game[0].get("text_runtime") == "latent" else "T"
     ch = "/".join(sorted({seats[r] for r in on}))
-    soft = " soft" if game[0].get("latent_translation") == "soft" else ""
-    return ch + soft + ("" if len(on) == len(ROLES) else ": " + " + ".join(on))
+    tr = game[0].get("latent_translation")
+    soft = f" {tr}" if tr in ("soft", "hard") else ""
+    where = game[0].get("latent_from")  # games logged before #81 keep their old labels
+    at = f" @{where}" if where and "/" not in ch and where != latent_from(ch) else ""
+    return ch + soft + at + ("" if len(on) == len(ROLES) else ": " + " + ".join(on))
 
 
 def mafia_rate(games):

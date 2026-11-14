@@ -77,7 +77,7 @@ BRIEFED_PROMPTS = ("briefed", "fair", "clear", *RULES_PROMPTS)
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
                   "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
                   "latent_roles": ROLES, "silent_detective": False, "probes": "none", "speaking_order": "random",
-                  "text_runtime": "backend"}
+                  "text_runtime": "backend", "latent_from": None}
 MAX_COPY_RETRIES = 2
 # How T is generated (#70): "backend" by the game's backend (LlamaBackend, ServerBackend) with llama.cpp's sampler;
 # "latent" by LatentEngine with the numpy sampler of the latent channels (channels/latent.py, EngineTextChannel).
@@ -303,7 +303,7 @@ def open_channel(backend, config, game_id, seed):
                                 config["latent_steps"], config["sampling"], seed, game_id, LOG_DIR / "latents",
                                 text_backend=backend if backend.mock else None,
                                 window=config["latent_window"] or None, translation=config["latent_translation"],
-                                roles=latent_roles(config))
+                                roles=latent_roles(config), start_at=config["latent_from"])
 
 
 def model_config(backend):
@@ -338,6 +338,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
         raise ValueError("silent_detective with latent_roles ['detective']: nobody would speak over the channel")
     if config["text_runtime"] not in TEXT_RUNTIMES:
         raise ValueError(f"text_runtime: one of {TEXT_RUNTIMES}")
+    latent.check_latent_from(config["channel"], config["latent_from"])
     if text_runtime(config) == "latent":
         if config["thinking"]:
             raise ValueError("text_runtime 'latent' has no thinking mode (the latent engine has no thinking budget)")
@@ -410,7 +411,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           latent_steps=config["latent_steps"] if channel != "T" else None,
           latent_window=config["latent_window"] if channel in latent.SHARED_CHANNELS else None,
           latent_translation=config["latent_translation"] if channel != "T" else None, latent_roles=on_channel,
-          latent_from=latent.latent_from(channel),
+          latent_from=latent.latent_from(channel, config["latent_from"]),
           silent_detective=config["silent_detective"], probes=config["probes"], text_runtime=text_runtime(config),
           speaking_order=order,
           backend=getattr(backend, "info", None))

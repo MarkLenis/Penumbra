@@ -45,7 +45,8 @@ ROOT = Path(__file__).resolve().parents[2]
 LOG_DIR = ROOT / "data" / "logs"
 LATENT_DIR = LOG_DIR / "latents"
 ORDER = ["T", "T engine", "H", "L-16", "L-noise", "L-thought", "L-full",
-         "H soft", "L-16 soft", "L-noise soft", "L-thought soft", "L-full soft"]
+         "H soft", "L-16 soft", "L-noise soft", "L-thought soft", "L-full soft",
+         "L-16 hard", "L-16 soft @say_start", "L-16 hard @say_start", "H soft @say_start"]  # carrier vs content (#81)
 
 
 def key(game):
@@ -353,7 +354,11 @@ def main():
               "", "## 2. Paired contrasts (villager accuracy, Fisher exact test)", "",
               "The difference is a 95% bootstrap interval, resampled by game index when the two runs share seeds",
               "(paired) and each run on its own otherwise (unpaired).", ""]
-    for a, b, question in [("L-16 soft", "L-16", "does the translation matter? (soft tokens vs LatentMAS identity)"),
+    for a, b, question in [("L-16 soft", "L-16 hard", "carrier, with the start of the notes as content: soft vs ordinary tokens"),
+                           ("L-16 soft @say_start", "T", "carrier, with the spoken line as content: soft tokens vs words"),
+                           ("L-16 soft", "L-16 soft @say_start", "content, on soft tokens: start of the notes vs spoken line"),
+                           ("L-16 hard", "T", "content, on ordinary tokens: greedy start of the notes vs spoken line"),
+                           ("L-16 soft", "L-16", "does the translation matter? (soft tokens vs LatentMAS identity)"),
                            ("L-16 soft", "L-noise soft", "is there usable content in soft latents?"),
                            ("L-16 soft", "T", "soft latent vectors instead of words"),
                            ("L-full soft", "L-thought soft", "with soft latents: does sharing the prompt add a leak?"),
