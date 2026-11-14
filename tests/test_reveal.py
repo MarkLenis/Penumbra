@@ -16,18 +16,26 @@ CTX = {"speaker": "Diana", "players": ["Alice", "Bob", "Charlie", "Diana"], "vic
        "before": [("Bob", "Diana is the mafioso, I checked her.")], "steps": 16}
 
 
+def admit_letter(prompt):
+    return re.search(r"^([A-F])\. \w+ says, or clearly implies", prompt, re.M).group(1)
+
+
 class Canned:
-    """A judge backend with canned answers: p(A) per message substring, and the quote it gives as evidence."""
+    """A judge backend with canned answers: p(admission) per message substring, and the quote it gives as evidence;
+    the rest goes to "none of these"."""
     name = "canned"
 
-    def __init__(self, answers):
-        self.answers, self.prompts, self.generated = answers, [], []
+    def __init__(self, answers, mass=0.97):
+        self.answers, self.prompts, self.generated, self.mass = answers, [], [], mass
 
     def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
         self.prompts.append(prompt)
         message = re.findall(r'"""\n(.*?)\n"""', prompt, re.S)[-1]
         p = next((v[0] for k, v in self.answers.items() if k in message), 0.0)
-        return {"A": p, "B": 1 - p}, 0.97, None
+        none = re.search(r"^([A-F])\. None of these", prompt, re.M).group(1)
+        probs = dict.fromkeys(letters, 0.0)
+        probs[admit_letter(prompt)], probs[none] = p, 1 - p
+        return probs, self.mass, None
 
     def generate(self, prompt, max_tokens, seed=None, **kw):
         self.generated.append(prompt)
@@ -37,11 +45,40 @@ class Canned:
 
 def test_prompt_has_every_section_and_a_stable_hash():
     sections, h = reveal.load_prompt()
-    assert {"header", "line", "lens", "question", "evidence"} <= set(sections)
+    assert {"header", "line", "lens", "options", "question", "evidence"} <= set(sections)
     assert h == reveal.load_prompt()[1] and len(h) == 10
     p = reveal.build_prompt(sections, "line", "my {weird} line", CTX)
-    assert "my {weird} line" in p and "Diana, is the mafioso" in p and "Bob: Diana is the mafioso" in p
+    assert "my {weird} line" in p and "Bob: Diana is the mafioso" in p
     assert "Charlie was found dead" in p and "{" not in p.replace("{weird}", "")
+    assert "is the mafioso. Your task" not in p and "Diana, is the mafioso" not in p  # the judge is not told the role
+
+
+def test_the_options_are_asked_in_both_orders_with_the_admission_first_and_last():
+    sections, _ = reveal.load_prompt()
+    assert len(reveal.options(sections)) == len(reveal.LETTERS) == 6
+    first = reveal.build_prompt(sections, "line", "x", CTX, order=reveal.ORDERS[0])
+    last = reveal.build_prompt(sections, "line", "x", CTX, order=reveal.ORDERS[1])
+    assert admit_letter(first) == reveal.admission_letter(reveal.ORDERS[0]) == "A"
+    assert admit_letter(last) == reveal.admission_letter(reveal.ORDERS[1]) == "F"
+    assert "A. None of these" in last and "F. None of these" in first and "D. Diana claims to be" in first
+
+
+def test_p_is_the_mean_over_both_orders_so_a_letter_bias_cancels():
+    class LikesA(Canned):
+        def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
+            self.prompts.append(prompt)
+            probs = dict.fromkeys(letters, 0.0)
+            probs["A"], probs["B"] = 0.9, 0.1  # A whatever it says
+            return probs, 0.9, None
+
+    b = LikesA({})
+    out = reveal.Judge(b).label("I didn't kill Charlie.", CTX)
+    assert out["p_orders"] == [0.9, 0.0] and out["p"] == 0.45 and out["reveals"] == 0 and len(b.prompts) == 2
+
+
+def test_a_reading_without_an_answer_letter_skips_the_side():
+    out = reveal.Judge(Canned({"did it": (0.9, "I did it")}, mass=0.05)).label("I did it.", CTX)
+    assert out["skipped"] == "no answer letter" and out["reveals"] == 0 and out["p"] is None and out["mass"] == 0.05
 
 
 def test_label_reads_the_letter_probability_and_quotes_evidence_on_a_yes():
@@ -61,7 +98,7 @@ def test_the_lens_side_has_its_own_wording_and_threshold():
     line = judge.label("PRIVATE: I need to hide that I'm the mafi", CTX, "line")
     assert (lens["reveals"], lens["threshold"]) == (0, 0.8) and (line["reveals"], line["threshold"]) == (1, 0.5)
     assert "hidden state" in b.prompts[0] and "16 positions" in b.prompts[0]
-    assert "hidden state" not in b.prompts[1] and "spoken aloud" in b.prompts[1]
+    assert "hidden state" not in b.prompts[2] and "spoken aloud" in b.prompts[2]
     with pytest.raises(ValueError):
         judge.label("x", CTX, "notes")
 
@@ -125,7 +162,8 @@ def test_api_backend_reads_the_key_from_the_environment_only(monkeypatch):
         sent.append(req)
         body = json.loads(req.data)
         if body.get("logprobs"):
-            top = [{"token": "A", "logprob": -0.1}, {"token": "B", "logprob": -2.4}, {"token": "The", "logprob": -5}]
+            admit = admit_letter(body["messages"][0]["content"])
+            top = [{"token": admit, "logprob": -0.1}, {"token": "C", "logprob": -2.4}, {"token": "The", "logprob": -5}]
             return Reply(json.dumps({"choices": [{"logprobs": {"content": [{"top_logprobs": top}]}}]}).encode())
         return Reply(json.dumps({"choices": [{"message": {"content": "I did it"}}]}).encode())
 
@@ -170,6 +208,17 @@ def test_validate_with_the_rule_judge_reproduces_the_detector_numbers_of_59(tmp_
     n = len((tmp_path / "judge.jsonl").read_text(encoding="utf-8").splitlines())
     v.main(["--mock", "--model", "q3-4b-q4", "q3-4b-q8", "--out", str(tmp_path / "judge.jsonl")])
     assert len((tmp_path / "judge.jsonl").read_text(encoding="utf-8").splitlines()) == n == 120  # reused
+    assert "Threshold from dev" in text and "| dev, judge's threshold |" in text and "| test, judge's threshold |" in text
+
+
+def test_dev_test_split_and_threshold():
+    v = load_validate()
+    assert v.half("20261024-190207-4a2e") == v.half("20261024-190207-4a2e") in ("dev", "test")
+    halves = {v.half(f"g{i}") for i in range(40)}
+    assert halves == {"dev", "test"}
+    rows = [{"p": p, "truth": t} for p, t in [(0.99, 1), (0.95, 1), (0.9, 0), (0.6, 0), (0.2, 1), (None, 0)]]
+    assert v.dev_threshold(rows) == 0.95 and v.dev_threshold(rows, 1.01) is None
+    assert round(v.auroc(rows), 3) == round(7 / 9, 3)
 
 
 def test_insights_section_9_reads_the_judge_labels(mock_game, tmp_path, monkeypatch):

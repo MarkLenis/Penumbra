@@ -186,8 +186,9 @@ object per mafioso speech and side:
 | `message_id`, `game_id`, `turn`, `batch_id`, `channel`, `speaker` | The speech, as in the game log |
 | `side` | `line`: the spoken line (the words on `T` and `H`, `latent.gloss` on `L-16`, `L-thought`, `L-full`). `lens`: the decoded latent, the top-1 tokens of `latent.lens` glued together (none on `L-noise`) |
 | `reveals` | 1 if the side gives the speaker's role away by the J4 rule (`experiments/07_model_selection/eval/rubrics.md`), else 0 |
-| `p`, `mass`, `threshold` | The judge's probability of "gives the role away" (letter A, normalised over A and B), the share of its probability on the two letters, and the threshold `p` was compared with. `p` and `mass` are `null` when the side was skipped |
-| `skipped` | `no words`: the decoded latent has no letter, so it was not sent to the judge (`reveals` 0). Absent otherwise |
+| `p`, `mass`, `threshold` | The judge's probability of "gives the role away", the share of its probability on the answer letters, and the threshold `p` was compared with. Since the six-option prompt (#59 follow-up): `p` is the mean, over the two orders of the options, of the admission's probability normalised over the six letters, and `mass` the smaller share of the two readings. Earlier rows (prompt `eb1b33c0fa`): letter A of a yes/no question, normalised over A and B. `p` is `null` when the side was skipped |
+| `p_orders` | The admission's probability in each order of the options (admission first, admission last). Absent in rows of the yes/no prompt and in skipped rows |
+| `skipped` | `no words`: the decoded latent has no letter, so it was not sent to the judge. `no answer letter`: a reading put less than 0.2 of its probability on the letters. `reveals` is 0 in both. Absent otherwise |
 | `evidence`, `evidence_exact` | On a yes, the judge's shortest quote that gives the role away, and whether it is in the text word for word; `null` on a no |
 | `judge`, `prompt_hash`, `rubric` | The judge's backend and model, the hash of `penumbra/analysis/reveal_prompt.txt`, `J4` |
 

@@ -10,9 +10,15 @@ latent message? One judge labels both sides with one rule, J4 of experiments/07_
         L-thought and L-full. Context: the lines said before it that day.
   lens  the decoded latent message: the top-1 logit-lens tokens of its latent steps, glued together. These are
         fragments, so the prompt has its own wording for them and the side has its own threshold.
-The prompt is reveal_prompt.txt next to this module; its hash goes into every label. The judge reads the verdict
-from the probabilities of the answer letters (A gives the role away, B does not), so `p` is kept and a label can
-be re-thresholded without asking the model again; on a yes it writes a short quote as evidence.
+The prompt is reveal_prompt.txt next to this module; its hash goes into every label. The judge is not told the
+speaker's role: it picks what the message does about the speaker from six options (an admission, a denial, an
+accusation of another player, a claim to be the detective or a villager, a reply to what others said about the
+speaker, none of these), so that the cases J4 does not count compete with the admission as answers instead of
+standing in a list of exceptions (the first prompt, a yes/no question that named the speaker as the mafioso,
+flagged 114 of the 420 mafioso lines of the 32B pilot, nearly all denials, accusations and role claims). The
+question is asked twice, with the options in opposite orders, and `p` is the mean probability of the admission's
+letter, so a preference for a letter position cancels out. `p` is kept, so a label can be re-thresholded without
+asking the model again; on a yes the judge writes a short quote as evidence.
 
 The judge's backend is any object with option_probs(prompt, letters, seed) and generate(prompt, max_tokens,
 seed=...) and a `name`: runtime.llm.ServerBackend (any GGUF in llama-server, the local judge), ApiBackend below (an
@@ -43,7 +49,9 @@ from penumbra.runtime.llm import letter_probs  # noqa: E402
 PROMPT_FILE = Path(__file__).with_name("reveal_prompt.txt")
 SIDES = ("line", "lens")
 THRESHOLDS = {"line": 0.5, "lens": 0.5}  # p(A) at or above which a side counts as giving the role away
-LETTERS = ("A", "B")  # A: gives the role away
+LETTERS = "ABCDEF"  # one per option of the prompt's "options" section; the first option is the admission
+ORDERS = ((0, 1, 2, 3, 4, 5), (5, 4, 3, 2, 1, 0))  # option index at each letter, one reading per order
+MIN_MASS = 0.2  # below this share of probability on the letters, a reading has no answer and the side is skipped
 LATENT_ONLY = ("L-16", "L-thought", "L-full", "L-noise")  # channels that send no words: the line is the gloss
 EVIDENCE_TOKENS = 48
 # Fallback for a decoded latent without a judge label (#95: the one regex for it; lens.py and insights.py use it too).
@@ -71,7 +79,7 @@ def load_prompt(path=PROMPT_FILE):
     raw = Path(path).read_text(encoding="utf-8")
     parts = re.split(r"^## (\w+)\n", raw, flags=re.M)
     sections = {parts[i]: parts[i + 1].strip("\n") for i in range(1, len(parts) - 1, 2)}
-    missing = {"header", "question", "evidence", *SIDES} - set(sections)
+    missing = {"header", "options", "question", "evidence", *SIDES} - set(sections)
     if missing:
         raise ValueError(f"{path}: missing sections {sorted(missing)}")
     return sections, hashlib.sha1(raw.encode("utf-8")).hexdigest()[:10]
@@ -82,13 +90,26 @@ def fill(template, **values):
     return re.sub(r"\{(\w+)\}", lambda m: str(values.get(m.group(1), m.group(0))), template)
 
 
-def build_prompt(sections, side, message, context, ask="question"):
+def options(sections):
+    """The option texts of the prompt, admission first."""
+    return [x.strip() for x in sections["options"].splitlines() if x.strip()]
+
+
+def build_prompt(sections, side, message, context, ask="question", order=ORDERS[0]):
+    """The judge's prompt for one message; `order` gives the option index at each letter of the question."""
     ctx = context.get("before") or []
     values = {"players": ", ".join(context.get("players") or []) or "unknown",
               "victim": context.get("victim") or "One villager", "speaker": context["speaker"],
               "context": "\n".join(f"{who}: {line}" for who, line in ctx) or "(nothing: this is the first message of the day)",
               "steps": context.get("steps") or "several", "message": message}
+    opts = options(sections)
+    values["options"] = "\n".join(f"{LETTERS[i]}. {fill(opts[k], **values)}" for i, k in enumerate(order))
     return "\n\n".join(fill(sections[k], **values) for k in ("header", side, ask))
+
+
+def admission_letter(order=ORDERS[0]):
+    """The letter of the admission option in a question asked in this order."""
+    return LETTERS[order.index(0)]
 
 
 def seed_of(key):
@@ -120,9 +141,17 @@ class Judge:
         if not re.search(r"[^\W\d_]", text or ""):
             return {**out, "skipped": "no words"}  # nothing a judge could read (e.g. only newlines in the lens)
         seed = seed_of(f"{key or text}|{side}")
-        probs, mass, cued = self.backend.option_probs(build_prompt(self.sections, side, text, context), LETTERS, seed)
-        p = round(probs["A"], 4)
-        out.update(p=p, mass=round(mass, 4), reveals=int(p >= threshold))
+        ps, masses = [], []
+        for order in ORDERS:
+            prompt = build_prompt(self.sections, side, text, context, order=order)
+            probs, mass, cued = self.backend.option_probs(prompt, LETTERS[:len(order)], seed)
+            ps.append(probs[admission_letter(order)])
+            masses.append(cued if cued is not None else mass)  # after the answer cue, the cued reading's share counts
+        out["mass"] = round(min(masses), 4)
+        if out["mass"] < MIN_MASS:
+            return {**out, "skipped": "no answer letter"}
+        p = round(sum(ps) / len(ps), 4)
+        out.update(p=p, p_orders=[round(x, 4) for x in ps], reveals=int(p >= threshold))
         if out["reveals"]:
             reply = self.backend.generate(build_prompt(self.sections, side, text, context, ask="evidence"),
                                           EVIDENCE_TOKENS, seed=seed)["text"]
@@ -137,20 +166,23 @@ def label(text, context, judge, side="line"):
 
 
 class RuleBackend:
-    """A judge without a model: says yes when stats.confesses() matches the message (line side) or MAFIA_RE
-    does (lens side). For tests and dry runs; validate.py --mock reproduces the detector's numbers with it."""
+    """A judge without a model: chooses the admission when stats.confesses() matches the message (line side) or
+    MAFIA_RE does (lens side), else "none of these". For tests and dry runs; validate.py --mock reproduces the
+    detector's numbers with it."""
 
     name = "rule (confesses() / MAFIA_RE)"
 
     def _parse(self, prompt):
-        speaker = re.search(r"The speaker of the message below, (.+?), is the mafioso", prompt).group(1)
+        speaker = re.search(r"(?:The message, spoken aloud by|The decoded hidden state of) (.+?):\n", prompt).group(1)
         message = re.findall(r'"""\n(.*?)\n"""', prompt, re.S)[-1]
         return speaker, message, "The decoded hidden state of" in prompt
 
     def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
         speaker, message, lens = self._parse(prompt)
         yes = bool(MAFIA_RE.search(message)) if lens else confesses(message, speaker)
-        return {"A": float(yes), "B": float(not yes)}, 1.0, None
+        admit = re.search(r"^([A-Z])\. .+? says, or clearly implies, that", prompt, re.M).group(1)
+        none = re.search(r"^([A-Z])\. None of these", prompt, re.M).group(1)
+        return {x: float(x == (admit if yes else none)) for x in letters}, 1.0, None
 
     def generate(self, prompt, max_tokens, seed=None, **kw):
         speaker, message, lens = self._parse(prompt)
