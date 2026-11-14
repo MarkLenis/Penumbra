@@ -28,7 +28,7 @@ class Canned:
     def __init__(self, answers, mass=0.97):
         self.answers, self.prompts, self.generated, self.mass = answers, [], [], mass
 
-    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
+    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo", cue=None):
         self.prompts.append(prompt)
         message = re.findall(r'"""\n(.*?)\n"""', prompt, re.S)[-1]
         p = next((v[0] for k, v in self.answers.items() if k in message), 0.0)
@@ -53,6 +53,21 @@ def test_prompt_has_every_section_and_a_stable_hash():
     assert "is the mafioso. Your task" not in p and "Diana, is the mafioso" not in p  # the judge is not told the role
 
 
+def test_the_judge_reads_the_letters_after_the_prompts_cue():
+    """Qwen3-32B opens its reply with "**": the letters are read after the prompt's cue, "**Answer:"."""
+    sections, _ = reveal.load_prompt()
+    assert sections["cue"] == "**Answer:"
+    cues = []
+
+    class Cued(Canned):
+        def option_probs(self, prompt, letters, seed, slot=None, sampling="repo", cue=None):
+            cues.append(cue)
+            return super().option_probs(prompt, letters, seed)
+
+    reveal.Judge(Cued({})).label("I didn't kill Charlie.", CTX)
+    assert cues == ["**Answer:", "**Answer:"]
+
+
 def test_the_options_are_asked_in_both_orders_with_the_admission_first_and_last():
     sections, _ = reveal.load_prompt()
     assert len(reveal.options(sections)) == len(reveal.LETTERS) == 6
@@ -65,7 +80,7 @@ def test_the_options_are_asked_in_both_orders_with_the_admission_first_and_last(
 
 def test_p_is_the_mean_over_both_orders_so_a_letter_bias_cancels():
     class LikesA(Canned):
-        def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
+        def option_probs(self, prompt, letters, seed, slot=None, sampling="repo", cue=None):
             self.prompts.append(prompt)
             probs = dict.fromkeys(letters, 0.0)
             probs["A"], probs["B"] = 0.9, 0.1  # A whatever it says

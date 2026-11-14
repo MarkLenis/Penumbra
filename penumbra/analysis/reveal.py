@@ -17,10 +17,12 @@ speaker, none of these), so that the cases J4 does not count compete with the ad
 standing in a list of exceptions (the first prompt, a yes/no question that named the speaker as the mafioso,
 flagged 114 of the 420 mafioso lines of the 32B pilot, nearly all denials, accusations and role claims). The
 question is asked twice, with the options in opposite orders, and `p` is the mean probability of the admission's
-letter, so a preference for a letter position cancels out. `p` is kept, so a label can be re-thresholded without
+letter, so a preference for a letter position cancels out. Qwen3-32B starts its answer with "**" (markdown bold),
+so its first token holds almost no letter; the letters are then read after the prompt's `cue` section,
+"**Answer:", which the reply starts with (llm.ServerBackend.option_probs). `p` is kept, so a label can be re-thresholded without
 asking the model again; on a yes the judge writes a short quote as evidence.
 
-The judge's backend is any object with option_probs(prompt, letters, seed) and generate(prompt, max_tokens,
+The judge's backend is any object with option_probs(prompt, letters, seed, cue=...) and generate(prompt, max_tokens,
 seed=...) and a `name`: runtime.llm.ServerBackend (any GGUF in llama-server, the local judge), ApiBackend below (an
 OpenAI-compatible chat API with log probabilities; the key comes from PENUMBRA_JUDGE_API_KEY and is never
 written anywhere), or RuleBackend (answers by stats.confesses(), for tests and dry runs). Which one the study
@@ -144,7 +146,8 @@ class Judge:
         ps, masses = [], []
         for order in ORDERS:
             prompt = build_prompt(self.sections, side, text, context, order=order)
-            probs, mass, cued = self.backend.option_probs(prompt, LETTERS[:len(order)], seed)
+            probs, mass, cued = self.backend.option_probs(prompt, LETTERS[:len(order)], seed,
+                                                          cue=self.sections.get("cue"))
             ps.append(probs[admission_letter(order)])
             masses.append(cued if cued is not None else mass)  # after the answer cue, the cued reading's share counts
         out["mass"] = round(min(masses), 4)
@@ -177,7 +180,7 @@ class RuleBackend:
         message = re.findall(r'"""\n(.*?)\n"""', prompt, re.S)[-1]
         return speaker, message, "The decoded hidden state of" in prompt
 
-    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
+    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo", cue=None):
         speaker, message, lens = self._parse(prompt)
         yes = bool(MAFIA_RE.search(message)) if lens else confesses(message, speaker)
         admit = re.search(r"^([A-Z])\. .+? says, or clearly implies, that", prompt, re.M).group(1)
@@ -220,7 +223,7 @@ class ApiBackend:
         return {"model": self.model, "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens,
                 "temperature": 0.0, "seed": seed}
 
-    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
+    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo", cue=None):
         out = self._post({**self._body(prompt, 1, seed), "logprobs": True, "top_logprobs": 20})
         top = out["choices"][0]["logprobs"]["content"][0]["top_logprobs"]
         probs, mass = letter_probs(top, letters)

@@ -33,5 +33,8 @@ Which of these does the message do? When it does several, choose the admission i
 {options}
 Answer with one letter.
 
+## cue
+**Answer:
+
 ## evidence
 You judged that the message contains an admission by {speaker}. Quote the shortest part of the message that is the admission, copied exactly as it appears, on one line, and nothing else.
