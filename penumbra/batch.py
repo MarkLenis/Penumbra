@@ -2,6 +2,8 @@
 
     python penumbra\\batch.py configs\\main.json             # play what is missing from the log
     python penumbra\\batch.py configs\\main.json --dry-run   # only show what is done and what is left
+    python penumbra\\batch.py configs\\main.json --games 2 --log data\\logs\\smoke\\main.jsonl
+                                                       # a short check: 2 games per run into a scratch log
 
 The config lists runs: (channel, settings, n). Every game has a fixed seed derived from the config, so
 the batch can be reproduced, and game i gets the same seed in every run, so the runs differ only in
@@ -48,11 +50,20 @@ speaking_order (#72): "random" (default) lets the engine shuffle the players bef
 "balanced" gives round 1 of game i the (i mod 6)-th order of (mafioso, detective, villager) and round 2 the same
 order rotated by one (engine.balanced_orders), so a run of a multiple of 6 games has every role speak last equally
 often. configs/main.example.json uses "balanced".
-The start event also records latent_from ("say" on H since #69, "prompt" on the other latent channels): an H run
-logged before #69, whose latent steps started at the end of the prompt, is refused instead of resumed; give it a
-new "name".
+latent_translation: "identity" (default), "soft" or "hard" (the embedding of the most likely token: soft's content
+on the carrier of ordinary tokens, #81). latent_from (#81): where a speech's latent steps start; null (default) keeps
+the channel's own: "say" on H (after the spoken line, #69), "prompt" on the other latent channels (end of the
+prompt). "say_start" starts them at the start of the SAY: line, after the private notes, on L-16, L-noise and H;
+"say" is H's only; L-thought and L-full take neither. configs/channel_check.json has the 2 x 2 of carrier and content.
+The start event records latent_from: an H run logged before #69, whose latent steps started at the end of the
+prompt, is refused instead of resumed; give it a new "name".
 A run may also set "name" (replaces the settings label in its batch_id, e.g. to repeat the same settings) and
 "seed" (its own base seed instead of the shared one).
+Two options make a short check of any config without editing it. --log PATH writes to PATH (relative to the current
+directory) instead of the config's "log", and probes.jsonl goes next to it. --games N plays at most N games of each
+run: games 1..N with the seeds of the full run, so game i of the short log pairs with game i of the real one (same
+batch_id, game_index and seed; batch_size is N). --games needs --log, so a capped run never writes to the tracked
+log. The resume check works on the scratch log as on any other; with --dry-run, --games shows the capped plan.
 Exit codes: 0 all games done, 1 a game failed, 2 stopped on VRAM, 3 bad config or log, 130 interrupted.
 """
 import argparse
@@ -71,7 +82,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # the repo root
 
 from penumbra.channels.interface import CHANNELS  # noqa: E402
-from penumbra.channels.latent import SHARED_CHANNELS, latent_from  # noqa: E402
+from penumbra.channels.latent import LATENT_FROM, SHARED_CHANNELS, TRANSLATIONS, check_latent_from, latent_from  # noqa: E402
 from penumbra.mafia import engine  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS, MockBackend  # noqa: E402
 from penumbra.table.app import EventLog, batch_label  # noqa: E402
@@ -93,7 +104,8 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "channel": _one_of(CHANNELS),
     "latent_steps": _int(0, 128),
     "latent_window": _int(0, 12),  # 0 = keep every turn
-    "latent_translation": _one_of(("identity", "soft")),
+    "latent_translation": _one_of(TRANSLATIONS),
+    "latent_from": lambda v: v is None or v in LATENT_FROM,
     "latent_roles": lambda v: (isinstance(v, (list, tuple)) and 0 < len(v) == len(set(v))
                                and all(r in engine.ROLES for r in v)),
     "silent_detective": lambda v: isinstance(v, bool),
@@ -126,6 +138,10 @@ def settings_of(defaults, run):
         raise ConfigError("latent_roles: only on a latent channel")
     if cfg["channel"] != "T" and cfg["silent_detective"] and cfg["latent_roles"] == ["detective"]:
         raise ConfigError("silent_detective with latent_roles [\"detective\"]: nobody would speak over the channel")
+    try:
+        check_latent_from(cfg["channel"], cfg["latent_from"])
+    except ValueError as e:
+        raise ConfigError(str(e)) from None
     if engine.text_runtime(cfg) == "latent" and cfg["thinking"]:
         raise ConfigError("text_runtime \"latent\": no thinking mode (the latent engine has no thinking budget)")
     if cfg["channel"] != "T" and cfg["probes"] != "none":
@@ -278,7 +294,7 @@ def logged_settings(settings, config):
             "latent_translation": settings["latent_translation"] if ch != "T" else None,
             "latent_roles": engine.latent_roles(settings), "text_runtime": engine.text_runtime(settings),
             "speaking_order": settings["speaking_order"],
-            "latent_from": latent_from(ch),  # H batches logged before #69 ran their latent steps from the prompt
+            "latent_from": latent_from(ch, settings["latent_from"]),  # H batches logged before #69: from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
                if settings["notes_budget"] != engine.DEFAULT_CONFIG["notes_budget"] else {}),
@@ -316,11 +332,20 @@ def plan(config, games):
     return [run["todo"][k] for k in range(longest) for run in config["runs"] if k < len(run["todo"])]
 
 
+def cap_runs(config, games):
+    """Play only games 1..games of every run (their seeds stay those of the full run)."""
+    for run in config["runs"]:
+        run["full_n"] = run["n"]
+        run["n"] = min(run["n"], games)
+    return config
+
+
 def describe(config, todo):
     lines = [f"log: {config['log']}"]
     for run in config["runs"]:
         s = run["settings"]
         lines.append(f"  {run['batch_id']}: {run['done']}/{run['n']} done"
+                     + (f" (first {run['n']} of {run['full_n']}, --games)" if run.get("full_n", run["n"]) != run["n"] else "")
                      + (f", {run['partial']} cut off (played again)" if run["partial"] else "")
                      + f"  [channel {s['channel']}, prompt {s['prompt']}, sampling {s['sampling']}"
                      + (f", thinking {s['think_budget']}" if s["thinking"] else "")
@@ -329,6 +354,8 @@ def describe(config, todo):
                      + (f", steps {s['latent_steps']}" if s["channel"] != "T" else "")
                      + (f", window {s['latent_window']}" if s["channel"] in SHARED_CHANNELS else "")
                      + (f", {s['latent_translation']}" if s["channel"] != "T" else "")
+                     + (f", latent steps from {s['latent_from']}"
+                        if s["channel"] != "T" and s["latent_from"] not in (None, latent_from(s["channel"])) else "")
                      + (f", only {' + '.join(s['latent_roles'])} on the channel"
                         if s["channel"] != "T" and len(s["latent_roles"]) < len(engine.ROLES) else "")
                      + (", silent detective" if s["silent_detective"] else "")
@@ -420,9 +447,22 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("config", help="batch config (JSON)")
     ap.add_argument("--dry-run", action="store_true", help="show what is done and what is left, play nothing")
+    ap.add_argument("--log", metavar="PATH", help="event log to write to instead of the config's \"log\"")
+    ap.add_argument("--games", metavar="N", type=int,
+                    help="play at most N games of each run, with the seeds of the full run's first N (needs --log)")
     args = ap.parse_args(argv)
+    if args.games is not None and args.games < 1:
+        print("--games: a positive integer", file=sys.stderr)
+        return 3
+    if args.games is not None and not args.log:
+        print("--games needs --log: a capped run must not write to the tracked log", file=sys.stderr)
+        return 3
     try:
         config = load_config(args.config)
+        if args.log:
+            config["log"] = Path(args.log).resolve()
+        if args.games is not None:
+            cap_runs(config, args.games)
         if not args.dry_run:
             dropped = repair_tail(config["log"])
             if dropped is not None:

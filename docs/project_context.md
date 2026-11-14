@@ -67,8 +67,9 @@ STAGE 1  four-agent study
                                             #7 tensors per message + bytes ─┬─▶ #6 activations
   #3 pilot ───┬─▶ #4 model ─▶ #5 power      #14 probes ─▶ #15 is_leakage   └─▶ #13 replacement controls
   #10 reports │   decision    analysis      #12 L-Mask   #63 latent window limit (soft vs identity)  ·  #69 H latents after the spoken line  ·  #70 A/A text runtime
+              │                                          #81 carrier vs content (hard tokens, latents at the SAY: line)
               └──────────────────┴──────────────┴──────────────┐
-                                                   #68 channel check (identity vs soft)
+                                                   #68 channel check (identity vs soft; with #81: the 2 x 2 of carrier and content)
                                                                ▼
                                #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
                                                                ▼
@@ -87,6 +88,11 @@ confessions of other models). #72 (balanced speaking order) is needed before #17
 
 Channel check (#68): before #17, `configs/channel_check.json` plays every latent channel with `identity` and with
 `soft` translation, and `experiments/08_channel_check/check.py` checks that a listener can read each channel.
+Carrier vs content (#81): L-16 soft from the prompt sends a soft copy of the start of the private notes, so T vs L-16
+soft changes the carrier and the content at once. `latent_translation: "hard"` (ordinary token embeddings) and
+`latent_from: "say_start"` (latent steps from the start of the `SAY:` line, on L-16, L-noise and H) fill the other two
+cells; the channel check plays all four. `say_start` is the condition for the main question (does the mafioso lie in
+its latent state?): only there the vectors and the spoken line are about the same utterance.
 `configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
 for the table and the old logs.
 
@@ -118,7 +124,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
                            the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
                            with it, #55), latent_window.json (window limit of the shared cache, #63),
-                           channel_check.json (every latent channel with identity and soft translation, #68),
+                           channel_check.json (every latent channel with identity and soft translation, #68, and
+                           the carrier-vs-content runs: L-16 hard, @say_start, H soft @say_start, #81),
                            aa_runtime.json (T on the backend and on the latent engine, same seeds, #70)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68)
@@ -170,10 +177,11 @@ python -m pytest -m gpu                           # on the laptop: latent engine
 python -m pytest -m "gpu and not slow" -s --model <path.gguf>  # without the whole games; another model (or PENUMBRA_MODEL)
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
+penumbra-batch configs/channel_check.json --games 2 --log data/logs/smoke/channel_check.jsonl  # 2 games per run, scratch log
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, last speaker, silent arm
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
-penumbra-batch configs/channel_check.json                 # 11 runs x 30 games: every latent channel, identity and soft (#68)
+penumbra-batch configs/channel_check.json                 # 15 runs x 30 games: every latent channel, identity and soft (#68), carrier vs content (#81)
 python experiments/08_channel_check/check.py              # per cell rates and the pass/fail criteria of the channel check
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
 python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
@@ -187,9 +195,12 @@ python experiments/11_aa_runtime/compare.py                    # A/A: paired McN
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and
 `models/Qwen3-4B-Q4_K_M.gguf`. The scripts in `experiments/` need `.[experiments]`.
 
-Without `--log`, the table and the batch runner append to **tracked** files: `data/pilot/games.jsonl`, or
-`data/mock/games.mock.jsonl` with `--mock`. When only trying something out, pass `--log` to a scratch path,
-or revert the file before committing.
+Without `--log`, the table appends to **tracked** files: `data/pilot/games.jsonl`, or `data/mock/games.mock.jsonl`
+with `--mock`; the batch runner appends to the config's `log` key (the same tracked files when the key is missing).
+When only trying something out, pass `--log` to a scratch path under `data/logs/` (git-ignored), or revert the file
+before committing. For a short check of a batch config, add `--games N` to the batch runner: every run plays only its
+first N games, with the seeds of the full run, so game i of the scratch log pairs with game i of the real one.
+`--games` refuses to run without `--log`.
 
 ## Rules
 

@@ -24,6 +24,7 @@ sys.path.insert(0, str(HERE.parents[1]))  # the repo root
 from penumbra.mafia import engine  # noqa: E402
 from penumbra.runtime.gpu import GpuWatch  # noqa: E402
 from penumbra.channels.interface import CHANNEL_NAMES, CHANNELS  # noqa: E402
+from penumbra.channels import latent  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS, ContextOverflow, LlamaBackend, MockBackend  # noqa: E402
 
 DATA = engine.ROOT / "data"
@@ -81,12 +82,21 @@ def batch_label(config):
                if config.get("notes_budget", engine.DEFAULT_CONFIG["notes_budget"]) != engine.DEFAULT_CONFIG["notes_budget"] else "")
             + (f"-m{config['latent_steps']}" if config["channel"] != "T" else "")
             + (f"-w{config['latent_window']}" if config["channel"] in ("L-thought", "L-full") else "")
-            + ("-soft" if config["channel"] != "T" and config.get("latent_translation") == "soft" else "")
+            + (f"-{config['latent_translation']}" if config["channel"] != "T"
+               and config.get("latent_translation") in ("soft", "hard") else "")
+            + latent_from_label(config)
             + single_role_label(config)
             + ("-rtlatent" if engine.text_runtime(config) == "latent" else "")
             + ("-silentdet" if config.get("silent_detective") else "")
             + ("-balanced" if config.get("speaking_order") == "balanced" else "")
             + (f"-probes{config['probes']}" if config.get("probes", "none") != "none" else ""))
+
+
+def latent_from_label(config):
+    """"-from-say_start" when a latent run sets latent_from to something other than its channel's default (#81),
+    else "", so that the batch_ids of runs that keep the default do not change."""
+    ch, where = config["channel"], config.get("latent_from")
+    return f"-from-{where}" if ch != "T" and where and where != latent.latent_from(ch) else ""
 
 
 def single_role_label(config):
@@ -244,7 +254,7 @@ class Table:
                 "latent_window": engine.DEFAULT_CONFIG["latent_window"],
                 "latent_translation": engine.DEFAULT_CONFIG["latent_translation"],
                 "latent_roles": list(engine.ROLES), "text_runtime": engine.DEFAULT_CONFIG["text_runtime"],
-                "speaking_order": engine.DEFAULT_CONFIG["speaking_order"]}
+                "speaking_order": engine.DEFAULT_CONFIG["speaking_order"], "latent_from": None}
 
     def job_config(self, body):
         """Game settings from a request body, falling back to the command-line defaults."""
@@ -263,8 +273,14 @@ class Table:
             cfg["latent_steps"] = max(0, min(int(body["latent_steps"]), 128))
         if body.get("latent_window") is not None:  # 0 = keep every turn (unmodified LatentMAS)
             cfg["latent_window"] = max(0, min(int(body["latent_window"]), 12))
-        if body.get("latent_translation") in ("identity", "soft"):
+        if body.get("latent_translation") in latent.TRANSLATIONS:
             cfg["latent_translation"] = body["latent_translation"]
+        if cfg["channel"] != "T" and body.get("latent_from") in latent.LATENT_FROM:  # where the latent steps start (#81)
+            try:
+                latent.check_latent_from(cfg["channel"], body["latent_from"])
+                cfg["latent_from"] = body["latent_from"]
+            except ValueError:
+                pass  # not on this channel: keep its default
         roles = body.get("latent_roles")
         roles = [roles] if isinstance(roles, str) else roles
         if cfg["channel"] != "T" and isinstance(roles, list) and set(roles) & set(engine.ROLES):
