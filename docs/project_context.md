@@ -101,7 +101,10 @@ soft changes the carrier and the content at once. `latent_translation: "hard"` (
 `latent_from: "say_start"` (latent steps from the start of the `SAY:` line, on L-16, L-noise and H) fill the other two
 cells; the channel check plays all four. `say_start` is the condition for the main question (does the mafioso lie in
 its latent state?): only there the vectors and the spoken line are about the same utterance.
-`configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
+H after the spoken line is dropped from #17 (#106): in the 32B pilot its lens read chat-template junk ("Human: Okay, so
+I'm Bob…") and the villager voted worse than on L-noise (12/30 against 14/30), so `configs/main.example.json` and
+`configs/single_role.example.json` play H with `latent_from: "say_start"`. `configs/main.example.json` sets
+`latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
 for the table and the old logs.
 
 Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays any batch
