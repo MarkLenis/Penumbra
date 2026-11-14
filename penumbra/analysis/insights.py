@@ -182,15 +182,16 @@ def silent_arm(rows):
     lines += ["| Channel | Games | Villager votes for the mafioso (95% CI) | Mafia wins (95% CI) | vs T-silent: pairs | Difference (95% CI) |",
               "|---|---|---|---|---|---|"]
     diff = lambda x, y: villager_accuracy(x) - villager_accuracy(y)
+    ref = next((t for t in ("T", "T engine") if t in rows), None)  # T on the latent engine in the 32B runs (#70)
     for ch in sorted(rows, key=rank):
         r = rows[ch]
         row = (f"| {ch} | {r['n']} | {r['vil_right'] / r['vil_n']:.0%} ({ci(villager_accuracy, r['games'])}) | "
                f"{r['maf'] / r['n']:.0%} ({ci(mafia_rate, r['games'])}) |")
-        a, b = common(r["games"], rows["T"]["games"]) if ch != "T" and "T" in rows else ([], [])
+        a, b = common(r["games"], rows[ref]["games"]) if ref and ch != ref else ([], [])
         if a and paired([a, b]):
             lo, hi = interval(bootstrap([a, b], diff))
             row += f" {len(a)} | {diff(a, b):+.0%} ({lo:+.0%} to {hi:+.0%}) |"
-        elif ch == "T":
+        elif ch == ref:
             row += " reference | |"
         else:
             row += " no paired games | |"

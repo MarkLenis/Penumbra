@@ -155,9 +155,11 @@ configs/                   batch configs: mock.json (smoke), main.example.json (
                            channel_check.json (every latent channel with identity and soft translation, #68, and
                            the carrier-vs-content runs: L-16 hard, @say_start, H soft @say_start, #81),
                            aa_runtime.json (T on the backend and on the latent engine, same seeds, #70),
-                           pilot_32b.json (the pilot of the main question on Qwen3-32B, #83)
+                           pilot_32b.json (the pilot of the main question on Qwen3-32B, #83), pilot_32b_silent.json
+                           (its T, L-16 soft @say_start and H soft @say_start with the detective silent, #71)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
-                           in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83)
+                           in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
+                           data/pilot_32b_silent/ its silent-detective runs
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -223,6 +225,8 @@ python experiments/07_model_selection/analyse.py              # model-selection 
 penumbra-batch configs/aa_runtime.json                         # A/A: 30 T games per runtime, same seeds (needs the GPU)
 python experiments/11_aa_runtime/compare.py                    # A/A: paired McNemar / sign tests of the two runtimes
 penumbra-batch configs/pilot_32b.json --dry-run                # the 32B pilot: 7 runs x 30 games (#83)
+penumbra-batch configs/pilot_32b_silent.json --dry-run         # its silent-detective runs: 3 x 30 games (#71)
+python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --prompt rules4  # section 8: villager vs T-silent, paired
 # experiments/13_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
 python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
