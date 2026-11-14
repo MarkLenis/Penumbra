@@ -89,7 +89,7 @@ STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library
 
 Model decision (#4): the laptop screen #57 found no model that passes every gate. The team chose Qwen3-32B Q4_K_M on a
 Colab A100 with the `rules4` prompt (#99); this and the other decisions of 2026-11-14 (no `identity` in #17, L-thought
-and L-full in phase two, T on the latent engine, the judge, K1–K3 later) are in `docs/model_selection.md`, "Team
+and L-full in phase two, T on the latent engine, the judge, K1–K3 later, what counts as a reveal: #108) are in `docs/model_selection.md`, "Team
 decisions". Two issues came out of it and are needed before #17: #58 (game
 design: detectives hide their result, villagers do not follow it) and #59 (the confession detector misses most
 confessions of other models; `analysis/reveal.py` replaces it with a judge model, checked against the J4 labels in
