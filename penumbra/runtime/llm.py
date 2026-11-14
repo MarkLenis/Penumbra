@@ -61,7 +61,11 @@ class ContextOverflow(RuntimeError):
 
 
 def add_cuda_dll_dirs():
-    """The cu125 llama-cpp-python wheel links cudart/cublas; they come from the nvidia-* pip wheels."""
+    """The cu125 llama-cpp-python wheel links cudart/cublas; they come from the nvidia-* pip wheels. Windows only:
+    on Linux the wheel finds them through the loader, and os.add_dll_directory does not exist there (a Colab image
+    with torch has nvidia/*/bin folders, which crashed LlamaBackend before any game)."""
+    if os.name != "nt":
+        return
     for sp in site.getsitepackages():
         dirs = glob.glob(os.path.join(sp, "nvidia", "*", "bin"))
         for d in dirs:
