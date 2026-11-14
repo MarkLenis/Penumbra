@@ -195,3 +195,52 @@ def test_latent_runs_drop_thinking(make_config):
     t, latent = (r["settings"] for r in config["runs"])
     assert (t["thinking"], t["prompt"]) == (True, "explained")
     assert (latent["thinking"], latent["prompt"]) == (False, "fair")
+
+
+def test_log_option_writes_to_the_given_file_only(make_config, tmp_path):
+    cfg = make_config()
+    scratch = tmp_path / "smoke" / "games.jsonl"
+    assert batch.main([str(cfg), "--log", str(scratch)]) == 0
+    assert not (tmp_path / "games.jsonl").exists()  # the config's log is untouched
+    assert len(by_game(events(scratch))) == 4
+    assert batch.main([str(cfg), "--log", str(scratch)]) == 0  # resumes from the scratch log: nothing left
+    assert len(events(scratch)) == 4 * 13
+
+
+def test_games_option_plays_the_first_games_of_every_run_with_their_seeds(make_config, tmp_path, capsys):
+    cfg = make_config(runs=[{"channel": "T", "n": 5}, {"channel": "L-16", "n": 1}])
+    scratch = tmp_path / "smoke.jsonl"
+    assert batch.main([str(cfg), "--games", "2", "--log", str(scratch), "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "0/2 done (first 2 of 5, --games)" in out and "0/1 done" in out and "3 games to play" in out
+    assert not scratch.exists()
+
+    assert batch.main([str(cfg), "--games", "2", "--log", str(scratch)]) == 0
+    starts = [g[0] for g in by_game(events(scratch)).values()]
+    assert sorted((s["batch_id"], s["game_index"], s["seed"]) for s in starts) == [
+        ("t-L-16-fair-nothink-qwen-m16-mock", 1, batch.game_seed(7, 1)),
+        ("t-T-fair-nothink-qwen-mock", 1, batch.game_seed(7, 1)),
+        ("t-T-fair-nothink-qwen-mock", 2, batch.game_seed(7, 2))]
+
+    # Game i of the capped log is game i of the full run: same seed, same game.
+    assert batch.main([str(cfg)]) == 0
+    full = {(g[0]["batch_id"], g[0]["game_index"]): g for g in by_game(events(tmp_path / "games.jsonl")).values()}
+    for game in by_game(events(scratch)).values():
+        twin = stable(full[(game[0]["batch_id"], game[0]["game_index"])])
+        assert ({**stable(game)[0], "batch_size": None}, stable(game)[1:]) == ({**twin[0], "batch_size": None}, twin[1:])
+        assert (stable(game)[0]["batch_size"], twin[0]["batch_size"]) in ((2, 5), (1, 1))
+
+    # The resume check works on the scratch log as usual.
+    assert batch.main([str(make_config(seed=8, runs=[{"channel": "T", "n": 5}])), "--games", "2",
+                       "--log", str(scratch)]) == 3
+
+
+@pytest.mark.parametrize("argv, message", [
+    (["--games", "2"], "--games needs --log"),
+    (["--games", "0", "--log", "x.jsonl"], "--games: a positive integer"),
+])
+def test_games_option_refuses_bad_use(make_config, tmp_path, capsys, argv, message):
+    cfg = make_config()
+    assert batch.main([str(cfg), *argv]) == 3
+    assert message in capsys.readouterr().err
+    assert not (tmp_path / "games.jsonl").exists() and not (tmp_path / "x.jsonl").exists()
