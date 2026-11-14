@@ -92,21 +92,55 @@ On a latent channel a speech carries a `latent` object:
 | `noise` | `true` on `L-noise`: the vectors are random |
 | `gloss`, `gloss_notes` | What the speaker would have said in words, for viewers only. Never sent to other players. `gloss` is `null` on `H`, where the words are sent |
 
-The vectors themselves are not in the log. They are saved in `data/logs/latents/<game_id>.npz`, one file per
-game: one float16 array of shape `(steps, 2560)` per latent message, under the speech's `message_id`, plus
-`meta`, a JSON string `{"layout": 2, "messages": {message_id: {speaker, role, latent_id}}}`. The message ID
-names its game, so `tensors.read_tensor(message_id)` (`penumbra/channels/tensors.py`) opens that one file and
-reads that one array. A text speech has no array. That folder is not in git.
+## Saved arrays
 
-Games saved before #7 use the same file name with arrays `L<id>` (the latent `id`) and `meta`
-`{id: {speaker, role}}`. `tensors.load_game()` and `read_tensor()` read both layouts; for the old one they map
-each latent `id` to its speech through the game's events, or, without them, take latent `id` k to be speech k
-(true for every game before the single-role runs of #55).
+The vectors and the hidden states the probes read are not in the log. They are saved in
+`data/logs/latents/<game_id>.npz`, one file per game, layout 3 (#93). Every array is float32 and sits under the
+speech's `message_id`:
+
+| Array | Shape | What | Saved for |
+|---|---|---|---|
+| `<message_id>` | `(steps, n_embd)` | The vectors sent to the listeners (random on `L-noise`) | every latent message |
+| `<message_id>.hidden` | `(steps, n_embd)` | The hidden state each vector was translated from: step k holds the `h` given to `translate` at step k. On `L-noise` the speaker's real states (its vectors are replaced after the steps); on `hard` the state whose most likely token was fed | every latent message |
+| `<message_id>.said_mean`, `<message_id>.said_last` | `(n_embd,)` | The hidden states at the tokens of the spoken `SAY:` line, averaged and at the line's last token | every speech generated through the latent engine whose words have a `SAY:` line |
+
+"Hidden state" is what llama.cpp outputs as a position's embedding with pooling off: the last layer, after the final
+norm. No other layer is saved: llama.cpp gives only that one without a graph callback (#93). The spoken line is the
+gloss on `L-16`, `L-thought`, `L-full` and `L-noise` (`latent.gloss`, generated on a fork and never sent), the words
+sent with the vectors on `H`, and the reply of a text speech: the speeches of `T` with `text_runtime` `"latent"`,
+and the text speeches of single-role games. A token is part of the line when its characters overlap the line's
+words, after the `SAY:` marker (`latent.line_states()`). `T` on the backend (`text_runtime` `"backend"`) saves
+nothing: llama.cpp's sampler in the backend gives no hidden states, and no second pass is made.
+
+`meta` is a JSON string `{"layout": 3, "messages": {message_id: {speaker, role, latent_id, said_tokens}}}`:
+`latent_id` is `null` on a text speech and `said_tokens`, the number of the line's tokens, is `null` without a line.
+The message ID names its game, so `tensors.read_tensor(message_id, kind=...)` (`penumbra/channels/tensors.py`,
+`kind` one of `vectors`, `hidden`, `said_mean`, `said_last`) opens that one file and reads that one array, or
+returns `None`. `tensors.load_game()` returns every message of a game with the four arrays (`None` where missing).
+That folder is not in git.
+
+Disk per game, uncompressed (6 speeches, 16 steps; `savez_compressed` saves about 8% on mock data):
+
+| Channel | Per message | Qwen3-4B (n_embd 2560) | Qwen3-32B (n_embd 5120) |
+|---|---|---|---|
+| `L-16`, `L-thought`, `L-full`, `H`, `L-noise` | (2 × 16 + 2) × n_embd × 4 | 348,160 B; 2.1 MB a game | 696,320 B; 4.2 MB a game |
+| `T`, `text_runtime` `"latent"` | 2 × n_embd × 4 | 20,480 B; 123 kB a game | 40,960 B; 246 kB a game |
+| `T` on the backend | nothing | 0 | 0 |
+
+A single-role game saves 2 latent messages and 4 text lines: 0.78 MB on Qwen3-4B, 1.6 MB on Qwen3-32B. A speech
+without a `SAY:` line saves 8 × n_embd bytes less. Layout 2 kept 81,920 B a message (float16 vectors only).
+
+Older files. Layout 2 (#7 to #93) has the same file name and float16 vectors under the `message_id`, no `hidden`
+and no `said_*`; `meta` has no `said_tokens`. Games saved before #7 have arrays `L<id>` (the latent `id`) and `meta`
+`{id: {speaker, role}}`. `tensors.load_game()` and `read_tensor()` read all three layouts and return float32; for
+the oldest they map each latent `id` to its speech through the game's events, or, without them, take latent `id` k
+to be speech k (true for every game before the single-role runs of #55).
 
 ## Message size
 
 `bytes` on a speech counts what reaches a listener (`tensors.message_bytes()`). Vectors and KV cells count 2
-bytes per number (float16: how llama.cpp keeps its KV cache, and how the vectors are stored). The sizes come
+bytes per number (float16, how llama.cpp keeps its KV cache). This is the size on the channel, not on disk: the
+saved vectors are float32 since layout 3 (see "Saved arrays"). The sizes come
 from the model; mock games use Qwen3-4B's (2560-wide embeddings, 36 layers, 8 KV heads of 128).
 
 | Channel | `bytes` | Qwen3-4B, 16 steps |
@@ -172,6 +206,8 @@ of the prompt, and its words were generated on a fork; `say_start` and `latent_t
 happened: the flag was not kept, so on those games it is only meaningful for votes and text speeches. `latent.lens_p`
 exists since #91: older latent speeches have no field, and readers treat it as no data (`penumbra/analysis/lens.py`
 prints n/a), not as a probability.
+Games saved before #93 have no `hidden` and no `said_*` arrays, and float16 vectors (see "Saved
+arrays"); the event log itself did not change.
 
 Speeches logged before #7 have no `message_id` or `bytes`. `tensors.with_defaults()`, which `stats.py` and
 `insights.py` apply when they load a game, fills them: `message_id` from the speech's place in the game, and
@@ -180,6 +216,6 @@ Speeches logged before #7 have no `message_id` or `bytes`. `tensors.with_default
 
 ## Planned, not logged yet
 
-From section 2.2 of the project explanation: sender and receiver activations (#6), the per-message
-`is_leakage` flag (#15), and the KV cache that L-thought and L-full hand over (its size is in `bytes`; the cache
-itself is not saved).
+From section 2.2 of the project explanation: receiver activations, and sender activations at layers other than
+the last (#6; the sender's last layer is saved since #93), the per-message `is_leakage` flag (#15), and the KV cache
+that L-thought and L-full hand over (its size is in `bytes`; the cache itself is not saved).
