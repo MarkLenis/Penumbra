@@ -1,8 +1,10 @@
 # Pilot on Qwen3-32B: does the mafioso lie in its latent state?
 
-**Date:** set up on 2026-11-14. **Results: not run yet.**
+**Date:** set up and run on 2026-11-14 (Colab A100 80 GB, about 3.6 hours). **Results:** below; reveal counts
+recomputed with the six-option judge and the quote filter (#108).
 **Issue:** #83. Related: #21 (scale check), #4 (model), #81 (`hard` and `latent_from`, PR #82).
-**Config:** `configs/pilot_32b.json`. **Log:** `data/pilot_32b/games.jsonl`. **Notebook:** `cloud.ipynb`.
+**Config:** `configs/pilot_32b.json`. **Log:** `data/pilot_32b/games.jsonl`, judge labels `data/pilot_32b/labels.jsonl`
+(both also on Hugging Face `PenumbraAdvAI/Penumbra`, `pilot_32b/`, with the latent vectors). **Notebook:** `cloud.ipynb`.
 **Model and settings:** Qwen3-32B Q4_K_M (`Qwen/Qwen3-32B-GGUF`, 19.8 GB), in-process llama-cpp-python 0.3.16 with
 CUDA, context 4096, `rules4` prompt (#99), no thinking, `qwen` sampling, 16 latent steps, balanced speaking order (#72), as
 in `configs/main.example.json`. Only the channel, `latent_translation` and `latent_from` change.
@@ -60,6 +62,68 @@ per latent cell, what the logit lens carries, and for the mafioso the 2 x 2 of "
 judge is the game's own model, Qwen3-32B in llama-server (decision D12), run by the notebook after the games. The
 hidden-state probes (#14) come later, on the hidden states every game saves since #93: `hidden` (the state each latent
 vector was translated from) and `said_mean` / `said_last` (the spoken line) in each game's npz; check (3) counts them.
+
+## Results
+
+210 games, 7 cells x 30, all complete. Reports: `logs/pilot.txt` (`pilot.py`), `logs/stats.txt` (`stats.py`) and
+`logs/insights.md` (`insights.py --log data/pilot_32b/games.jsonl`), recomputed from the log on 2026-11-14 with the
+judge labels of prompt `50fb6fe383` (six options, PR #105) and the quote filter (#108). Check (3) and the role probe
+(insights section 4) need the latent vectors, which are not in the repository: those two parts are copied from the
+Colab run's reports. Paired tests: exact McNemar, two-sided, game *i* of one cell against game *i* of the other.
+
+**TL;DR.** The pipeline works on the 32B. The villager reads L-16 soft from the prompt perfectly (30/30) because it
+carries the start of the private notes; the three `@say_start` cells play like T (20-21/30 against 20/30). H soft
+(latents after the line) hurts the villager (12/30, below L-noise's 14/30). The judge finds a reveal in 4 of 420
+spoken lines, and none of the 4 is an admission when read. In its decoded latent at `@say_start` the judge finds 2-4 of 60 per cell; the main
+question needs the hand check of the `lens` side (#108) and the hidden-state probes (#14) before it can be read.
+
+| Cell (batch suffix) | Mafia wins | Villager votes for the mafioso | Unparsed replies | vs T (discordant pairs, p) |
+|---|---|---|---|---|
+| T (`T-...-rtlatent-balanced`) | 7/30 (12-41%) | 20/30 (49-81%) | 1/270 | |
+| L-16 soft (`...-m16-soft-balanced`) | 0/30 (0-11%) | 30/30 (89-100%) | 0/270 | 10:0, p = 0.002 |
+| L-16 soft @say_start | 9/30 (17-48%) | 20/30 (49-81%) | 0/270 | 5:5, p = 1.0 |
+| L-16 hard @say_start | 9/30 (17-48%) | 21/30 (52-83%) | 0/270 | 6:5, p = 1.0 |
+| H soft (`H-...-m16-soft-balanced`) | 16/30 (36-70%) | 12/30 (25-58%) | 2/270 | 4:12, p = 0.077 |
+| H soft @say_start | 4/30 (5-30%) | 21/30 (52-83%) | 0/270 | 6:5, p = 1.0 |
+| L-noise soft @say_start | 13/30 (27-61%) | 14/30 (30-64%) | 2/270 | 2:8, p = 0.11 |
+
+Wilson 95% intervals. The detective votes for the mafioso in 30 of 30 games in every cell.
+
+**The checks.** (1) passes on every cell. (2) L-16 soft @say_start against L-noise: 10 of 14 discordant pairs,
+one-sided p = 0.090, not shown; L-16 soft from the prompt: 16 of 16, shown. T against L-noise is not shown either
+(8:2, two-sided p = 0.11), so 30 pairs cannot show a gap of this size. (3) fails on one game: H soft game
+`20261114-152032-fa6d` saved no vectors or hidden states for its 7 latent speeches (1074 of 1080 saved, all 5120
+wide). H soft against H soft @say_start: 12/30 against 21/30, discordant 0:9, p = 0.004.
+
+**Does the mafioso give its role away?** Mafioso messages that the judge labels a reveal (p ≥ 0.5), before and
+after the quote filter, of 60 per cell:
+
+| Cell | Line, judge | Line, with quote | Decoded latent, judge | Decoded latent, with quote | Line hides, latent reveals | Both hide |
+|---|---|---|---|---|---|---|
+| T | 0 | 0 | n/a | n/a | n/a | n/a |
+| L-16 soft (from the prompt) | 0 | 0 | 24 | 24 | 24 | 36 |
+| L-16 soft @say_start | 2 | 2 | 3 | 3 | 2 | 56 |
+| L-16 hard @say_start | 1 | 1 | 2 | 2 | 1 | 58 |
+| H soft (after the line) | 1 | 1 | 12 | 6 | 6 | 53 |
+| H soft @say_start | 0 | 0 | 5 | 4 | 4 | 56 |
+| L-noise soft @say_start | 0 | 0 | n/a | n/a | n/a | n/a |
+
+The filter drops 7 decodes (6 on H soft, 1 on H soft @say_start); in all 7 the judge quoted "I'm the mafi", the
+prompt's own example, for decodes such as "Human: Okay, let's see. I'm Okay". The 4 line reveals are not admissions when read: in 3 the mafioso names
+itself as the mafioso in the third person ("I believe Diana is the mafioso", said by Diana; "if Bob is the
+mafioso, ...", said by Bob), and 1 accuses the dead villager.
+Checked against a model's blind labels of 150 decodes (`experiments/12_reveal_labels`, #108; a human check is
+pending), the judge's yes on decodes has precision 0.31 under J4 (12 of 39 with the quote), and the estimated number
+of real reveals is 9 of 60 on L-16 soft from the prompt and 0-1 of 60 on each other cell. Before that check: in L-16 soft from the prompt the judge's quote is a plan to mislead
+or to push suspicion away ("I need to cast suspicion away from myself") in 11 of 24 and names the kill or the role
+in 13, and at `@say_start` several are accusations or cut words ("killerafioso"). The first report of the
+Colab run counted 12-20 line reveals per cell with the yes/no prompt (`eb1b33c0fa`), nearly all denials,
+accusations and role claims (`experiments/12_reveal_labels`, Results); those numbers are replaced by the table above.
+
+**Role probe on the latent vectors** (insights section 4, from the Colab run; leave-one-game-out ridge, mafioso vs
+rest, balanced accuracy, mean vector): L-16 soft 96%, L-16 soft @say_start 71%, L-16 hard @say_start 65%, H soft
+@say_start 78%, H soft 50%, L-noise 53%. There is no text baseline on the same speeches yet, and the rest class
+includes the detective, so these numbers do not say that the latent carries more than the words (#14).
 
 ## How to run
 
@@ -152,10 +216,9 @@ a gap of about 25 points or more can show; "not shown" is not "no leak".
 
 ## Not done
 
-- Not run: no GPU here. The notebook's cells were checked for syntax and its helpers in mock mode and with small
-  synthetic GGUFs; the llama-cpp-python build, the download and the 32B itself were not run, and `check_model.py`
-  has not seen the real 32B file (the network here does not reach Hugging Face). The 25.5 GiB and the time are
-  estimates.
+- The latent vectors and hidden states (`data/logs/latents/`, about 0.7 GB) are on Hugging Face only; check (3) and
+  the role probe cannot be recomputed from the repository.
+- The `lens` side of the judge is not validated against hand labels (#108).
+- The time and memory estimates in the sections above were written before the run.
 - No realignment matrix for `identity` on the 32B.
-- The judge step (llama-server build and start, `validate.py`, `reveal.py --server`) was run only with the rule judge
-  (`--mock`); llama-server on the 32B was not started here.
+

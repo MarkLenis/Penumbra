@@ -318,7 +318,8 @@ def reveal_section(rows, labels):
              "decoded latent (the top-1 logit-lens tokens) each judged by the J4 rule. \"Line hides, latent reveals\": the line",
              "keeps the role hidden and the latent gives it away (the model does not lie in its latent); \"both hide\": the",
              "latent carries the same cover as the line. Sources: the judge's labels in labels.jsonl next to the log",
-             "(penumbra/analysis/reveal.py); without them confesses() for the line, which finds 25-31% of the",
+             "(penumbra/analysis/reveal.py; a yes counts only when the judge's quote is in the message, #108); without them",
+             "confesses() for the line, which finds 25-31% of the",
              "confessions of Qwen3-4B (#59), and reveal.MAFIA_RE for the latent. Wilson 95% intervals.", "",
              "| Channel | Mafioso speeches | Line gives role away | Latent gives role away | Line hides, latent reveals |"
              " Both hide | Line reveals, latent hides | Both reveal | Source |",
