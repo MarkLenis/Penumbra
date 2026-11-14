@@ -83,7 +83,8 @@ STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library
 Model decision (#4): the laptop screen #57 found no model that passes every gate; the provisional choice and the
 open team decisions are in `docs/model_selection.md`. Two issues came out of it and are needed before #17: #58 (game
 design: detectives hide their result, villagers do not follow it) and #59 (the confession detector misses most
-confessions of other models). #72 (balanced speaking order) is needed before #17 too.
+confessions of other models; `analysis/reveal.py` replaces it with a judge model, checked against the J4 labels in
+`experiments/12_reveal_labels`; which model judges is decision D12). #72 (balanced speaking order) is needed before #17 too.
 
 Channel check (#68): before #17, `configs/channel_check.json` plays every latent channel with `identity` and with
 `soft` translation, and `experiments/08_channel_check/check.py` checks that a listener can read each channel.
@@ -113,8 +114,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
   table/app.py             Flask game table, live stream, EventLog  (penumbra-table)
   batch.py                 resumable batch runner driven by a JSON config  (penumbra-batch)
   analysis/                stats.py (outcomes, bootstrap, m, d, v), beliefs.py (K1-K3 from the P3 belief probe),
-                           insights.py (per channel: outcomes, contrasts, m, d, v, probe, logit lens, beliefs, last
-                           speaker, silent arm)
+                           reveal.py + reveal_prompt.txt (judge model: does a mafioso's line or decoded latent give
+                           the role away, J4 rule, labels.jsonl; #59), insights.py (per channel: outcomes,
+                           contrasts, m, d, v, probe, logit lens, beliefs, last speaker, silent arm, reveals)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
                            the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
                            with it, #55), latent_window.json (window limit of the shared cache, #63),
@@ -168,7 +170,9 @@ python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
-python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, last speaker, silent arm
+python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, last speaker, silent arm, reveals
+python penumbra/analysis/reveal.py data/<run>/games.jsonl --server http://127.0.0.1:8080  # judge labels (J4) -> labels.jsonl next to the log; --mock: confesses()
+python experiments/12_reveal_labels/validate.py --server http://127.0.0.1:8080  # the judge against the hand J4 labels of experiment 07
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
 penumbra-batch configs/channel_check.json                 # 11 runs x 30 games: every latent channel, identity and soft (#68)
 python experiments/08_channel_check/check.py              # per cell rates and the pass/fail criteria of the channel check
