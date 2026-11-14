@@ -23,6 +23,13 @@ a fork that is then dropped. On H the words and the vectors are sent together, s
 utterance: the reply (PRIVATE: notes, then the SAY: line) is generated on seq 0 itself, and the latent steps
 continue from the end of the spoken line. The `latent_from` field of the log says which: "prompt" or "say".
 
+latent_from "say_start" (#81): the notes are generated in seq 0 and stay private, generation stops right after the
+SAY: marker, and the latent steps start there, at the start of the spoken line; the gloss (on H, the spoken text) is
+generated on a fork from the same position. So the vectors and the words are about the same utterance and can be
+compared message by message, and neither holds the notes. Allowed on L-16, L-noise and H (game setting latent_from;
+the default stays the channel's, see latent_from()). With latent_translation "hard" the steps are a greedy decoding
+fed as ordinary token embeddings: the same content as "soft" on another carrier.
+
 Single-role games (#55): `roles` names the roles whose speeches go over the channel. The other players'
 speeches are text: generated in the latent context, so that they still receive the latent messages, and sent
 as words. On L-thought and L-full a text speech is generated on a fork of the shared cache, as a vote is,
@@ -49,18 +56,39 @@ SHARED_CHANNELS = ("L-thought", "L-full")       # one growing KV cache per game
 VECTOR_CHANNELS = ("L-16", "H", "L-noise")      # vectors placed in each listener's own context
 TEXT_CHANNELS = ("T", "H")                      # the message includes words
 MARK_RE = re.compile(r"⟦L(\d+)⟧")
+TRANSLATIONS = ("identity", "soft", "hard")      # how a hidden state becomes the next input vector (translate)
+LATENT_FROM = ("prompt", "say", "say_start")     # where a speech's latent steps start
 SHARED_ANCHOR = ("<|im_start|>system\nShared memory of a Mini-Mafia game. The players' turns follow "
                  "in order.<|im_end|>\n")
 LATENT_CTX = 12288   # L-full keeps every speaker's whole prompt: about 6 x 1400 tokens + a vote
 N_BATCH = 512
 
 
-def latent_from(channel):
-    """Where a speech's latent steps start: "say" (after the spoken line) on H, "prompt" on the other latent
-    channels, None on T. Games logged before #69 started at the prompt on every channel."""
+def latent_from(channel, setting=None):
+    """Where a speech's latent steps start: the game setting `latent_from` when it is given, else the channel's
+    default: "say" (after the spoken line) on H, "prompt" on the other latent channels; None on T. Games logged
+    before #69 started at the prompt on every channel."""
     if channel == "T":
         return None
-    return "say" if channel == "H" else "prompt"
+    return setting or ("say" if channel == "H" else "prompt")
+
+
+def check_latent_from(channel, setting):
+    """Raise ValueError for a latent_from the channel cannot play. "say" is H's own (the words are sent with the
+    vectors); "say_start" works where each speech runs on a fresh context (L-16, L-noise, H). On L-thought and
+    L-full the speaker's prompt is removed from the shared cache and the window keeps whole turns, so where a turn
+    starts would need its own design (#81): only "prompt" there. T takes none."""
+    if setting is None:
+        return
+    if setting not in LATENT_FROM:
+        raise ValueError(f"latent_from: one of {LATENT_FROM}, or null for the channel's default")
+    if channel == "T":
+        raise ValueError("latent_from: latent channels only (T has no latent steps)")
+    if setting == "say" and channel != "H":
+        raise ValueError(f"latent_from \"say\": H only (on {channel} the spoken words are not sent)")
+    if setting == "say_start" and channel in SHARED_CHANNELS:
+        raise ValueError(f"latent_from \"say_start\": L-16, L-noise and H only, not {channel} (the shared cache "
+                         "removes the prompt and keeps whole turns; not implemented, #81)")
 
 
 def strip_marks(text):
@@ -153,7 +181,12 @@ class LatentEngine:
                   reads them like noise (experiments/04_latent_translation/translation_test.py).
         soft      soft token: sum_t softmax(logits)_t * E[t] over the top 256 tokens (renormalised).
                   Stays inside the space of real embeddings (cosine ~0.96); the listener recovers the
-                  speaker's secret 60/60 in the same test."""
+                  speaker's secret 60/60 in the same test.
+        hard      the embedding of the most likely token, E[argmax(logits)]: the steps are a greedy decoding fed
+                  as ordinary token embeddings. The control for soft (#81): the same content (soft's mixture is
+                  centred on that token) on the carrier of ordinary text. h is not used."""
+        if translation == "hard":
+            return self.embedding_table()[int(np.argmax(logits))].copy()
         if translation == "soft":
             top = np.argpartition(-logits, 256)[:256]
             p = np.exp(logits[top] - logits[top].max())
@@ -259,11 +292,15 @@ class LatentEngine:
             logits, h = self.logits(), self.hidden()
         return np.array(vecs, dtype=np.float32).reshape(-1, self.n_embd), lens
 
-    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None, hidden=False):
+    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None, hidden=False,
+                 toks=None):
         """Sample text in `seq`, starting from `logits`. Same budget / stop / forced-line rules as
         LlamaBackend.generate. hidden=True also outputs the hidden state of every generated token, so that
-        state() afterwards gives (logits, hidden) at the end of the reply (H's latent steps start there)."""
-        toks, shown = [], ""
+        state() afterwards gives (logits, hidden) at the end of the reply (H's latent steps start there).
+        toks: the reply's tokens already in `seq` (say_start: the notes up to SAY:); they count for the repeat
+        penalty, stop_fn and the returned text, not for the returned token count, and the list is extended in place."""
+        toks = [] if toks is None else toks
+        n0, shown = len(toks), self.detok(toks) if toks else ""
 
         def run(lg, n):
             nonlocal shown
@@ -291,7 +328,29 @@ class LatentEngine:
                 toks.extend(inject)
                 self._decode(seq, tokens=inject, hidden=hidden)
                 run(self.logits(), force["budget"])
-        return self.detok(toks).strip(), len(toks), forced
+        return self.detok(toks).strip(), len(toks) - n0, forced
+
+    def until_say(self, seq, logits, budget, params, rng, force, on_token=None):
+        """latent_from "say_start": sample the PRIVATE: notes in `seq` and stop right after the SAY: marker, found
+        in the detokenized text (force["marker"], protocols.SAY_RE), since "SAY:" can take several tokens. If the
+        budget runs out (or the model stops) first, force["inject"] ("\\nSAY:") is decoded and the line counts as
+        forced. Every position outputs its hidden state, so state() afterwards is the start of the spoken line.
+        Returns (tokens, forced)."""
+        marker = force["marker"]
+
+        def at_say(text):
+            return bool(marker.search(text.replace("\\n", "\n")))
+
+        toks = []
+        self.generate(seq, logits, budget, params, rng, stop_fn=at_say, on_token=on_token, hidden=True, toks=toks)
+        forced = not at_say(self.detok(toks))
+        if forced:
+            inject = self.tok(force["inject"])
+            toks.extend(inject)
+            self._decode(seq, tokens=inject, hidden=True)
+            if on_token:
+                on_token(force["inject"], "answer")
+        return toks, forced
 
     def reply(self, segments, budget, params, rng, stop_fn=None, force=None, on_token=None):
         """A reply in words on a fresh context (seq 0): (text, tokens, line_forced, prompt_tokens). The text
@@ -309,9 +368,13 @@ class LatentChannel(Channel):
     stores 'Bob: "⟦L7⟧"' in every listener's memory, and later prompts expand the marker again."""
 
     def __init__(self, engine, channel, steps, sampling, seed, game_id, save_dir, text_backend=None, window=3,
-                 translation="identity", roles=None):
+                 translation="identity", roles=None, start_at=None):
+        check_latent_from(channel, start_at)
+        if translation not in TRANSLATIONS:
+            raise ValueError(f"latent_translation: one of {TRANSLATIONS}")
         self.e, self.channel, self.steps, self.sampling = engine, channel, steps, sampling
         self.translation = translation
+        self.start_at = start_at  # the game setting latent_from; None: the channel's default
         self.roles = set(roles) if roles else None  # None: every role speaks over the channel
         self.rng = np.random.default_rng(seed)
         self.game_id, self.save_dir = game_id, Path(save_dir)
@@ -361,7 +424,7 @@ class LatentChannel(Channel):
 
     @property
     def latent_from(self):
-        return latent_from(self.channel)
+        return latent_from(self.channel, self.start_at)
 
     def latent(self, agent):
         """Whether this player's speeches go over the channel (always, unless `roles` leaves its role out)."""
@@ -411,6 +474,7 @@ class LatentChannel(Channel):
     def _speech(self, agent, prompt, budget, params, stop_fn, force, on_token, t0, mid=None):
         self.n += 1
         lid = self.n
+        forced = False  # logged for say_start only: whether SAY: was injected before the latent steps (#65)
         if not self.e:  # mock: text from the mock backend, random "latents"
             r = self.text_backend.generate(MARK_RE.sub("(latent message)", prompt), budget, agent=agent,
                                            stop_fn=stop_fn, force=force, on_token=on_token)
@@ -430,7 +494,18 @@ class LatentChannel(Channel):
                 lg, h = self.e.feed(0, self._segments(prompt))
             prompt_end = self.e.pos[0]
             ptok = prompt_end - start
-            if self.latent_from == "say":
+            if self.latent_from == "say_start":
+                # the notes in seq 0, up to SAY:; the latent steps start there, the words come from a fork
+                if not force:
+                    raise ValueError("latent_from \"say_start\" needs a reply with a SAY: line (a notes prompt)")
+                notes_toks, forced = self.e.until_say(0, lg, budget, params, self.rng, force, on_token)
+                lg, h = self.e.state()
+                self.e.fork()  # the line gets what the notes left, and at least the forced line's budget
+                words, ntok, _ = self.e.generate(1, lg, max(budget - len(notes_toks), force["budget"]), params,
+                                                 self.rng, stop_fn, None, on_token, toks=list(notes_toks))
+                self.e.drop()
+                ntok += len(notes_toks)
+            elif self.latent_from == "say":
                 # H: the words are generated in seq 0 itself, and the latent steps continue after the spoken line
                 words, ntok, _ = self.e.generate(0, lg, budget, params, self.rng, stop_fn, force, on_token,
                                                  hidden=True)
@@ -459,7 +534,7 @@ class LatentChannel(Channel):
         else:
             reply = f"SAY: ⟦L{lid}⟧\n"
         return {"text": reply, "tokens": ntok + self.steps, "prompt_tokens": ptok,
-                "seconds": time.perf_counter() - t0, "line_forced": False,
+                "seconds": time.perf_counter() - t0, "line_forced": forced,
                 "latent": {"id": lid, "steps": self.steps, "lens": lens, "noise": self.channel == "L-noise",
                            "translation": self.translation, "latent_from": self.latent_from,
                            "gloss": None if self.channel == "H" else said, "gloss_notes": notes or None,
