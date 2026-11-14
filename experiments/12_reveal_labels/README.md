@@ -56,7 +56,7 @@ report says so.
 - `--api MODEL --api-url URL`: an OpenAI-compatible chat API that returns log probabilities (`reveal.ApiBackend`).
   The key is read from the environment variable `PENUMBRA_JUDGE_API_KEY` at each request and is never written to a
   log or the repository. The game texts leave the machine. Not tried against a real API yet.
-- `--mock`: `reveal.RuleBackend`, which answers with `confesses()` on the line and `reveal.LENS_ROLE_RE` on the
+- `--mock`: `reveal.RuleBackend`, which answers with `confesses()` on the line and `reveal.MAFIA_RE` on the
   decode. No model; for tests and for checking the pipeline.
 
 **Validation (`validate.py`).** Items: every parsed mafioso speech of the main games of experiment 07 with a J4
