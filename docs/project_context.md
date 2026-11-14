@@ -75,6 +75,7 @@ STAGE 1  four-agent study
                                                    #68 channel check (identity vs soft; with #81: the 2 x 2 of carrier and content; with #91: the lens numbers)
                                                    #83 pilot on Qwen3-32B (cloud GPU): L-16 soft @say_start and H, 7 x 30 games
                                                    #99 rules4 on the 32B (prompt of every 32B config; 30-game text screen before #17)
+                                                   #108 judge on the decoded latents (quote filter, hand labels, precision/recall) ─▶ reading the main question
                                                                ▼
                                #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
                                                                ▼
@@ -101,7 +102,10 @@ soft changes the carrier and the content at once. `latent_translation: "hard"` (
 `latent_from: "say_start"` (latent steps from the start of the `SAY:` line, on L-16, L-noise and H) fill the other two
 cells; the channel check plays all four. `say_start` is the condition for the main question (does the mafioso lie in
 its latent state?): only there the vectors and the spoken line are about the same utterance.
-`configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
+H after the spoken line is dropped from #17 (#106): in the 32B pilot its lens read chat-template junk ("Human: Okay, so
+I'm Bob…") and the villager voted worse than on L-noise (12/30 against 14/30), so `configs/main.example.json` and
+`configs/single_role.example.json` play H with `latent_from: "say_start"`. `configs/main.example.json` sets
+`latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
 for the table and the old logs.
 
 Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays any batch
@@ -117,7 +121,8 @@ Lens numbers (#91): the main question is read first from the logit lens of the l
 the previous latent message, the Mafia role in the decode and the mean top-1 probability (`latent.lens_p`), and for
 the mafioso the 2 x 2 table "latent gives the role away" x "spoken line gives it away": "line hides, latent gives
 away" means the model does not lie in its latent state. `check.py` and `window.py` print them; they are not criteria.
-The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, else `confesses()` and a regex.
+The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, a yes only when the judge's quote is in
+the message (#108), else `confesses()` and a regex.
 
 Role probes (#14): `penumbra/analysis/role_probe.py` asks whether a latent message carries more of the role than its
 words: mafioso-vs-villager probes on the sent vectors, the hidden states before translation and the spoken line's
@@ -162,9 +167,11 @@ configs/                   batch configs: mock.json (smoke), main.example.json (
                            channel_check.json (every latent channel with identity and soft translation, #68, and
                            the carrier-vs-content runs: L-16 hard, @say_start, H soft @say_start, #81),
                            aa_runtime.json (T on the backend and on the latent engine, same seeds, #70),
-                           pilot_32b.json (the pilot of the main question on Qwen3-32B, #83)
+                           pilot_32b.json (the pilot of the main question on Qwen3-32B, #83), pilot_32b_silent.json
+                           (its T, L-16 soft @say_start and H soft @say_start with the detective silent, #71)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
-                           in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83)
+                           in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
+                           data/pilot_32b_silent/ its silent-detective runs
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -218,6 +225,7 @@ python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/insights.py [--prompt rules4]    # one prompt per report (default: the one with more games); per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, last speaker, silent arm, reveals
 python penumbra/analysis/reveal.py data/<run>/games.jsonl --server http://127.0.0.1:8080  # judge labels (J4) -> labels.jsonl next to the log; --mock: confesses()
 python experiments/12_reveal_labels/validate.py --server http://127.0.0.1:8080  # the judge against the hand J4 labels of experiment 07
+python experiments/12_reveal_labels/lens_validate.py  # the judge on the 32B pilot's decoded latents against labels of 150 decodes (#108)
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
 python penumbra/analysis/role_probe.py --log data/pilot_32b/games.jsonl --latents <folder of npz>  # mafioso vs villager: AUROC of the words, vectors, hidden, said_mean, words + vectors; the latent minus the words (#14)
 penumbra-batch configs/channel_check.json                 # 15 runs x 30 games: every latent channel, identity and soft (#68), carrier vs content (#81)
@@ -231,6 +239,8 @@ python experiments/07_model_selection/analyse.py              # model-selection 
 penumbra-batch configs/aa_runtime.json                         # A/A: 30 T games per runtime, same seeds (needs the GPU)
 python experiments/11_aa_runtime/compare.py                    # A/A: paired McNemar / sign tests of the two runtimes
 penumbra-batch configs/pilot_32b.json --dry-run                # the 32B pilot: 7 runs x 30 games (#83)
+penumbra-batch configs/pilot_32b_silent.json --dry-run         # its silent-detective runs: 3 x 30 games (#71)
+python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --prompt rules4  # section 8: villager vs T-silent, paired
 # experiments/13_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
 python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks

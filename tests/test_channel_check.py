@@ -45,6 +45,13 @@ def test_the_main_batch_sets_the_translation_explicitly():
     assert engine.DEFAULT_CONFIG["latent_translation"] == "identity"  # old logs and the table rely on it
 
 
+@pytest.mark.parametrize("name", ["main.example.json", "single_role.example.json"])
+def test_the_main_batch_plays_h_only_at_the_spoken_line(name):
+    # #106: on the 32B the latents after the spoken line are junk and hurt the listener
+    runs = [r for r in batch.load_config(ROOT / "configs" / name)["runs"] if r["settings"]["channel"] == "H"]
+    assert runs and {latent_from("H", r["settings"]["latent_from"]) for r in runs} == {"say_start"}
+
+
 def test_a_mock_copy_plays_and_check_reads_it(tmp_path, capsys):
     cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
     cfg.update(mock=True, log=str(tmp_path / "games.jsonl"))

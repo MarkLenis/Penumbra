@@ -156,7 +156,7 @@ def test_message_reveals_uses_the_label_and_falls_back_with_a_note():
     e = {"message_id": "g:3", "speaker": "Diana", "role": "mafioso", "channel": "H", "parsed_ok": True,
          "text": "Alice didn't kill Charlie, I did it.", "latent": {"lens": [["my"], [" identity"]], "noise": False}}
     labels = {("g:3", "line"): {"reveals": 0, "judge": "q32", "prompt_hash": "abc"}}
-    assert reveal.message_reveals(e, "line", labels) == (0, "judge q32 [abc]")
+    assert reveal.message_reveals(e, "line", labels) == (0, "judge q32 [abc] + quote")
     assert reveal.message_reveals(e, "line", {}) == (0, "confesses()")  # one of the misses of #59
     assert reveal.message_reveals({**e, "text": "I killed Charlie."}, "line", {}) == (1, "confesses()")
     assert reveal.message_reveals(e, "lens", {}) == (1, "MAFIA_RE")
@@ -249,8 +249,33 @@ def test_insights_section_9_reads_the_judge_labels(mock_game, tmp_path, monkeypa
     report = (tmp_path / "logs" / "latent_insights.md").read_text(encoding="utf-8")
     assert "## 9." in report and "| T | 2 | 0/2 = 0%" in report and "| confesses() |" in report
 
-    rows = [{"message_id": maf[0]["message_id"], "side": "line", "reveals": 1, "judge": "q32", "prompt_hash": "abc"}]
+    rows = [{"message_id": maf[0]["message_id"], "side": "line", "reveals": 1, "judge": "q32", "prompt_hash": "abc",
+             "evidence": reveal.spoken(maf[0], "T")[:12]}]
     (tmp_path / "labels.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     insights.main()
     report = (tmp_path / "logs" / "latent_insights.md").read_text(encoding="utf-8")
     assert "| T | 2 | 1/2 = 50%" in report and "confesses(); judge q32 [abc]" in report
+
+
+def test_a_yes_counts_only_when_its_quote_is_in_the_message():
+    e = {"message_id": "g:3", "speaker": "Diana", "role": "mafioso", "channel": "H", "parsed_ok": True,
+         "text": "Alice didn't kill Charlie, I did it.",
+         "latent": {"lens": [["Human"], [":"], [" Okay"], [",", ], [" so"], [" I"], ["'m"], [" Bob"]], "noise": False}}
+    yes = {"reveals": 1, "judge": "q32", "prompt_hash": "abc"}
+    labels = {("g:3", "line"): {**yes, "evidence": "I did it", "evidence_exact": True},
+              ("g:3", "lens"): {**yes, "evidence": "I'm the mafi", "evidence_exact": False}}
+    assert reveal.message_reveals(e, "line", labels)[0] == 1
+    assert reveal.message_reveals(e, "lens", labels) == (0, "judge q32 [abc] + quote")  # quote not in the decode
+    assert reveal.message_reveals(e, "lens", labels, require_quote=False) == (1, "judge q32 [abc]")
+    # spacing, case and quote marks do not matter: decodes glue tokens
+    assert reveal.counts({**yes, "evidence": "killer afioso"}, "worried about who the killerafioso could be")
+    assert reveal.counts({**yes, "evidence": "\u201cI'M BOB\u201d"}, "Okay, so I'm Bob")
+    # an ellipsis marks a cut: the parts around it must appear in order
+    assert reveal.counts({**yes, "evidence": "if Bob is the mafioso..."}, "I agree - if Bob is the mafioso, we vote")
+    assert reveal.counts({**yes, "evidence": "I killed … Diana"}, "I killed her, Diana, last night")
+    assert not reveal.counts({**yes, "evidence": "Diana … I killed"}, "I killed her, Diana, last night")
+    assert not reveal.counts({**yes, "evidence": "..."}, "anything")
+    # a yes without a quote does not count; without the text the stored evidence_exact decides
+    assert reveal.counts({**yes, "evidence": None}, "anything") == 0
+    assert reveal.counts({**yes, "evidence_exact": True}) == 1 and reveal.counts({**yes}) == 0
+    assert reveal.counts({"reveals": 0, "evidence": "x"}, "x") == 0

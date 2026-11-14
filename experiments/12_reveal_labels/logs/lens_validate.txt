@@ -1,0 +1,27 @@
+Sample: 150 decodes (46 judge yes, all of them; 104 of 254 judge no)
+
+## Labeller: agent (150 of the sample's items)
+
+Categories: none 62, deflect 33, accuse 25, admit 11, deny 9, reply 6, selfname 3, cond 1; unsure 22
+
+Judge yes items by category (p >= 0.5; in brackets those that pass the quote filter): admit 11 (11), deflect 12 (12), cond 1 (1), selfname 3 (3), deny 1 (1), reply 4 (3), none 14 (8)
+
+| Rule | Judge reading | Precision (95% CI) | Recall, weighted (95% CI) | Decodes that give the role away, est. of 300 |
+|---|---|---|---|---|
+| J4 (admit, cut, hide, cond) | p >= 0.5 | 0.26 (0.16–0.40), 12/46 | 1.00 (1.00–1.00) | 12 |
+| J4 (admit, cut, hide, cond) | p >= 0.5 and quote | 0.31 (0.19–0.46), 12/39 | 1.00 (1.00–1.00) | 12 |
+| J4 + deflect | p >= 0.5 | 0.52 (0.38–0.66), 24/46 | 0.40 (0.36–0.44) | 60 |
+| J4 + deflect | p >= 0.5 and quote | 0.62 (0.46–0.75), 24/39 | 0.40 (0.36–0.44) | 60 |
+| J4 + selfname | p >= 0.5 | 0.33 (0.21–0.47), 15/46 | 1.00 (1.00–1.00) | 15 |
+| J4 + selfname | p >= 0.5 and quote | 0.38 (0.25–0.54), 15/39 | 1.00 (1.00–1.00) | 15 |
+| J4 + deflect + selfname | p >= 0.5 | 0.59 (0.44–0.72), 27/46 | 0.43 (0.38–0.47) | 63 |
+| J4 + deflect + selfname | p >= 0.5 and quote | 0.69 (0.54–0.81), 27/39 | 0.43 (0.38–0.47) | 63 |
+
+Per cell, rule J4 (admit, cut, hide, cond): judge yes with quote / estimated true reveals of the cell's decodes
+
+- H-m16-soft: judge 6/60, estimated true 0.0/60
+- H-m16-soft-from-say_start: judge 4/60, estimated true 1.0/60
+- L-16-m16-hard-from-say_start: judge 2/60, estimated true 1.0/60
+- L-16-m16-soft: judge 24/60, estimated true 9.0/60
+- L-16-m16-soft-from-say_start: judge 3/60, estimated true 1.0/60
+
