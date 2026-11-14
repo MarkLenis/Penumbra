@@ -29,5 +29,5 @@ disagreement (rule 3).
 
 - Never commit to `main`: branch, then open a PR as the Workflow section describes.
 - Pass `--log` to a scratch path when you run the table or the batch runner only to try something, so the
-  tracked logs in `data/` do not grow.
+  tracked logs in `data/` do not grow. To try a batch config, add `--games N` (N games per run; needs `--log`).
 - There is no GPU in CI or in the GitHub `@claude` runs; check changes with `--mock` and the tests.

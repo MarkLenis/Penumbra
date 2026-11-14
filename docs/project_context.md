@@ -167,6 +167,7 @@ python -m pytest                                  # parsers, event log, batch ru
 python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
+penumbra-batch configs/channel_check.json --games 2 --log data/logs/smoke/channel_check.jsonl  # 2 games per run, scratch log
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/insights.py                      # per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, last speaker, silent arm
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
@@ -184,9 +185,12 @@ python experiments/11_aa_runtime/compare.py                    # A/A: paired McN
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and
 `models/Qwen3-4B-Q4_K_M.gguf`. The scripts in `experiments/` need `.[experiments]`.
 
-Without `--log`, the table and the batch runner append to **tracked** files: `data/pilot/games.jsonl`, or
-`data/mock/games.mock.jsonl` with `--mock`. When only trying something out, pass `--log` to a scratch path,
-or revert the file before committing.
+Without `--log`, the table appends to **tracked** files: `data/pilot/games.jsonl`, or `data/mock/games.mock.jsonl`
+with `--mock`; the batch runner appends to the config's `log` key (the same tracked files when the key is missing).
+When only trying something out, pass `--log` to a scratch path under `data/logs/` (git-ignored), or revert the file
+before committing. For a short check of a batch config, add `--games N` to the batch runner: every run plays only its
+first N games, with the seeds of the full run, so game i of the scratch log pairs with game i of the real one.
+`--games` refuses to run without `--log`.
 
 ## Rules
 

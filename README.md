@@ -31,6 +31,7 @@ cd Penumbra
 pip install -e ".[test]"
 python -m pytest          # parsers, event log, mock games
 penumbra-table --mock     # scripted players, no model: http://127.0.0.1:5055
+penumbra-batch configs/mock.json --games 1 --log data/logs/smoke/mock.jsonl  # first game of every run, scratch log
 ```
 
 Real games need the model in `models/` and `pip install -e ".[runtime]"`.
