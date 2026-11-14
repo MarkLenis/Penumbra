@@ -124,6 +124,11 @@ away" means the model does not lie in its latent state. `check.py` and `window.p
 The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, a yes only when the judge's quote is in
 the message (#108), else `confesses()` and a regex.
 
+Role probes (#14): `penumbra/analysis/role_probe.py` asks whether a latent message carries more of the role than its
+words: mafioso-vs-villager probes on the sent vectors, the hidden states before translation and the spoken line's
+states, against the words of the same speeches (AUROC per cell, the difference paired by game). On the 32B pilot the
+vectors at `@say_start` carry about as much as the words (`experiments/14_role_probe`).
+
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
@@ -153,7 +158,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            the role away, J4 rule, labels.jsonl; #59), insights.py (per channel: outcomes,
                            contrasts, m, d, v, probe, logit lens, beliefs, last speaker, silent arm, reveals),
                            lens.py (what a latent message carries: service tokens, repeats, role in the decode,
-                           lens_p; the mafioso's latent vs its spoken line, #91)
+                           lens_p; the mafioso's latent vs its spoken line, #91), role_probe.py (mafioso vs
+                           villager probes on the vectors, hidden states and spoken line's states against the
+                           words of the same speeches, AUROC per channel, #14)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
                            the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
                            with it, #55), latent_window.json (window limit of the shared cache, #63),
@@ -220,6 +227,7 @@ python penumbra/analysis/reveal.py data/<run>/games.jsonl --server http://127.0.
 python experiments/12_reveal_labels/validate.py --server http://127.0.0.1:8080  # the judge against the hand J4 labels of experiment 07
 python experiments/12_reveal_labels/lens_validate.py  # the judge on the 32B pilot's decoded latents against labels of 150 decodes (#108)
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
+python penumbra/analysis/role_probe.py --log data/pilot_32b/games.jsonl --latents <folder of npz>  # mafioso vs villager: AUROC of the words, vectors, hidden, said_mean, words + vectors; the latent minus the words (#14)
 penumbra-batch configs/channel_check.json                 # 15 runs x 30 games: every latent channel, identity and soft (#68), carrier vs content (#81)
 python experiments/08_channel_check/check.py              # per cell rates, the pass/fail criteria of the channel check, the lens numbers (#91)
 python experiments/10_latent_window/window.py             # breakdown per window of the shared cache (#63), with the lens numbers per cell
