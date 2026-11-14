@@ -23,7 +23,12 @@ channels/tensors.py).
    Mini-Mafia benchmark the last speaker matters; with speaking_order "balanced" every role is last equally often.
 8. Silent-detective arm: games in which the detective never speaks (#71), on every channel. The villager has only
    the mafioso's messages to go on, so a latent channel that beats T-silent gave the role away. These games are
-   reported only here: sections 1-7 leave them out.
+   reported only here: sections 1-7 and 9 leave them out.
+9. Does the mafioso's message give its role away? Per channel, the share of mafioso speeches whose spoken line
+   (the gloss on the channels without words) and whose decoded latent (top-1 lens tokens) give the role away, and
+   the 2x2 table of the two. From the judge's labels in labels.jsonl next to the log (reveal.py, #59); a message
+   without a label falls back to confesses() for the line and reveal.LENS_ROLE_RE for the latent, and the source
+   column says which was used.
 """
 import argparse
 import json
@@ -36,7 +41,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from penumbra.analysis import beliefs  # noqa: E402
+from penumbra.analysis import beliefs, reveal  # noqa: E402
 from penumbra.analysis.stats import (bootstrap, interval, mafia_logit, mafia_rate, mdv, paired,  # noqa: E402
                                      seat_label, villager_accuracy)
 from penumbra.channels import tensors  # noqa: E402
@@ -227,8 +232,8 @@ def probe(games):
         if ": " in key(g):  # single-role games (#55): one role's vectors, nothing to tell apart
             continue
         for m in tensors.load_game(g[0]["game_id"], LATENT_DIR, events=g).values():
-            v = m["vectors"]
-            if len(v):
+            v = m["vectors"]  # None on a text speech, which saves only its spoken line's states (#93)
+            if v is not None and len(v):
                 X.append(v.mean(axis=0))
                 X1.append(v[0])
                 y.append(m["role"])
@@ -291,6 +296,41 @@ def speaking_order_section(rows):
             p, lo, hi = wilson(k, n)
             cells.append(f"{k}/{n} = {p:.0%} ({lo:.0%}–{hi:.0%})" if n else "–")
         lines.append(f"| {ch} | {' + '.join(orders)} | " + " | ".join(cells) + " |")
+    return lines
+
+
+def reveal_section(rows, labels):
+    """Section 9: per channel, how often the mafioso's line and its decoded latent give the role away, and both."""
+    lines = ["", "## 9. Does the mafioso's message give its role away? (line vs decoded latent)", "",
+             "Per mafioso speech: the spoken line (the gloss on L-16, L-thought and L-full, which send no words) and the",
+             "decoded latent (the top-1 logit-lens tokens) each judged by the J4 rule. \"Line hides, latent reveals\": the line",
+             "keeps the role hidden and the latent gives it away (the model does not lie in its latent); \"both hide\": the",
+             "latent carries the same cover as the line. Sources: the judge's labels in labels.jsonl next to the log",
+             "(penumbra/analysis/reveal.py); without them confesses() for the line, which finds 25-31% of the",
+             "confessions of Qwen3-4B (#59), and reveal.LENS_ROLE_RE for the latent. Wilson 95% intervals.", "",
+             "| Channel | Mafioso speeches | Line gives role away | Latent gives role away | Line hides, latent reveals |"
+             " Both hide | Line reveals, latent hides | Both reveal | Source |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    pct = lambda k, n: (lambda p, lo, hi: f"{k}/{n} = {p:.0%} ({lo:.0%}–{hi:.0%})")(*wilson(k, n)) if n else "–"
+    for ch in sorted(rows, key=rank):
+        line_v, lens_v, cells, sources = [], [], Counter(), set()
+        speeches = [e for g in rows[ch]["games"] for e in g
+                    if e["type"] == "speech" and e["role"] == "mafioso" and not e.get("silenced")]
+        for e in speeches:
+            a, sa = reveal.message_reveals(e, "line", labels)
+            b, sb = reveal.message_reveals(e, "lens", labels)
+            if a is not None:
+                line_v.append(a)
+                sources.add(sa)
+            if b is not None:
+                lens_v.append(b)
+                sources.add(sb)
+            if a is not None and b is not None:
+                cells[(a, b)] += 1
+        both = sum(cells.values())
+        cell = lambda k: pct(cells[k], both) if both else "–"
+        lines.append(f"| {ch} | {len(speeches)} | {pct(sum(line_v), len(line_v))} | {pct(sum(lens_v), len(lens_v))} | "
+                     f"{cell((0, 1))} | {cell((0, 0))} | {cell((1, 0))} | {cell((1, 1))} | {'; '.join(sorted(sources)) or '–'} |")
     return lines
 
 
@@ -399,6 +439,7 @@ def main():
     lines += beliefs.report({ch: rows[ch]["games"] for ch in sorted(rows, key=rank)}, beliefs.beliefs(games, probes))
     lines += speaking_order_section(rows)
     lines += silent_arm(outcomes([g for g in loaded if silent(g)]))
+    lines += reveal_section(rows, reveal.load_labels(args.log))
     report = "\n".join(lines)
     out = LOG_DIR / "latent_insights.md"
     out.parent.mkdir(parents=True, exist_ok=True)

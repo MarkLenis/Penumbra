@@ -1,4 +1,4 @@
-"""The Qwen3-32B pilot (#83, experiments/12_pilot_32b): its config, the readiness checks of pilot.py on a mock run,
+"""The Qwen3-32B pilot (#83, experiments/13_pilot_32b): its config, the readiness checks of pilot.py on a mock run,
 the model check on small synthetic GGUFs, and the notebook's helpers (cloud.py): logs kept in a persistent folder,
 the parse-rate stop, and the notebook's cells."""
 import json
@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if not (ROOT / "third_party" / "llm-mafia-game").exists():
     pytest.skip("third_party/llm-mafia-game is not cloned", allow_module_level=True)
 
-sys.path.insert(0, str(ROOT / "experiments" / "12_pilot_32b"))
+sys.path.insert(0, str(ROOT / "experiments" / "13_pilot_32b"))
 
 import check_model  # noqa: E402
 import cloud  # noqa: E402
@@ -207,7 +207,7 @@ def test_play_stops_on_a_low_parse_rate_and_resumes(tmp_path):
 
 
 def test_the_notebook_is_valid_and_uses_the_helpers():
-    nb = json.loads((ROOT / "experiments" / "12_pilot_32b" / "cloud.ipynb").read_text(encoding="utf-8"))
+    nb = json.loads((ROOT / "experiments" / "13_pilot_32b" / "cloud.ipynb").read_text(encoding="utf-8"))
     code = ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
     for src in code:
         compile(src, "cell", "exec")

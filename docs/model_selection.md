@@ -124,7 +124,7 @@ for the 4B (+3 pp), and the 32B's villagers vote out a disclosing detective in 2
     units left. That is why the proposal keeps the main batch on the 4B.
 - **The latent channels on the 32B are untested.** They need llama-cpp-python with CUDA on Colab and the KV handoff
   at a hidden size of 5120 instead of 2560. That is a task before #21, not a known blocker. #83 sets it up
-  (`experiments/12_pilot_32b`): the batch config names the model, and a notebook plays it on Colab or a rented GPU.
+  (`experiments/13_pilot_32b`): the batch config names the model, and a notebook plays it on Colab or a rented GPU.
 
 ## Decisions for the team
 

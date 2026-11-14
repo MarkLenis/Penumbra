@@ -22,6 +22,11 @@ translation passes when none of its criteria fails. README.md says what the crit
 The criteria judge the identity and soft cells at the channel's default latent_from. The four cells of the 2 x 2 of
 carrier (ordinary or soft tokens) and content (spoken line or start of the notes) are compared pair by pair and
 reported without a verdict: T, L-16 hard, L-16 soft @say_start, L-16 soft (README.md, "Carrier and content").
+
+Last, what the latent messages carry (#91, penumbra/analysis/lens.py): per cell, the share of service tokens in the
+logit lens, repeats of the previous latent message, the Mafia role in the decode (mafioso vs others, AUROC) and
+the mean top-1 probability, with 95% Wilson intervals, and for the mafioso the 2 x 2 table of "the latent gives the
+role away" x "the spoken line gives it away". Information, not criteria (README.md, "What the latent carries").
 """
 import argparse
 import math
@@ -32,6 +37,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 
+from penumbra.analysis import lens  # noqa: E402
 from penumbra.analysis.stats import load_batches, seat_channels, wilson  # noqa: E402
 from penumbra.channels.latent import latent_from  # noqa: E402
 
@@ -91,17 +97,18 @@ def game_row(game):
 
 
 def load_cells(path):
-    """{cell: {"batches": [batch_id], "rows": [game_row]}} for the complete batched games in the log."""
+    """{cell: {"batches": [batch_id], "rows": [game_row], "games": [events]}} for the complete batched games."""
     cells = {}
     for batch_id, games in load_batches(path).items():
         for game in games:
             cell = cell_of(game)
             if cell is None:
                 continue
-            c = cells.setdefault(cell, {"batches": [], "rows": []})
+            c = cells.setdefault(cell, {"batches": [], "rows": [], "games": []})
             if batch_id not in c["batches"]:
                 c["batches"].append(batch_id)
             c["rows"].append(game_row(game))
+            c["games"].append(game)
     return cells
 
 
@@ -214,7 +221,21 @@ def carrier_content(cells, out=print):
     return results
 
 
-def report(cells, alpha=ALPHA, out=print):
+def latent_content(cells, order, labels=None, out=print):
+    """The lens numbers of every latent cell in the log (lens.py), H first: its latent steps follow a finished line,
+    so it is the cell most likely to carry nothing. Returns {cell: summary}."""
+    out("\nwhat the latent messages carry (logit lens; information, not criteria):")
+    keys = [k for k in order if k in cells and k != T_CELL]
+    keys = [k for k in keys if k[0] == "H"] + [k for k in keys if k[0] != "H"]
+    sums = {}
+    for key in keys:
+        sums[key] = lens.summary(cells[key].get("games", []), labels)
+        for line in lens.report_lines(label(key), sums[key]):
+            out("  " + line)
+    return sums
+
+
+def report(cells, alpha=ALPHA, out=print, labels=None):
     order = [T_CELL] + [cell(ch, tr) for ch in LATENT for tr in TRANSLATIONS]
     order += [c for c in list(CARRIER_CONTENT.values()) + EXTRA if c not in order]
     order += sorted((c for c in cells if c not in order), key=label)
@@ -245,6 +266,7 @@ def report(cells, alpha=ALPHA, out=print):
                    else "pass, with warnings" if "warn" in statuses else "pass")
         out(f"  {tr}: {verdict}")
     carrier_content(cells, out)
+    latent_content(cells, order, labels, out)
     return results
 
 
@@ -261,7 +283,7 @@ def main(argv=None):
     if not cells:
         print(f"no complete batched games in {path}", file=sys.stderr)
         return 1
-    report(cells, args.alpha)
+    report(cells, args.alpha, labels=lens.load_labels(path))
     return 0
 
 

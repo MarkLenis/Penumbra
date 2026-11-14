@@ -44,7 +44,7 @@ games (`stats.bootstrap`, 2000 resamples, seeded):
 |---|---|
 | unparsed votes | `parsed_ok` is false: the `VOTE:` line names no candidate, so the vote is random |
 | unparsed speeches | the speaker's words (the gloss, `latent.gloss`) have no `SAY:` line. The gloss is generated from the same shared cache the vote reads, so it breaks down the same way |
-| forced votes | `line_forced`: the `VOTE:` line had to be injected after the notes budget ran out |
+| forced votes, speeches | `line_forced`: the `VOTE:` line, or the gloss's `SAY:` line, had to be injected after the notes budget ran out |
 | degenerate votes, speeches | the reply opens wrong or loops (next section) |
 | broken replies | unparsed or degenerate, over all 9 replies of a game (6 speeches, 3 votes): **the breakdown rate** |
 | villager accuracy | share of villager votes that go to the mafioso |
@@ -52,7 +52,8 @@ games (`stats.bootstrap`, 2000 resamples, seeded):
 
 Forced lines are reported but left out of the breakdown rate: the notes budget runs out in 31% of the text
 channel's votes in the pilot (56/180, `fair`, no thinking), so a forced line says the notes were long, not that
-the model broke down. Latent speeches do not log whether the gloss's `SAY:` line was forced (#65).
+the model broke down. Latent speeches log whether the gloss's `SAY:` line was forced since #65; games logged
+before that read `false` there, so the forced-speeches column needs a log played after #65.
 
 ### When a reply is degenerate
 
@@ -110,6 +111,16 @@ the table, each with its own seeds, so they are not paired, and no batch has sof
 
 30 games per batch; intervals are 95% bootstrap intervals over games. The new run separates the two factors:
 it has every window with both translations.
+
+## What the latent carries (#91)
+
+For each cell `window.py` also prints the lens numbers of `penumbra/analysis/lens.py` (defined in
+`experiments/08_channel_check/README.md`, "What the latent carries"): service tokens, repeats of the previous latent
+message, the Mafia role in the decode, the mean top-1 probability, and the mafioso's latent-vs-line table. They are
+not part of the criterion. Here (b) matters most: in the pilot, L-thought soft without a window replays the previous
+latent message word for word in 65 of 150 messages (L-full soft: 9 of 150; with identity and a window of 3: 0 of 150
+on both). A window that keeps more turns may keep the replies parseable and still make the messages copies, which the
+breakdown rate does not see.
 
 ## Verdict
 

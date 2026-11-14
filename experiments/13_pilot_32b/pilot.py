@@ -1,8 +1,8 @@
 """Readiness of the Qwen3-32B pilot (#83): do the latent channels work on the 32B, and is the data the main question
 needs there?
 
-    python experiments/12_pilot_32b/pilot.py                      # data/pilot_32b/games.jsonl
-    python experiments/12_pilot_32b/pilot.py path/to/games.jsonl  # another log, e.g. a mock run
+    python experiments/13_pilot_32b/pilot.py                      # data/pilot_32b/games.jsonl
+    python experiments/13_pilot_32b/pilot.py path/to/games.jsonl  # another log, e.g. a mock run
 
 Reads the games of configs/pilot_32b.json, groups them into cells as the channel check does
 (experiments/08_channel_check/check.py: channel, latent_translation, latent_from) and prints, per cell, the Mafia win

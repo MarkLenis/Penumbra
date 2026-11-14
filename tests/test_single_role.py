@@ -41,9 +41,16 @@ def test_only_the_named_role_speaks_over_the_channel(mock_game, engine_logs, cha
         assert e["channel"] == (channel if e["role"] == role else "T") and e["latent"] is None
 
     saved = tensors.load_game(start["game_id"], engine_logs / "latents")
-    assert sorted(saved) == [e["message_id"] for e in mine]  # stored under the ids of the latent speeches only
-    assert [(m["speaker"], m["role"], m["latent_id"]) for m in saved.values()] == [(mine[0]["speaker"], role, 1),
-                                                                                  (mine[0]["speaker"], role, 2)]
+    vectors = {mid: m for mid, m in saved.items() if m["vectors"] is not None}
+    assert sorted(vectors) == [e["message_id"] for e in mine]  # vectors under the ids of the latent speeches only
+    assert [(m["speaker"], m["role"], m["latent_id"]) for m in vectors.values()] == [(mine[0]["speaker"], role, 1),
+                                                                                    (mine[0]["speaker"], role, 2)]
+    for e in others:  # a text speech keeps only its spoken line's hidden states (#93), when it has a SAY: line
+        m = saved.get(e["message_id"])
+        if "SAY:" not in e["raw"]:
+            assert m is None
+            continue
+        assert m["latent_id"] is None and m["hidden"] is None and m["said_mean"].shape == (2560,)
     assert stats.seat_label(events) == f"{channel}: {role}"
 
 
@@ -103,7 +110,7 @@ class FakeEngine:
 
     def latent_steps(self, seq, h, logits, m, translation="identity"):
         self.pos[seq] += m
-        return np.ones((m, self.n_embd), dtype=np.float32), [["x"]] * m
+        return np.ones((m, self.n_embd), dtype=np.float32), [["x"]] * m, [0.5] * m
 
     reply = LatentEngine.reply  # reset, feed, generate: the real code on the stand-in's bookkeeping
 

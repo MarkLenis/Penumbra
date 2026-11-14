@@ -28,7 +28,13 @@ penumbra-batch = "penumbra.batch:main"
 include = ["penumbra*"]
 
 [tool.setuptools.package-data]
-penumbra = ["mafia/prompts/*.txt", "mafia/prompts/*/*.txt", "table/static/*"]
+penumbra = ["mafia/prompts/*.txt", "mafia/prompts/*/*.txt", "analysis/*.txt", "table/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# GPU tests run only on request (python -m pytest -m gpu): a later -m on the command line replaces this one.
+addopts = ["-m", "not gpu"]
+markers = [
+    "gpu: needs llama-cpp-python and the model file (--model or PENUMBRA_MODEL); not run in CI",
+    "slow: whole games on the real model, minutes each (deselect with -m \"gpu and not slow\")",
+]

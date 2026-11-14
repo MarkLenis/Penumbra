@@ -296,7 +296,8 @@ def open_channel(backend, config, game_id, seed):
                      max_copy_retries=MAX_COPY_RETRIES)
         if text_runtime(config) == "latent":
             return latent.EngineTextChannel(backend, None if backend.mock else latent_engine(backend),
-                                            config["sampling"], seed, **retry)
+                                            config["sampling"], seed, game_id=game_id, save_dir=LOG_DIR / "latents",
+                                            **retry)
         return TextChannel(backend, thinking=config["thinking"], think_budget=config["think_budget"],
                            sampling=config["sampling"], **retry)
     return latent.LatentChannel(None if backend.mock else latent_engine(backend), config["channel"],

@@ -40,7 +40,7 @@ D5 proposes to drop it from #17.
 
 ## What counts as success
 
-`python experiments/12_pilot_32b/pilot.py` prints the cells and three checks:
+`python experiments/13_pilot_32b/pilot.py` prints the cells and three checks:
 
 | | Check | Passes when |
 |---|---|---|
@@ -50,8 +50,10 @@ D5 proposes to drop it from #17.
 
 (3) and (1) are the gate: without them the main question cannot be read on the 32B. (2) with 30 pairs shows only a
 large gap; "not shown" is not a failure, but it means listeners may ignore the channel, which #17 then has to
-measure. The main question itself is read from the logit lens (`insights.py`) and from the hidden-state probes once the hidden states before translation are logged; those are separate
-PRs and should be merged before the pilot is played, so that its games carry the data.
+measure. The main question itself is read from the logit lens (`insights.py`, `penumbra/analysis/lens.py`, #91) and from
+the hidden-state probes (#14) on the hidden states saved since #93 (`hidden`, `said_mean`, `said_last` in each game's
+npz). Both are on `main`, so the pilot's games carry the data. The T run plays on the backend, which saves no hidden
+states, so T speeches have no `said_*` arrays.
 
 ## How to run
 
