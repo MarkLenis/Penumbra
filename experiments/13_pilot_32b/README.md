@@ -119,6 +119,30 @@ game adds 16 steps and a gloss per speech, so assume 1-2 times that: 210 games i
 units at the ~6 units per A100 hour measured in the model selection. The first session adds 10-20 minutes for the
 llama-cpp-python build and a few minutes for the 19.8 GB download.
 
+## Silent-detective runs (#71)
+
+**Config:** `configs/pilot_32b_silent.json`. **Log:** `data/pilot_32b_silent/games.jsonl`. **Results: not run yet.**
+
+The pilot's outcomes cannot separate leakage from the detective's help: on T the detective names the mafioso in 29
+of 30 screen games (#99), and the villager follows. With the detective silent the villager has only the mafioso's
+messages, so a villager who finds the mafioso more often on a latent channel than on T-silent read the role from the
+channel (the behavioural test of leakage).
+
+3 runs of 30 games, the pilot's seed (`20261114`), every other setting as in `configs/pilot_32b.json`:
+
+| Run | Batch ID suffix | Why |
+|---|---|---|
+| T-silent (latent engine) | `T-rules4-nothink-qwen-rtlatent-silentdet-balanced` | the paired reference: what the mafioso's words alone give away |
+| L-16 soft @say_start, silent | `L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced` | the main condition: only the mafioso's vectors |
+| H soft @say_start, silent | `H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced` | the words plus the vectors |
+
+H soft after the line is not played: in the pilot its latents were junk that hurt the listener (#106). The
+32B screen's 30 T-silent games (#99, `run.py ... screen30`) are not the reference: they played another seed, on the backend's sampler, with belief probes and a random speaking order.
+
+**Read it with** `python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --prompt rules4`,
+section 8: the villager's accuracy per run and the difference with T-silent, paired by game index. With 30 pairs only
+a gap of about 25 points or more can show; "not shown" is not "no leak".
+
 ## Files
 
 - `cloud.ipynb`: the notebook; `cloud.py`: what it does (persistent links, the llama-cpp-python build, the model
