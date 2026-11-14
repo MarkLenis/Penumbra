@@ -39,9 +39,15 @@ def test_the_config_plays_the_seven_conditions_on_the_32b():
     main = batch.load_config(ROOT / "configs" / "main.example.json")
     for r in cfg["runs"]:  # everything else as in the main batch on the same channel
         same = next(m for m in main["runs"] if m["settings"]["channel"] == r["settings"]["channel"])
-        ignore = {"latent_translation": None, "latent_from": None}
+        ignore = {"latent_translation": None, "latent_from": None, "text_runtime": None}
         assert {**r["settings"], **ignore} == {**same["settings"], **ignore}
         assert batch.logged_settings(r["settings"], cfg)["model"] == "Qwen3-32B-Q4_K_M.gguf"
+    # team decisions: T on the latent engine (one sampler for every run), no identity, no L-thought or L-full (D5,
+    # D11), no belief probes (D13)
+    assert engine.text_runtime(cfg["runs"][0]["settings"]) == "latent"
+    assert all(r["settings"]["latent_translation"] != "identity" for r in cfg["runs"][1:])
+    assert not {r["settings"]["channel"] for r in cfg["runs"]} & {"L-thought", "L-full"}
+    assert {r["settings"]["probes"] for r in cfg["runs"]} == {"none"}
 
 
 def test_dry_run_lists_210_games(capsys):
@@ -74,15 +80,32 @@ def test_a_mock_copy_plays_and_pilot_reads_it(mock_pilot, tmp_path, capsys):
     assert [status for _, status, _ in pilot.check_parsing(cells)] != [] and all(
         status in ("pass", "warn", "FAIL") for _, status, _ in pilot.check_parsing(cells))
     assert [c for c, _, _ in pilot.check_reading(cells)] == [pilot.MAIN, ("L-16", "soft", "prompt")]
-    counts, dims, problems = pilot.check_latents(log, engine.LOG_DIR / "latents")
-    assert problems == [] and counts["latent speeches"] == counts["with lens"] == counts["with vectors"] > 0
+    counts, dims, problems, said = pilot.check_latents(log, engine.LOG_DIR / "latents")
+    assert problems == []
+    assert counts["latent speeches"] == counts["with lens"] == counts["with vectors"] == counts["with hidden"] > 0
     assert set(dims) == {2560}  # the mock's vectors have the 4B's width
+    # T plays through the latent engine, so its speeches carry the spoken line's hidden states for the probes
+    # (all but the replies without a SAY: line, which have no spoken line)
+    assert 0 < said["T"]["said"] <= said["T"]["speeches"]
+    assert "spoken line's hidden states" in out
+
+
+def test_the_judge_labels_the_log_and_pilot_reads_them(mock_pilot, tmp_path, capsys):
+    assert batch.main([str(mock_pilot)]) == 0
+    log = tmp_path / "games.jsonl"
+    assert cloud.label(log, mock=True) == 0  # reveal.py with the rule judge; the notebook passes the server's URL
+    rows = [json.loads(line) for line in (tmp_path / "labels.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert rows and {r["side"] for r in rows} <= {"line", "lens"}
+    capsys.readouterr()
+    assert pilot.main([str(log), "--latents", str(engine.LOG_DIR / "latents")]) == 0
+    assert "what the latent messages carry" in capsys.readouterr().out
 
 
 def test_missing_vectors_are_reported(mock_pilot, tmp_path, capsys):
     assert batch.main([str(mock_pilot)]) == 0
-    _, _, problems = pilot.check_latents(tmp_path / "games.jsonl", tmp_path / "nowhere")
-    assert problems and all("no vectors saved" in p for p in problems)
+    _, _, problems, _ = pilot.check_latents(tmp_path / "games.jsonl", tmp_path / "nowhere")
+    assert problems and all("no vectors saved" in p or "no hidden states saved" in p for p in problems)
+    assert any("no hidden states saved" in p for p in problems)
 
 
 def write_gguf(path, tied, vocab=512, n_embd=64):
@@ -201,6 +224,11 @@ def test_play_stops_on_a_low_parse_rate_and_resumes(tmp_path):
     assert any(line.startswith("stopping: replies parsed below") for line in lines)
     done = sum(len(g) for g in cloud.load_batches(cfg["log"]).values())
     assert 2 <= done < 6
+    smoke = tmp_path / "smoke" / "games.jsonl"  # --games 1 --log: one game per run into a scratch log
+    assert cloud.play(path, stop_below=0, out=lines.append, runner=runner, games=1, log=smoke) == 0
+    assert {b: len(g) for b, g in cloud.load_batches(smoke).items()} == {b: 1 for b in cloud.load_batches(cfg["log"])}
+    with pytest.raises(ValueError, match="scratch log"):
+        cloud.play(path, games=1)
     assert cloud.play(path, stop_below=0, out=lines.append, runner=runner) == 0
     assert any((tmp_path / "logs").glob("*.txt"))  # the engine logs went to the runner's folder
     assert sum(len(g) for g in cloud.load_batches(cfg["log"]).values()) == 6
@@ -213,6 +241,7 @@ def test_the_notebook_is_valid_and_uses_the_helpers():
         compile(src, "cell", "exec")
     text = "\n".join(code)
     assert 'CONFIG = "configs/pilot_32b.json"' in text
-    for name in ("build_llama_cpp", "fetch_model", "link_log", "play", "materialize", "relink"):
+    for name in ("build_llama_cpp", "fetch_model", "link_log", "play", "materialize", "relink", "build_llama_server",
+                 "llama_server", "label"):
         assert f"cloud.{name}(" in text and hasattr(cloud, name)
     assert all(not c.get("outputs") for c in nb["cells"] if c["cell_type"] == "code")
