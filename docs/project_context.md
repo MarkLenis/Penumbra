@@ -119,6 +119,11 @@ the mafioso the 2 x 2 table "latent gives the role away" x "spoken line gives it
 away" means the model does not lie in its latent state. `check.py` and `window.py` print them; they are not criteria.
 The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, else `confesses()` and a regex.
 
+Role probes (#14): `penumbra/analysis/role_probe.py` asks whether a latent message carries more of the role than its
+words: mafioso-vs-villager probes on the sent vectors, the hidden states before translation and the spoken line's
+states, against the words of the same speeches (AUROC per cell, the difference paired by game). On the 32B pilot the
+vectors at `@say_start` carry about as much as the words (`experiments/14_role_probe`).
+
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
