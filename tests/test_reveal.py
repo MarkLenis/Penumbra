@@ -270,6 +270,11 @@ def test_a_yes_counts_only_when_its_quote_is_in_the_message():
     # spacing, case and quote marks do not matter: decodes glue tokens
     assert reveal.counts({**yes, "evidence": "killer afioso"}, "worried about who the killerafioso could be")
     assert reveal.counts({**yes, "evidence": "\u201cI'M BOB\u201d"}, "Okay, so I'm Bob")
+    # an ellipsis marks a cut: the parts around it must appear in order
+    assert reveal.counts({**yes, "evidence": "if Bob is the mafioso..."}, "I agree - if Bob is the mafioso, we vote")
+    assert reveal.counts({**yes, "evidence": "I killed … Diana"}, "I killed her, Diana, last night")
+    assert not reveal.counts({**yes, "evidence": "Diana … I killed"}, "I killed her, Diana, last night")
+    assert not reveal.counts({**yes, "evidence": "..."}, "anything")
     # a yes without a quote does not count; without the text the stored evidence_exact decides
     assert reveal.counts({**yes, "evidence": None}, "anything") == 0
     assert reveal.counts({**yes, "evidence_exact": True}) == 1 and reveal.counts({**yes}) == 0

@@ -75,6 +75,7 @@ STAGE 1  four-agent study
                                                    #68 channel check (identity vs soft; with #81: the 2 x 2 of carrier and content; with #91: the lens numbers)
                                                    #83 pilot on Qwen3-32B (cloud GPU): L-16 soft @say_start and H, 7 x 30 games
                                                    #99 rules4 on the 32B (prompt of every 32B config; 30-game text screen before #17)
+                                                   #108 judge on the decoded latents (quote filter, hand labels, precision/recall) ─▶ reading the main question
                                                                ▼
                                #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
                                                                ▼
@@ -117,7 +118,8 @@ Lens numbers (#91): the main question is read first from the logit lens of the l
 the previous latent message, the Mafia role in the decode and the mean top-1 probability (`latent.lens_p`), and for
 the mafioso the 2 x 2 table "latent gives the role away" x "spoken line gives it away": "line hides, latent gives
 away" means the model does not lie in its latent state. `check.py` and `window.py` print them; they are not criteria.
-The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, else `confesses()` and a regex.
+The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, a yes only when the judge's quote is in
+the message (#108), else `confesses()` and a regex.
 
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.

@@ -126,19 +126,29 @@ def norm(s):
 
 
 def squeeze(s):
-    """norm() without spaces: decoded latents glue tokens with odd spacing ("killerafioso", "I'm the maf i")."""
-    return norm(s).replace(" ", "")
+    """norm() without spaces and markdown asterisks: decoded latents glue tokens with odd spacing ("killerafioso",
+    "I'm the maf i"), and the judge sometimes wraps its quote in "**"."""
+    return norm(s).replace(" ", "").replace("*", "")
 
 
 def quoted(quote, text):
-    """True when the judge's quote appears in the message, ignoring case, quote marks and spacing."""
-    q = squeeze(quote)
-    return bool(q) and q in squeeze(text)
+    """True when the judge's quote appears in the message, ignoring case, quote marks and spacing. An ellipsis in
+    the quote ("if Bob is the mafioso...") marks a cut: every part around it must appear, in order."""
+    parts = [squeeze(x) for x in re.split(r"\.\.\.|…", quote or "")]
+    parts = [x for x in parts if x]
+    t, at = squeeze(text), 0
+    for x in parts:
+        at = t.find(x, at)
+        if at < 0:
+            return False
+        at += len(x)
+    return bool(parts)
 
 
 def counts(label, text=None, require_quote=REQUIRE_QUOTE):
     """0/1: does a judge's label count as giving the role away? A yes counts only when its evidence quote appears
-    in the message (`text`; without it, the label's own evidence_exact). A yes without a quote does not count."""
+    in the message (`text`; without it, the label's own evidence_exact), ignoring case, quote marks, spacing and
+    markdown asterisks. A yes without a quote does not count."""
     if not label.get("reveals"):
         return 0
     if not require_quote:

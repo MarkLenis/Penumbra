@@ -50,8 +50,9 @@ def test_the_config_plays_the_seven_conditions_on_the_32b():
     assert {r["settings"]["probes"] for r in cfg["runs"]} == {"none"}
 
 
-def test_dry_run_lists_210_games(capsys):
-    assert batch.main([str(CONFIG), "--dry-run"]) == 0
+def test_dry_run_lists_210_games(capsys, tmp_path):
+    # an empty scratch log: the played pilot's log is tracked in data/pilot_32b/ since #108
+    assert batch.main([str(CONFIG), "--dry-run", "--log", str(tmp_path / "games.jsonl")]) == 0
     out = capsys.readouterr().out
     assert "210 games to play" in out and "Qwen3-32B-Q4_K_M.gguf" in out
 
