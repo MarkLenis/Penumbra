@@ -25,3 +25,20 @@ def test_insights_survives_a_cp1252_pipe(mock_game, tmp_path, monkeypatch):
     report = (tmp_path / "logs" / "latent_insights.md").read_text(encoding="utf-8")
     assert "| T | 1 |" in report and "'的' 1" in report
     assert b"'\\u7684' 1" in pipe.getvalue()
+
+
+def test_insights_reports_one_prompt_and_never_pools_fair_with_rules4(mock_game, tmp_path):
+    # #99: the Qwen3-32B runs play rules4, the pilot fair; a report takes one of them
+    lines = []
+    for i, prompt in enumerate(["fair", "rules4", "rules4", "clear"]):
+        _, events = mock_game(seed=i, game_id=f"20261114-12000{i}-abcd-mock", prompt=prompt)
+        events[0].update(mock=False, batch_id=f"batch-{prompt}", prompt_hash="0123456789", thinking=False,
+                         sampling="qwen")
+        assert events[0]["prompt"] == prompt
+        lines += [json.dumps(e) + "\n" for e in events]
+    log = tmp_path / "games.jsonl"
+    log.write_text("".join(lines), encoding="utf-8")
+    prompts = lambda games: [g[0]["prompt"] for g in games]  # noqa: E731
+    assert prompts(insights.load_games(log, None)) == ["rules4", "rules4"]  # the one with more games
+    assert prompts(insights.load_games(log, None, "fair")) == ["fair"]
+    assert insights.load_games(log, None, "clear") == []

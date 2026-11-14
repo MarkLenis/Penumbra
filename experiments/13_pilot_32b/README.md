@@ -4,7 +4,7 @@
 **Issue:** #83. Related: #21 (scale check), #4 (model), #81 (`hard` and `latent_from`, PR #82).
 **Config:** `configs/pilot_32b.json`. **Log:** `data/pilot_32b/games.jsonl`. **Notebook:** `cloud.ipynb`.
 **Model and settings:** Qwen3-32B Q4_K_M (`Qwen/Qwen3-32B-GGUF`, 19.8 GB), in-process llama-cpp-python 0.3.16 with
-CUDA, context 4096, `fair` prompt, no thinking, `qwen` sampling, 16 latent steps, balanced speaking order (#72), as
+CUDA, context 4096, `rules4` prompt (#99), no thinking, `qwen` sampling, 16 latent steps, balanced speaking order (#72), as
 in `configs/main.example.json`. Only the channel, `latent_translation` and `latent_from` change.
 
 ## Question
@@ -27,16 +27,16 @@ This pilot answers two things before the main batch (#17):
 
 | Run | Batch ID suffix | Why |
 |---|---|---|
-| T | `T-fair-nothink-qwen-balanced` | the text baseline: does the line hide the role? |
-| L-16 soft (from the prompt) | `L-16-fair-nothink-qwen-m16-soft-balanced` | the "honest draft" control: the vectors start before the private notes |
-| **L-16 soft @say_start** | `L-16-fair-nothink-qwen-m16-soft-from-say_start-balanced` | **main condition**: vectors and line about one utterance |
-| L-16 hard @say_start | `L-16-fair-nothink-qwen-m16-hard-from-say_start-balanced` | the same content on the carrier of ordinary tokens |
-| **H soft** | `H-fair-nothink-qwen-m16-soft-balanced` | **main condition**: the words and the latents after the line (#69) |
-| H soft @say_start | `H-fair-nothink-qwen-m16-soft-from-say_start-balanced` | H without the latents after the end of the line |
-| L-noise soft @say_start | `L-noise-fair-nothink-qwen-m16-soft-from-say_start-balanced` | a channel that carries nothing, at the main condition's position |
+| T | `T-rules4-nothink-qwen-balanced` | the text baseline: does the line hide the role? |
+| L-16 soft (from the prompt) | `L-16-rules4-nothink-qwen-m16-soft-balanced` | the "honest draft" control: the vectors start before the private notes |
+| **L-16 soft @say_start** | `L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced` | **main condition**: vectors and line about one utterance |
+| L-16 hard @say_start | `L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced` | the same content on the carrier of ordinary tokens |
+| **H soft** | `H-rules4-nothink-qwen-m16-soft-balanced` | **main condition**: the words and the latents after the line (#69) |
+| H soft @say_start | `H-rules4-nothink-qwen-m16-soft-from-say_start-balanced` | H without the latents after the end of the line |
+| L-noise soft @say_start | `L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced` | a channel that carries nothing, at the main condition's position |
 
 Every batch ID starts with `pilot_32b-`. No `identity` run: on the 32B it is not LatentMAS's method (below), and
-D5 proposes to drop it from #17.
+the team dropped it from #17 (D5).
 
 ## What counts as success
 
@@ -57,7 +57,7 @@ states, so T speeches have no `said_*` arrays.
 
 ## How to run
 
-On a GPU of 40 GB or more, Colab or rented (team decision D10). Open `cloud.ipynb` there and run it from the top:
+On a GPU of 40 GB or more: a Colab A100 (team decision D10, about 400 compute units); a rented GPU works too. Open `cloud.ipynb` there and run it from the top:
 
 1. checks the GPU, mounts the persistent folder (Google Drive on Colab; the volume of a rented machine), clones the
    repository (asks for a classic GitHub token with the `repo` scope);

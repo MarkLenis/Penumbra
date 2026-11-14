@@ -168,7 +168,7 @@ def test_aa_config_plays_paired_runs_and_compares(aa_config, tmp_path, capsys):
     assert batch.main([str(aa_config)]) == 0
     events = [json.loads(line) for line in (tmp_path / "games.jsonl").read_text(encoding="utf-8").splitlines()]
     starts = [e for e in events if e["type"] == "start"]
-    assert sorted({s["batch_id"] for s in starts}) == ["aa-T-fair-nothink-qwen-mock", "aa-T-fair-nothink-qwen-rtlatent-mock"]
+    assert sorted({s["batch_id"] for s in starts}) == ["aa-T-rules4-nothink-qwen-mock", "aa-T-rules4-nothink-qwen-rtlatent-mock"]
     for i in (1, 2, 3):
         assert len({s["seed"] for s in starts if s["game_index"] == i}) == 1
     assert batch.main([str(aa_config)]) == 0  # resumes: nothing left

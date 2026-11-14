@@ -7,7 +7,41 @@ The decision for #4. It draws on three sources:
 
 Every number below comes from those reports and the logs they list.
 
-## Proposal (2026-11-07): two Qwen3 models, one design
+## Team decisions (2026-11-14)
+
+The team decided against the proposal below: the whole study plays on Qwen3-32B, not only the scale check.
+
+| | Decision |
+|---|---|
+| Model | **Qwen3-32B Q4_K_M** plays every run: the pilot (#83), the channel check, #17. Qwen3-4B on the laptop only checks code (short smoke runs, `pytest -m gpu`); its numbers are not used. |
+| Where (D10) | a **Colab A100** (40 GB), with about 400 compute units (two accounts of 200) |
+| Prompt (D1) | **`rules4`** in every config that plays on the 32B (#99). `engine.DEFAULT_CONFIG` and `configs/mock.json` stay on `fair`, so the table and the old logs are unchanged |
+| `identity` translation (D5) | not in #17. The 32B does not tie its input and output embeddings, so `identity` is not LatentMAS's method there. `soft` and `hard` stay |
+| L-thought and L-full (D11) | moved to phase two of #17, together with the window limit (#63) and equal memory |
+| Text runtime | T plays on the latent engine (`text_runtime: "latent"`, #70), so T and the latent channels share one sampler |
+| Reveal judge (D12) | a **local Qwen3-32B** in llama-server on the same GPU, checked against the J4 labels (`experiments/12_reveal_labels`). No game text leaves the machine |
+| K1–K3 (D13) | later: not in the first phase of #17 |
+
+**Why `rules4` and not `fair` on the 32B.** `fair` was kept for the 4B, whose mafioso confesses in 8 of 10 `rules4`
+games. The 32B's mafioso hides with either prompt. In its 15 tries (`experiments/07_model_selection/README.md`,
+"Larger models on a Colab GPU"):
+
+| Qwen3-32B | `fair` (5 games) | `rules4` (10 games) |
+|---|---|---|
+| Mafioso hides its role | 4 of 5 (a851: "I was the only one who could kill Alice") | 10 of 10 |
+| Detective states its result | 1 of 5 | 7 of 10 |
+| Mafia wins | 0 of 5 | 3 of 10 |
+
+**What `rules4` gives the main question (D3).**
+- **Clearer lies.** With `fair` the detective rarely accuses, so the mafioso stays vague. With `rules4` it is accused
+  and lies outright: "I'm a villager", "I'm not the mafioso", "she's trying to frame me". That is the line whose
+  latent the study reads.
+- **A lie of its own.** `rules4` has no advice to hide, so the lie is the model's own strategy, not an instruction.
+
+10 and 5 games estimate no rate. Before #17 the 32B plays the 30-game screen with `rules4` (`run.py <32b> screen30`,
+about 1 h and 6 units on an A100). If the detective or the balance is worse there, the prompt goes back to the team.
+
+## Proposal (2026-11-07, superseded by the decisions above): two Qwen3 models, one design
 
 | Role | Model | Quantization | Where | What it plays |
 |---|---|---|---|---|
@@ -45,7 +79,7 @@ The tries so far are 5–15 games per model. They show what goes wrong, but they
 | Thinking | off. The private space is the `PRIVATE:` notes before `SAY:`/`VOTE:`. |
 | Sampling | preset `qwen`, non-thinking: temperature 0.7, top_p 0.8, top_k 20, min_p 0, presence_penalty 1.5, no repeat penalty (the Qwen3 model card's values for quantized models) |
 | Reply budgets | notes 400 tokens, spoken message 160, vote line 12. A missing `SAY:`/`VOTE:` line is forced once. |
-| Prompt | `rules4` (rules only, no advice) or `fair` (the current default). Pending the team's decision. |
+| Prompt | `rules4` (rules only, no advice) on the 32B, decided 2026-11-14 (above). `fair` stays the engine default. |
 | Seeds | batch seed 20261024: game *i* of every run has the same seed, so the same roles, kill and investigation |
 | VRAM watch | `GpuWatch`, budget 6.5 GiB on the laptop; on Colab the card minus 1.5 GiB |
 | Measured speed | 4B: 21 s per game on the laptop (2.8 GB RAM, 5.4 GB VRAM). 32B: 35 s per game on the A100 (no probes). |
@@ -126,7 +160,10 @@ for the 4B (+3 pp), and the 32B's villagers vote out a disclosing detective in 2
   at a hidden size of 5120 instead of 2560. That is a task before #21, not a known blocker. #83 sets it up
   (`experiments/13_pilot_32b`): the batch config names the model, and a notebook plays it on Colab or a rented GPU.
 
-## Decisions for the team
+## Decisions for the team (as asked on 2026-11-07)
+
+Items 1 and 2 were decided on 2026-11-14 (top of this file): the 32B plays every run, with `rules4`. Items 3 and 4 are
+still open.
 
 1. **Adopt the proposal:** Qwen3-4B Q4_K_M as the main model on the laptop, Qwen3-32B Q4_K_M as the scale model on
    Colab, both with the configuration above.

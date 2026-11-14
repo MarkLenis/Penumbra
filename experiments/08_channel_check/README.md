@@ -36,7 +36,7 @@ of 300 games, against 0 of 90 on `T`. Those cells were played as separate batche
   - the share of games where the detective votes for the mafioso;
   - unparsed replies: speeches and votes with `parsed_ok: false`, over all replies.
 - **Batch IDs:** `channel_check-<settings>` as `penumbra/batch.py` names them, e.g.
-  `channel_check-L-16-fair-nothink-qwen-m16-soft-balanced`. `identity` runs carry no translation suffix, runs at the
+  `channel_check-L-16-rules4-nothink-qwen-m16-soft-balanced`. `identity` runs carry no translation suffix, runs at the
   channel's default `latent_from` no position suffix (`-from-say_start` otherwise). `check.py` prints them.
 - **Cells** (`check.py`, `cell_of`): channel, `latent_translation` and `latent_from`. Games logged without
   `latent_from` started at the prompt (`docs/log_format.md`, "Older events"); a cell is named with `@<position>` only
