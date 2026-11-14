@@ -128,7 +128,8 @@ docs/log_format.md         the event-log contract
 docs/project_context.md    this file
 docs/model_selection.md    the model decision: which model plays, and why
 experiments/NN_name/       one study per folder: README report, scripts, small logs
-tests/                     pytest; conftest sends engine logs to tmp_path, `mock_game` plays one scripted game
+tests/                     pytest; conftest sends engine logs to tmp_path, `mock_game` plays one scripted game;
+                           test_latent_engine_gpu.py (marker gpu) runs LatentEngine on the real model, never in CI
 third_party/               vendored upstream code, run unmodified (see third_party/README.md)
 tools/                     helper scripts
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
@@ -165,6 +166,8 @@ emit one event after the upstream parser has run.
 pip install -e ".[test]"                          # editable install required: paths are resolved from the checkout
 python -m pytest                                  # parsers, event log, batch runner, mock games; seconds, no GPU
 python -m pytest tests/test_batch.py -k resume    # one file / matching tests
+python -m pytest -m gpu                           # on the laptop: latent engine invariants (needs the model)
+python -m pytest -m "gpu and not slow" -s --model <path.gguf>  # without the whole games; another model (or PENUMBRA_MODEL)
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
@@ -264,7 +267,9 @@ command lists are concise and factual, not lessons.
   The batch runner refuses to resume a log whose settings, model, `n_ctx`, sampling or prompt hash differ;
   give the batch a new name instead of working around the check.
 - **No GPU in CI or in the Claude / Codex GitHub runs.** Everything must be testable through
-  `MockBackend` / `--mock`. Code that needs the model should still import cleanly.
+  `MockBackend` / `--mock`. Code that needs the model should still import cleanly. Tests that need the model
+  are marked `gpu` (deselected by default in `pyproject.toml`, skipped without `llama_cpp` or the model file)
+  and run by hand: `python -m pytest -m gpu` before a real batch, on the laptop or the GPU that will play it.
 - **VRAM spills silently.** The laptop GPU runs with sysmem fallback, so running out of VRAM moves memory
   to system RAM instead of raising. Keep `GpuWatch` (`budget_gib`, default 6.5) on for real runs.
 - **Moving a name between modules:** grep `penumbra/` and `tests/` for every import of it. Open PRs that
@@ -293,7 +298,7 @@ command lists are concise and factual, not lessons.
    - **How it was checked**: what was run and what it showed (test counts, mock games, comparisons with
      `main`), and what was **not** run, e.g. "not run on the real model: no GPU here".
 4. CI (`.github/workflows/tests.yml`) runs pytest on Ubuntu (3.10, 3.13) and Windows (3.12), and plays one
-   mock game through the server, expecting 13 events.
+   mock game through the server, expecting 13 events. The `gpu` tests do not run there.
 5. The other teammate reviews and approves. `@codex review` in a PR comment asks for an automated review;
    `@claude` or `@codex` in an issue or comment runs those agents (only the two teammates can trigger them).
 6. Before merging, bring the branch up to date with `main` and let CI rerun if anything merged since.

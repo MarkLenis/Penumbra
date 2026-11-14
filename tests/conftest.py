@@ -1,7 +1,16 @@
+import os
+
 import pytest
 
 from penumbra.mafia import engine
 from penumbra.runtime.llm import MockBackend
+
+
+def pytest_addoption(parser):
+    """The GGUF the gpu tests load (tests/test_latent_engine_gpu.py): Qwen3-4B on the laptop, Qwen3-32B for the
+    final runs on Colab or a rented GPU."""
+    parser.addoption("--model", default=os.environ.get("PENUMBRA_MODEL") or str(engine.MODEL_PATH),
+                     help="model file for the gpu tests (default: $PENUMBRA_MODEL, else models/" + engine.MODEL_FILE + ")")
 
 
 @pytest.fixture(autouse=True)
