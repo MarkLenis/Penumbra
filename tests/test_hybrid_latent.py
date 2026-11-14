@@ -61,7 +61,7 @@ class RecordingEngine:
     def latent_steps(self, seq, h, logits, m, translation="identity"):
         self.calls.append(("latent_steps", seq, {"from": float(h[0]), "logits": float(logits[0]), "at": self.pos[seq]}))
         self.pos[seq] += m
-        return np.ones((m, self.n_embd), dtype=np.float32), [["x"]] * m
+        return np.ones((m, self.n_embd), dtype=np.float32), [["x"]] * m, [0.5] * m
 
 
 def speak(channel, tmp_path):

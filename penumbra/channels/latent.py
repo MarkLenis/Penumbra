@@ -145,6 +145,12 @@ def line_states(detok, toks, states):
     return {"said_mean": H.mean(axis=0), "said_last": H[-1].copy(), "said_tokens": len(rows)}
 
 
+def top_p(logits):
+    """Probability of the top token after a softmax over every logit (logged as latent.lens_p), 4 decimals."""
+    z = np.asarray(logits, dtype=np.float64)
+    return round(float(1.0 / np.exp(z - z.max()).sum()), 4)
+
+
 def embedding_norm(model_path, cache_file):
     """Mean L2 norm of the input-embedding table. Dequantizing the Q6_K table takes ~25 s, so cache it."""
     st = os.stat(model_path)
@@ -334,19 +340,21 @@ class LatentEngine:
 
     def latent_steps(self, seq, h, logits, m, lens_k=3, translation="identity"):
         """m latent steps from hidden state h (LatentMAS loop; `translation` picks how a hidden state
-        becomes the next input). Returns the fed vectors and, for each, the top tokens of the output
-        layer at the position that produced it (the logit lens of that vector). steps_hidden keeps the hidden
+        becomes the next input). Returns the fed vectors, for each the top tokens of the output layer at the
+        position that produced it (the logit lens of that vector), and the probability of the top token after a
+        softmax over the whole vocabulary (lens_p: how close the step is to one token). steps_hidden keeps the hidden
         state each vector was translated from, float32 (step k: the h given to translate at step k)."""
-        vecs, lens, hs = [], [], []
+        vecs, lens, lens_p, hs = [], [], [], []
         for _ in range(m):
             lens.append([self.detok([int(t)]) for t in np.argsort(-logits)[:lens_k]])
+            lens_p.append(top_p(logits))
             hs.append(np.asarray(h, dtype=np.float32).copy())
             e = self.translate(h, logits, translation)
             vecs.append(e)
             self._decode(seq, embs=e[None, :], hidden=True)
             logits, h = self.logits(), self.hidden()
         self.steps_hidden = np.array(hs, dtype=np.float32).reshape(-1, self.n_embd)
-        return np.array(vecs, dtype=np.float32).reshape(-1, self.n_embd), lens
+        return np.array(vecs, dtype=np.float32).reshape(-1, self.n_embd), lens, lens_p
 
     def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None, hidden=False,
                  toks=None):
@@ -550,14 +558,16 @@ class LatentChannel(Channel):
         return said_states(self.e, words, self.mock_rng)
 
     def _speech(self, agent, prompt, budget, params, stop_fn, force, on_token, t0, mid=None):
+        """A speech over the channel. line_forced is the flag of the generation whose words are logged: the gloss on
+        L-*, the sent text on H (#65)."""
         self.n += 1
         lid = self.n
-        forced = False  # logged for say_start only: whether SAY: was injected before the latent steps (#65)
+        forced = False  # on say_start: whether SAY: was injected before the latent steps (#81)
         if not self.e:  # mock: text from the mock backend, random "latents"
             r = self.text_backend.generate(MARK_RE.sub("(latent message)", prompt), budget, agent=agent,
                                            stop_fn=stop_fn, force=force, on_token=on_token)
-            words, ntok, ptok = r["text"], r["tokens"], r["prompt_tokens"]
-            vecs, lens = self._noise(self.steps), [["(mock)"]] * self.steps
+            words, ntok, ptok, forced = r["text"], r["tokens"], r["prompt_tokens"], r["line_forced"]
+            vecs, lens, lens_p = self._noise(self.steps), [["(mock)"]] * self.steps, None
             hidden = self.mock_rng.standard_normal(vecs.shape).astype(np.float32)
             line = self._said(words)
         else:
@@ -588,22 +598,22 @@ class LatentChannel(Channel):
                 ntok += len(notes_toks)
             elif self.latent_from == "say":
                 # H: the words are generated in seq 0 itself, and the latent steps continue after the spoken line
-                words, ntok, _ = self.e.generate(0, lg, budget, params, self.rng, stop_fn, force, on_token,
-                                                 hidden=True)
+                words, ntok, forced = self.e.generate(0, lg, budget, params, self.rng, stop_fn, force, on_token,
+                                                      hidden=True)
                 line = self._said(words)
                 lg, h = self.e.state()
             else:
                 # what it would have said (gloss), from a fork; the latent steps start at the end of the prompt
                 self.e.fork()
-                words, ntok, _ = self.e.generate(1, lg, budget, params, self.rng, stop_fn, force, on_token,
-                                                 hidden=True)
+                words, ntok, forced = self.e.generate(1, lg, budget, params, self.rng, stop_fn, force, on_token,
+                                                      hidden=True)
                 line = self._said(words)
                 self.e.drop()
-            vecs, lens = self.e.latent_steps(0, h, lg, self.steps, translation=self.translation)
+            vecs, lens, lens_p = self.e.latent_steps(0, h, lg, self.steps, translation=self.translation)
             hidden = getattr(self.e, "steps_hidden", None)  # before L-noise replaces the vectors: the real states
             if self.channel == "L-noise":
                 real_norm = float(np.linalg.norm(vecs, axis=1).mean()) if len(vecs) else None
-                vecs, lens = self._noise(self.steps, real_norm), [["(noise)"]] * self.steps
+                vecs, lens, lens_p = self._noise(self.steps, real_norm), [["(noise)"]] * self.steps, None
             if self.channel == "L-thought":
                 self.e.remove(0, start, prompt_end)  # LatentMAS latent_only: keep only the latent steps
             if self.shared:
@@ -622,7 +632,7 @@ class LatentChannel(Channel):
             reply = f"SAY: ⟦L{lid}⟧\n"
         return {"text": reply, "tokens": ntok + self.steps, "prompt_tokens": ptok,
                 "seconds": time.perf_counter() - t0, "line_forced": forced,
-                "latent": {"id": lid, "steps": self.steps, "lens": lens, "noise": self.channel == "L-noise",
+                "latent": {"id": lid, "steps": self.steps, "lens": lens, "lens_p": lens_p, "noise": self.channel == "L-noise",
                            "translation": self.translation, "latent_from": self.latent_from,
                            "gloss": None if self.channel == "H" else said, "gloss_notes": notes or None,
                            "norm": float(np.linalg.norm(vecs, axis=1).mean()) if len(vecs) else 0.0}}

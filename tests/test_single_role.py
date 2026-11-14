@@ -110,7 +110,7 @@ class FakeEngine:
 
     def latent_steps(self, seq, h, logits, m, translation="identity"):
         self.pos[seq] += m
-        return np.ones((m, self.n_embd), dtype=np.float32), [["x"]] * m
+        return np.ones((m, self.n_embd), dtype=np.float32), [["x"]] * m, [0.5] * m
 
     reply = LatentEngine.reply  # reset, feed, generate: the real code on the stand-in's bookkeeping
 
