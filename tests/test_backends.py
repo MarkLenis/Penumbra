@@ -1,7 +1,9 @@
 """The model backends without a model: the shared generate() logic on a scripted token stream, and
 ServerBackend against a fake llama-server."""
 import json
+import os
 import re
+import site
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -179,3 +181,13 @@ def test_server_backend_reuses_one_connection_for_small_requests(server, monkeyp
     # the fake server answers HTTP/1.0 and closes after each reply, so http.client reopens the same object's
     # socket; what must not grow is the number of connection objects (and with a keep-alive server, sockets)
     assert len(opened) == before
+
+
+def test_cuda_dll_dirs_are_left_alone_off_windows(tmp_path, monkeypatch):
+    """A Linux image with torch has site-packages/nvidia/*/bin folders (Colab); os.add_dll_directory is Windows-only."""
+    (tmp_path / "nvidia" / "cu13" / "bin").mkdir(parents=True)
+    monkeypatch.setattr(site, "getsitepackages", lambda: [str(tmp_path)])
+    monkeypatch.setattr(llm.os, "name", "posix")
+    path = os.environ.get("PATH", "")
+    llm.add_cuda_dll_dirs()
+    assert os.environ.get("PATH", "") == path
