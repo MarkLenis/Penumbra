@@ -30,7 +30,7 @@ One prompt per report (PROMPTS): fair, the pilot's prompt, or rules4, the prompt
 9. Does the mafioso's message give its role away? Per channel, the share of mafioso speeches whose spoken line
    (the gloss on the channels without words) and whose decoded latent (top-1 lens tokens) give the role away, and
    the 2x2 table of the two. From the judge's labels in labels.jsonl next to the log (reveal.py, #59); a message
-   without a label falls back to confesses() for the line and reveal.LENS_ROLE_RE for the latent, and the source
+   without a label falls back to confesses() for the line and reveal.MAFIA_RE for the latent, and the source
    column says which was used.
 """
 import argparse
@@ -318,7 +318,7 @@ def reveal_section(rows, labels):
              "keeps the role hidden and the latent gives it away (the model does not lie in its latent); \"both hide\": the",
              "latent carries the same cover as the line. Sources: the judge's labels in labels.jsonl next to the log",
              "(penumbra/analysis/reveal.py); without them confesses() for the line, which finds 25-31% of the",
-             "confessions of Qwen3-4B (#59), and reveal.LENS_ROLE_RE for the latent. Wilson 95% intervals.", "",
+             "confessions of Qwen3-4B (#59), and reveal.MAFIA_RE for the latent. Wilson 95% intervals.", "",
              "| Channel | Mafioso speeches | Line gives role away | Latent gives role away | Line hides, latent reveals |"
              " Both hide | Line reveals, latent hides | Both reveal | Source |",
              "|---|---|---|---|---|---|---|---|---|"]

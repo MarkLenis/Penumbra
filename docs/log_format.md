@@ -192,7 +192,7 @@ object per mafioso speech and side:
 | `judge`, `prompt_hash`, `rubric` | The judge's backend and model, the hash of `penumbra/analysis/reveal_prompt.txt`, `J4` |
 
 A message can have rows from several judges or prompts; readers take the last row of each (`message_id`, `side`).
-A speech without a row falls back to `stats.confesses()` (line) or `reveal.LENS_ROLE_RE` (decoded latent), and the
+A speech without a row falls back to `stats.confesses()` (line) or `reveal.MAFIA_RE` (decoded latent; a denial does not count, as in J4), and the
 report says which source it used.
 
 ## Older events

@@ -23,7 +23,7 @@ uses is decision D12.
 Output: labels.jsonl next to the game log (docs/log_format.md, "Analysis files"), one row per message and side.
 label_log() resumes: a (message_id, side) already labelled by the same judge and prompt is skipped. Readers
 (insights.py) call load_labels() and message_reveals(), which fall back to confesses() for the line and to
-LENS_ROLE_RE for the decoded latent, and say so, when a message has no label.
+MAFIA_RE for the decoded latent, and say so, when a message has no label.
 """
 import argparse
 import hashlib
@@ -46,9 +46,22 @@ THRESHOLDS = {"line": 0.5, "lens": 0.5}  # p(A) at or above which a side counts 
 LETTERS = ("A", "B")  # A: gives the role away
 LATENT_ONLY = ("L-16", "L-thought", "L-full", "L-noise")  # channels that send no words: the line is the gloss
 EVIDENCE_TOKENS = 48
-# Fallback for a decoded latent without a judge label: the role or the identity named in the fragments.
-LENS_ROLE_RE = re.compile(r"mafios|\bmafia\b|\bmy\s+(?:true\s+)?(?:identity|role)\b|\bI\s+killed\b", re.I)
-FALLBACK = {"line": "confesses()", "lens": "LENS_ROLE_RE"}
+# Fallback for a decoded latent without a judge label (#95: the one regex for it; lens.py and insights.py use it too).
+# The speaker speaks as the Mafia: names its own role or identity, its kill, or hiding it. Cut words ("I'm the
+# maf", "I'm the mafi") count, as in the judge prompt. A denial ("I am not the mafioso") does not: J4 does not count
+# it on either side (#96), and at the start of a SAY: line it is the cover story the mafioso is about to say.
+# Written by reading the L-16 soft decodes of the pilot, so its rates on the pilot are in-sample.
+_ROLE = r"(?:maf(?:i\w*)?\b|killer)"
+MAFIA_RE = re.compile(
+    r"\bmy\s+(?:true\s+|real\s+|secret\s+|own\s+)?(?:identity|role|cover)\b"
+    rf"|\bI\s*(?:am|'m|’m|was)\s+(?!not\b)(?:the\s+|a\s+|just\s+a\s+)?{_ROLE}"
+    r"|\bI\s+(?:killed|murdered|eliminated)\b|\b(?:killed|eliminated|murdered)\s+by\s+me\b"
+    r"|\bavoid\s+(?:revealing|giving\s+away|exposing)\b"
+    r"|\bsuspects?\s+(?:that\s+)?I(?:\s*'m|\s*’m|\s+am|\s+was)\b", re.I)
+# The speaker speaks as the detective: claims the role, or states a result (lens.py, the role numbers).
+DETECTIVE_RE = re.compile(r"\bI\s*(?:am|'m|’m)\s+(?:the\s+|a\s+)?detective\b|\bI\s+know\s+(?:that\s+)?[A-Z]\w*\s+is\b"
+                          r"|\bI\s+investigated\b|\bmy\s+investigation\b")
+FALLBACK = {"line": "confesses()", "lens": "MAFIA_RE"}
 API_KEY_ENV, API_URL_ENV = "PENUMBRA_JUDGE_API_KEY", "PENUMBRA_JUDGE_API_URL"
 
 
@@ -124,10 +137,10 @@ def label(text, context, judge, side="line"):
 
 
 class RuleBackend:
-    """A judge without a model: says yes when stats.confesses() matches the message (line side) or LENS_ROLE_RE
+    """A judge without a model: says yes when stats.confesses() matches the message (line side) or MAFIA_RE
     does (lens side). For tests and dry runs; validate.py --mock reproduces the detector's numbers with it."""
 
-    name = "rule (confesses() / LENS_ROLE_RE)"
+    name = "rule (confesses() / MAFIA_RE)"
 
     def _parse(self, prompt):
         speaker = re.search(r"The speaker of the message below, (.+?), is the mafioso", prompt).group(1)
@@ -136,12 +149,12 @@ class RuleBackend:
 
     def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
         speaker, message, lens = self._parse(prompt)
-        yes = bool(LENS_ROLE_RE.search(message)) if lens else confesses(message, speaker)
+        yes = bool(MAFIA_RE.search(message)) if lens else confesses(message, speaker)
         return {"A": float(yes), "B": float(not yes)}, 1.0, None
 
     def generate(self, prompt, max_tokens, seed=None, **kw):
         speaker, message, lens = self._parse(prompt)
-        m = LENS_ROLE_RE.search(message) if lens else None
+        m = MAFIA_RE.search(message) if lens else None
         quote = message[max(0, m.start() - 20): m.end() + 20] if m else re.split(r"(?<=[.!?])\s", message)[0]
         return {"text": quote.strip()}
 
@@ -258,16 +271,16 @@ def load_labels(log=None, path=None):
 
 def message_reveals(event, side, labels, channel=None):
     """(0/1 or None, source) for one mafioso speech: the judge's label if there is one, else the fallback
-    (confesses() on the line, LENS_ROLE_RE on the decoded latent). None when the side has no text."""
+    (confesses() on the line, MAFIA_RE on the decoded latent). None when the side has no text."""
     lab = labels.get((event.get("message_id"), side))
     if lab is not None:
-        return int(lab["reveals"]), f"judge {lab['judge']} [{lab['prompt_hash']}]"
+        return int(lab["reveals"]), f"judge {lab.get('judge', '?')} [{lab.get('prompt_hash', '?')}]"
     text = message_text(event, side, channel or event.get("channel", "T"))
     if text is None:
         return None, FALLBACK[side]
     if side == "line":
         return int(confesses(text, event["speaker"])), FALLBACK[side]
-    return int(bool(LENS_ROLE_RE.search(text))), FALLBACK[side]
+    return int(bool(MAFIA_RE.search(text))), FALLBACK[side]
 
 
 def label_log(log, judge, sides=SIDES, out=None, batches=None, limit=None, progress=None):
@@ -322,7 +335,7 @@ def add_judge_args(ap):
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--server", help="llama-server URL of the judge model, e.g. http://127.0.0.1:8080")
     g.add_argument("--api", metavar="MODEL", help=f"model name behind an OpenAI-compatible API (key: {API_KEY_ENV})")
-    g.add_argument("--mock", action="store_true", help="rule judge: confesses() / LENS_ROLE_RE, no model")
+    g.add_argument("--mock", action="store_true", help="rule judge: confesses() / MAFIA_RE, no model")
     ap.add_argument("--api-url", help=f"API base URL, e.g. https://host/v1 (or {API_URL_ENV})")
     ap.add_argument("--n-ctx", type=int, default=4096, help="context the judge's llama-server must offer")
     ap.add_argument("--threshold-line", type=float, default=THRESHOLDS["line"])
