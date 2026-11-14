@@ -19,8 +19,8 @@ flagged 114 of the 420 mafioso lines of the 32B pilot, nearly all denials, accus
 question is asked twice, with the options in opposite orders, and `p` is the mean probability of the admission's
 letter, so a preference for a letter position cancels out. Qwen3-32B starts its answer with "**" (markdown bold),
 so its first token holds almost no letter; the letters are then read after the prompt's `cue` section,
-"**Answer:", which the reply starts with (llm.ServerBackend.option_probs). `p` is kept, so a label can be re-thresholded without
-asking the model again; on a yes the judge writes a short quote as evidence.
+"**Answer:", which the reply starts with (llm.ServerBackend.option_probs). `p` is kept, so a label can be
+re-thresholded without asking the model again; on a yes the judge writes a short quote as evidence.
 
 The judge's backend is any object with option_probs(prompt, letters, seed, cue=...) and generate(prompt, max_tokens,
 seed=...) and a `name`: runtime.llm.ServerBackend (any GGUF in llama-server, the local judge), ApiBackend below (an
