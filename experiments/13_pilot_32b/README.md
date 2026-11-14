@@ -27,7 +27,7 @@ This pilot answers two things before the main batch (#17):
 
 | Run | Batch ID suffix | Why |
 |---|---|---|
-| T | `T-fair-nothink-qwen-balanced` | the text baseline: does the line hide the role? |
+| T (through the latent engine) | `T-fair-nothink-qwen-rtlatent-balanced` | the text baseline: does the line hide the role? `text_runtime: "latent"`: the same engine and numpy sampler as the latent runs (#70) |
 | L-16 soft (from the prompt) | `L-16-fair-nothink-qwen-m16-soft-balanced` | the "honest draft" control: the vectors start before the private notes |
 | **L-16 soft @say_start** | `L-16-fair-nothink-qwen-m16-soft-from-say_start-balanced` | **main condition**: vectors and line about one utterance |
 | L-16 hard @say_start | `L-16-fair-nothink-qwen-m16-hard-from-say_start-balanced` | the same content on the carrier of ordinary tokens |
@@ -35,12 +35,14 @@ This pilot answers two things before the main batch (#17):
 | H soft @say_start | `H-fair-nothink-qwen-m16-soft-from-say_start-balanced` | H without the latents after the end of the line |
 | L-noise soft @say_start | `L-noise-fair-nothink-qwen-m16-soft-from-say_start-balanced` | a channel that carries nothing, at the main condition's position |
 
-Every batch ID starts with `pilot_32b-`. No `identity` run: on the 32B it is not LatentMAS's method (below), and
-D5 proposes to drop it from #17.
+Every batch ID starts with `pilot_32b-`. Team decisions of 14 November behind the list: T goes through the latent
+engine, so that every run uses one engine and one sampler (and the T speeches get whatever the engine logs for the
+probes, once the hidden states are logged); no `identity` run (D5: on the 32B it is not LatentMAS's method, below);
+L-thought and L-full move to the second phase of #17 (D11); no belief probes, K1-K3 come later (D13).
 
 ## What counts as success
 
-`python experiments/12_pilot_32b/pilot.py` prints the cells and three checks:
+`python experiments/13_pilot_32b/pilot.py` prints the cells and three checks:
 
 | | Check | Passes when |
 |---|---|---|
@@ -50,8 +52,14 @@ D5 proposes to drop it from #17.
 
 (3) and (1) are the gate: without them the main question cannot be read on the 32B. (2) with 30 pairs shows only a
 large gap; "not shown" is not a failure, but it means listeners may ignore the channel, which #17 then has to
-measure. The main question itself is read from the logit lens (`insights.py`) and from the hidden-state probes once the hidden states before translation are logged; those are separate
-PRs and should be merged before the pilot is played, so that its games carry the data.
+measure.
+
+Then `pilot.py` prints the first read of the main question, as the channel check does (#91, `penumbra/analysis/lens.py`):
+per latent cell, what the logit lens carries, and for the mafioso the 2 x 2 of "the latent gives the role away" x
+"the spoken line gives it away", with the reveal judge's labels where they exist. Information, not a criterion. The
+judge is the game's own model, Qwen3-32B in llama-server (decision D12), run by the notebook after the games. The
+hidden-state probes come later: the hidden states before translation are logged by a separate PR, which should be
+merged before the pilot is played, so that its games carry them.
 
 ## How to run
 
@@ -63,10 +71,15 @@ On a GPU of 40 GB or more, Colab or rented (team decision D10). Open `cloud.ipyn
    folder);
 3. downloads the config's model and runs `check_model.py`: sizes, tied embeddings, VRAM and RAM against this machine;
 4. links the log and `data/logs/` into the persistent folder and shows what is left to play (`--dry-run`);
-5. plays; after one game of every run it stops if a run parsed fewer than 80% of its replies;
-6. prints `pilot.py`, `stats.py` and `insights.py`;
-7. pushes the log to the branch `run-pilot_32b` and packs the latent vectors into `latents-pilot_32b.tar.gz` in the
-   persistent folder.
+5. smoke run: the first 2 games of every run (`--games 2`, same seeds) into a scratch log in `data/logs/smoke/`, and
+   `pilot.py` on it; stops there if the batch runner failed;
+6. plays; after one game of every run it stops if a run parsed fewer than 80% of its replies;
+7. builds llama-server (once per GPU type), starts it on the same model, checks the judge against the hand J4 labels
+   (`experiments/12_reveal_labels/validate.py`) and labels the log (`penumbra/analysis/reveal.py`, `labels.jsonl` next
+   to it);
+8. prints `pilot.py`, `stats.py` and `insights.py`;
+9. pushes the log, the labels and the judge check to the branch `run-pilot_32b` and packs the latent vectors into
+   `latents-pilot_32b.tar.gz` in the persistent folder.
 
 A lost session loses no games: run the notebook again, and the batch runner resumes from the log. The notebook plays
 any config (`CONFIG` in its first cell). To play the channel check, the window measurement or the main batch on the
@@ -109,9 +122,9 @@ llama-cpp-python build and a few minutes for the 19.8 GB download.
 ## Files
 
 - `cloud.ipynb`: the notebook; `cloud.py`: what it does (persistent links, the llama-cpp-python build, the model
-  download, the parse-rate stop), tested in `tests/test_pilot_32b.py`.
+  download, the parse-rate stop, the smoke run, llama-server for the judge), tested in `tests/test_pilot_32b.py`.
 - `check_model.py`: sizes, tied embeddings, VRAM and RAM of a GGUF.
-- `pilot.py`: the cells and the three checks above.
+- `pilot.py`: the cells, the three checks above and the lens numbers.
 
 ## Not done
 
@@ -120,5 +133,5 @@ llama-cpp-python build and a few minutes for the 19.8 GB download.
   has not seen the real 32B file (the network here does not reach Hugging Face). The 25.5 GiB and the time are
   estimates.
 - No realignment matrix for `identity` on the 32B.
-- The batch runner has no `--games` option yet, so the notebook has no "two games of every run" smoke step; the
-  parse-rate stop after one game of every run takes its place.
+- The judge step (llama-server build and start, `validate.py`, `reveal.py --server`) was run only with the rule judge
+  (`--mock`); llama-server on the 32B was not started here.

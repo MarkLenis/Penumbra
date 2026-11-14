@@ -3,7 +3,7 @@ input and output embeddings are tied, and whether the weights, the two KV caches
 GPU and the RAM. Nothing is loaded on the GPU: the numbers come from the GGUF header, plus a dequantized sample of
 embedding rows.
 
-    python experiments/12_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4 --ram-gib 83
+    python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4 --ram-gib 83
 
 Why each number matters:
 - n_embd, n_layer, n_kv_heads, head sizes: tensors.model_dims() reads the same from the loaded model, for the bytes

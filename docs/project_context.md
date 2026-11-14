@@ -100,11 +100,13 @@ its latent state?): only there the vectors and the spoken line are about the sam
 `configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
 for the table and the old logs.
 
-Qwen3-32B (#83): the final model does not fit the laptop. `experiments/12_pilot_32b/cloud.ipynb` plays any batch
+Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays any batch
 config on Colab or a rented GPU of 40 GB or more and keeps the log and `data/logs/` on persistent storage; the config's
 top-level `"model"` names the GGUF (default `Qwen3-4B-Q4_K_M.gguf`). `configs/pilot_32b.json` is the pilot of the main
-question, needed after #81 and before #17. The 32B does not tie its input and output embeddings, so `identity` is not
-LatentMAS's method there; `soft` and `hard` are unaffected.
+question, needed after #81 and before #17: T through the latent engine, no `identity`, L-thought or L-full, no
+belief probes (team decisions of 14 November). After the games the notebook runs the reveal judge with the same model
+in llama-server (D12). The 32B does not tie its input and output embeddings, so `identity` is not LatentMAS's method
+there; `soft` and `hard` are unaffected.
 
 Lens numbers (#91): the main question is read first from the logit lens of the latent messages.
 `penumbra/analysis/lens.py` gives, per cell, the share of service tokens (is the message empty? H first), repeats of
@@ -215,9 +217,9 @@ python experiments/07_model_selection/analyse.py              # model-selection 
 penumbra-batch configs/aa_runtime.json                         # A/A: 30 T games per runtime, same seeds (needs the GPU)
 python experiments/11_aa_runtime/compare.py                    # A/A: paired McNemar / sign tests of the two runtimes
 penumbra-batch configs/pilot_32b.json --dry-run                # the 32B pilot: 7 runs x 30 games (#83)
-# experiments/12_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
-python experiments/12_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
-python experiments/12_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
+# experiments/13_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
+python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
+python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and

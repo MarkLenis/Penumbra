@@ -1,8 +1,8 @@
 """Readiness of the Qwen3-32B pilot (#83): do the latent channels work on the 32B, and is the data the main question
 needs there?
 
-    python experiments/12_pilot_32b/pilot.py                      # data/pilot_32b/games.jsonl
-    python experiments/12_pilot_32b/pilot.py path/to/games.jsonl  # another log, e.g. a mock run
+    python experiments/13_pilot_32b/pilot.py                      # data/pilot_32b/games.jsonl
+    python experiments/13_pilot_32b/pilot.py path/to/games.jsonl  # another log, e.g. a mock run
 
 Reads the games of configs/pilot_32b.json, groups them into cells as the channel check does
 (experiments/08_channel_check/check.py: channel, latent_translation, latent_from) and prints, per cell, the Mafia win
@@ -17,8 +17,10 @@ rate, villager accuracy, the detective's vote and the unparsed replies with 95% 
         and its vectors under its message ID in data/logs/latents/<game_id>.npz, steps x n_embd, finite; the n_embd
         seen tells which model wrote them (5120 on Qwen3-32B, 2560 on Qwen3-4B)
 
-The main question itself (does the latent give the role away where the line hides it) is read from the logit lens
-(insights.py) and, once they exist, the hidden-state probes; this script only says whether the data is there.
+Last, the first read of the main question (#91, penumbra/analysis/lens.py, as the channel check prints it): per
+latent cell, what the logit lens carries and, for the mafioso, the 2 x 2 of "the latent gives the role away" x "the
+spoken line gives it away", with the reveal judge's labels (labels.jsonl next to the log, reveal.py) where they exist.
+Information, not a criterion; the hidden-state probes come later.
 """
 import argparse
 import sys
@@ -33,6 +35,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "experiments" / "08_channel_check"))
 
 import check  # noqa: E402  (the channel check's cells and tests)
+from penumbra.analysis import lens  # noqa: E402
 from penumbra.analysis.stats import load_batches, wilson  # noqa: E402
 from penumbra.channels import tensors  # noqa: E402
 
@@ -152,6 +155,7 @@ def main(argv=None):
     if len(problems) > 10:
         print(f"    ... {len(problems) - 10} more")
     print(f"    {'pass' if counts['latent speeches'] and not problems else 'FAIL'}")
+    check.latent_content(cells, CELLS, labels=lens.load_labels(path))
     return 0
 
 
