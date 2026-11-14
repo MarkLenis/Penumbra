@@ -14,6 +14,7 @@ import pytest
 from penumbra import batch
 from penumbra.analysis import stats
 from penumbra.channels.interface import Message, TextChannel
+from penumbra.channels import tensors
 from penumbra.channels.latent import EngineTextChannel, LatentEngine
 from penumbra.mafia import engine, protocols
 from penumbra.runtime.llm import CHAT_PREFIX, CHAT_SUFFIX, MockBackend
@@ -39,9 +40,15 @@ def test_latent_runtime_game_has_the_log_of_a_text_game(mock_game):
     assert said(latent) == said(backend)
 
 
-def test_no_tensors_are_written(mock_game, engine_logs):
-    mock_game(1, text_runtime="latent")
-    assert not (engine_logs / "latents").exists()
+def test_only_the_spoken_lines_are_saved(mock_game, engine_logs):
+    """No vectors (T has no latent steps); the hidden states of each speech's SAY: line (#93). On the backend nothing."""
+    _, events = mock_game(1, text_runtime="latent")
+    saved = tensors.load_game(events[0]["game_id"], engine_logs / "latents")
+    speeches = [e for e in events if e["type"] == "speech" and "SAY:" in e["raw"]]
+    assert speeches and sorted(saved) == sorted(e["message_id"] for e in speeches)
+    assert all(m["vectors"] is None and m["hidden"] is None and m["said_last"].shape == (2560,) for m in saved.values())
+    _, events = mock_game(1, game_id="20261006-120001-abcd-mock")
+    assert tensors.load_game(events[0]["game_id"], engine_logs / "latents") == {}
 
 
 def test_latent_channels_log_no_text_runtime(mock_game):
@@ -88,7 +95,7 @@ class FakeEngine:
         self.pos[seq] += sum(len(v.split()) for _, v in segments)
         return np.zeros(8), np.zeros(4)
 
-    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None):
+    def generate(self, seq, logits, budget, params, rng, stop_fn=None, force=None, on_token=None, hidden=False):
         self.rngs.append(rng)
         text = self.replies.pop(0)
         return text, len(text.split()), "forced" in text

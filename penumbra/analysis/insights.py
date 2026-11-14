@@ -232,8 +232,8 @@ def probe(games):
         if ": " in key(g):  # single-role games (#55): one role's vectors, nothing to tell apart
             continue
         for m in tensors.load_game(g[0]["game_id"], LATENT_DIR, events=g).values():
-            v = m["vectors"]
-            if len(v):
+            v = m["vectors"]  # None on a text speech, which saves only its spoken line's states (#93)
+            if v is not None and len(v):
                 X.append(v.mean(axis=0))
                 X1.append(v[0])
                 y.append(m["role"])

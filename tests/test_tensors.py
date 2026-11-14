@@ -47,7 +47,8 @@ def test_single_role_games_store_only_the_latent_speeches(mock_game, engine_logs
     _, events = mock_game(1, channel="L-thought", latent_roles=["mafioso"])
     speeches = [e for e in events if e["type"] == "speech"]
     saved = tensors.load_game(events[0]["game_id"], engine_logs / "latents")
-    assert sorted(saved) == [e["message_id"] for e in speeches if e["role"] == "mafioso"]
+    assert sorted(mid for mid, m in saved.items() if m["vectors"] is not None) == [
+        e["message_id"] for e in speeches if e["role"] == "mafioso"]
     for e in speeches:
         if e["role"] != "mafioso":  # spoken text: its words, no vectors
             assert e["bytes"] == (len(stats.plain(e["text"]).encode("utf-8")) if e["parsed_ok"] else 0)

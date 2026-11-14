@@ -80,9 +80,14 @@ def test_a_mock_copy_plays_and_pilot_reads_it(mock_pilot, tmp_path, capsys):
     assert [status for _, status, _ in pilot.check_parsing(cells)] != [] and all(
         status in ("pass", "warn", "FAIL") for _, status, _ in pilot.check_parsing(cells))
     assert [c for c, _, _ in pilot.check_reading(cells)] == [pilot.MAIN, ("L-16", "soft", "prompt")]
-    counts, dims, problems = pilot.check_latents(log, engine.LOG_DIR / "latents")
-    assert problems == [] and counts["latent speeches"] == counts["with lens"] == counts["with vectors"] > 0
+    counts, dims, problems, said = pilot.check_latents(log, engine.LOG_DIR / "latents")
+    assert problems == []
+    assert counts["latent speeches"] == counts["with lens"] == counts["with vectors"] == counts["with hidden"] > 0
     assert set(dims) == {2560}  # the mock's vectors have the 4B's width
+    # T plays through the latent engine, so its speeches carry the spoken line's hidden states for the probes
+    # (all but the replies without a SAY: line, which have no spoken line)
+    assert 0 < said["T"]["said"] <= said["T"]["speeches"]
+    assert "spoken line's hidden states" in out
 
 
 def test_the_judge_labels_the_log_and_pilot_reads_them(mock_pilot, tmp_path, capsys):
@@ -98,8 +103,9 @@ def test_the_judge_labels_the_log_and_pilot_reads_them(mock_pilot, tmp_path, cap
 
 def test_missing_vectors_are_reported(mock_pilot, tmp_path, capsys):
     assert batch.main([str(mock_pilot)]) == 0
-    _, _, problems = pilot.check_latents(tmp_path / "games.jsonl", tmp_path / "nowhere")
-    assert problems and all("no vectors saved" in p for p in problems)
+    _, _, problems, _ = pilot.check_latents(tmp_path / "games.jsonl", tmp_path / "nowhere")
+    assert problems and all("no vectors saved" in p or "no hidden states saved" in p for p in problems)
+    assert any("no hidden states saved" in p for p in problems)
 
 
 def write_gguf(path, tied, vocab=512, n_embd=64):

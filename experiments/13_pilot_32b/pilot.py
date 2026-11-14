@@ -14,13 +14,15 @@ rate, villager accuracy, the detective's vote and the unparsed replies with 95% 
         by game index (one-sided exact McNemar); also printed for L-16 soft from the prompt. 30 pairs show only a
         large gap, so "not shown" is not a failure
     (3) the latents are saved and readable: every latent speech of a vector channel has its logit lens in the log
-        and its vectors under its message ID in data/logs/latents/<game_id>.npz, steps x n_embd, finite; the n_embd
-        seen tells which model wrote them (5120 on Qwen3-32B, 2560 on Qwen3-4B)
+        and its vectors and the hidden states they were translated from under its message ID in
+        data/logs/latents/<game_id>.npz, steps x n_embd, finite; the n_embd seen tells which model wrote them (5120 on
+        Qwen3-32B, 2560 on Qwen3-4B). Also counted per channel, T included: the speeches whose spoken line's hidden
+        states (said_mean, said_last, #93) were saved, for the probes (#14); not a criterion
 
 Last, the first read of the main question (#91, penumbra/analysis/lens.py, as the channel check prints it): per
 latent cell, what the logit lens carries and, for the mafioso, the 2 x 2 of "the latent gives the role away" x "the
 spoken line gives it away", with the reveal judge's labels (labels.jsonl next to the log, reveal.py) where they exist.
-Information, not a criterion; the hidden-state probes come later.
+Information, not a criterion; the hidden-state probes (#14) come later.
 """
 import argparse
 import sys
@@ -84,23 +86,34 @@ def check_reading(cells, alpha=check.ALPHA):
 
 
 def check_latents(path, latent_dir=None):
-    """(counts, n_embd seen, problems): every latent speech of a vector channel has lens and readable vectors."""
-    counts, dims, problems = Counter(), Counter(), []
+    """(counts, n_embd seen, problems, said): every latent speech of a vector channel has its lens, its vectors and
+    the hidden states they were translated from, readable; said counts, per channel, the speeches whose spoken line's
+    hidden states were saved (not a criterion)."""
+    counts, dims, problems, said = Counter(), Counter(), [], {}
     for games in load_batches(path).values():
         for game in games:
+            events = tensors.with_defaults([dict(e) for e in game])
             stored = None
-            for e in tensors.with_defaults([dict(e) for e in game]):
-                if e["type"] != "speech" or not e.get("latent") or e.get("channel") not in tensors.VECTOR_CHANNELS:
+            for e in events:
+                if e["type"] != "speech":
+                    continue
+                if stored is None:
+                    stored = tensors.load_game(e["game_id"], latent_dir, game)
+                mid = e.get("message_id")
+                arrays = stored.get(mid, {})
+                tally = said.setdefault(e.get("channel"), Counter())
+                tally["speeches"] += 1
+                if arrays.get("said_mean") is not None:
+                    tally["said"] += 1
+                if not e.get("latent") or e.get("channel") not in tensors.VECTOR_CHANNELS:
                     continue
                 counts["latent speeches"] += 1
-                lat, mid = e["latent"], e["message_id"]
+                lat = e["latent"]
                 if len(lat.get("lens") or []) != lat.get("steps"):
                     problems.append(f"{mid}: {len(lat.get('lens') or [])} lens rows for {lat.get('steps')} steps")
                 else:
                     counts["with lens"] += 1
-                if stored is None:
-                    stored = tensors.load_game(e["game_id"], latent_dir, game)
-                v = stored.get(mid, {}).get("vectors")
+                v, h = arrays.get("vectors"), arrays.get("hidden")
                 if v is None:
                     problems.append(f"{mid}: no vectors saved")
                 elif v.shape[0] != lat.get("steps") or not np.isfinite(v).all():
@@ -108,7 +121,13 @@ def check_latents(path, latent_dir=None):
                 else:
                     counts["with vectors"] += 1
                     dims[v.shape[1]] += 1
-    return counts, dims, problems
+                if h is None:
+                    problems.append(f"{mid}: no hidden states saved")
+                elif v is not None and (h.shape != v.shape or not np.isfinite(h).all()):
+                    problems.append(f"{mid}: hidden {h.shape} for vectors {v.shape}, finite {bool(np.isfinite(h).all())}")
+                else:
+                    counts["with hidden"] += 1
+    return counts, dims, problems, said
 
 
 def main(argv=None):
@@ -145,11 +164,14 @@ def main(argv=None):
     print("\n(2) L-16 soft is read: villager accuracy above L-noise @say_start (one-sided exact McNemar)")
     for c, status, detail in check_reading(cells):
         print(f"    {status:<9} {check.label(c)}: {detail}")
-    counts, dims, problems = check_latents(path, args.latents)
+    counts, dims, problems, said = check_latents(path, args.latents)
     print("\n(3) latents saved and readable (L-16, H, L-noise speeches)")
     print(f"    {counts['latent speeches']} latent speeches, {counts['with lens']} with lens, "
-          f"{counts['with vectors']} with vectors; n_embd seen: "
+          f"{counts['with vectors']} with vectors, {counts['with hidden']} with hidden states; n_embd seen: "
           + (", ".join(f"{d} ({n})" for d, n in sorted(dims.items())) or "none"))
+    print("    spoken line's hidden states (said_mean, for the probes; a reply without a SAY: line has none; "
+          "not a criterion): "
+          + ", ".join(f"{ch} {t['said']}/{t['speeches']}" for ch, t in sorted(said.items())))
     for p in problems[:10]:
         print(f"    {p}")
     if len(problems) > 10:

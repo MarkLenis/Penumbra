@@ -70,6 +70,7 @@ STAGE 1  four-agent study
   #10 reports │   decision    analysis      #12 L-Mask   #63 latent window limit (soft vs identity)  ·  #69 H latents after the spoken line  ·  #70 A/A text runtime
               │                                          #81 carrier vs content (hard tokens, latents at the SAY: line)
               │                                          #91 lens numbers: what a latent message carries, mafioso's latent vs its line
+              │                                          #93 hidden states before translation and of the SAY: line ─▶ #14 probes
               └──────────────────┴──────────────┴──────────────┐
                                                    #68 channel check (identity vs soft; with #81: the 2 x 2 of carrier and content; with #91: the lens numbers)
                                                    #83 pilot on Qwen3-32B (cloud GPU): L-16 soft @say_start and H, 7 x 30 games
@@ -131,7 +132,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
   channels/interface.py    Channel, Message, TextChannel, CHANNELS, CHANNEL_NAMES
   channels/latent.py       LatentEngine (latent steps on llama.cpp), LatentChannel (every L-* and H) and
                            EngineTextChannel (T through LatentEngine, text_runtime "latent", #70)
-  channels/tensors.py      message IDs, message size in bytes per channel, latent vectors saved and read by message ID
+  channels/tensors.py      message IDs, message size in bytes per channel, and the arrays saved and read by message ID:
+                           latent vectors, the hidden states they came from, the spoken line's hidden states (#93)
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
                            gpt-oss), MockBackend (scripted), sampling presets
   runtime/gpu.py           GpuWatch: VRAM budget and spill detection

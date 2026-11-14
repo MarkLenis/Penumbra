@@ -39,7 +39,8 @@ def main(limit=400):
         if not t:
             continue
         for m in tensors.load_game(f.stem, f.parent).values():
-            vecs[t].extend(m["vectors"])
+            if m["vectors"] is not None:  # a text speech has its spoken line's states only (#93)
+                vecs[t].extend(m["vectors"])
     rng = np.random.default_rng(0)
     rows = {"real token embeddings": E[rng.choice(len(E), limit, replace=False)]}
     for t in ("identity", "soft"):
