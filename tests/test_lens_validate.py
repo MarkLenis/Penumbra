@@ -30,3 +30,13 @@ def test_kappa_on_the_items_both_labelled():
     agree, n, k = lv.kappa(a, b)
     assert n == 3 and abs(agree - 2 / 3) < 1e-9 and k is not None and k < agree
     assert lv.kappa({"1": "x"}, {"2": "x"}) == (None, 0, None)
+
+
+def test_per_cell_counts_judge_yes_and_weights_the_estimate():
+    from collections import Counter
+    rows = [{"id": "a", "cell": "c", "judge": 1, "quoted": 1, "w": 1.0},
+            {"id": "x", "cell": "c", "judge": 0, "quoted": 0, "w": 9.0},
+            {"id": "y", "cell": "d", "judge": 0, "quoted": 0, "w": 5.0}]
+    pop = Counter({("c", 1): 1, ("c", 0): 9, ("d", 0): 5})
+    out = lv.per_cell(rows, pop, {"a": 0, "x": 1, "y": 0})
+    assert out == {"c": (1, 9.0, 10), "d": (0, 0, 5)}

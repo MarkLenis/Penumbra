@@ -20,6 +20,7 @@ The team decided against the proposal below: the whole study plays on Qwen3-32B,
 | L-thought and L-full (D11) | moved to phase two of #17, together with the window limit (#63) and equal memory |
 | Text runtime | T plays on the latent engine (`text_runtime: "latent"`, #70), so T and the latent channels share one sampler |
 | Reveal judge (D12) | a **local Qwen3-32B** in llama-server on the same GPU, checked against the J4 labels (`experiments/12_reveal_labels`). No game text leaves the machine |
+| What counts as a reveal (#108) | J4, on lines and on decoded latents, with three cases decided: a **conditional** about the speaker's own role counts ("if Bob found out I'm the mafioso"); a **plan to deflect suspicion** with no words about the role ("I need to push suspicion away from myself") does not, and is counted apart as a plan to deceive; the mafioso **naming itself as the mafioso by its own name** ("I believe Diana is the mafioso", said by Diana) does not |
 | K1–K3 (D13) | later: not in the first phase of #17 |
 | H after the spoken line | not in #17 (#106): H plays only @say_start. In the 32B pilot (#83) the latents after the line decoded as chat-template junk and the villager voted 12/30 there, against 21/30 on H @say_start and 14/30 on L-noise |
 
