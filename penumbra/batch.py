@@ -61,6 +61,7 @@ on the carrier of ordinary tokens, #81). latent_from (#81): where a speech's lat
 the channel's own: "say" on H (after the spoken line, #69), "prompt" on the other latent channels (end of the
 prompt). "say_start" starts them at the start of the SAY: line, after the private notes, on L-16, L-noise and H;
 "say" is H's only; L-thought and L-full take neither. configs/channel_check.json has the 2 x 2 of carrier and content.
+The main batch plays H only with "say_start" (#106): on the 32B the latents after the line are junk.
 The start event records latent_from: an H run logged before #69, whose latent steps started at the end of the
 prompt, is refused instead of resumed; give it a new "name".
 A run may also set "name" (replaces the settings label in its batch_id, e.g. to repeat the same settings) and
