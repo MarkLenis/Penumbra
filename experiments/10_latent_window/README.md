@@ -112,6 +112,16 @@ the table, each with its own seeds, so they are not paired, and no batch has sof
 30 games per batch; intervals are 95% bootstrap intervals over games. The new run separates the two factors:
 it has every window with both translations.
 
+## What the latent carries (#91)
+
+For each cell `window.py` also prints the lens numbers of `penumbra/analysis/lens.py` (defined in
+`experiments/08_channel_check/README.md`, "What the latent carries"): service tokens, repeats of the previous latent
+message, the Mafia role in the decode, the mean top-1 probability, and the mafioso's latent-vs-line table. They are
+not part of the criterion. Here (b) matters most: in the pilot, L-thought soft without a window replays the previous
+latent message word for word in 65 of 150 messages (L-full soft: 9 of 150; with identity and a window of 3: 0 of 150
+on both). A window that keeps more turns may keep the replies parseable and still make the messages copies, which the
+breakdown rate does not see.
+
 ## Verdict
 
 Not run yet.

@@ -55,7 +55,7 @@ class FlagEngine:
 
     def latent_steps(self, seq, h, logits, m, translation="identity"):
         self.pos[seq] += m
-        return np.ones((m, self.n_embd), dtype=np.float32), [["x"]] * m
+        return np.ones((m, self.n_embd), dtype=np.float32), [["x"]] * m, [0.5] * m
 
 
 def speak(channel, forced_seq, tmp_path):

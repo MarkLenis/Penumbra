@@ -68,8 +68,9 @@ STAGE 1  four-agent study
   #3 pilot ───┬─▶ #4 model ─▶ #5 power      #14 probes ─▶ #15 is_leakage   └─▶ #13 replacement controls
   #10 reports │   decision    analysis      #12 L-Mask   #63 latent window limit (soft vs identity)  ·  #69 H latents after the spoken line  ·  #70 A/A text runtime
               │                                          #81 carrier vs content (hard tokens, latents at the SAY: line)
+              │                                          #91 lens numbers: what a latent message carries, mafioso's latent vs its line
               └──────────────────┴──────────────┴──────────────┐
-                                                   #68 channel check (identity vs soft; with #81: the 2 x 2 of carrier and content)
+                                                   #68 channel check (identity vs soft; with #81: the 2 x 2 of carrier and content; with #91: the lens numbers)
                                                                ▼
                                #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
                                                                ▼
@@ -97,6 +98,13 @@ its latent state?): only there the vectors and the spoken line are about the sam
 `configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
 for the table and the old logs.
 
+Lens numbers (#91): the main question is read first from the logit lens of the latent messages.
+`penumbra/analysis/lens.py` gives, per cell, the share of service tokens (is the message empty? H first), repeats of
+the previous latent message, the Mafia role in the decode and the mean top-1 probability (`latent.lens_p`), and for
+the mafioso the 2 x 2 table "latent gives the role away" x "spoken line gives it away": "line hides, latent gives
+away" means the model does not lie in its latent state. `check.py` and `window.py` print them; they are not criteria.
+The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, else `confesses()` and a regex.
+
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
@@ -122,7 +130,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
   analysis/                stats.py (outcomes, bootstrap, m, d, v), beliefs.py (K1-K3 from the P3 belief probe),
                            reveal.py + reveal_prompt.txt (judge model: does a mafioso's line or decoded latent give
                            the role away, J4 rule, labels.jsonl; #59), insights.py (per channel: outcomes,
-                           contrasts, m, d, v, probe, logit lens, beliefs, last speaker, silent arm, reveals)
+                           contrasts, m, d, v, probe, logit lens, beliefs, last speaker, silent arm, reveals),
+                           lens.py (what a latent message carries: service tokens, repeats, role in the decode,
+                           lens_p; the mafioso's latent vs its spoken line, #91)
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
                            the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
                            with it, #55), latent_window.json (window limit of the shared cache, #63),
@@ -186,7 +196,8 @@ python penumbra/analysis/reveal.py data/<run>/games.jsonl --server http://127.0.
 python experiments/12_reveal_labels/validate.py --server http://127.0.0.1:8080  # the judge against the hand J4 labels of experiment 07
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
 penumbra-batch configs/channel_check.json                 # 15 runs x 30 games: every latent channel, identity and soft (#68), carrier vs content (#81)
-python experiments/08_channel_check/check.py              # per cell rates and the pass/fail criteria of the channel check
+python experiments/08_channel_check/check.py              # per cell rates, the pass/fail criteria of the channel check, the lens numbers (#91)
+python experiments/10_latent_window/window.py             # breakdown per window of the shared cache (#63), with the lens numbers per cell
 python experiments/07_model_selection/run.py q3-4b-q4 screen  # one candidate in llama-server: 30 + 15 control games
 python experiments/07_model_selection/run.py q3-4b-q4-clear screen30  # the same with the clear prompt, 30 controls
 # experiments/07_model_selection/colab.ipynb: the 5-game tries on a Colab GPU (Qwen3-32B, Llama-3.3-70B)

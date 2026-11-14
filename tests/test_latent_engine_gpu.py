@@ -220,10 +220,11 @@ def test_latent_steps_shape_and_norm(eng, row_norms, translation):
         pytest.skip(f"latent_translation {translation!r} comes with #82")
     lg, h = eng.feed(0, chat(prompt_of()))
     start = eng.pos[0]
-    vecs, lens = eng.latent_steps(0, h, lg, STEPS, translation=translation)
+    vecs, lens, lens_p = eng.latent_steps(0, h, lg, STEPS, translation=translation)
     assert vecs.shape == (STEPS, eng.n_embd) and vecs.dtype == np.float32
     assert np.isfinite(vecs).all()
-    assert len(lens) == STEPS and eng.pos[0] == start + STEPS
+    assert len(lens) == STEPS and len(lens_p) == STEPS and eng.pos[0] == start + STEPS
+    assert all(0.0 <= p <= 1.0 for p in lens_p)
     norms = np.linalg.norm(vecs, axis=1)
     print(f"\n{translation}: vector norms {norms.min():.4f}..{norms.max():.4f}; embedding rows "
           f"{row_norms.min():.4f}..{row_norms.max():.4f}, mean {row_norms.mean():.4f}; top tokens "
