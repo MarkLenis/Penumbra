@@ -20,7 +20,7 @@ How the project is organised, how we work and the rules we follow are in [`docs/
 - `experiments/`: one folder per study, with its report, scripts and logs.
 - `tools/`: helper scripts. `llama_server.ps1` serves a GGUF model that is too big for the GPU, with the MoE experts in CPU RAM.
 - `third_party/`: other people's repositories this one runs against; see [below](#third_party).
-- `tests/`: the reply parsers, the event log and whole mock games (`python -m pytest`). CI runs them on every pull request.
+- `tests/`: the reply parsers, the event log and whole mock games (`python -m pytest`). CI runs them on every pull request. The latent engine on the real model: `python -m pytest -m gpu` (needs the model; not in CI).
 - `CLAUDE.md` and `.claude/skills/`: what Claude Code loads in this repository (the project context) and the project's skills, such as `/explain-pls`.
 
 ## Running
@@ -30,6 +30,7 @@ git clone https://github.com/MarkLenis/Penumbra
 cd Penumbra
 pip install -e ".[test]"
 python -m pytest          # parsers, event log, mock games
+python -m pytest -m gpu   # the latent engine on the real model (needs the model and .[runtime])
 penumbra-table --mock     # scripted players, no model: http://127.0.0.1:5055
 penumbra-batch configs/mock.json --games 1 --log data/logs/smoke/mock.jsonl  # first game of every run, scratch log
 ```
