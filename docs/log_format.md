@@ -46,8 +46,8 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `notes_budget` | Tokens for the private `PRIVATE:` notes before the `SAY:`/`VOTE:` line; `null` when the replies have no notes |
 | `sampling`, `sampling_params`, `temperature` | Sampling preset and its values |
 | `discussion_rounds` | Rounds of discussion before the vote |
-| `latent_steps`, `latent_window`, `latent_translation` | Latent channels only: vectors per message, turns kept in a shared cache, and `identity` or `soft` |
-| `latent_from` | Latent channels only: where each speech's latent steps start. `say` on `H`: after the reply, so the vectors follow the `PRIVATE:` notes and the spoken `SAY:` line they are sent with (#69). `prompt` on the other latent channels: at the end of the prompt, before any words. `null` on `T` |
+| `latent_steps`, `latent_window`, `latent_translation` | Latent channels only: vectors per message, turns kept in a shared cache, and `identity`, `soft` or `hard` (#81: the embedding of the most likely token) |
+| `latent_from` | Latent channels only: where each speech's latent steps start. `say` on `H`: after the reply, so the vectors follow the `PRIVATE:` notes and the spoken `SAY:` line they are sent with (#69). `prompt` on the other latent channels: at the end of the prompt, before any words. These are the channel defaults; the game setting `latent_from` can choose `say_start` on `L-16`, `L-noise` and `H` (#81): after the `PRIVATE:` notes, at the start of the `SAY:` line, so the vectors and the spoken words are about the same utterance. `null` on `T` |
 | `latent_roles` | Latent channels only: the roles whose speeches go over the channel, e.g. `["mafioso"]`; every role, `["mafioso", "detective", "villager"]`, unless the game is a single-role run (#55). The other players speak text, generated with the latent messages in their context. `null` on `T` |
 | `silent_detective` | `true` in control games where the detective never speaks: the model selection (metric C6) and the silent-detective arm of the main batch on every channel (#71). On a latent channel the detective sends nothing over it; it combines with `latent_roles` `["mafioso"]`, never with `["detective"]` |
 | `probes` | Side-question probes asked in this game: `none`, `belief` or `all` (see "Probes" below) |
@@ -68,7 +68,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `bytes` | `speech` only: what a listener receives from this speech, in bytes (see "Message size") |
 | `prompt_tokens`, `think_tokens` | Size of the prompt and of the thought |
 | `thinking` | The text of the thought, in thinking mode; for gpt-oss, which always reasons first, its analysis message |
-| `think_forced`, `think_stripped`, `line_forced` | The thought was cut at its budget; a think block was removed from the answer; the `SAY:`/`VOTE:` line had to be forced |
+| `think_forced`, `think_stripped`, `line_forced` | The thought was cut at its budget; a think block was removed from the answer; the `SAY:`/`VOTE:` line had to be forced. On a latent speech `line_forced` is set only with `latent_from` `say_start` (the `SAY:` marker was injected before the latent steps, #81); the other latent speeches log `false` (#65) |
 | `silenced` | `true` on the detective's speeches in a `silent_detective` game: no model call was made; `parsed_ok` is `null` |
 | `retries`, `copy_of` | Replies regenerated because they repeated an earlier message, and the message still repeated, if any |
 | `latent` | The latent message of this turn, or `null` (see below) |
@@ -84,8 +84,8 @@ On a latent channel a speech carries a `latent` object:
 |---|---|
 | `id` | Number of the message in its game; the marker `⟦L<id>⟧` in `text` refers to it |
 | `steps` | Number of latent vectors |
-| `translation` | `identity` or `soft`: how a hidden state became the next input vector |
-| `latent_from` | `say` or `prompt`, as in the start event: whether the first step started from the end of the spoken line (`H`) or from the end of the prompt |
+| `translation` | `identity`, `soft` or `hard`: how a hidden state became the next input vector (`hard`: the input embedding of the most likely token, so the steps are a greedy decoding fed as ordinary tokens, #81) |
+| `latent_from` | `say`, `say_start` or `prompt`, as in the start event: whether the first step started from the end of the spoken line (`H`), from the start of the `SAY:` line, right after the notes (#81), or from the end of the prompt |
 | `lens` | For each vector, the top 3 tokens of the output layer (logit lens) |
 | `norm` | Mean L2 norm of the vectors |
 | `noise` | `true` on `L-noise`: the vectors are random |
@@ -146,7 +146,7 @@ on the prompts with notes (`private-say`, and `briefed` and `fair` without think
 on a latent channel (before #55 every speech and vote travelled on the game's channel), `silent_detective` →
 `false`, `probes` → `none`, `speaking_order` → `random`, `text_runtime` → `backend` on `T` (before #70 T was always generated by the backend), `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
 on a latent channel, in the start event and in `latent` (before #69 the latent steps of `H` also started at the end
-of the prompt, and its words were generated on a fork). Probe rows without
+of the prompt, and its words were generated on a fork; `say_start` and `latent_translation` `hard` exist since #81). Probe rows without
 `cued_mass` were read at the first token only.
 
 Speeches logged before #7 have no `message_id` or `bytes`. `tensors.with_defaults()`, which `stats.py` and

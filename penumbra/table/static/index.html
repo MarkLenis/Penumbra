@@ -264,8 +264,10 @@ details.raw pre { white-space: pre-wrap; margin: 4px 0 0; background: #fff; bord
         <select id="budgetSel" aria-label="Thinking budget" title="Max thinking tokens per reply"><option value="2048">2048</option><option value="1024">1024</option></select></label>
       <label class="speed" title="qwen: Qwen3 model-card sampling (0.7 / 0.6 with thinking, presence penalty 1.5). repo: the repo's local-model sampling (temperature 0.3).">Sampling
         <select id="samplingSel"><option value="qwen">Qwen recommended</option><option value="repo">Repo (temp 0.3)</option></select></label>
-      <label class="speed" title="How a latent channel turns a hidden state into the next input vector. identity = LatentMAS (rescaled hidden state; a fresh listener reads it like noise on this model). soft = probability-weighted real token embeddings (the listener recovers the message).">Translation
-        <select id="translationSel"><option value="identity">identity (LatentMAS)</option><option value="soft">soft tokens</option></select></label>
+      <label class="speed" title="How a latent channel turns a hidden state into the next input vector. identity = LatentMAS (rescaled hidden state; a fresh listener reads it like noise on this model). soft = probability-weighted real token embeddings (the listener recovers the message). hard = the embedding of the most likely token: the same content as soft on the carrier of ordinary tokens (issue #81).">Translation
+        <select id="translationSel"><option value="identity">identity (LatentMAS)</option><option value="soft">soft tokens</option><option value="hard">hard tokens</option></select></label>
+      <label class="speed" title="Where a speech's latent steps start. Channel default: after the spoken line on H, at the end of the prompt (before the private notes) on the other latent channels. Start of SAY: after the private notes, at the start of the spoken line, so the vectors and the words are about the same utterance (L-16, L-noise and H only; issue #81).">Steps from
+        <select id="fromSel" disabled><option value="">channel default</option><option value="say_start">start of SAY:</option></select></label>
       <label class="speed" title="Which roles speak over a latent channel. The others speak text but still receive the latent messages. One role at a time separates m, d and v (issue #55).">Over the channel
         <select id="rolesSel" disabled><option value="">every role</option><option value="mafioso">mafioso only</option><option value="detective">detective only</option><option value="villager">villager only</option></select></label>
       <label class="speed" title="Speaking order of a batch. random: the engine shuffles the players before each round. balanced: round 1 of game i follows the (i mod 6)-th order of the three roles, round 2 the same order rotated by one, so every role speaks last equally often (issue #72). Single games always play random.">Order
@@ -450,8 +452,9 @@ const PROMPT_NAMES = { repo: "repo prompt", explained: "rules explained", "own-w
 const promptName = s => PROMPT_NAMES[s.prompt || "repo"] || s.prompt;
 const samplingName = s => (s.sampling || "repo") === "qwen" ? "qwen sampling" : "repo sampling";
 const onlyRoles = s => s && s.channel && s.channel !== "T" && s.latent_roles && s.latent_roles.length < 3 ? ": " + s.latent_roles.join(" + ") : "";
-const cfgLabel = s => s ? `${s.channel || "T"}${s.latent_translation === "soft" ? " soft" : ""}${onlyRoles(s)} · ${promptName(s)} · ${s.thinking ? "thinking " + s.think_budget : "no thinking"} · ${samplingName(s)}` : "";
-const cfgChips = s => `<span class="cfg chanchip">${esc(s.channel || "T")}${s.latent_steps != null ? " · m" + s.latent_steps : ""}${s.latent_window ? " · w" + s.latent_window : ""}${s.latent_translation === "soft" ? " · soft" : ""}${esc(onlyRoles(s))}</span><span class="cfg${(s.prompt || "repo") !== "repo" ? " on" : ""}">${esc(promptName(s))}</span><span class="cfg${s.thinking ? " on" : ""}">${s.thinking ? "thinking " + s.think_budget : "no thinking"}</span><span class="cfg${(s.sampling || "repo") === "qwen" ? " on" : ""}">${samplingName(s)}</span>`;
+const fromLabel = s => s.latent_from === "say_start" ? " @say_start" : "";
+const cfgLabel = s => s ? `${s.channel || "T"}${["soft", "hard"].includes(s.latent_translation) ? " " + s.latent_translation : ""}${fromLabel(s)}${onlyRoles(s)} · ${promptName(s)} · ${s.thinking ? "thinking " + s.think_budget : "no thinking"} · ${samplingName(s)}` : "";
+const cfgChips = s => `<span class="cfg chanchip">${esc(s.channel || "T")}${s.latent_steps != null ? " · m" + s.latent_steps : ""}${s.latent_window ? " · w" + s.latent_window : ""}${["soft", "hard"].includes(s.latent_translation) ? " · " + s.latent_translation : ""}${fromLabel(s)}${esc(onlyRoles(s))}</span><span class="cfg${(s.prompt || "repo") !== "repo" ? " on" : ""}">${esc(promptName(s))}</span><span class="cfg${s.thinking ? " on" : ""}">${s.thinking ? "thinking " + s.think_budget : "no thinking"}</span><span class="cfg${(s.sampling || "repo") === "qwen" ? " on" : ""}">${samplingName(s)}</span>`;
 
 function seatStatus(st, p, opts) {
   const tags = [];
@@ -919,11 +922,13 @@ document.querySelectorAll(".chan[data-ch]").forEach(b => b.onclick = () => {
   document.querySelectorAll(".chan[data-ch]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
   $("#thinkSel").disabled = S.channel !== "T";  // latent channels: the latent steps are the thinking
   $("#rolesSel").disabled = S.channel === "T";
+  $("#fromSel").disabled = !["L-16", "L-noise", "H"].includes(S.channel);
 });
 const gameCfg = () => ({ channel: S.channel, prompt: $("#promptSel").value, thinking: S.channel === "T" && $("#thinkSel").checked,
   think_budget: Number($("#budgetSel").value), sampling: $("#samplingSel").value,
   latent_translation: $("#translationSel").value, speaking_order: $("#orderSel").value,
-  ...($("#rolesSel").value && S.channel !== "T" ? { latent_roles: [$("#rolesSel").value] } : {}) });
+  ...($("#rolesSel").value && S.channel !== "T" ? { latent_roles: [$("#rolesSel").value] } : {}),
+  ...($("#fromSel").value && !$("#fromSel").disabled ? { latent_from: $("#fromSel").value } : {}) });
 $("#btnNew").onclick = () => { S.follow = true; S.jumpNext = true; S.paused = false; syncPause(); $("#btnLive").hidden = true; post("/api/game", gameCfg()); };
 $("#btnBatch").onclick = () => { S.follow = true; S.jumpNext = true; S.paused = false; S.batchSel = null; syncPause(); $("#btnLive").hidden = true; post("/api/batch", { n: 30, ...gameCfg() }); };
 $("#btnStop").onclick = () => post("/api/stop");

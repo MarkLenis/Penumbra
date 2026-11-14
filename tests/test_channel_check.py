@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from penumbra import batch
+from penumbra.channels.latent import latent_from
 from penumbra.mafia import engine
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,17 +22,21 @@ import check  # noqa: E402
 CONFIG = ROOT / "configs" / "channel_check.json"
 
 
-def test_the_config_pairs_every_cell_and_changes_only_channel_and_translation():
+def test_the_config_pairs_every_cell_and_changes_only_channel_translation_and_position():
     cfg = batch.load_config(CONFIG)
-    cells = {(r["settings"]["channel"], r["settings"]["latent_translation"] if r["settings"]["channel"] != "T" else None)
-             for r in cfg["runs"]}
-    assert cells == {("T", None)} | {(ch, tr) for ch in check.LATENT for tr in check.TRANSLATIONS}
+    cells = [check.T_CELL if r["settings"]["channel"] == "T" else
+             (r["settings"]["channel"], r["settings"]["latent_translation"],
+              latent_from(r["settings"]["channel"], r["settings"]["latent_from"])) for r in cfg["runs"]]
+    assert len(cells) == len(set(cells)) == 15
+    assert set(cells) == ({check.T_CELL} | {check.cell(ch, tr) for ch in check.LATENT for tr in check.TRANSLATIONS}
+                          | set(check.CARRIER_CONTENT.values()) | set(check.EXTRA))
     assert {r["seed"] for r in cfg["runs"]} == {20261111} and {r["n"] for r in cfg["runs"]} == {30}
     assert cfg["log"] == engine.ROOT / "data" / "channel_check" / "games.jsonl"
     main = batch.load_config(ROOT / "configs" / "main.example.json")
     for r in cfg["runs"]:  # everything else as in the main batch on the same channel
         same = next(m for m in main["runs"] if m["settings"]["channel"] == r["settings"]["channel"])
-        assert {**r["settings"], "latent_translation": None} == {**same["settings"], "latent_translation": None}
+        ignore = {"latent_translation": None, "latent_from": None}
+        assert {**r["settings"], **ignore} == {**same["settings"], **ignore}
 
 
 def test_the_main_batch_sets_the_translation_explicitly():
@@ -52,8 +57,12 @@ def test_a_mock_copy_plays_and_check_reads_it(tmp_path, capsys):
 
     assert check.main([str(tmp_path / "games.jsonl")]) == 0
     out = capsys.readouterr().out
-    for cell in ["T"] + [f"{ch} {tr}" for ch in check.LATENT for tr in check.TRANSLATIONS]:
+    for cell in ["T"] + [f"{ch} {tr}" for ch in check.LATENT for tr in check.TRANSLATIONS] + [
+            "L-16 hard", "L-16 soft @say_start", "L-16 hard @say_start", "H soft @say_start"]:
         assert f"\n{cell} " in out
+    assert "carrier and content" in out and "not in the log" not in out
+    assert [r is not None for _, _, r in check.carrier_content(check.load_cells(tmp_path / "games.jsonl"),
+                                                              lambda *a: None)] == [True] * 5
     results = check.criteria(check.load_cells(tmp_path / "games.jsonl"))
     assert len(results) == 2 * (2 + len(check.LATENT))
     assert all(status in ("pass", "warn", "FAIL") for _, _, status, _ in results)
@@ -82,8 +91,20 @@ def test_criteria_fail_when_the_cell_is_clearly_worse():
     def rows(villager):
         return [{"key": (i, 100 + i), "mafia": not v, "villager": v, "detective": True, "bad": 0, "replies": 9}
                 for i, v in enumerate(villager, 1)]
-    cells = {("T", None): {"batches": ["t"], "rows": rows([True] * 10)},
-             ("L-full", "identity"): {"batches": ["i"], "rows": rows([False] * 6 + [True] * 4)},
-             ("L-full", "soft"): {"batches": ["s"], "rows": rows([True] * 10)}}
+    cells = {check.T_CELL: {"batches": ["t"], "rows": rows([True] * 10)},
+             check.cell("L-full", "identity"): {"batches": ["i"], "rows": rows([False] * 6 + [True] * 4)},
+             check.cell("L-full", "soft"): {"batches": ["s"], "rows": rows([True] * 10)}}
     got = {(tr, name[:3]): status for tr, name, status, _ in check.criteria(cells) if name.startswith("(a)")}
     assert got == {("identity", "(a)"): "FAIL", ("soft", "(a)"): "pass"}
+
+
+def test_old_games_get_the_default_position():
+    """Games logged before #81 (and H before #69) have no latent_from: they started at the prompt."""
+    def game(**start):
+        return [{"type": "start", **start}, {"type": "result", "winner": "town", "mafioso": "Bob"}]
+    assert check.cell_of(game(channel="L-16", latent_translation="soft")) == ("L-16", "soft", "prompt")
+    assert check.label(("L-16", "soft", "prompt")) == "L-16 soft"
+    assert check.cell_of(game(channel="H")) == ("H", "identity", "prompt")
+    assert check.label(check.cell_of(game(channel="H"))) == "H identity @prompt"  # not H's cell since #69
+    assert check.cell_of(game(channel="H", latent_from="say")) == check.cell("H", "identity")
+    assert check.cell_of(game(channel="T")) == check.T_CELL and check.label(check.T_CELL) == "T"

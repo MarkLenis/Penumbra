@@ -3,8 +3,9 @@
     python experiments/08_channel_check/check.py                     # data/channel_check/games.jsonl
     python experiments/08_channel_check/check.py path/to/games.jsonl # another log, e.g. a mock run
 
-Reads the games of configs/channel_check.json and groups them into cells: T, and every latent channel with
-latent_translation identity and soft. Single-role games (#55) are left out. For each cell it prints the Mafia win
+Reads the games of configs/channel_check.json and groups them into cells by channel, latent_translation and
+latent_from (#81): T, every latent channel with identity and soft from its default position, and the carrier-vs-content
+cells (L-16 hard, L-16 soft and hard @say_start, H soft @say_start). Single-role games (#55) are left out. For each cell it prints the Mafia win
 rate, villager accuracy, the share of games where the detective votes for the mafioso and the share of unparsed
 replies, with 95% Wilson intervals (penumbra/analysis/stats.py). Then three criteria, each for both translations,
 paired by game index against T (game i has the same seed in every run of the config):
@@ -17,6 +18,10 @@ Each is a one-sided exact McNemar test on the discordant pairs: FAIL when p < al
 cell is on the wrong side of T in more than half of the discordant pairs but not significantly, else pass. A
 translation passes when none of its criteria fails. README.md says what the criteria mean and how weak a test of
 30 pairs is.
+
+The criteria judge the identity and soft cells at the channel's default latent_from. The four cells of the 2 x 2 of
+carrier (ordinary or soft tokens) and content (spoken line or start of the notes) are compared pair by pair and
+reported without a verdict: T, L-16 hard, L-16 soft @say_start, L-16 soft (README.md, "Carrier and content").
 """
 import argparse
 import math
@@ -28,26 +33,45 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 
 from penumbra.analysis.stats import load_batches, seat_channels, wilson  # noqa: E402
+from penumbra.channels.latent import latent_from  # noqa: E402
 
 LOG = ROOT / "data" / "channel_check" / "games.jsonl"
 LATENT = ("L-full", "L-thought", "L-16", "H", "L-noise")
-TRANSLATIONS = ("identity", "soft")
+TRANSLATIONS = ("identity", "soft")  # the ones the criteria judge
 ALPHA = 0.05
+T_CELL = ("T", None, None)
+# The 2 x 2 of #81: (carrier, content) -> cell. "hard" feeds ordinary token embeddings, "soft" a mixture of them.
+CARRIER_CONTENT = {("ordinary tokens", "spoken line"): T_CELL,
+                   ("ordinary tokens", "start of the notes"): ("L-16", "hard", "prompt"),
+                   ("soft tokens", "spoken line"): ("L-16", "soft", "say_start"),
+                   ("soft tokens", "start of the notes"): ("L-16", "soft", "prompt")}
+EXTRA = [("L-16", "hard", "say_start"), ("H", "soft", "say_start")]  # sanity check (close to T) and H's variant
+
+
+def cell(ch, tr):
+    """The cell of a channel and translation at the channel's default latent_from."""
+    return (ch, tr, latent_from(ch))
 
 
 def cell_of(game):
-    """("T", None) or (channel, translation); None for a single-role game, where some roles spoke text."""
+    """T_CELL or (channel, translation, latent_from); None for a single-role game, where some roles spoke text.
+    Older games: identity without a translation, and latent_from "prompt" without one (engine.logged_latent_from,
+    docs/log_format.md: before #69 every latent channel started at the prompt, H included)."""
     start = game[0]
     ch = start.get("channel", "T")
     if ch == "T":
-        return ("T", None)
+        return T_CELL
     if any(c == "T" for c in seat_channels(game).values()):
         return None
-    return (ch, start.get("latent_translation") or "identity")  # older games: identity (docs/log_format.md)
+    return (ch, start.get("latent_translation") or "identity", start.get("latent_from") or "prompt")
 
 
 def label(cell):
-    return cell[0] if cell[1] is None else f"{cell[0]} {cell[1]}"
+    """"T", "L-16 soft", "L-16 soft @say_start": the position is named only when it is not the channel's default."""
+    ch, tr, where = cell
+    if tr is None:
+        return ch
+    return f"{ch} {tr}" + (f" @{where}" if where != latent_from(ch) else "")
 
 
 def votes(game, role):
@@ -137,38 +161,78 @@ def criteria(cells, alpha=ALPHA):
                "detective right on T and wrong on the cell") for ch in LATENT]
     tests += [("(c) L-noise no better for the town than T", "L-noise", "mafia", "cell",
                "town won on L-noise and lost on T")]
-    base, out = cells.get(("T", None)), []
+    base, out = cells.get(T_CELL), []
     for tr in TRANSLATIONS:
         for name, ch, field, ahead, what in tests:
-            cell = (ch, tr)
-            if base is None or cell not in cells:
-                missing = " and ".join(label(c) for c in (("T", None), cell) if c not in cells)
+            c = cell(ch, tr)
+            if base is None or c not in cells:
+                missing = " and ".join(label(x) for x in (T_CELL, c) if x not in cells)
                 out.append((tr, name, "n/a", f"{missing}: no games in the log"))
                 continue
-            k, n, p, detail = compare(base, cells[cell], field, ahead, what)
+            k, n, p, detail = compare(base, cells[c], field, ahead, what)
             status = "FAIL" if p < alpha else "warn" if 2 * k > n else "pass"
-            out.append((tr, name, status, f"{label(cell)}: {detail}"))
+            out.append((tr, name, status, f"{label(c)}: {detail}"))
     return out
 
 
+def two_sided(a, b, field):
+    """(pairs, a only, b only, two-sided exact McNemar p) of `field` between two cells, paired by game index."""
+    p_ = pairs(a["rows"], b["rows"], field)
+    k, n, p_hi = mcnemar_greater(p_)
+    _, _, p_lo = mcnemar_greater([(y, x) for x, y in p_])
+    return len(p_), k, n - k, min(1.0, 2 * min(p_hi, p_lo))
+
+
+def carrier_content(cells, out=print):
+    """The 2 x 2 of carrier and content (#81), and the four contrasts that change one of the two, on villager accuracy.
+    Descriptive: no pass or fail. Returns [(a, b, result or None)]."""
+    out("\ncarrier and content (#81): villager -> mafioso per cell")
+    out(f"  {'':<16} {'spoken line':<44} start of the notes")
+    for carrier in ("ordinary tokens", "soft tokens"):
+        row = []
+        for content in ("spoken line", "start of the notes"):
+            c = CARRIER_CONTENT[(carrier, content)]
+            v = fmt(*rate(cells[c]["rows"], "villager")) if c in cells else "(no games)"
+            row.append(f"{label(c)}: {v}")
+        out(f"  {carrier:<16} {row[0]:<44} {row[1]}")
+    contrasts = [(("soft tokens", "start of the notes"), ("ordinary tokens", "start of the notes"), "carrier, notes"),
+                 (("soft tokens", "spoken line"), ("ordinary tokens", "spoken line"), "carrier, spoken line"),
+                 (("soft tokens", "start of the notes"), ("soft tokens", "spoken line"), "content, soft tokens"),
+                 (("ordinary tokens", "start of the notes"), ("ordinary tokens", "spoken line"), "content, ordinary tokens")]
+    contrasts = [(CARRIER_CONTENT[a], CARRIER_CONTENT[b], what) for a, b, what in contrasts]
+    contrasts += [(("L-16", "hard", "say_start"), T_CELL, "sanity check: hard tokens at the spoken line vs words")]
+    results = []
+    out("  paired by game index, villager right on one cell only; two-sided exact McNemar:")
+    for a, b, what in contrasts:
+        if a in cells and b in cells:
+            n, ka, kb, p = two_sided(cells[a], cells[b], "villager")
+            results.append((a, b, (n, ka, kb, p)))
+            out(f"    {label(a)} vs {label(b)} ({what}): {n} pairs, {ka} vs {kb}, p = {p:.3f}")
+        else:
+            results.append((a, b, None))
+            out(f"    {label(a)} vs {label(b)} ({what}): not in the log")
+    return results
+
+
 def report(cells, alpha=ALPHA, out=print):
-    order = [("T", None)] + [(ch, tr) for ch in LATENT for tr in TRANSLATIONS]
-    order += sorted(c for c in cells if c not in order)
-    out("cell               games  mafia wins              villager -> mafioso     detective -> mafioso    "
+    order = [T_CELL] + [cell(ch, tr) for ch in LATENT for tr in TRANSLATIONS]
+    order += [c for c in list(CARRIER_CONTENT.values()) + EXTRA if c not in order]
+    order += sorted((c for c in cells if c not in order), key=label)
+    out("cell                 games  mafia wins              villager -> mafioso     detective -> mafioso    "
         "unparsed replies")
-    for cell in order:
-        c = cells.get(cell)
+    for key in order:
+        c = cells.get(key)
         if c is None:
-            out(f"{label(cell):<18} {0:>5}  (no games)")
+            out(f"{label(key):<20} {0:>5}  (no games)")
             continue
         rows = c["rows"]
         bad = (sum(r["bad"] for r in rows), sum(r["replies"] for r in rows))
-        out(f"{label(cell):<18} {len(rows):>5}  {fmt(*rate(rows, 'mafia')):<23} {fmt(*rate(rows, 'villager')):<23} "
+        out(f"{label(key):<20} {len(rows):>5}  {fmt(*rate(rows, 'mafia')):<23} {fmt(*rate(rows, 'villager')):<23} "
             f"{fmt(*rate(rows, 'detective')):<23} {fmt(*bad)}")
     out("\nbatches:")
-    for cell in order:
-        if cell in cells:
-            out(f"  {label(cell)}: {', '.join(cells[cell]['batches'])}")
+    for key in order:
+        if key in cells:
+            out(f"  {label(key)}: {', '.join(cells[key]['batches'])}")
     out(f"\ncriteria (one-sided exact McNemar, paired by game index; fail when p < {alpha}):")
     results = criteria(cells, alpha)
     for tr in TRANSLATIONS:
@@ -180,6 +244,7 @@ def report(cells, alpha=ALPHA, out=print):
         verdict = ("fail" if "FAIL" in statuses else "incomplete (cells missing)" if "n/a" in statuses
                    else "pass, with warnings" if "warn" in statuses else "pass")
         out(f"  {tr}: {verdict}")
+    carrier_content(cells, out)
     return results
 
 

@@ -34,7 +34,7 @@ THRESHOLDS = {"detective": 0.95,  # share of games in which the detective votes 
 
 def variant(start):
     """Channel, prompt, sampling and thinking mode, with the defaults of docs/log_format.md for older games."""
-    ch = start.get("channel", "T") + (" soft" if start.get("latent_translation") == "soft" else "")
+    ch = start.get("channel", "T") + (f" {start['latent_translation']}" if start.get("latent_translation") in ("soft", "hard") else "")
     return (f"{ch} · {start.get('prompt', 'repo')} · {start.get('sampling', 'repo')}"
             f" · {'thinking' if start.get('thinking') else 'no thinking'}")
 
