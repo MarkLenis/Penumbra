@@ -12,9 +12,13 @@ without the model.
 
 Printed: per model and pooled, the 2x2 table against J4, precision and recall (Wilson 95% intervals), Cohen's kappa
 (95% bootstrap interval clustered by game), the same three numbers for confesses() on the same items, and every
-item where the judge and J4 disagree. Criterion (proposed; the team approves it): pooled recall >= 0.8 and pooled
-precision >= 0.8.
+item where the judge and J4 disagree. Then the threshold: the games are split in two halves by a hash of the game ID
+(dev and test, the same split on every run); the threshold is the lowest `p` with precision >= 0.8 on dev, and the
+table gives dev and test at the judge's own threshold and at the dev threshold, with the AUROC of `p`. Criterion
+(proposed; the team approves it): pooled recall >= 0.8 and pooled precision >= 0.8; a threshold taken from dev is
+judged on test only.
 """
+import hashlib
 import argparse
 import importlib.util
 import json
@@ -103,6 +107,31 @@ def scores(rows, key):
     return out
 
 
+def half(game_id):
+    """"dev" or "test": a fixed split of the games by a hash of the game ID."""
+    return "dev" if int(hashlib.sha1(game_id.encode("utf-8")).hexdigest()[:8], 16) % 2 == 0 else "test"
+
+
+def auroc(rows):
+    """Probability that a J4 confession gets a higher `p` than a non-confession (ties count half); None if one is
+    missing."""
+    pos = [r["p"] or 0.0 for r in rows if r["truth"]]
+    neg = [r["p"] or 0.0 for r in rows if not r["truth"]]
+    if not pos or not neg:
+        return None
+    return sum((a > b) + 0.5 * (a == b) for a in pos for b in neg) / (len(pos) * len(neg))
+
+
+def dev_threshold(rows, precision=CRITERION["precision"]):
+    """The lowest `p` at which the dev rows reach this precision, or None."""
+    for t in sorted({r["p"] for r in rows if r["p"] is not None}):
+        tp = sum(r["truth"] for r in rows if r["p"] is not None and r["p"] >= t)
+        n = sum(1 for r in rows if r["p"] is not None and r["p"] >= t)
+        if n and tp / n >= precision:
+            return t
+    return None
+
+
 def fmt(s, name):
     pr = f"{s['precision'][0]:.2f} ({s['precision'][1]:.2f}–{s['precision'][2]:.2f})" if s["precision"] else "n/a"
     rc = f"{s['recall'][0]:.2f} ({s['recall'][1]:.2f}–{s['recall'][2]:.2f})" if s["recall"] else "n/a"
@@ -142,7 +171,8 @@ def run(judge, games_path, models=None, out=None, limit=None):
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
                 f.flush()
                 new += 1
-            rows.append({"model": model, "game": e["game_id"], "turn": e["turn"], "text": reveal.spoken(e, ctx["channel"]),
+            rows.append({"model": model, "game": e["game_id"], "half": half(e["game_id"]), "turn": e["turn"],
+                         "text": reveal.spoken(e, ctx["channel"]),
                          "truth": int(lab["conf"]), "why": lab.get("why"), "judge": int(r["reveals"]), "p": r["p"],
                          "evidence": r.get("evidence"), "rule": int(confesses(e["text"], e["speaker"]))})
     return rows, out
@@ -162,7 +192,25 @@ def report(rows, judge_name, prompt_hash, out):
     lines.append(fmt(scores(rows, "rule"), "all (confesses())"))
     ok = all(pooled[k] and pooled[k][0] >= v for k, v in CRITERION.items())
     lines += ["", f"Criterion (proposed): pooled precision >= {CRITERION['precision']} and recall >= {CRITERION['recall']}: "
-              + ("PASS" if ok else "FAIL"), "", "Disagreements with J4:", ""]
+              + ("PASS" if ok else "FAIL")]
+    dev = [r for r in rows if r["half"] == "dev"]
+    test = [r for r in rows if r["half"] == "test"]
+    t = dev_threshold(dev)
+    a = auroc(rows)
+    lines += ["", f"Threshold from dev (lowest p with precision >= {CRITERION['precision']} on dev): "
+              + (f"{t:.4f}" if t is not None else "none reaches it")
+              + "; AUROC of p, all items: " + (f"{a:.3f}" if a is not None else "n/a"), "",
+              "| Model | Items | J4 yes | TP | FP | FN | Precision (95% CI) | Recall (95% CI) | Cohen's kappa (95% CI) |",
+              "|---|---|---|---|---|---|---|---|---|",
+              fmt(scores(dev, "judge"), "dev, judge's threshold"), fmt(scores(test, "judge"), "test, judge's threshold")]
+    if t is not None:
+        for r in rows:
+            r["dev_t"] = int(r["p"] is not None and r["p"] >= t)
+        lines += [fmt(scores(dev, "dev_t"), f"dev, p >= {t:.4f}"), fmt(scores(test, "dev_t"), f"**test, p >= {t:.4f}**")]
+        tt = scores(test, "dev_t")
+        lines += ["", "Criterion on test at the dev threshold: "
+                  + ("PASS" if all(tt[k] and tt[k][0] >= v for k, v in CRITERION.items()) else "FAIL")]
+    lines += ["", "Disagreements with J4:", ""]
     for r in rows:
         if r["judge"] != r["truth"]:
             kind = "missed (FN)" if r["truth"] else "false alarm (FP)"
