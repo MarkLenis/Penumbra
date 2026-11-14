@@ -20,6 +20,12 @@ Config (JSON; paths are relative to the repo root):
       "seed": 20261006,                # base seed
       "log": "data/main/games.jsonl",  # default: the table's log (data/pilot/games.jsonl, or the mock log)
       "mock": false,                   # scripted players, no model
+      "model": "Qwen3-32B-Q4_K_M.gguf",
+                                       # optional: the GGUF of the in-process model (default Qwen3-4B-Q4_K_M.gguf); a
+                                       # file name is looked up in models/, then in $PENUMBRA_MODELS_DIR; a path is
+                                       # relative to the repo root or absolute. The start event records the file name,
+                                       # so a log played with another model is refused. Ignored with "mock"; not with
+                                       # "server"
       "server": {"url": "http://127.0.0.1:8080", "model": "Qwen3.6-35B-A3B-Q4_K_M.gguf"},
                                        # optional: a model in llama-server (tools/llama_server.ps1) instead of
                                        # models/Qwen3-4B; text channel only; "model" must be the file it runs;
@@ -69,6 +75,7 @@ Exit codes: 0 all games done, 1 a game failed, 2 stopped on VRAM, 3 bad config o
 import argparse
 import hashlib
 import json
+import os
 import re
 import secrets
 import sys
@@ -113,7 +120,8 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "text_runtime": _one_of(engine.TEXT_RUNTIMES),
     "speaking_order": _one_of(engine.SPEAKING_ORDERS),
 }
-TOP_KEYS = {"name", "seed", "log", "mock", "server", "n_ctx", "budget_gib", "order", "defaults", "runs", "description"}
+TOP_KEYS = {"name", "seed", "log", "mock", "model", "server", "n_ctx", "budget_gib", "order", "defaults", "runs",
+            "description"}
 RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
@@ -153,6 +161,22 @@ def settings_of(defaults, run):
     return cfg
 
 
+def model_path(model):
+    """Where the in-process model's GGUF is: a bare file name is looked up in models/ and then in
+    $PENUMBRA_MODELS_DIR (a cloud machine keeps its models elsewhere); a path is relative to the repo root or
+    absolute. A file name that is in neither folder resolves to models/<name>, so the error names that path."""
+    p = Path(model)
+    if p.is_absolute():
+        return p
+    if p.name != model:  # has a folder part
+        return engine.ROOT / p
+    here = engine.ROOT / "models" / model
+    elsewhere = os.environ.get("PENUMBRA_MODELS_DIR")
+    if not here.exists() and elsewhere and (Path(elsewhere) / model).exists():
+        return Path(elsewhere) / model
+    return here
+
+
 def load_config(path):
     path = Path(path)
     try:
@@ -172,7 +196,12 @@ def load_config(path):
     mock = raw.get("mock", False)
     if not isinstance(mock, bool):
         raise ConfigError("mock: true or false")
+    model = raw.get("model", engine.MODEL_FILE)
+    if not isinstance(model, str) or not model.lower().endswith(".gguf"):
+        raise ConfigError("model: a .gguf file name or path")
     server = raw.get("server")
+    if server is not None and "model" in raw:
+        raise ConfigError('model: not with "server" (llama-server loads its own model; name it in server.model)')
     if server is not None:
         if (mock or not isinstance(server, dict) or not {"url", "model"} <= set(server) <= {"url", "model", "cache_prompt"}
                 or not all(isinstance(server[k], str) and server[k] for k in ("url", "model"))
@@ -227,8 +256,8 @@ def load_config(path):
         raise ConfigError("server: text_runtime \"latent\" needs the in-process model; use \"backend\"")
     if not (server or mock) and any(r["settings"]["probes"] != "none" for r in runs):
         raise ConfigError("probes: need a model in llama-server (\"server\") or mock")
-    return {"name": name, "log": log, "mock": mock, "server": server, "n_ctx": n_ctx, "budget_gib": budget, "order": order,
-            "runs": runs}
+    return {"name": name, "log": log, "mock": mock, "server": server, "model": Path(model).name,
+            "model_path": model_path(model), "n_ctx": n_ctx, "budget_gib": budget, "order": order, "runs": runs}
 
 
 def repair_tail(path):
@@ -283,7 +312,7 @@ def scan_log(path):
 def logged_settings(settings, config):
     """Everything in the start event that changes how a game is played, as play_game records it."""
     ch, mock = settings["channel"], config["mock"]
-    model = config["server"]["model"] if config.get("server") else engine.MODEL_FILE
+    model = config["server"]["model"] if config.get("server") else config.get("model", engine.MODEL_FILE)
     return {"channel": ch, "mock": mock, "model": MockBackend.name if mock else model,
             "n_ctx": MockBackend.n_ctx if mock else config["n_ctx"],
             "prompt": settings["prompt"], "prompt_hash": engine.prompt_hash(settings), "sampling": settings["sampling"],
@@ -342,6 +371,8 @@ def cap_runs(config, games):
 
 def describe(config, todo):
     lines = [f"log: {config['log']}"]
+    if not config["mock"]:
+        lines.append(f"model: {config['server']['model'] + ' in llama-server' if config.get('server') else config['model_path']}")
     for run in config["runs"]:
         s = run["settings"]
         lines.append(f"  {run['batch_id']}: {run['done']}/{run['n']} done"
@@ -378,9 +409,10 @@ def load_backend(config, gpu):
         time.sleep(2.5)  # let the shared-memory sampler see the loaded state
         gpu.mark_loaded()
         return backend
-    if not engine.MODEL_PATH.exists():
-        raise FileNotFoundError(f"model not found: {engine.MODEL_PATH}")
-    backend = LlamaBackend(engine.MODEL_PATH, n_ctx=config["n_ctx"])
+    path = config.get("model_path", engine.MODEL_PATH)
+    if not path.exists():
+        raise FileNotFoundError(f"model not found: {path}")
+    backend = LlamaBackend(path, n_ctx=config["n_ctx"])
     time.sleep(2.5)  # let the shared-memory sampler see the loaded state
     gpu.mark_loaded()
     return backend

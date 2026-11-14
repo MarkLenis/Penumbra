@@ -123,7 +123,8 @@ for the 4B (+3 pp), and the 32B's villagers vote out a disclosing detective in 2
   - the full main batch on the 32B (about 1800 games) would take 18–25 h, about 110–150 units, most of the ~190
     units left. That is why the proposal keeps the main batch on the 4B.
 - **The latent channels on the 32B are untested.** They need llama-cpp-python with CUDA on Colab and the KV handoff
-  at a hidden size of 5120 instead of 2560. That is a task before #21, not a known blocker.
+  at a hidden size of 5120 instead of 2560. That is a task before #21, not a known blocker. #83 sets it up
+  (`experiments/13_pilot_32b`): the batch config names the model, and a notebook plays it on Colab or a rented GPU.
 
 ## Decisions for the team
 

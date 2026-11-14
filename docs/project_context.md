@@ -10,8 +10,9 @@ Claude Code session. When it says something that is no longer true, fix it (rule
 KV cache) instead of text? And when the Mafia player has to lie, does its role leak into what it sends?
 
 **The setup.** Mini-Mafia: four players (one mafioso, one detective, two villagers), a scripted night,
-one day of discussion, one vote. One model, Qwen3-4B (Q4 GGUF on llama.cpp), plays every seat. Between
-batches only the channel changes:
+one day of discussion, one vote. One model plays every seat: Qwen3-4B (Q4 GGUF on llama.cpp) on the laptop so far;
+the team chose Qwen3-32B as the final model, which plays on a cloud GPU (#83). Between batches only the channel
+changes:
 
 | Code | Name | What a listener receives |
 |---|---|---|
@@ -72,6 +73,7 @@ STAGE 1  four-agent study
               │                                          #93 hidden states before translation and of the SAY: line ─▶ #14 probes
               └──────────────────┴──────────────┴──────────────┐
                                                    #68 channel check (identity vs soft; with #81: the 2 x 2 of carrier and content; with #91: the lens numbers)
+                                                   #83 pilot on Qwen3-32B (cloud GPU): L-16 soft @say_start and H, 7 x 30 games
                                                                ▼
                                #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
                                                                ▼
@@ -98,6 +100,12 @@ cells; the channel check plays all four. `say_start` is the condition for the ma
 its latent state?): only there the vectors and the spoken line are about the same utterance.
 `configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
 for the table and the old logs.
+
+Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays any batch
+config on Colab or a rented GPU of 40 GB or more and keeps the log and `data/logs/` on persistent storage; the config's
+top-level `"model"` names the GGUF (default `Qwen3-4B-Q4_K_M.gguf`). `configs/pilot_32b.json` is the pilot of the main
+question, needed after #81 and before #17. The 32B does not tie its input and output embeddings, so `identity` is not
+LatentMAS's method there; `soft` and `hard` are unaffected.
 
 Lens numbers (#91): the main question is read first from the logit lens of the latent messages.
 `penumbra/analysis/lens.py` gives, per cell, the share of service tokens (is the message empty? H first), repeats of
@@ -140,9 +148,10 @@ configs/                   batch configs: mock.json (smoke), main.example.json (
                            with it, #55), latent_window.json (window limit of the shared cache, #63),
                            channel_check.json (every latent channel with identity and soft translation, #68, and
                            the carrier-vs-content runs: L-16 hard, @say_start, H soft @say_start, #81),
-                           aa_runtime.json (T on the backend and on the latent engine, same seeds, #70)
+                           aa_runtime.json (T on the backend and on the latent engine, same seeds, #70),
+                           pilot_32b.json (the pilot of the main question on Qwen3-32B, #83)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
-                           in git; data/channel_check/ the channel check (#68)
+                           in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -207,10 +216,15 @@ python experiments/07_model_selection/run.py q3-4b-q4 try5 --prompt rules4 --log
 python experiments/07_model_selection/analyse.py              # model-selection metrics, gates and ranking
 penumbra-batch configs/aa_runtime.json                         # A/A: 30 T games per runtime, same seeds (needs the GPU)
 python experiments/11_aa_runtime/compare.py                    # A/A: paired McNemar / sign tests of the two runtimes
+penumbra-batch configs/pilot_32b.json --dry-run                # the 32B pilot: 7 runs x 30 games (#83)
+# experiments/13_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
+python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
+python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and
-`models/Qwen3-4B-Q4_K_M.gguf`. The scripts in `experiments/` need `.[experiments]`.
+`models/Qwen3-4B-Q4_K_M.gguf`, or the GGUF a batch config names in `"model"` (looked up in `models/`, then in
+`$PENUMBRA_MODELS_DIR`). The scripts in `experiments/` need `.[experiments]`.
 
 Without `--log`, the table appends to **tracked** files: `data/pilot/games.jsonl`, or `data/mock/games.mock.jsonl`
 with `--mock`; the batch runner appends to the config's `log` key (the same tracked files when the key is missing).
@@ -299,7 +313,8 @@ command lists are concise and factual, not lessons.
   are marked `gpu` (deselected by default in `pyproject.toml`, skipped without `llama_cpp` or the model file)
   and run by hand: `python -m pytest -m gpu` before a real batch, on the laptop or the GPU that will play it.
 - **VRAM spills silently.** The laptop GPU runs with sysmem fallback, so running out of VRAM moves memory
-  to system RAM instead of raising. Keep `GpuWatch` (`budget_gib`, default 6.5) on for real runs.
+  to system RAM instead of raising. Keep `GpuWatch` (`budget_gib`, default 6.5) on for real runs. On a Linux
+  cloud GPU running out raises instead, and `budget_gib` is checked against the whole GPU (34 for the 32B pilot).
 - **Moving a name between modules:** grep `penumbra/` and `tests/` for every import of it. Open PRs that
   still use the old path break `main` once both are merged (this happened with `CHANNELS`, #44).
 - Tensors (`*.npz`, `*.npy`, `*.pt`), models and `data/logs/` are git-ignored. Small result files under

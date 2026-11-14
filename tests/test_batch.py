@@ -149,6 +149,10 @@ def test_game_ids_never_repeat(monkeypatch):
     ({"mock": False, "server": {"url": "http://127.0.0.1:8080"}}, "server"),
     ({"server": {"url": "http://127.0.0.1:8080", "model": "m.gguf"}}, "not with mock"),
     ({"mock": False, "server": {"url": "http://127.0.0.1:8080", "model": "m.gguf"}}, "latent channels"),
+    ({"model": "Qwen3-32B-Q4_K_M"}, "model: a .gguf"),
+    ({"model": 32}, "model: a .gguf"),
+    ({"mock": False, "model": "m.gguf", "server": {"url": "http://127.0.0.1:8080", "model": "m.gguf"},
+      "runs": [{"channel": "T", "n": 1}]}, "not with \"server\""),
 ])
 def test_config_errors(make_config, over, message):
     with pytest.raises(batch.ConfigError, match=message):
@@ -181,6 +185,59 @@ def test_a_server_model_is_part_of_the_logged_settings(make_config):
     config = batch.load_config(make_config(mock=False, server={"url": "http://127.0.0.1:8080", "model": "m.gguf"},
                                            runs=[{"channel": "T", "n": 1}]))
     assert batch.logged_settings(config["runs"][0]["settings"], config)["model"] == "m.gguf"
+
+
+def test_the_config_names_the_in_process_model(make_config, tmp_path, monkeypatch):
+    default = batch.load_config(make_config(mock=False))
+    assert default["model"] == engine.MODEL_FILE and default["model_path"] == engine.MODEL_PATH
+    assert batch.logged_settings(default["runs"][0]["settings"], default)["model"] == engine.MODEL_FILE
+    config = batch.load_config(make_config(mock=False, model="Qwen3-32B-Q4_K_M.gguf"))
+    assert config["model"] == "Qwen3-32B-Q4_K_M.gguf"
+    assert {batch.logged_settings(r["settings"], config)["model"] for r in config["runs"]} == {"Qwen3-32B-Q4_K_M.gguf"}
+    assert "model: " in batch.describe(config, batch.plan(config, {}))
+    mocked = batch.load_config(make_config())
+    assert "model: " not in batch.describe(mocked, batch.plan(mocked, {}))
+    mock = batch.load_config(make_config(model="Qwen3-32B-Q4_K_M.gguf"))  # mock ignores it
+    from penumbra.runtime.llm import MockBackend
+    assert batch.logged_settings(mock["runs"][0]["settings"], mock)["model"] == MockBackend.name
+
+
+def test_a_bare_model_name_is_found_in_models_then_in_penumbra_models_dir(tmp_path, monkeypatch):
+    monkeypatch.delenv("PENUMBRA_MODELS_DIR", raising=False)
+    name = "Not-In-Models-Q4_K_M.gguf"
+    assert batch.model_path(name) == engine.ROOT / "models" / name  # the error names models/
+    (tmp_path / name).write_bytes(b"GGUF")
+    monkeypatch.setenv("PENUMBRA_MODELS_DIR", str(tmp_path))
+    assert batch.model_path(name) == tmp_path / name
+    assert batch.model_path("models/x.gguf") == engine.ROOT / "models" / "x.gguf"
+    assert batch.model_path(str(tmp_path / name)) == tmp_path / name
+
+
+def test_the_backend_loads_the_configs_model(make_config, tmp_path, monkeypatch):
+    from penumbra.runtime import llm
+
+    gguf = tmp_path / "Qwen3-32B-Q4_K_M.gguf"
+    gguf.write_bytes(b"GGUF")
+    loaded = []
+    monkeypatch.setattr(llm, "LlamaBackend", lambda path, n_ctx: loaded.append((path, n_ctx)) or "backend")
+    monkeypatch.setattr(batch.time, "sleep", lambda s: None)
+    config = batch.load_config(make_config(mock=False, model=str(gguf), n_ctx=8192))
+    gpu = type("Gpu", (), {"mark_loaded": lambda self: None})()
+    assert batch.load_backend(config, gpu) == "backend" and loaded == [(gguf, 8192)]
+    with pytest.raises(FileNotFoundError, match="nothing.gguf"):
+        batch.load_backend(batch.load_config(make_config(mock=False, model=str(tmp_path / "nothing.gguf"))), gpu)
+
+
+def test_refuses_a_log_played_with_another_model(make_config, tmp_path):
+    config = batch.load_config(make_config(mock=False, model="Qwen3-32B-Q4_K_M.gguf", runs=[{"channel": "T", "n": 1}]))
+    run = config["runs"][0]
+    start = {"type": "start", "game_id": "g1", "batch_id": run["batch_id"], "game_index": 1,
+             "seed": batch.game_seed(run["seed"], 1), **batch.logged_settings(run["settings"], config)}
+    games = {(run["batch_id"], 1): {"complete": [start], "partial": []}}
+    assert batch.plan(config, games) == []
+    games[(run["batch_id"], 1)]["complete"] = [{**start, "model": engine.MODEL_FILE}]
+    with pytest.raises(batch.ConfigError, match="model 'Qwen3-4B-Q4_K_M.gguf' -> 'Qwen3-32B-Q4_K_M.gguf'"):
+        batch.plan(config, games)
 
 
 def test_named_runs_repeat_settings(make_config):
