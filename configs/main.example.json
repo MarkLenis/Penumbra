@@ -6,7 +6,7 @@
   "n_ctx": 4096,
   "budget_gib": 6.5,
   "order": "interleave",
-  "defaults": {"prompt": "fair", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
                "latent_translation": "soft", "speaking_order": "balanced"},
   "runs": [
     {"channel": "T", "n": 300},

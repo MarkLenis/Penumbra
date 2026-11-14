@@ -2,9 +2,9 @@
 
 **Date:** 2026-11-11 (set up; not run yet).
 **Issue:** #70. Related: #4 (model decision), #17 (main batch).
-**Data:** `data/aa_runtime/games.jsonl`, batches `aa-T-fair-nothink-qwen` (backend) and
-`aa-T-fair-nothink-qwen-rtlatent` (latent engine), from `configs/aa_runtime.json`.
-**Scope:** Qwen3-4B Q4_K_M in process on the laptop, prompt `fair`, sampling `qwen`, no thinking. Text channel
+**Data:** `data/aa_runtime/games.jsonl`, batches `aa-T-rules4-nothink-qwen` (backend) and
+`aa-T-rules4-nothink-qwen-rtlatent` (latent engine), from `configs/aa_runtime.json`.
+**Scope:** Qwen3-4B Q4_K_M in process on the laptop, prompt `rules4` (#99), sampling `qwen`, no thinking. Text channel
 only. llama-server is not part of it: the latent engine needs the in-process model.
 
 ## Question

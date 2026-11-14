@@ -50,7 +50,8 @@ on spoken lines only. Proposal: a teammate labels by J4 the decodes of 60 mafios
 32B pilot, and the `lens` threshold is the lowest one with precision ≥ 0.8 on them. Until then it stays 0.5 and the
 report says so.
 
-**The judge's model (decision D12, open).** The backend is a parameter:
+**The judge's model (decision D12): a local Qwen3-32B** in llama-server on the GPU that plays the 32B games, decided
+2026-11-14. The backend is a parameter:
 - `--server URL`: any GGUF in llama-server (`runtime.llm.ServerBackend`). The plan recommends a local Qwen3-32B on
   the GPU that plays the 32B games.
 - `--api MODEL --api-url URL`: an OpenAI-compatible chat API that returns log probabilities (`reveal.ApiBackend`).
@@ -86,7 +87,7 @@ one side only; `--batch` limits the batch IDs; `--limit` stops after that many n
 
 ## Results
 
-**With a judge model: not run yet.** No judge model runs in this environment (no GPU), and D12 is open.
+**With a judge model: not run yet.** No judge model runs in this environment (no GPU); D12 chose a local Qwen3-32B.
 
 **Pipeline check with the rule judge** (`validate.py --mock`, 2026-11-14): the rule judge is `confesses()`, so the
 "judge" and `confesses()` rows are the same, and they reproduce the counts of #59 per model (Qwen3-4B Q4_K_M: 13

@@ -1,7 +1,10 @@
 """What do the latent channels change? A report from games.jsonl and data/logs/latents/*.npz (both layouts:
 channels/tensors.py).
 
-    python penumbra\\analysis\\insights.py [--since 2026-10-04]
+    python penumbra\\analysis\\insights.py [--log games.jsonl] [--since 2026-10-04] [--prompt fair|rules4]
+
+One prompt per report (PROMPTS): fair, the pilot's prompt, or rules4, the prompt of the Qwen3-32B runs (#99). With no
+--prompt the report takes the one with more games in the log; games of the other are never pooled with it.
 
 1. Outcomes per channel: mafia win rate, and the villager's vote accuracy (the cleanest readout of what
    reached the villager, because it works on every channel), with 95% bootstrap intervals over games.
@@ -121,26 +124,34 @@ def coinflip_mafia_rate(gs):
     return total / len(gs)
 
 
-def load_games(path, since):
+PROMPTS = ("fair", "rules4")  # the prompts a report can compare channels on; never pooled (#99)
+
+
+def load_games(path, since, prompt=None):
+    """The complete batch games of one prompt, no thinking and Qwen sampling: `prompt`, or else the one of PROMPTS
+    with more such games in the log (fair on a tie)."""
     games = defaultdict(list)
     for line in Path(path).open(encoding="utf-8"):
         if line.strip():
             e = json.loads(line)
             games[e["game_id"]].append(e)
-    out = []
+    kept = []
     for gid, evs in games.items():
         s0 = evs[0]
         if evs[-1]["type"] != "result" or s0.get("mock") or not s0.get("batch_id"):
             continue
         if since and s0["game_id"] < since.replace("-", ""):
             continue
-        # comparable settings only: the fair prompt, no thinking, Qwen sampling
-        if s0.get("prompt") != "fair" or s0.get("thinking") or s0.get("sampling") != "qwen":
+        # comparable settings only: one prompt of PROMPTS, no thinking, Qwen sampling
+        if s0.get("prompt") not in PROMPTS or s0.get("thinking") or s0.get("sampling") != "qwen":
             continue
         if not s0.get("prompt_hash"):  # fair v1 (before the "To win" fix) recorded no hash
             continue
-        out.append(tensors.with_defaults(evs))
-    return out
+        kept.append(evs)
+    if prompt is None:
+        count = Counter(g[0]["prompt"] for g in kept)
+        prompt = max(PROMPTS, key=lambda p: (count[p], p == "fair"))
+    return [tensors.with_defaults(g) for g in kept if g[0]["prompt"] == prompt]
 
 
 def silent(game):
@@ -371,12 +382,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--log", default=str(ROOT / "data" / "pilot" / "games.jsonl"))
     ap.add_argument("--since", default=None, help="only games from this date on, e.g. 2026-10-04")
+    ap.add_argument("--prompt", choices=PROMPTS, default=None,
+                    help="the prompt to report on (default: the one with more games in the log)")
     args = ap.parse_args()
-    loaded = load_games(args.log, args.since)
+    loaded = load_games(args.log, args.since, args.prompt)
+    prompt = loaded[0][0]["prompt"] if loaded else (args.prompt or "fair")
     games = [g for g in loaded if not silent(g)]  # the silent-detective arm is section 8 only
     rows = outcomes(games)
     lines = ["# Latent channel insights", "",
-             "Settings compared: fair prompt, no thinking, Qwen sampling (T games with the same settings are the baseline).",
+             f"Settings compared: {prompt} prompt, no thinking, Qwen sampling (T games with the same settings are the baseline).",
              "Sections 1-7 leave out the silent-detective games; section 8 reports them.", "",
              "## 1. Outcomes per channel", "",
              "The villager is the swing vote: the detective votes for the mafioso from its own investigation, the",
