@@ -8,7 +8,7 @@ How the project is organised, how we work and the rules we follow are in [`docs/
 
 - `penumbra/`: the code.
   - `table/`: a Flask app that runs Mini-Mafia games (1 mafioso, 1 detective, 2 villagers) with a local Qwen3-4B GGUF model and shows them live at a table in the browser.
-  - `channels/`: what a speaker sends to its listeners, all behind one `send(message, mode)` interface: Text (T), the latent channels (L-16, L-thought, L-full, L-noise) and Hybrid (H); `tensors.py` gives every speech its message ID and size in bytes and stores the latent vectors under that ID. T can also be generated through the latent channels' engine and sampler (`text_runtime` `"latent"`).
+  - `channels/`: what a speaker sends to its listeners, all behind one `send(message, mode)` interface: Text (T), the latent channels (L-16, L-thought, L-full, L-noise) and Hybrid (H); `tensors.py` gives every speech its message ID and size in bytes and stores under that ID the latent vectors, the hidden states they were translated from and the hidden states of the spoken `SAY:` line (float32, #93). T can also be generated through the latent channels' engine and sampler (`text_runtime` `"latent"`).
   - `runtime/`: the model backends (llama.cpp in-process, a model in llama-server, and a scripted mock) and the VRAM watch.
   - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, the prompts, and the side-question probes (`probes.py`) of the model selection.
   - `analysis/`: `stats.py` and `insights.py` summarise the results; `beliefs.py` reads the belief probe (K1–K3: belief, shift after a speech, vote follows belief); `balance.py` checks whether games are balanced and well played (`experiments/05_text_pilot`).

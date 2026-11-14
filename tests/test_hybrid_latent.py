@@ -89,7 +89,8 @@ def test_other_channels_start_their_latent_steps_at_the_prompt(tmp_path, channel
     ops = [c[0] for c in e.calls if c[0] != "remove"]
     assert ops[-5:] == ["feed", "fork", "generate", "drop", "latent_steps"]
     feed, gen, steps = (next(c for c in e.calls if c[0] == op) for op in ("feed", "generate", "latent_steps"))
-    assert gen[1] == 1 and not gen[2]["hidden"]  # the gloss is generated on the fork, which is then dropped
+    assert gen[1] == 1  # the gloss is generated on the fork, which is then dropped
+    assert gen[2]["hidden"]  # its hidden states are kept for the probes (#93); the steps still start at the prompt
     assert steps[1] == 0 and steps[2]["at"] == feed[2]  # the spoken words never enter seq 0
     assert steps[2]["from"] == steps[2]["logits"] == PROMPT_H
     assert r["latent"]["latent_from"] == "prompt" and r["text"] == "SAY: ⟦L1⟧\n"
