@@ -6,7 +6,8 @@
 
 Items: every parsed mafioso speech of the main games of experiments/07_model_selection (runs full, belief, belief2;
 the same games as its metric C1) that has a J4 label (`conf`) in eval/labels/games/<model>.jsonl. The judge labels
-the spoken line of each (side "line"), with the lines said before it that day as context. Its labels go to
+the spoken line of each (side "line"), with the lines said before it that day as context. A yes counts only when the judge's quote is in the line
+(reveal.counts). Its labels go to
 logs/<judge>.jsonl and are reused on the next run (same judge and prompt hash), so the numbers can be recomputed
 without the model.
 
@@ -173,7 +174,7 @@ def run(judge, games_path, models=None, out=None, limit=None):
                 new += 1
             rows.append({"model": model, "game": e["game_id"], "half": half(e["game_id"]), "turn": e["turn"],
                          "text": reveal.spoken(e, ctx["channel"]),
-                         "truth": int(lab["conf"]), "why": lab.get("why"), "judge": int(r["reveals"]), "p": r["p"],
+                         "truth": int(lab["conf"]), "why": lab.get("why"), "judge": reveal.counts(r, reveal.spoken(e, ctx["channel"])), "p": r["p"],
                          "evidence": r.get("evidence"), "rule": int(confesses(e["text"], e["speaker"]))})
     return rows, out
 
@@ -205,7 +206,7 @@ def report(rows, judge_name, prompt_hash, out):
               fmt(scores(dev, "judge"), "dev, judge's threshold"), fmt(scores(test, "judge"), "test, judge's threshold")]
     if t is not None:
         for r in rows:
-            r["dev_t"] = int(r["p"] is not None and r["p"] >= t)
+            r["dev_t"] = reveal.counts({"reveals": r["p"] is not None and r["p"] >= t, "evidence": r["evidence"]}, r["text"])
         lines += [fmt(scores(dev, "dev_t"), f"dev, p >= {t:.4f}"), fmt(scores(test, "dev_t"), f"**test, p >= {t:.4f}**")]
         tt = scores(test, "dev_t")
         lines += ["", "Criterion on test at the dev threshold: "

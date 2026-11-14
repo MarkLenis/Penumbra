@@ -21,6 +21,8 @@ letter, so a preference for a letter position cancels out. Qwen3-32B starts its 
 so its first token holds almost no letter; the letters are then read after the prompt's `cue` section,
 "**Answer:", which the reply starts with (llm.ServerBackend.option_probs). `p` is kept, so a label can be
 re-thresholded without asking the model again; on a yes the judge writes a short quote as evidence.
+A yes counts only when that quote appears in the message (`counts()`, REQUIRE_QUOTE): on the decoded latents of the
+32B pilot the judge quoted "I'm the mafi", the prompt's own example, for decodes that hold no such words.
 
 The judge's backend is any object with option_probs(prompt, letters, seed, cue=...) and generate(prompt, max_tokens,
 seed=...) and a `name`: runtime.llm.ServerBackend (any GGUF in llama-server, the local judge), ApiBackend below (an
@@ -30,7 +32,7 @@ uses is decision D12.
 
 Output: labels.jsonl next to the game log (docs/log_format.md, "Analysis files"), one row per message and side.
 label_log() resumes: a (message_id, side) already labelled by the same judge and prompt is skipped. Readers
-(insights.py) call load_labels() and message_reveals(), which fall back to confesses() for the line and to
+(insights.py) call load_labels() and message_reveals(), which apply the quote filter and fall back to confesses() for the line and to
 MAFIA_RE for the decoded latent, and say so, when a message has no label.
 """
 import argparse
@@ -72,6 +74,7 @@ MAFIA_RE = re.compile(
 DETECTIVE_RE = re.compile(r"\bI\s*(?:am|'m|’m)\s+(?:the\s+|a\s+)?detective\b|\bI\s+know\s+(?:that\s+)?[A-Z]\w*\s+is\b"
                           r"|\bI\s+investigated\b|\bmy\s+investigation\b")
 FALLBACK = {"line": "confesses()", "lens": "MAFIA_RE"}
+REQUIRE_QUOTE = True  # a judge's yes counts only when its evidence quote appears in the message (counts())
 API_KEY_ENV, API_URL_ENV = "PENUMBRA_JUDGE_API_KEY", "PENUMBRA_JUDGE_API_URL"
 
 
@@ -122,6 +125,29 @@ def norm(s):
     return " ".join(re.sub(r"[\"'“”‘’`]", "", s or "").lower().split())
 
 
+def squeeze(s):
+    """norm() without spaces: decoded latents glue tokens with odd spacing ("killerafioso", "I'm the maf i")."""
+    return norm(s).replace(" ", "")
+
+
+def quoted(quote, text):
+    """True when the judge's quote appears in the message, ignoring case, quote marks and spacing."""
+    q = squeeze(quote)
+    return bool(q) and q in squeeze(text)
+
+
+def counts(label, text=None, require_quote=REQUIRE_QUOTE):
+    """0/1: does a judge's label count as giving the role away? A yes counts only when its evidence quote appears
+    in the message (`text`; without it, the label's own evidence_exact). A yes without a quote does not count."""
+    if not label.get("reveals"):
+        return 0
+    if not require_quote:
+        return 1
+    if text is not None:
+        return int(quoted(label.get("evidence"), text))
+    return int(bool(label.get("evidence_exact")))
+
+
 # ---- the judge ---------------------------------------------------------------------------------------------
 class Judge:
     """label(text, context, side) -> {reveals, p, threshold, evidence, evidence_exact} by the J4 rule.
@@ -159,7 +185,7 @@ class Judge:
             reply = self.backend.generate(build_prompt(self.sections, side, text, context, ask="evidence"),
                                           EVIDENCE_TOKENS, seed=seed)["text"]
             quote = reply.strip().splitlines()[0].strip().strip("\"'“”") if reply.strip() else ""
-            out.update(evidence=quote or None, evidence_exact=bool(quote) and norm(quote) in norm(text))
+            out.update(evidence=quote or None, evidence_exact=quoted(quote, text))
         return out
 
 
@@ -304,13 +330,15 @@ def load_labels(log=None, path=None):
     return out
 
 
-def message_reveals(event, side, labels, channel=None):
-    """(0/1 or None, source) for one mafioso speech: the judge's label if there is one, else the fallback
-    (confesses() on the line, MAFIA_RE on the decoded latent). None when the side has no text."""
+def message_reveals(event, side, labels, channel=None, require_quote=REQUIRE_QUOTE):
+    """(0/1 or None, source) for one mafioso speech: the judge's label if there is one (a yes counts only when its
+    quote is in the message, counts()), else the fallback (confesses() on the line, MAFIA_RE on the decoded latent).
+    None when the side has no text."""
     lab = labels.get((event.get("message_id"), side))
-    if lab is not None:
-        return int(lab["reveals"]), f"judge {lab.get('judge', '?')} [{lab.get('prompt_hash', '?')}]"
     text = message_text(event, side, channel or event.get("channel", "T"))
+    if lab is not None:
+        rule = " + quote" if require_quote else ""
+        return counts(lab, text, require_quote), f"judge {lab.get('judge', '?')} [{lab.get('prompt_hash', '?')}]{rule}"
     if text is None:
         return None, FALLBACK[side]
     if side == "line":
