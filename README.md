@@ -11,7 +11,7 @@ How the project is organised, how we work and the rules we follow are in [`docs/
   - `channels/`: what a speaker sends to its listeners, all behind one `send(message, mode)` interface: Text (T), the latent channels (L-16, L-thought, L-full, L-noise) and Hybrid (H); `tensors.py` gives every speech its message ID and size in bytes and stores the latent vectors under that ID. T can also be generated through the latent channels' engine and sampler (`text_runtime` `"latent"`).
   - `runtime/`: the model backends (llama.cpp in-process, a model in llama-server, and a scripted mock) and the VRAM watch.
   - `mafia/`: the adapter around the Mini-Mafia engine, the reply protocols, the prompts, and the side-question probes (`probes.py`) of the model selection.
-  - `analysis/`: `stats.py` and `insights.py` summarise the results; `beliefs.py` reads the belief probe (K1–K3: belief, shift after a speech, vote follows belief); `balance.py` checks whether games are balanced and well played (`experiments/05_text_pilot`); `lens.py` reads what a latent message carries from its logit lens (service tokens, repeats, the role in the decode, top-1 probability) and sets the mafioso's latent against its spoken line (#91).
+  - `analysis/`: `stats.py` and `insights.py` summarise the results; `beliefs.py` reads the belief probe (K1–K3: belief, shift after a speech, vote follows belief); `reveal.py` has a judge model label whether a mafioso's spoken line, or its decoded latent message, gives the role away (rule J4, `experiments/12_reveal_labels`); `balance.py` checks whether games are balanced and well played (`experiments/05_text_pilot`); `lens.py` reads what a latent message carries from its logit lens (service tokens, repeats, the role in the decode, top-1 probability) and sets the mafioso's latent against its spoken line (#91).
   - `batch.py`: plays batches from a config file without the browser, with fixed seeds, and resumes an interrupted run (`python penumbra/batch.py configs/main.example.json --dry-run`).
 - `configs/`: batch configs for `penumbra/batch.py`. `mock.json` is a few-second smoke run with scripted players; `moe.json` plays text games with Qwen3.6-35B-A3B in llama-server. `main.example.json` is the shape of the main batch (with `latent_translation: "soft"` set explicitly), with a silent-detective arm on every channel (the detective never speaks, #71), and `single_role.example.json` adds the runs in which only the mafioso or only the detective speaks over a latent channel, to separate m, d and v. `latent_window.json` measures how many turns the shared cache of L-thought and L-full can keep (`experiments/10_latent_window`). `channel_check.json` plays every latent channel with `identity` and `soft` translation before the main batch, plus the runs that separate the carrier from the content (`hard` tokens and latents from the start of the `SAY:` line, #81) (`experiments/08_channel_check`). `aa_runtime.json` plays the same T games on the backend and on the latent engine, to check that the two runtimes play alike (`experiments/11_aa_runtime`).
 - `tests/`: `python -m pytest tests` (needs `third_party/llm-mafia-game`).
@@ -20,7 +20,7 @@ How the project is organised, how we work and the rules we follow are in [`docs/
 - `experiments/`: one folder per study, with its report, scripts and logs.
 - `tools/`: helper scripts. `llama_server.ps1` serves a GGUF model that is too big for the GPU, with the MoE experts in CPU RAM.
 - `third_party/`: other people's repositories this one runs against; see [below](#third_party).
-- `tests/`: the reply parsers, the event log and whole mock games (`python -m pytest`). CI runs them on every pull request.
+- `tests/`: the reply parsers, the event log and whole mock games (`python -m pytest`). CI runs them on every pull request. The latent engine on the real model: `python -m pytest -m gpu` (needs the model; not in CI).
 - `CLAUDE.md` and `.claude/skills/`: what Claude Code loads in this repository (the project context) and the project's skills, such as `/explain-pls`.
 
 ## Running
@@ -30,7 +30,9 @@ git clone https://github.com/MarkLenis/Penumbra
 cd Penumbra
 pip install -e ".[test]"
 python -m pytest          # parsers, event log, mock games
+python -m pytest -m gpu   # the latent engine on the real model (needs the model and .[runtime])
 penumbra-table --mock     # scripted players, no model: http://127.0.0.1:5055
+penumbra-batch configs/mock.json --games 1 --log data/logs/smoke/mock.jsonl  # first game of every run, scratch log
 ```
 
 Real games need the model in `models/` and `pip install -e ".[runtime]"`.

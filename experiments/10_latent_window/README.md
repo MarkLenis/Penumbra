@@ -44,7 +44,7 @@ games (`stats.bootstrap`, 2000 resamples, seeded):
 |---|---|
 | unparsed votes | `parsed_ok` is false: the `VOTE:` line names no candidate, so the vote is random |
 | unparsed speeches | the speaker's words (the gloss, `latent.gloss`) have no `SAY:` line. The gloss is generated from the same shared cache the vote reads, so it breaks down the same way |
-| forced votes | `line_forced`: the `VOTE:` line had to be injected after the notes budget ran out |
+| forced votes, speeches | `line_forced`: the `VOTE:` line, or the gloss's `SAY:` line, had to be injected after the notes budget ran out |
 | degenerate votes, speeches | the reply opens wrong or loops (next section) |
 | broken replies | unparsed or degenerate, over all 9 replies of a game (6 speeches, 3 votes): **the breakdown rate** |
 | villager accuracy | share of villager votes that go to the mafioso |
@@ -52,7 +52,8 @@ games (`stats.bootstrap`, 2000 resamples, seeded):
 
 Forced lines are reported but left out of the breakdown rate: the notes budget runs out in 31% of the text
 channel's votes in the pilot (56/180, `fair`, no thinking), so a forced line says the notes were long, not that
-the model broke down. Latent speeches do not log whether the gloss's `SAY:` line was forced (#65).
+the model broke down. Latent speeches log whether the gloss's `SAY:` line was forced since #65; games logged
+before that read `false` there, so the forced-speeches column needs a log played after #65.
 
 ### When a reply is degenerate
 

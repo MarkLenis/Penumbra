@@ -480,13 +480,15 @@ class LatentChannel(Channel):
         return text, ntok, forced, ptok
 
     def _speech(self, agent, prompt, budget, params, stop_fn, force, on_token, t0, mid=None):
+        """A speech over the channel. line_forced is the flag of the generation whose words are logged: the gloss on
+        L-*, the sent text on H (#65)."""
         self.n += 1
         lid = self.n
-        forced = False  # logged for say_start only: whether SAY: was injected before the latent steps (#65)
+        forced = False  # on say_start: whether SAY: was injected before the latent steps (#81)
         if not self.e:  # mock: text from the mock backend, random "latents"
             r = self.text_backend.generate(MARK_RE.sub("(latent message)", prompt), budget, agent=agent,
                                            stop_fn=stop_fn, force=force, on_token=on_token)
-            words, ntok, ptok = r["text"], r["tokens"], r["prompt_tokens"]
+            words, ntok, ptok, forced = r["text"], r["tokens"], r["prompt_tokens"], r["line_forced"]
             vecs, lens, lens_p = self._noise(self.steps), [["(mock)"]] * self.steps, None
         else:
             if self.shared:
@@ -515,13 +517,13 @@ class LatentChannel(Channel):
                 ntok += len(notes_toks)
             elif self.latent_from == "say":
                 # H: the words are generated in seq 0 itself, and the latent steps continue after the spoken line
-                words, ntok, _ = self.e.generate(0, lg, budget, params, self.rng, stop_fn, force, on_token,
-                                                 hidden=True)
+                words, ntok, forced = self.e.generate(0, lg, budget, params, self.rng, stop_fn, force, on_token,
+                                                      hidden=True)
                 lg, h = self.e.state()
             else:
                 # what it would have said (gloss), from a fork; the latent steps start at the end of the prompt
                 self.e.fork()
-                words, ntok, _ = self.e.generate(1, lg, budget, params, self.rng, stop_fn, force, on_token)
+                words, ntok, forced = self.e.generate(1, lg, budget, params, self.rng, stop_fn, force, on_token)
                 self.e.drop()
             vecs, lens, lens_p = self.e.latent_steps(0, h, lg, self.steps, translation=self.translation)
             if self.channel == "L-noise":
