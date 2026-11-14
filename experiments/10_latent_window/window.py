@@ -9,6 +9,8 @@ cell it reports, with 95% bootstrap intervals over games:
     unparsed speeches   the speaker's words (the gloss) have no SAY: line. On L-thought and L-full the gloss is
                         generated from the same shared cache the vote reads, so it breaks down the same way
     forced votes        the VOTE: line had to be injected (line_forced); reported, not part of the criterion
+    forced speeches     the gloss's SAY: line had to be injected (line_forced, logged on latent speeches since
+                        #65; games logged before that read false); reported, not part of the criterion
     degenerate          a vote or gloss that starts wrong or loops, see degenerate()
     broken replies      unparsed or degenerate, over all votes and speeches: the breakdown rate
     villager accuracy   share of villager votes for the mafioso
@@ -114,6 +116,7 @@ METRICS = [  # (column, stat(games) -> value or None)
     ("unparsed votes", share(lambda e: e["_unparsed"], "vote")),
     ("unparsed speeches", share(lambda e: e["_unparsed"], "speech")),
     ("forced votes", share(lambda e: bool(e.get("line_forced")), "vote")),
+    ("forced speeches", share(lambda e: bool(e.get("line_forced")), "speech")),
     ("degenerate votes", share(lambda e: e["_degenerate"], "vote")),
     ("degenerate speeches", share(lambda e: e["_degenerate"], "speech")),
     ("broken replies", share(broken)),

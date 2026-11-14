@@ -1,5 +1,5 @@
 {
-  "description": "Channel check before the main batch (issue #68, experiments/08_channel_check): can a listener read each latent channel at all, and with which latent_translation? Every latent channel with identity and with soft, T once, 30 games each. One seed for every run, so game i is paired across runs. Prompt, sampling and the other settings as in configs/main.example.json. Check with: python experiments/08_channel_check/check.py",
+  "description": "Channel check before the main batch (issue #68, experiments/08_channel_check): can a listener read each latent channel at all, and with which latent_translation? Every latent channel with identity and with soft, T once, 30 games each. Four more runs separate the carrier from the content (#81): L-16 hard (ordinary token embeddings, steps from the prompt), L-16 soft and L-16 hard with latent_from say_start (steps from the start of the SAY: line; hard there should play close to T), and H soft from say_start (H without the latents after the end of the reply). One seed for every run, so game i is paired across runs. Prompt, sampling and the other settings as in configs/main.example.json. Check with: python experiments/08_channel_check/check.py",
   "name": "channel_check",
   "seed": 20261111,
   "log": "data/channel_check/games.jsonl",
@@ -19,6 +19,10 @@
     {"channel": "H", "n": 30, "latent_translation": "identity"},
     {"channel": "H", "n": 30, "latent_translation": "soft"},
     {"channel": "L-noise", "n": 30, "latent_translation": "identity"},
-    {"channel": "L-noise", "n": 30, "latent_translation": "soft"}
+    {"channel": "L-noise", "n": 30, "latent_translation": "soft"},
+    {"channel": "L-16", "n": 30, "latent_translation": "hard"},
+    {"channel": "L-16", "n": 30, "latent_translation": "soft", "latent_from": "say_start"},
+    {"channel": "L-16", "n": 30, "latent_translation": "hard", "latent_from": "say_start"},
+    {"channel": "H", "n": 30, "latent_translation": "soft", "latent_from": "say_start"}
   ]
 }
