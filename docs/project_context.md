@@ -76,8 +76,11 @@ STAGE 1  four-agent study
                                                    #83 pilot on Qwen3-32B (cloud GPU): L-16 soft @say_start and H, 7 x 30 games
                                                    #99 rules4 on the 32B (prompt of every 32B config; 30-game text screen before #17)
                                                    #108 judge on the decoded latents (quote filter, hand labels, precision/recall) ─▶ reading the main question
+                                                   #5 plan of the main batch: cells, power, cost, the criterion written before the run (experiments/15_main_plan)
+                                                   #115 role probe with folds grouped by game ─▶ reading #17 (not needed to play it)
                                                                ▼
-                               #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
+                               #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
+                               #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
                                                                ▼
@@ -124,6 +127,15 @@ away" means the model does not lie in its latent state. `check.py` and `window.p
 The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, a yes only when the judge's quote is in
 the message (#108), else `confesses()` and a regex.
 
+Main batch, phase one (#5, #17): `configs/main.json` plays the pilot's settings in nine runs, 1,920 games: T, L-16
+soft @say_start and H soft @say_start at 240 games, L-16 hard @say_start and L-noise soft @say_start at 120, and T,
+L-16 soft @say_start, H soft @say_start and L-noise soft @say_start with the detective silent at 240.
+`experiments/15_main_plan/README.md` is the plan written before the run: the comparisons that decide between the
+three findings (K1: the probe's "vectors minus words" on L-16 soft @say_start, interval wholly above 0; K2: the
+villager's vote with the detective silent against T-silent and L-noise-silent; K3: L-16 against L-noise), the power at
+these numbers of games and the cost (about 19 GPU hours). No game of it is played before the team says so; the
+judge's prompt (#112) is needed before the log is labelled, not before the games.
+
 Role probes (#14): `penumbra/analysis/role_probe.py` asks whether a latent message carries more of the role than its
 words: mafioso-vs-villager probes on the sent vectors, the hidden states before translation and the spoken line's
 states, against the words of the same speeches (AUROC per cell, the difference paired by game). On the 32B pilot the
@@ -161,9 +173,11 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            lens_p; the mafioso's latent vs its spoken line, #91), role_probe.py (mafioso vs
                            villager probes on the vectors, hidden states and spoken line's states against the
                            words of the same speeches, AUROC per channel, #14)
-configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
-                           the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
-                           with it, #55), latent_window.json (window limit of the shared cache, #63),
+configs/                   batch configs: mock.json (smoke), main.json (phase one of the main batch on Qwen3-32B,
+                           #17: nine runs, 1,920 games; plan in experiments/15_main_plan), main.example.json (the
+                           shape with every channel, with the silent-detective arm, #71), single_role.example.json
+                           (the single-role runs that pair with it, #55), latent_window.json (window limit of the
+                           shared cache, #63),
                            channel_check.json (every latent channel with identity and soft translation, #68, and
                            the carrier-vs-content runs: L-16 hard, @say_start, H soft @say_start, #81),
                            aa_runtime.json (T on the backend and on the latent engine, same seeds, #70),
@@ -244,6 +258,8 @@ python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --p
 # experiments/13_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
 python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
+penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,920 games (#17)
+python experiments/15_main_plan/power.py [--units-per-hour 6]  # its power and cost from the pilot (#5)
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and
