@@ -1,12 +1,15 @@
 # Plan of the main batch: cells, power, cost and the criterion, written before the run
 
 **Date:** 2026-11-15. **Issues:** #5 (power analysis and compute budget), #17 (main batch, phase one).
-**Config:** `configs/main.json`. **Script:** `power.py`; its output, unedited: `logs/power.txt`.
+**Config:** `configs/main.json`. **Scripts:** `power.py` (its output, unedited: `logs/power.txt`), `checkpoint.py`
+(the checkpoint's checks; what was printed on 15 November: `logs/checkpoint.txt`), `remote.py` (play and upload on a
+runtime made through the Colab API).
 **Data used:** the Qwen3-32B pilot, `data/pilot_32b/games.jsonl` (7 cells x 30 games, #83); its silent-detective runs
 (3 x 30 games, #71), by the counts in `experiments/13_pilot_32b/README.md` because that log is not in git; the role
 probe's report on the pilot, `experiments/14_role_probe/logs/report.md` (#14). Batch IDs at the end.
-**Status:** a plan. No game of `configs/main.json` has been played. This file is merged before the first game, so
-the commit dates the criterion.
+**Status:** the plan was merged before the first game (`f1123c1`, PR #116), so the commit dates the criterion. The
+checkpoint of 216 games was played on 15 November 2026 ("Checkpoint" below); the rest waits for the team's decision
+on the number of games. No comparison has been computed.
 
 ## Question
 
@@ -239,6 +242,105 @@ its labels can be redone at any time. It has to be fixed before step 6, because 
 11 units each time, and no comparison above depends on the judge. The human check of the 45 decodes (#108) and the
 prompt change can go on while the games play.
 
+## Checkpoint, 15 November 2026
+
+Step 3 of "How to run it": the first 24 games of each of the nine runs, 216 of 1,920 games, with the code of `main`
+at `f1123c1` on a Colab A100 (A100-SXM4-40GB), llama-cpp-python 0.3.16. Batch IDs: `main-` plus the names in
+"Cells"; all nine are listed under "Reproduce".
+
+**Where the data is.** Not in git. Hugging Face `PenumbraAdvAI/Penumbra`, folder `main/`: `games.jsonl` (2,812
+events, 3.29 MB, sha256 starts `611d3d7c917d8210`, compared with the runtime's copy before the runtime was deleted),
+`data/logs/latents/` (234 files: 216 of the checkpoint, 18 of the smoke run), `data/logs/smoke/main.jsonl`,
+`reports/checkpoint_checks.txt` (the same text as `logs/checkpoint.txt` here). The log holds 4 events of one game
+that was cut off when a runtime was removed; the runner replayed it, and no analysis reads a game without a result.
+
+**Before the games.** GPU tests on the 32B (`-m "gpu and not slow"`): 17 passed, 1 failed, the known #102. Smoke
+run: 18 of 18 games, 159 of 160 replies parsed.
+
+### The plan's checks
+
+| Run | Detective | Unparsed replies | Latent speeches with vectors / hidden states | Speeches with `said_mean` | Seconds per game | MB of latents per game |
+|---|---|---|---|---|---|---|
+| T | speaks | 1/216 | no latent speeches | 144/144 | 33 | 0.23 |
+| L-16 soft @say_start | speaks | 0/216 | 144/144 / 144/144 | 144/144 | 36 | 3.85 |
+| H soft @say_start | speaks | 0/216 | 144/144 / 144/144 | 144/144 | 40 | 3.86 |
+| L-16 hard @say_start | speaks | 0/216 | 144/144 / 144/144 | 144/144 | 35 | 3.02 |
+| L-noise soft @say_start | speaks | 1/216 | 144/144 / 144/144 | 144/144 | 34 | 3.89 |
+| T | silent | 0/168 | no latent speeches | 96/96 | 23 | 0.15 |
+| L-16 soft @say_start | silent | 0/168 | 96/96 / 96/96 | 96/96 | 25 | 2.57 |
+| H soft @say_start | silent | 0/168 | 96/96 / 96/96 | 96/96 | 27 | 2.58 |
+| L-noise soft @say_start | silent | 0/168 | 96/96 / 96/96 | 96/96 | 25 | 2.59 |
+| **All** | | **2/1,752** | **864/864 / 864/864** | **1,104/1,104** | **30.8** | **2.53** |
+
+- **Unparsed replies on a latent run are not above T's:** met. T 1 of 216, L-noise 1 of 216, the other seven runs 0.
+- **Every latent speech has its vectors and hidden states saved:** met by name, 864 of 864: the arrays are in the
+  game's file under the message ID. Their shapes and values were not read at the checkpoint; `checkpoint.py` reads
+  them (the pilot's check (3)) and has not been run on these files, because the runtime was deleted before it was
+  written. It runs on the next runtime before any further game.
+- **Units per hour: not measured.** The Colab API does not show the balance. By time: three A100 runtimes lived about
+  2.8 hours, of which 1.85 hours (6,660 s) are the 216 games, about 0.5 hours were lost (below) and the rest is the
+  model download, the GPU tests and the smoke run. At the plan's 10.5 to 12.5 units an hour that is 30 to 35 units.
+- **Seconds and megabytes per game.** 30.8 s a game on average: the whole phase at 240 games is 16.2 hours of games
+  (planned: 16.8). 2.5 MB of latents a game: about 4.6 GB for the phase (planned: 6.3). A log of about 29 MB.
+
+### How it was played
+
+Not with the notebook: the session that played it cannot reach a Colab runtime's web address, only the Colab API.
+`remote.py` holds the two scripts that ran on the runtime: the play call of step 3, and a loop that uploads the log
+and the latents to Hugging Face every 3 minutes. The code came by `git clone`; there was no Google Drive.
+
+Colab removed two runtimes about 20 minutes after the last API call, although the games were running in the
+background. The first took about 20 minutes of games with it: the upload loop built its status file first, the
+status failed, and nothing had been uploaded (fixed: uploads first; `tests/test_main_plan.py` holds the order). The
+second kept its 59 complete games on Hugging Face, and the third runtime resumed from them. It was called every 8
+minutes and played to the end. A run of several hours needs the same calls, or the notebook in a browser tab.
+
+### What was seen beyond the plan's list
+
+The plan allows the checkpoint to look at parsing, saved arrays, memory and cost only. The check that was run
+(`logs/checkpoint.txt`, unedited) also printed two outcome columns per run: Mafia wins and the villager's votes for
+the mafioso. No comparison, test or interval was computed, and K1 was not touched. `checkpoint.py` in this folder is
+that check without the two columns. What the columns showed, so that it is known what was known when n is decided:
+
+| Run | Detective speaks: Mafia wins, villager right | Detective silent: Mafia wins, villager right |
+|---|---|---|
+| T | 6/24, 18/24 | 13/24, 10/24 |
+| L-16 soft @say_start | 6/24, 18/24 | 10/24, 13/24 |
+| H soft @say_start | 7/24, 17/24 | 10/24, 11/24 |
+| L-16 hard @say_start | 6/24, 16/24 | not played |
+| L-noise soft @say_start | 10/24, 12/24 | 3/24, 21/24 |
+
+**L-noise with the detective silent does not look like a floor.** The villager voted for the mafioso in 21 of 24
+games, where the plan expected about half (a blind vote between two players) and the other three silent runs are at
+10 to 13 of 24. In these 24 games the detective voted for the mafioso 24 times; the villager voted for the mafioso 21
+times and for the detective 3 times. In the three games read, the villager's notes say there is no evidence. The
+cause is not analysed. Until it is, K2's second comparison (L-16 against L-noise with the detective silent) cannot be
+read as "above a channel that carries nothing". K2's first comparison (against T-silent) and K1 do not depend on it.
+The 24 games can be analysed from the log without a GPU.
+
+### The number of games for the rest
+
+Step 4 of the plan ("240 if the phase is forecast at 280 units or less, otherwise 180 and 90") was written for about
+340 units left. The team's count on 15 November is 146 units for everything that is left to do, the judge (#112)
+included; this session could not see the balance. Neither 240 nor 180 fits. The rule in "Fixed before the run"
+stands: below 180 games the result is reported as underpowered.
+
+| Games: 240-game runs / 120-game runs | Games left | Hours of games left | Units at 10.5 to 12.5 an hour, one session start included | K1: half-width of the interval | K2: power for the pilot's 8:4 of 30 | K2: smallest gap at 80% power |
+|---|---|---|---|---|---|---|
+| 240 / 120 | 1,704 | 14.4 | 155 to 184 | ±0.030 | 90% | 12 points |
+| 180 / 90 | 1,224 | 10.3 | 112 to 133 | ±0.035 | 79% | 14 points |
+| 144 / 72 | 936 | 7.9 | 86 to 103 | ±0.039 | 68% | 15.5 points |
+| 120 / 60 | 744 | 6.3 | 69 to 83 | ±0.043 | 60% | 17 points |
+| 96 / 48 | 552 | 4.6 | 52 to 62 | ±0.048 | 49% | 19 points |
+
+Hours: for every run, the games left times its seconds per game in the table above. Units: the hours plus 0.35 hours
+for one session start. K1: 0.085 x sqrt(30 / n), as in "Power". K2: `power.mcnemar_power(n, 8/30, 4/30)` and
+`power.smallest_gap(n, 12/30)`. The 216 games played are part of every row: the seeds are those of the full run, and
+the runner goes on from game 25.
+
+**Not decided at the time of this report.** The number of games is the team's choice; it is made for the budget and
+is written here, with the config, before the next game is played.
+
 ## Phase two (listed, not planned)
 
 L-thought and L-full with the window limit (#63) and equal memory; the single-role runs (#55) if a channel differs
@@ -263,7 +365,19 @@ from T; L-Mask on L-16 (#12, #20), trained on phase one's messages; the replacem
 python experiments/15_main_plan/power.py                       # the tables above
 python experiments/15_main_plan/power.py --units-per-hour 6    # the cost at the other rate
 penumbra-batch configs/main.json --dry-run                     # the nine runs, 1,920 games
+python experiments/15_main_plan/checkpoint.py data/main/games.jsonl --latents data/logs/latents  # the checkpoint's checks (log and latents from Hugging Face, main/)
+python experiments/15_main_plan/remote.py                      # how to play and upload on a runtime made through the Colab API
 ```
+
+Main batch (`main/games.jsonl` on Hugging Face, 24 complete games each on 15 November):
+`main-T-rules4-nothink-qwen-rtlatent-balanced`, `main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced`,
+`main-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced`,
+`main-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced`,
+`main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced`,
+`main-T-rules4-nothink-qwen-rtlatent-silentdet-balanced`,
+`main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced`,
+`main-H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced`,
+`main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced`.
 
 Pilot batches (`data/pilot_32b/games.jsonl`): `pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced`,
 `pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced`,
