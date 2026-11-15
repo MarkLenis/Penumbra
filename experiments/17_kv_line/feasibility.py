@@ -19,8 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import kvcells as kc  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repo root
+from penumbra.channels import kvcells as kc  # noqa: E402  (the primitives, moved into the package)
 
 LOG = []
 RESULTS = []

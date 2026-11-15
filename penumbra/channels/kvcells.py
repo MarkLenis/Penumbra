@@ -1,10 +1,11 @@
 """Primitives for moving the KV cells of a spoken line from a speaker's context into a listener's (experiment 17).
 
-Proposed for LatentEngine, not wired into the game. Every function takes the llama_cpp module and a llama_context
-pointer: from LatentEngine, `kc.park(eng.L, eng.ctx, ...)`; LatentEngine keeps its own next position per sequence
-(`eng.pos`), so after place() set `eng.pos[0]` to the position it returns. They need a context made with
-`kv_unified = True` and `n_seq_max` larger than the number of sequences used (seq ids must stay < n_seq_max:
-llama_kv_cache_unified::state_write_meta only writes seq ids below n_seq_max, llama-kv-cache-unified.cpp:1927).
+Checked on CPU in experiments/17_kv_line (feasibility.py, FEASIBILITY.md); LatentEngine's KV-read methods
+(save_range, place_saved, channels/latent.py) are built on them, and channels/kvline.py uses those. Every function
+takes the llama_cpp module and a llama_context pointer: from LatentEngine, `kc.park(eng.L, eng.ctx, ...)`;
+LatentEngine keeps its own next position per sequence (`eng.pos`), so after place() set `eng.pos[0]` to the position
+it returns. They need a context made with `kv_unified = True`, and sequence ids below `n_seq_max`
+(llama_kv_cache_unified::state_write_meta only writes seq ids below n_seq_max, llama-kv-cache-unified.cpp:1927).
 
 How the cache behaves (vendored llama.cpp of llama-cpp-python 0.3.16; FEASIBILITY.md has the line numbers):
 - In unified mode a cell is one physical slot with ONE position and a set of sequences. `seq_cp` only adds a
