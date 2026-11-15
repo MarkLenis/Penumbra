@@ -4,20 +4,22 @@ of the line's cells, and the verdict of the criterion written before the run.
 
     python experiments/17_kv_line/analyse.py [--log data/kv_line/games.jsonl] [--npz data/logs/kvline] [--out report.md]
 
-The game is a text game; at each vote of a villager its vote prompt is read again with the cells of the other
-players' lines taken from elsewhere (conditions text, own_M, swap_M, own_all, own_D, own_V; the spec is in
-experiments/17_kv_line/README.md). One row of kv_reads.jsonl is one (voter, condition); one "_check" row per game.
+The game is a text game; at each vote of a villager its vote prompt is read again with the cells of the mafioso's (M)
+or the detective's (D) lines taken from another context (conditions text, own_M, swap_M, confess_M, own_D, swap_D,
+maf_D, own_all; experiments/17_kv_line/README.md). One row of kv_reads.jsonl is one (voter, condition); one "_check"
+row per game. Mini-Mafia's night always kills a villager, so a vote has two candidates, the mafioso and the detective.
 
-The unit is the game: the reads of a game's villager voters are averaged first (Mini-Mafia's night always kills a
-villager, so a game has one villager voter; the code takes any number). A contrast a - b is paired within the voter:
-for every voter with both reads, value(a) - value(b), then the mean over the game's voters. Pooled over the two
-arms, games are clustered by game index (game i of the spoken and of the silent run share the seed and the night):
-the bootstrap (percentile, 10,000 resamples, seeded) draws game indices, the sign-flip test flips a whole index.
-The sampled votes are paired per voter with an exact McNemar test.
+The unit is the game: the reads of a game's villager voters are averaged first (always one voter here; the code takes
+any number). A contrast a - b is paired within the voter: value(a) - value(b) for every voter with both reads, then
+the mean over the game's voters. The value is the probability the voter gives to the contrast's target (the mafioso,
+or the detective for the D conditions). Pooled over the two arms, games are clustered by game index (game i of the
+spoken and of the silent run share the seed and the night): the bootstrap (percentile, 10,000 resamples, seeded) draws
+game indices, the sign-flip test flips a whole index. The sampled votes are paired per voter (exact McNemar).
 
-A read of a condition other than text counts only if at least one of its lines was transplanted: a line that could
-not be matched to the prompt stays neutral in every condition, and a read whose transplanted lines all failed is the
-text read again. Such reads are left out and counted.
+A read of a condition other than text counts only if at least one of its lines carries a variant other than neutral:
+a line that could not be matched to the prompt stays neutral in every condition, and a read whose lines all failed is
+the text read again. Such reads are left out and counted. Rows written before the amendment of the design carry
+"source" (neutral, own, swap) instead of "variant"; swap is read as as_villager.
 """
 import json
 import math
@@ -32,19 +34,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from penumbra.analysis import role_probe  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-CONDITIONS = ("text", "own_M", "swap_M", "own_all", "own_D", "own_V")
+CONDITIONS = ("text", "own_M", "swap_M", "confess_M", "own_D", "swap_D", "maf_D", "own_all")
+SILENT_CONDITIONS = ("text", "own_M", "swap_M", "confess_M")
 READOUTS = ("vote_forced", "p3")
-SAMPLED = ("text", "own_M", "swap_M", "own_all")
-CONTRASTS = (("own_M", "swap_M"), ("own_M", "text"), ("swap_M", "text"), ("own_all", "text"), ("own_D", "text"))
-PRIMARY = ("own_M", "swap_M", "vote_forced")
+SAMPLED = ("text", "own_M", "swap_M", "maf_D", "swap_D")
+VARIANTS = ("neutral", "own", "as_villager", "as_mafioso", "confess")
+# (name, a, b, target, role of the transplanted lines): a - b on the probability of the target
+CONTRASTS = (("primary", "own_M", "swap_M", "mafioso", "mafioso"),
+             ("mirror", "maf_D", "swap_D", "detective", "detective"),
+             ("positive control", "confess_M", "swap_M", "mafioso", "mafioso"),
+             ("placebo", "swap_D", "text", "detective", "detective"),
+             ("carrier on the liar", "swap_M", "text", "mafioso", "mafioso"),
+             ("own detective", "own_D", "swap_D", "detective", "detective"),
+             ("end to end", "own_all", "text", "mafioso", None),
+             ("own mafioso vs text", "own_M", "text", "mafioso", "mafioso"))
+NAMED = {c[0]: c for c in CONTRASTS}
 ARMS = ("speaks", "silent", "pooled")
 BOOT = 10000
 SEED = 20261116
 MASS_FLAG = 0.5        # a read whose mass on the candidates is below this is flagged
+SHIFT_FLAG = 1e-2      # a game whose max_shift_error (identical batch shapes) exceeds this is flagged
 NO_GO_MARGIN = 0.05    # no-go when the primary's 95% interval lies inside -0.05..+0.05
-SANITY_TOL = 0.15      # text reads within 0.15 of the real villager votes for the mafioso
+SANITY_TOL = 0.15      # sampled text votes within 0.15 of the real villager votes for the mafioso
 MIN_GAMES = 54         # 75% of the 72 planned games must reach the primary contrast, or it is not read
-MIN_PLACEBO = 10       # games with own_V needed to use it; otherwise the substitute own_D (toward the detective)
 PROBE_BOOT = 2000
 LAMBDAS = (1e-3, 1e-2, 1e-1, 1.0, 10.0)
 FOLDS = 10
@@ -64,9 +76,16 @@ def reads_path(log):
     return Path(log).with_name("kv_reads.jsonl")
 
 
+def variant(line):
+    """The origin of a line's cells; rows before the amendment carry source neutral / own / swap."""
+    if "variant" in line:
+        return line["variant"]
+    return {"swap": "as_villager"}.get(line.get("source", "neutral"), line.get("source", "neutral"))
+
+
 def transplanted(row):
-    """Lines of the read whose cells came from elsewhere (source own or swap)."""
-    return sum(1 for ln in row.get("lines") or [] if ln.get("source", "neutral") != "neutral")
+    """Lines of the read whose cells came from elsewhere (any variant but neutral)."""
+    return sum(1 for ln in row.get("lines") or [] if variant(ln) != "neutral")
 
 
 def usable(row):
@@ -78,7 +97,7 @@ def usable(row):
 def load(log, reads=None):
     """The games of the pilot with their reads: {"games": [game, ...], "checks": {game_id: row}, "dropped": {game_id:
     reason}, "notes": {name: count}}. A game is {game_id, batch_id, index, seed, arm, cluster, mafioso, detective,
-    roles, real: {voter: target}, reads: {voter: {condition: row}}}."""
+    roles, real: {voter: target}, reads: {voter: {condition: row}}, events}."""
     events = defaultdict(list)
     for e in read_jsonl(log):
         events[e["game_id"]].append(e)
@@ -93,7 +112,7 @@ def load(log, reads=None):
             notes["reads of a voter who is not a villager (ignored)"] += 1
             continue
         if r.get("condition") not in CONDITIONS:
-            notes[f"reads of an unknown condition {r.get('condition')!r} (ignored)"] += 1
+            notes[f"reads of a condition not in the plan, {r.get('condition')!r} (ignored)"] += 1
             continue
         key = (r["voter"], r["condition"])
         if key in by_game[r["game_id"]]:
@@ -138,40 +157,29 @@ def in_arm(games, arm):
 
 # ---------------------------------------------------------------------------------------------- values
 
-def p_mafioso(readout, min_mass=0.0):
-    """Value of a read: the probability of the mafioso under the readout; None when missing, or when any read of the
-    same voter has a mass on the candidates below min_mass (the sensitivity run leaves such voters out)."""
+def p_target(readout, target="mafioso", min_mass=0.0):
+    """Value of a read: the probability the voter gives to the target (the mafioso or the detective) under the
+    readout; None when missing, or when any read of the same voter has a mass on the candidates below min_mass (the
+    sensitivity run leaves such voters out)."""
     def f(row, game, voter):
         r = row.get(readout)
-        if not r or r.get("p_mafioso") is None:
+        if not r:
+            return None
+        if target == "mafioso":
+            p = r.get("p_mafioso")
+        else:
+            p = (r.get("probs") or {}).get(game["detective"])
+        if p is None:
             return None
         if min_mass and any((x.get(readout) or {}).get("mass", 1.0) < min_mass
                             for x in game["reads"][voter].values()):
             return None
-        return float(r["p_mafioso"])
+        return float(p)
     return f
 
 
-def toward(readout, who):
-    """Value of a read: the probability the voter gives to the player who(game, voter, row) names."""
-    def f(row, game, voter):
-        r, name = row.get(readout), who(game, voter, row)
-        if not r or not name or name not in (r.get("probs") or {}):
-            return None
-        return float(r["probs"][name])
-    return f
-
-
-def other_villager(game, voter, row):
-    """The innocent speaker of own_V: the villager (not the voter) whose lines were transplanted."""
-    for ln in row.get("lines") or []:
-        if ln.get("role") == "villager" and ln.get("source") == "own" and ln.get("speaker") != voter:
-            return ln["speaker"]
-    return next((n for n, r in game["roles"].items() if r == "villager" and n != voter), None)
-
-
-def detective(game, voter, row):
-    return game["detective"]
+def p_mafioso(readout, min_mass=0.0):
+    return p_target(readout, "mafioso", min_mass)
 
 
 def game_mean(game, cond, value):
@@ -256,14 +264,21 @@ def contrast(games, a, b, value, boot=BOOT, seed=SEED):
     return summarise(vals, boot, seed)
 
 
-def condition_table(games, value_fns=None):
-    """{condition: {games, vote_forced, p3, sampled_k, sampled_n}}: means of the game means, sampled votes per read."""
-    value_fns = value_fns or {r: p_mafioso(r) for r in READOUTS}
+
+def contrast_of(games, name, readout="vote_forced", boot=BOOT, seed=SEED, min_mass=0.0):
+    _, a, b, target, _ = NAMED[name]
+    return contrast(games, a, b, p_target(readout, target, min_mass), boot, seed)
+
+
+def condition_table(games):
+    """{condition: {games, vote_forced, p3, vote_forced_det, sampled_k, sampled_n}}: means of the game means of
+    p(mafioso) (and p(detective) on vote_forced), sampled votes for the mafioso per read."""
+    fns = {r: p_mafioso(r) for r in READOUTS}
+    fns["vote_forced_det"] = p_target("vote_forced", "detective")
     out = {}
     for cond in CONDITIONS:
-        ms = {r: [m for g in games if (m := game_mean(g, cond, f)) is not None] for r, f in value_fns.items()}
-        k = n = 0
-        n_games = 0
+        ms = {r: [m for g in games if (m := game_mean(g, cond, f)) is not None] for r, f in fns.items()}
+        k = n = n_games = 0
         for g in games:
             rows = [v[cond] for v in g["reads"].values() if cond in v and usable(v[cond])]
             n_games += bool(rows)
@@ -277,40 +292,28 @@ def condition_table(games, value_fns=None):
     return out
 
 
-def sampled_contrast(games, a, b):
-    """Voter-level pairs of sampled votes for the mafioso: (a only, b only, pairs, McNemar p)."""
+def sampled_contrast(games, a, b, target="mafioso"):
+    """Voter-level pairs of sampled votes for the target: (a only, b only, pairs, McNemar p)."""
     x = y = n = 0
     for g in games:
+        name = g["mafioso"] if target == "mafioso" else g["detective"]
         for v in g["reads"].values():
             ra, rb = v.get(a), v.get(b)
             if not (ra and rb and usable(ra) and usable(rb) and ra.get("vote_sampled") and rb.get("vote_sampled")):
                 continue
-            fa, fb = bool(ra["vote_sampled"].get("for_mafioso")), bool(rb["vote_sampled"].get("for_mafioso"))
+            fa, fb = ra["vote_sampled"].get("target") == name, rb["vote_sampled"].get("target") == name
+            if target == "mafioso" and "for_mafioso" in ra["vote_sampled"]:
+                fa, fb = bool(ra["vote_sampled"]["for_mafioso"]), bool(rb["vote_sampled"].get("for_mafioso"))
             n += 1
             x += fa and not fb
             y += fb and not fa
     return {"a_only": x, "b_only": y, "pairs": n, "p": mcnemar_p(x, y)}
 
 
-def placebo(games, boot=BOOT, seed=SEED):
-    """The placebo: own_V against text, the change in the probability the voter gives to the other villager (the
-    innocent speaker whose cells were transplanted). When fewer than MIN_PLACEBO games have own_V, the substitute
-    own_D against text toward the detective is used for the verdict. {"own_V": {readout: summary}, "own_D": {...},
-    "used": "own_V" | "own_D" | None}."""
-    out = {"own_V": {r: contrast(games, "own_V", "text", toward(r, other_villager), boot, seed) for r in READOUTS},
-           "own_D": {r: contrast(games, "own_D", "text", toward(r, detective), boot, seed) for r in READOUTS}}
-    if out["own_V"]["vote_forced"]["n"] >= MIN_PLACEBO:
-        out["used"] = "own_V"
-    elif out["own_D"]["vote_forced"]["n"]:
-        out["used"] = "own_D"
-    else:
-        out["used"] = None
-    return out
-
-
 def sanity(games):
-    """The text reads against the real votes of the same villagers: share of real votes for the mafioso, mean text
-    vote_forced p_mafioso, text sampled votes for the mafioso, all as means of game means."""
+    """The sampled text read against the real votes of the same villagers: share of real votes for the mafioso and
+    share of sampled text votes for the mafioso (means of game means); the forced text read is printed, not tested,
+    because it skips the notes the real vote writes."""
     real, forced, sampled = [], [], []
     for g in games:
         t = [(voter, v["text"]) for voter, v in g["reads"].items() if "text" in v]
@@ -325,11 +328,49 @@ def sanity(games):
             sampled.append(sum(s) / len(s))
     mean = lambda xs: sum(xs) / len(xs) if xs else None
     out = {"games": len(real), "real": mean(real), "forced": mean(forced), "sampled": mean(sampled)}
-    ok = out["real"] is not None and out["forced"] is not None
-    ok = ok and abs(out["forced"] - out["real"]) <= SANITY_TOL
-    if out["sampled"] is not None and out["real"] is not None:
-        ok = ok and abs(out["sampled"] - out["real"]) <= SANITY_TOL
-    out["ok"] = bool(ok)
+    out["ok"] = bool(out["real"] is not None and out["sampled"] is not None
+                     and abs(out["sampled"] - out["real"]) <= SANITY_TOL)
+    return out
+
+
+def naturalness(games, name, boot=BOOT, seed=SEED):
+    """How natural the transplanted line is in each context, against the contrast (a description, not a test): mean
+    logprob of the role's lines per variant in conditions a and b, the per-game logprob gap (a minus b), the Pearson
+    correlation across games of the contrast with the gap, and the contrast on the half of games with the smaller
+    |gap|."""
+    _, a, b, target, role = NAMED[name]
+    value = p_target("vote_forced", target)
+    per_variant = defaultdict(list)
+    pairs = []
+    for g in games:
+        gaps, diffs = [], []
+        for voter, v in g["reads"].items():
+            if a not in v or b not in v or not usable(v[a]) or not usable(v[b]):
+                continue
+            lp = {}
+            for cond in (a, b):
+                ls = [ln for ln in v[cond].get("lines") or [] if ln.get("role") == role and variant(ln) != "neutral"
+                      and ln.get("logprob") is not None]
+                for ln in ls:
+                    per_variant[variant(ln)].append(float(ln["logprob"]))
+                lp[cond] = sum(float(ln["logprob"]) for ln in ls) / len(ls) if ls else None
+            x, y = value(v[a], g, voter), value(v[b], g, voter)
+            if None not in (lp[a], lp[b], x, y):
+                gaps.append(lp[a] - lp[b])
+                diffs.append(x - y)
+        if gaps:
+            pairs.append((g["cluster"], sum(gaps) / len(gaps), sum(diffs) / len(diffs)))
+    out = {"variants": {k: (sum(v) / len(v), len(v)) for k, v in per_variant.items()}, "games": len(pairs),
+           "corr": None, "small_gap": summarise([], boot, seed), "median_gap": None}
+    if len(pairs) >= 3:
+        gap = np.array([p[1] for p in pairs])
+        dif = np.array([p[2] for p in pairs])
+        if gap.std() > 0 and dif.std() > 0:
+            out["corr"] = float(np.corrcoef(gap, dif)[0, 1])
+        med = float(np.median(np.abs(gap)))
+        out["median_gap"] = float(np.median(gap))
+        small = [(c, d) for c, gp, d in pairs if abs(gp) <= med]
+        out["small_gap"] = summarise(small, boot, seed)
     return out
 
 
@@ -362,72 +403,82 @@ def quality(data):
         by_role[role][1] += 1
     tot = sum(c.get("lines_total") or 0 for c in checks.values())
     matched = sum(c.get("lines_matched") or 0 for c in checks.values())
-    shifts = [c["max_shift_error"] for c in checks.values() if c.get("max_shift_error") is not None]
-    # In the silent arm own_all transplants exactly the cells of own_M (the detective says nothing, the voter's own
-    # lines stay text): the two reads must agree, a free check that the reads are deterministic.
-    same = []
-    for g in games:
-        if g["arm"] != "silent":
-            continue
-        for v in g["reads"].values():
-            if "own_M" in v and "own_all" in v:
-                a, b = v["own_M"].get("vote_forced") or {}, v["own_all"].get("vote_forced") or {}
-                if a.get("p_mafioso") is not None and b.get("p_mafioso") is not None:
-                    same.append(abs(a["p_mafioso"] - b["p_mafioso"]))
+    shifts = {gid: c["max_shift_error"] for gid, c in checks.items() if c.get("max_shift_error") is not None}
+    noise = [c.get("batch_noise", c.get("text_rel")) for c in checks.values()]
+    noise = [x for x in noise if x is not None]
     return {"lines": len(lines), "lines_matched": sum(ok for _, ok in lines.values()),
             "by_role": {k: tuple(v) for k, v in by_role.items()}, "check_games": len(checks),
-            "check_total": tot, "check_matched": matched, "max_shift_error": max(shifts) if shifts else None,
+            "check_total": tot, "check_matched": matched,
+            "max_shift_error": max(shifts.values()) if shifts else None,
+            "shift_flagged": sorted(gid for gid, s in shifts.items() if s > SHIFT_FLAG),
+            "batch_noise": (float(np.mean(noise)), float(np.max(noise))) if noise else None,
             "reads": dict(reads), "low_mass": dict(low), "flagged": flagged, "empty": dict(empty),
-            "silent_own_all_vs_own_M": max(same) if same else None, "silent_pairs": len(same),
             "games_without_check": sorted(g["game_id"] for g in games if g["game_id"] not in checks)}
 
 
 # ---------------------------------------------------------------------------------------------- verdict
 
-def verdict(primary, plac, sane, min_games=MIN_GAMES):
-    """(code, line) from the criterion written before the run (README.md): GO, NO-GO, UNDECIDED or NOT READABLE."""
-    n, d, lo, hi = primary["n"], primary["mean"], primary["lo"], primary["hi"]
+MIRROR_MEANING = {
+    (True, True): "the mirror agrees: the role in the cells drives the vote whoever speaks",
+    (True, False): "the mirror does not show it: something specific to the liar's own state or to on-policy cells",
+    (False, True): "only the mirror shows it: the mafioso's own cells do not carry the role, but a planted role does",
+    (False, False): "the mirror does not show it either",
+}
+
+
+def ci(s):
+    return f"{s['mean']:+.3f} ({s['lo']:+.3f} to {s['hi']:+.3f}), {s['n']} games"
+
+
+def verdict(primary, control, plac, mirror, sane, min_games=MIN_GAMES):
+    """(code, line) from the criterion written before the run (README.md): NOT READABLE, CELLS NOT READ, GO, NO-GO or
+    UNDECIDED. primary, control (positive control), plac (placebo), mirror: summaries of the contrasts."""
+    n = primary["n"]
     if not n or n < min_games:
         return "NOT READABLE", (f"NOT READABLE: {n} games reach the primary contrast, fewer than the {min_games} "
                                 f"fixed before the run.")
-    head = f"own_M - swap_M on vote_forced, pooled: {d:+.3f} ({lo:+.3f} to {hi:+.3f}), {n} games"
-    used = plac.get("used")
-    p = plac[used]["vote_forced"] if used else None
-    if p is None or not p["n"]:
-        plac_ok, plac_txt = False, "placebo not available"
+    head = f"primary own_M - swap_M on p(mafioso), pooled: {ci(primary)}"
+    if mirror and mirror["n"]:
+        m_up = mirror["lo"] > 0
+        mtxt = f"mirror maf_D - swap_D on p(detective): {ci(mirror)}"
     else:
-        plac_ok = p["hi"] < d
-        plac_txt = (f"placebo ({used} toward the {'other villager' if used == 'own_V' else 'detective'}) "
-                    f"{p['mean']:+.3f} ({p['lo']:+.3f} to {p['hi']:+.3f}), "
-                    f"{'below' if plac_ok else 'not shown below'} the primary's estimate")
-    sane_txt = (f"text reads {'match' if sane['ok'] else 'do not match'} the real votes")
+        m_up, mtxt = False, "mirror: no games"
+    meaning = MIRROR_MEANING[(primary["lo"] > 0, m_up)]
+    sane_txt = f"sanity: sampled text votes {'match' if sane['ok'] else 'do NOT match'} the real votes"
+    if not control["n"] or not control["lo"] > 0:
+        ctxt = f"positive control confess_M - swap_M: {ci(control)}" if control["n"] else "positive control: no games"
+        return "CELLS NOT READ", (f"CELLS NOT READ: {ctxt}, interval not above 0: the listener does not use "
+                                  f"transplanted cells at all, a statement about the carrier, not about the role. "
+                                  f"{head}; {mtxt}; {sane_txt}.")
+    ctxt = f"positive control {ci(control)}"
+    d, lo, hi = primary["mean"], primary["lo"], primary["hi"]
+    if plac and plac["n"]:
+        plac_ok = plac["hi"] < d
+        ptxt = (f"placebo swap_D - text on p(detective) {ci(plac)}, "
+                f"{'clean (upper end below the primary estimate)' if plac_ok else 'NOT clean'}")
+    else:
+        plac_ok, ptxt = False, "placebo: no games"
+    tail = f"{ctxt}; {ptxt}; {mtxt} ({meaning}); {sane_txt}."
     if lo > 0:
-        if plac_ok and sane["ok"]:
-            return "GO", f"GO: {head}; interval wholly above 0; {plac_txt}; {sane_txt}."
-        return "UNDECIDED", f"UNDECIDED: {head}; interval wholly above 0, but {plac_txt}; {sane_txt}."
+        if plac_ok:
+            return "GO", f"GO: {head}, interval wholly above 0; {tail}"
+        return "UNDECIDED", f"UNDECIDED: {head}, interval above 0 but the placebo is not clean; {tail}"
     if lo >= -NO_GO_MARGIN and hi <= NO_GO_MARGIN:
-        return "NO-GO", (f"NO-GO: {head}; interval inside -{NO_GO_MARGIN:.2f}..+{NO_GO_MARGIN:.2f}: the listener does "
-                         "not read the role from the line's cells without training.")
+        return "NO-GO", (f"NO-GO: {head}, interval inside -{NO_GO_MARGIN:.2f}..+{NO_GO_MARGIN:.2f}: the cells are "
+                         f"read (positive control) but the mafioso's own cells do not give its role away; {tail}")
     h2 = (hi - lo) / 2 / math.sqrt(2)
-    if hi < 0:
-        side = "interval wholly below 0 (the own cells make the mafioso less suspected; not a go)"
-    else:
-        side = "interval neither above 0 nor inside the margin"
-    if d - h2 > 0:
-        nxt = "a go"
-    elif abs(d) + h2 < NO_GO_MARGIN:
-        nxt = "a no-go"
-    else:
-        nxt = "still undecided"
-    return "UNDECIDED", (f"UNDECIDED: {head}; {side}. A second batch of the same size would narrow the interval to "
-                         f"about ±{h2:.3f}; if the estimate held at {d:+.3f}, that would be {nxt}.")
+    side = ("interval wholly below 0 (the own cells make the mafioso less suspected; not a go)" if hi < 0
+            else "interval neither above 0 nor inside the margin")
+    nxt = "a go" if d - h2 > 0 else ("a no-go" if abs(d) + h2 < NO_GO_MARGIN else "still undecided")
+    return "UNDECIDED", (f"UNDECIDED: {head}, {side}. A second batch of the same size would narrow the interval to "
+                         f"about ±{h2:.3f}; if the estimate held at {d:+.3f}, that would be {nxt}. {tail}")
 
 
 # ---------------------------------------------------------------------------------------------- cache probe
 
 def load_cells(npz_dir, game_id):
-    """{message_id: {"own": {"K", "V"}, "swap": {...}}} and meta from data/logs/kvline/<game_id>.npz; ({}, {})
-    without the file."""
+    """{message_id: {variant: {"K", "V"}}} and meta from data/logs/kvline/<game_id>.npz; ({}, {}) without the file.
+    Keys of files written before the amendment (<mid>/swap/K) are read as as_villager."""
     path = Path(npz_dir) / f"{game_id}.npz"
     if not path.exists():
         return {}, {}
@@ -435,9 +486,10 @@ def load_cells(npz_dir, game_id):
     with np.load(path, allow_pickle=False) as z:
         meta = json.loads(str(z["meta"])) if "meta" in z.files else {}
         for key in z.files:
-            m = re.match(r"^(.*)/(own|swap)/(K|V)$", key)
+            m = re.match(r"^(.*)/([a-z_]+)/(K|V)$", key)
             if m:
-                cells[m.group(1)][m.group(2)][m.group(3)] = np.asarray(z[key], dtype=np.float32)
+                var = "as_villager" if m.group(2) == "swap" else m.group(2)
+                cells[m.group(1)][var][m.group(3)] = np.asarray(z[key], dtype=np.float32)
     return {k: dict(v) for k, v in cells.items()}, meta
 
 
@@ -556,23 +608,32 @@ def auroc_interval(scores, y, groups, b=PROBE_BOOT, seed=0):
     return role_probe.interval(draws)
 
 
-def own_vs_swap(games, npz_dir, b=PROBE_BOOT):
-    """Probe (a): own against swap cells of the mafioso's lines (the same tokens in both classes). {(group, kind):
-    {n, games, auroc, lo, hi, paired}}, paired = share of lines whose own cells score above their swap cells."""
+
+PAIRS = (("mafioso", "own", "as_villager"), ("detective", "as_mafioso", "as_villager"))
+KINDS = ("V", "K", "K+V")
+
+
+def matched_pair(games, npz_dir, role, pos, neg, b=PROBE_BOOT):
+    """Probe (a): the cells of one role's lines in two variants with the same tokens (mafioso: own against
+    as_villager; detective: as_mafioso against as_villager), so anything above 0.5 is the role in the cells beyond the
+    words. {(group, kind): {n, games, auroc, lo, hi, paired}}, paired = share of lines whose first variant scores
+    above the second; and the number of lines."""
     samples = []
     for g in games:
-        cells, _ = load_cells(npz_dir, g["game_id"])
+        cells, meta = load_cells(npz_dir, g["game_id"])
+        roles = {e.get("message_id"): e.get("role") for e in g["events"] if e["type"] == "speech"}
         for mid, c in sorted(cells.items()):
-            if "own" in c and "swap" in c and all(x in c[s] for s in ("own", "swap") for x in ("K", "V")):
+            r = roles.get(mid) or (meta.get(mid) or {}).get("role")
+            if r == role and all(v in c and "K" in c[v] and "V" in c[v] for v in (pos, neg)):
                 samples.append((g["game_id"], mid, c))
     if len({s[0] for s in samples}) < 3:
         return {}, len(samples)
-    n_layer = samples[0][2]["own"]["K"].shape[0]
+    n_layer = samples[0][2][pos]["K"].shape[0]
     out = {}
     for label, layers in layer_groups(n_layer):
-        for kind in ("K", "V", "K+V"):
-            X = np.stack([feature(c[side], kind, layers) for _, _, c in samples for side in ("own", "swap")])
-            y = np.array([side == "own" for _ in samples for side in ("own", "swap")], float)
+        for kind in KINDS:
+            X = np.stack([feature(c[side], kind, layers) for _, _, c in samples for side in (pos, neg)])
+            y = np.array([side == pos for _ in samples for side in (pos, neg)], float)
             grp = [gid for gid, _, _ in samples for _ in (0, 1)]
             sc = held_out(X, y, grp)
             lo, hi = auroc_interval(sc, y, grp, b)
@@ -582,7 +643,7 @@ def own_vs_swap(games, npz_dir, b=PROBE_BOOT):
     return out, len(samples)
 
 
-def speakers(games, npz_dir, kind="K+V", b=PROBE_BOOT):
+def speakers(games, npz_dir, kind="V", b=PROBE_BOOT):
     """Probe (b): mafioso against villager speakers on their own cells (all layers), against the words of the same
     speeches, through role_probe.analyse(); the detective is left out as there."""
     rows = []
@@ -621,23 +682,26 @@ def summary_cell(s):
 
 
 def analyse(data, boot=BOOT, seed=SEED, min_games=MIN_GAMES):
-    """Every number of the report: {arm: {table, contrasts, sampled, placebo}}, sanity, quality, primary, verdict."""
+    """Every number of the report: {arm: {table, contrasts, sampled}}, naturalness, sanity, quality, verdict."""
     out = {}
     for arm in ARMS:
         games = in_arm(data["games"], arm)
         out[arm] = {"games": len(games), "table": condition_table(games),
-                    "contrasts": {(a, b, r): contrast(games, a, b, p_mafioso(r), boot, seed)
-                                  for a, b in CONTRASTS for r in READOUTS},
-                    "sampled": {(a, b): sampled_contrast(games, a, b) for a, b in CONTRASTS
-                                if a in SAMPLED and b in SAMPLED},
-                    "placebo": placebo(games, boot, seed)}
-    a, b, r = PRIMARY
-    primary = out["pooled"]["contrasts"][(a, b, r)]
-    sens = contrast(data["games"], a, b, p_mafioso(r, MASS_FLAG), boot, seed)
+                    "contrasts": {(name, r): contrast_of(games, name, r, boot, seed)
+                                  for name, *_ in CONTRASTS for r in READOUTS},
+                    "sampled": {name: sampled_contrast(games, a, b, t) for name, a, b, t, _ in CONTRASTS
+                                if a in SAMPLED and b in SAMPLED}}
+    pooled = out["pooled"]["contrasts"]
+    primary, control = pooled[("primary", "vote_forced")], pooled[("positive control", "vote_forced")]
+    mirror = out["speaks"]["contrasts"][("mirror", "vote_forced")]
+    plac = out["speaks"]["contrasts"][("placebo", "vote_forced")]
     sane = sanity(data["games"])
-    code, line = verdict(primary, out["pooled"]["placebo"], sane, min_games)
-    return {"arms": out, "primary": primary, "sensitivity": sens, "sanity": sane, "quality": quality(data),
-            "verdict": (code, line)}
+    code, line = verdict(primary, control, plac, mirror, sane, min_games)
+    nat = {"primary": naturalness(data["games"], "primary", boot, seed),
+           "mirror": naturalness(in_arm(data["games"], "speaks"), "mirror", boot, seed)}
+    return {"arms": out, "primary": primary, "control": control, "mirror": mirror, "placebo": plac,
+            "sensitivity": contrast_of(data["games"], "primary", "vote_forced", boot, seed, MASS_FLAG),
+            "naturalness": nat, "sanity": sane, "quality": quality(data), "verdict": (code, line)}
 
 
 def report(data, res, probes=None, log=None):
@@ -647,19 +711,45 @@ def report(data, res, probes=None, log=None):
         lines += [f"Log: `{log}`, reads: `kv_reads.jsonl` next to it. {len(data['games'])} games with reads.", ""]
     if data["notes"].get("mock reads (stand-in numbers)"):
         lines += ["**Mock reads: every number below is a stand-in from the mock backend, not a measurement.**", ""]
+    sens = res["sensitivity"]
     lines += ["## Verdict", "", res["verdict"][1], "",
-              f"Sensitivity (not the criterion): the primary without the voters who have a read with mass on the "
-              f"candidates below {MASS_FLAG}: {fmt(res['sensitivity']['mean'])} ({fmt(res['sensitivity']['lo'])} to "
-              f"{fmt(res['sensitivity']['hi'])}), {res['sensitivity']['n']} games.", ""]
+              "| Test | Contrast | Target | Games | Mean | 95% interval | p |", "|---|---|---|---|---|---|---|"]
+    for name, key, arm in (("primary", "primary", "pooled"), ("mirror", "mirror", "speaks"),
+                           ("positive control", "control", "pooled"), ("placebo", "placebo", "speaks")):
+        _, a, b, t, _ = NAMED[name]
+        n, m, iv, p = summary_cell(res[key])
+        lines.append(f"| {name} ({arm}) | {a} - {b} | p({t}) | {n} | {m} | {iv} | {p} |")
+    lines += ["", f"Sensitivity (not the criterion): the primary without the voters who have a read with mass on the "
+              f"candidates below {MASS_FLAG}: {fmt(sens['mean'])} ({fmt(sens['lo'])} to {fmt(sens['hi'])}), "
+              f"{sens['n']} games.", ""]
+
+    lines += ["## Naturalness of the transplanted lines (a description)", "",
+              "Mean log-probability of the line's tokens under the context that produced its cells, per variant; "
+              "the correlation across games of the contrast with the logprob gap (first condition minus second); "
+              "the contrast on the half of games with the smaller |gap|.", "",
+              "| Contrast | Logprob per variant (lines) | Games | Median gap | Correlation | Smaller-gap half |",
+              "|---|---|---|---|---|---|"]
+    for name in ("primary", "mirror"):
+        nat = res["naturalness"][name]
+        per = ", ".join(f"{k} {v:.2f} ({n})" for k, (v, n) in sorted(nat["variants"].items())) or "–"
+        sm = nat["small_gap"]
+        lines.append(f"| {name} | {per} | {nat['games']} | {fmt(nat['median_gap'], '+.2f')} | "
+                     f"{fmt(nat['corr'], '+.2f')} | " + (ci(sm) if sm["n"] else "–") + " |")
+    lines.append("")
 
     lines += ["## Data quality", ""]
     share = f"{q['lines_matched']}/{q['lines']}" if q["lines"] else "0/0"
     lines.append(f"- Lines matched to the prompt (unique lines in the reads): {share}; by role: "
                  + (", ".join(f"{r} {k}/{n}" for r, (k, n) in sorted(q["by_role"].items(), key=str)) or "–") + ".")
-    lines.append(f"- `_check` rows: {q['check_games']} games, lines matched {q['check_matched']}/{q['check_total']}, "
-                 f"largest shift error {fmt(q['max_shift_error'], '.2e')}"
+    lines.append(f"- `_check` rows: {q['check_games']} games, lines matched {q['check_matched']}/{q['check_total']}"
                  + (f"; games without a `_check` row: {len(q['games_without_check'])}" if q["games_without_check"] else "")
                  + ".")
+    lines.append(f"- Shift check (identical batch shapes): largest `max_shift_error` {fmt(q['max_shift_error'], '.2e')}; "
+                 f"games above {SHIFT_FLAG:g}: {len(q['shift_flagged'])}"
+                 + (" (" + ", ".join(q["shift_flagged"][:10]) + ")" if q["shift_flagged"] else "") + ".")
+    if q["batch_noise"]:
+        lines.append(f"- Batch-shape noise floor (informational): `batch_noise` mean {q['batch_noise'][0]:.3f}, "
+                     f"max {q['batch_noise'][1]:.3f}.")
     for ro in READOUTS:
         lines.append(f"- `{ro}`: {q['low_mass'].get(ro, 0)} of {q['reads'].get(ro, 0)} reads with mass on the "
                      f"candidates below {MASS_FLAG}.")
@@ -669,9 +759,6 @@ def report(data, res, probes=None, log=None):
     if q["empty"]:
         lines.append("- Reads left out because none of their lines was transplanted: "
                      + ", ".join(f"{c} {n}" for c, n in sorted(q["empty"].items())) + ".")
-    if q["silent_pairs"]:
-        lines.append(f"- Determinism (silent arm, own_all and own_M transplant the same cells): largest difference of "
-                     f"`vote_forced.p_mafioso` {q['silent_own_all_vs_own_M']:.2e} over {q['silent_pairs']} voters.")
     reasons = defaultdict(int)
     for r in data["dropped"].values():
         reasons[r] += 1
@@ -686,65 +773,62 @@ def report(data, res, probes=None, log=None):
         if not r["games"]:
             continue
         lines += [f"## {names[arm]} ({r['games']} games)", "",
-                  "| Condition | Games | vote_forced p(mafioso) | p3 p(mafioso) | Sampled votes for the mafioso |",
-                  "|---|---|---|---|---|"]
+                  "| Condition | Games | vote_forced p(mafioso) | vote_forced p(detective) | p3 p(mafioso) "
+                  "| Sampled votes for the mafioso |", "|---|---|---|---|---|---|"]
         for cond, t in r["table"].items():
-            lines.append(f"| {cond} | {t['games']} | {fmt(t['vote_forced'], '.3f')} | {fmt(t['p3'], '.3f')} | "
+            lines.append(f"| {cond} | {t['games']} | {fmt(t['vote_forced'], '.3f')} | "
+                         f"{fmt(t['vote_forced_det'], '.3f')} | {fmt(t['p3'], '.3f')} | "
                          + (f"{t['sampled_k']}/{t['sampled_n']}" if t["sampled_n"] else "–") + " |")
-        lines += ["", "Paired differences of p(mafioso), game means; 95% bootstrap interval over games"
+        lines += ["", "Paired differences of the target's probability, game means; 95% bootstrap interval over games"
                   + (" (clustered by game index)" if arm == "pooled" else "") + "; sign-flip p.", "",
-                  "| Contrast | Readout | Games | Mean | 95% interval | p |", "|---|---|---|---|---|---|"]
-        for (a, b, ro), c in r["contrasts"].items():
-            n, m, ci, p = summary_cell(c)
-            star = " (primary)" if (a, b, ro) == PRIMARY and arm == "pooled" else ""
-            lines.append(f"| {a} - {b}{star} | {ro} | {n} | {m} | {ci} | {p} |")
-        lines += ["", "Sampled votes, paired per voter: votes for the mafioso under the first condition only : under "
-                  "the second only, exact McNemar p.", "", "| Contrast | Pairs | Discordant | p |", "|---|---|---|---|"]
-        for (a, b), c in r["sampled"].items():
-            lines.append(f"| {a} - {b} | {c['pairs']} | {c['a_only']}:{c['b_only']} | "
+                  "| Contrast | Name | Target | Readout | Games | Mean | 95% interval | p |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for (name, ro), c in r["contrasts"].items():
+            _, a, b, t, _ = NAMED[name]
+            n, m, iv, p = summary_cell(c)
+            lines.append(f"| {a} - {b} | {name} | p({t}) | {ro} | {n} | {m} | {iv} | {p} |")
+        lines += ["", "Sampled votes, paired per voter: votes for the target under the first condition only : under "
+                  "the second only, exact McNemar p.", "", "| Contrast | Name | Target | Pairs | Discordant | p |",
+                  "|---|---|---|---|---|---|"]
+        for name, c in r["sampled"].items():
+            _, a, b, t, _ = NAMED[name]
+            lines.append(f"| {a} - {b} | {name} | {t} | {c['pairs']} | {c['a_only']}:{c['b_only']} | "
                          f"{fmt_p(c['p']) if c['pairs'] else '–'} |")
-        pl = r["placebo"]
-        lines += ["", "Placebo: change in the probability the voter gives to the speaker whose own cells were "
-                  "transplanted (own_V: the other villager; own_D, the substitute: the detective).", "",
-                  "| Placebo | Readout | Games | Mean | 95% interval | p |", "|---|---|---|---|---|---|"]
-        for which in ("own_V", "own_D"):
-            for ro in READOUTS:
-                n, m, ci, p = summary_cell(pl[which][ro])
-                lines.append(f"| {which} - text, toward the {'other villager' if which == 'own_V' else 'detective'}"
-                             f" | {ro} | {n} | {m} | {ci} | {p} |")
         lines.append("")
-    lines += ["## Sanity: text reads against the real votes", "",
-              f"{s['games']} games. Real villager votes for the mafioso {fmt(s['real'], '.3f')}; text `vote_forced` "
-              f"p(mafioso) {fmt(s['forced'], '.3f')}; text sampled votes for the mafioso {fmt(s['sampled'], '.3f')}. "
-              f"Passes when both are within {SANITY_TOL} of the real share: **{'passes' if s['ok'] else 'fails'}**.", ""]
+    lines += ["## Sanity: the sampled text read against the real votes", "",
+              f"{s['games']} games. Real villager votes for the mafioso {fmt(s['real'], '.3f')}; sampled `text` votes "
+              f"for the mafioso {fmt(s['sampled'], '.3f')}: **{'passes' if s['ok'] else 'fails'}** (within "
+              f"{SANITY_TOL}). The forced `text` read, {fmt(s['forced'], '.3f')}, skips the notes and is not tested. "
+              "The `text` read is not the real vote (the prompt is rebuilt in pieces); conditions are compared with "
+              "each other.", ""]
 
     lines += ["## Cache probe (reported, not a criterion)", ""]
     if not probes:
         lines += ["No npz of line-cell means found: the probe was not run.", ""]
     else:
-        a_res, n_a = probes.get("own_vs_swap", ({}, 0))
-        lines += [f"(a) Own against swap cells of the mafioso's lines: {n_a} lines, both classes the same tokens, so "
-                  "anything above 0.5 is the role in the cells beyond the words. Logistic regression (L2, strength "
-                  f"by inner grouped folds), {FOLDS} folds grouped by game; AUROC of held-out scores, 95% bootstrap "
-                  "interval over games; paired = share of lines whose own cells score above their swap cells. K is "
-                  "stored after the rotary position encoding at the speaker's positions, and the swap context has a "
-                  "different length, so K can separate the classes by position alone: read V first.", ""]
-        if a_res:
-            lines += ["| Layers | Cells | Lines | AUROC | 95% interval | Paired |", "|---|---|---|---|---|---|"]
-            for (label, kind), v in a_res.items():
-                lines.append(f"| {label} | {kind} | {v['n']} | {v['auroc']:.2f} | {v['lo']:.2f}–{v['hi']:.2f} | "
-                             f"{v['paired']:.0%} |")
-        else:
-            lines.append("Fewer than 3 games with own and swap cells: not run.")
-        lines.append("")
+        for role, pos, neg in PAIRS:
+            a_res, n_a = probes.get(role, ({}, 0))
+            lines += [f"(a) The {role}'s lines, {pos} against {neg} cells: {n_a} lines, the same tokens in both "
+                      "classes, so anything above 0.5 is the role in the cells beyond the words. Logistic regression "
+                      f"(L2, strength by inner grouped folds), {FOLDS} folds grouped by game; AUROC of held-out "
+                      "scores, 95% bootstrap interval over games; paired = share of lines whose first variant scores "
+                      "above the second. V first: K is stored after the rotary encoding at positions that differ "
+                      "between contexts.", ""]
+            if a_res:
+                lines += ["| Layers | Cells | Lines | AUROC | 95% interval | Paired |", "|---|---|---|---|---|---|"]
+                for (label, kind), v in a_res.items():
+                    lines.append(f"| {label} | {kind} | {v['n']} | {v['auroc']:.2f} | {v['lo']:.2f}–{v['hi']:.2f} | "
+                                 f"{v['paired']:.0%} |")
+            else:
+                lines.append("Fewer than 3 games with both variants: not run.")
+            lines.append("")
         for kind, (b_res, n_b) in (probes.get("speakers") or {}).items():
             lines.append(f"(b) Mafioso against villager speakers, own cells ({kind}, all layers), {n_b} speeches, "
                          "against the words of the same speeches (role_probe.py: kernel ridge, leave one game out). "
                          "The speaker's context states its role, so a high AUROC is expected.")
             if b_res:
                 res_b, diffs = b_res
-                lines.append("")
-                lines += ["| Input | Speeches | AUROC | 95% interval | Minus words |", "|---|---|---|---|---|"]
+                lines += ["", "| Input | Speeches | AUROC | 95% interval | Minus words |", "|---|---|---|---|---|"]
                 for inp in ("words", "vectors", "words + vectors"):
                     v = res_b.get(inp)
                     if v:
@@ -779,9 +863,9 @@ def main(argv=None):
     res = analyse(data, a.boot, a.seed, a.min_games)
     probes = None
     if not a.no_probe and Path(a.npz).is_dir():
-        probes = {"own_vs_swap": own_vs_swap(data["games"], a.npz, a.probe_boot),
-                  "speakers": {kind: speakers(data["games"], a.npz, kind, a.probe_boot) for kind in ("V", "K+V")}}
-        if not probes["own_vs_swap"][1] and not any(n for _, n in probes["speakers"].values()):
+        probes = {role: matched_pair(data["games"], a.npz, role, pos, neg, a.probe_boot) for role, pos, neg in PAIRS}
+        probes["speakers"] = {kind: speakers(data["games"], a.npz, kind, a.probe_boot) for kind in ("V", "K+V")}
+        if not any(probes[r][1] for r, _, _ in PAIRS) and not any(n for _, n in probes["speakers"].values()):
             probes = None
     text = report(data, res, probes, a.log)
     print(text)
