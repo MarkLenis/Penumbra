@@ -260,6 +260,8 @@ python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vr
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
 penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,920 games (#17)
 python experiments/15_main_plan/power.py [--units-per-hour 6]  # its power and cost from the pilot (#5)
+python experiments/17_kv_line/make_tiny_gguf.py                # random-weights Qwen3-like GGUF for the KV checks (no download)
+python experiments/17_kv_line/feasibility.py --model data/logs/kv_line/tiny-qwen3.gguf  # KV-cell transplant checks E1-E7 (FEASIBILITY.md)
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and
