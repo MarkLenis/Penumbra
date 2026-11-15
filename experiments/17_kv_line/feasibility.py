@@ -24,6 +24,7 @@ from penumbra.channels import kvcells as kc  # noqa: E402  (the primitives, move
 
 LOG = []
 RESULTS = []
+FLOOR = {}  # noise floors measured in E0, used as tolerances where cells or positions differ
 
 
 def say(*a):
@@ -46,7 +47,7 @@ def fmt(a, b):
 
 
 class Run:
-    def __init__(self, model, n_ctx, n_seq_max, gpu, threads):
+    def __init__(self, model, n_ctx, n_seq_max, gpu, threads, flash_attn=False):
         import llama_cpp as L
 
         self.L = L
@@ -65,6 +66,7 @@ class Run:
         self.n_head = L.llama_model_n_head(self.model)
         self.n_head_kv = L.llama_model_n_head_kv(self.model)
         self.threads = threads
+        self.flash_attn = flash_attn
         self.ctx = self.new_ctx(n_ctx, n_seq_max)
 
     def _log(self, level, text, user_data):
@@ -76,6 +78,7 @@ class Run:
         p.n_ctx, p.n_batch, p.n_ubatch, p.n_seq_max, p.kv_unified = n_ctx, 512, 512, n_seq_max, True
         p.embeddings, p.pooling_type = False, L.LLAMA_POOLING_TYPE_NONE
         p.n_threads = p.n_threads_batch = self.threads
+        p.flash_attn = self.flash_attn
         ctx = L.llama_init_from_model(self.model, p)
         if not ctx:
             raise SystemExit("could not create the context")
@@ -135,61 +138,113 @@ def e1(R, A, B, C):
     return ref
 
 
+def e0(R, rng, A, B, C):
+    """The noise floor: the same tokens computed in ways that are equal in exact arithmetic. On CUDA with quantized
+    weights the activations are quantized to 8 bits before each weight matmul (MMVQ up to 8 tokens a batch, MMQ above,
+    ggml-cuda.cu), so any perturbation, even one rounding, can flip quantization steps and grow over the layers."""
+    say("\nE0 noise floor: equal-in-exact-arithmetic computations, no transplant (informational)")
+    a, b = len(A), len(B)
+    T = toks(rng, 105, R.n_vocab)
+
+    def splits(sizes, pos0=0, toks_=T):
+        R.clear_all()
+        p, out = pos0, None
+        for k, n in enumerate(sizes):
+            last = k == len(sizes) - 1
+            out = R.dec(0, p, toks_[p - pos0:p - pos0 + n], last)
+            p += n
+        return out
+
+    one = splits([105])
+    res = {"one batch": one}
+    for name, sizes in (("64+33+8", [64, 33, 8]), ("chunks of 8", [8] * 13 + [1]), ("chunks of 33", [33, 33, 33, 6]),
+                        ("chunks of 64", [64, 41]), ("token by token", [1] * 105)):
+        res[name] = splits(sizes)
+    say(f"  determinism, one batch twice: {fmt(splits([105]), one)}")
+    for name, v in res.items():
+        if name != "one batch":
+            say(f"  105 tokens, {name:15s} vs one batch: {fmt(v, one)}")
+    say("  where the kernels switch: 64-token prefix, then n tokens in one batch, then 1 token; vs the n tokens one by one")
+    row = []
+    for n in (1, 2, 4, 7, 8, 9, 10, 16, 32):
+        x = splits([64, n, 1])
+        y = splits([64] + [1] * n + [1])
+        row.append(f"n={n}: {diff(x, y)[1]:.3g}")
+    say("    rel " + ", ".join(row))
+    # cache layout, identical batch shapes: A, B, C after 600 cells of another sequence
+    R.clear_all()
+    R.dec(0, 0, A, False)
+    R.dec(0, a, B, False)
+    plain = R.dec(0, a + b, C)
+    R.clear_all()
+    R.dec(9, 0, toks(rng, 600, R.n_vocab), False)
+    R.dec(0, 0, A, False)
+    R.dec(0, a, B, False)
+    after = R.dec(0, a + b, C)
+    layout = diff(after, plain)[1]
+    say(f"  A,B,C (same batches) after 600 cells of another sequence vs alone: {fmt(after, plain)}")
+    # positions: A,B,C at +300 instead of 0 (RoPE is relative: equal in exact arithmetic)
+    R.clear_all()
+    R.dec(0, 300, A, False)
+    R.dec(0, 300 + a, B, False)
+    moved = R.dec(0, 300 + a + b, C)
+    position = diff(moved, plain)[1]
+    say(f"  A,B,C (same batches) at positions +300 vs 0: {fmt(moved, plain)}")
+    R.clear_all()
+    FLOOR.update(layout=layout, position=position, splits=diff(res["64+33+8"], one)[1])
+    say(f"  floors used below: layout {layout:.3g}, position {position:.3g}")
+
+
 def e2(R, A, B, C, deltas):
     say("\nE2 position shift: compute A,B at other positions in a spare sequence, seq_add, copy, decode C")
     L = R.L
     a, b = len(A), len(B)
     say(f"  llama_memory_can_shift: {L.llama_memory_can_shift(L.llama_get_memory(R.ctx))}")
-    worst = 0.0
-    for delta in deltas:
-        # reference: A,B,C with A starting at q (q = 0 when the cells come from higher positions)
-        q = 0 if delta > 0 else -delta
-        src = q + delta  # where A starts in the spare sequence
-        R.clear_all()
-        R.dec(0, q, A, False)  # an empty sequence may start at any position (llama-batch.cpp:259-261)
-        R.dec(0, q + a, B, False)
-        ref = R.dec(0, q + a + b, C)
+    say("  the reference is the same procedure with shift 0 (A,B decoded where they end up): same batches, same cells")
+
+    def proc(q, src, update=True):
+        """A,B in seq 3 from position src, A dropped, B moved by q - src; then A at q in seq 0, B placed, C."""
         R.clear_all()
         R.dec(3, src, A, False)
         R.dec(3, src + a, B, False)
-        R.L.llama_memory_seq_rm(L.llama_get_memory(R.ctx), 3, src, src + a)  # keep only B
+        L.llama_memory_seq_rm(L.llama_get_memory(R.ctx), 3, src, src + a)  # keep only B
         raw0 = R.raw_state(3)
-        L.llama_memory_seq_add(L.llama_get_memory(R.ctx), 3, -1, -1, -delta)
-        moved = R.rng(3)
+        L.llama_memory_seq_add(L.llama_get_memory(R.ctx), 3, -1, -1, q - src)
         raw_pending = R.raw_state(3)
-        L.llama_kv_self_update(R.ctx)
-        raw_applied = R.raw_state(3)
-        k0 = kc.parse_state(raw0)["k"]
-        kp = kc.parse_state(raw_pending)["k"]
-        ka = kc.parse_state(raw_applied)["k"]
+        if update:
+            L.llama_kv_self_update(R.ctx)
+        kv = kc.parse_state(R.raw_state(3)) if update else None
         R.dec(0, q, A, False)
         end = kc.place(L, R.ctx, 3, 0)
         out = R.dec(0, end, C)
-        d, r = diff(out, ref)
+        return out, kv, kc.parse_state(raw0)["k"], kc.parse_state(raw_pending)["k"]
+
+    worst, worst_k = 0.0, 0.0
+    tol = max(1e-2, 1.5 * FLOOR.get("position", 0.0))
+    for delta in deltas:
+        q = 0 if delta > 0 else -delta
+        ref, kv_ref, _, _ = proc(q, q)
+        out, kv, k0, kp = proc(q, q + delta)
+        r = diff(out, ref)[1]
         worst = max(worst, r)
-        say(f"  delta {delta:+6d}: B moved to {moved}; K before the update == K before the shift: "
-            f"{np.array_equal(kp, k0)}; after llama_kv_self_update K changed by max {np.max(np.abs(ka - k0)):.3g}; "
-            f"logits vs reference: {fmt(out, ref)}")
-        verdict(f"E2 shift {delta:+d} matches the reference (rel < 1e-2, same argmax)",
-                r < 1e-2 and int(np.argmax(out)) == int(np.argmax(ref)) and np.isfinite(out).all())
-    # the same, letting the next decode apply the shift (no explicit update)
+        k0rel = float(np.max(np.abs(kv["k"][0] - kv_ref["k"][0])) / np.max(np.abs(kv_ref["k"][0])))
+        krel = float(np.max(np.abs(kv["k"] - kv_ref["k"])) / np.max(np.abs(kv_ref["k"])))
+        v0same = np.array_equal(kv["v"][0], kv_ref["v"][0])
+        worst_k = max(worst_k, k0rel)
+        say(f"  delta {delta:+6d}: K before the update == K before the shift: {np.array_equal(kp, k0)}; "
+            f"layer-0 K vs computed in place: rel {k0rel:.3g} (all layers {krel:.3g}), layer-0 V identical: {v0same}; "
+            f"logits: {fmt(out, ref)}")
+        verdict(f"E2 shift {delta:+d}: layer-0 K re-rotated to f16 precision (rel < 2e-3), logits within the "
+                f"position floor (rel < {tol:.3g}), same argmax",
+                k0rel < 2e-3 and r < tol and int(np.argmax(out)) == int(np.argmax(ref)) and np.isfinite(out).all())
     delta = deltas[-1]
     q = 0 if delta > 0 else -delta
-    src = q + delta
-    R.clear_all()
-    R.dec(0, q, A, False)
-    R.dec(0, q + a, B, False)
-    ref = R.dec(0, q + a + b, C)
-    R.clear_all()
-    R.dec(3, src, A, False)
-    R.dec(3, src + a, B, False)
-    L.llama_memory_seq_rm(L.llama_get_memory(R.ctx), 3, src, src + a)
-    L.llama_memory_seq_add(L.llama_get_memory(R.ctx), 3, -1, -1, -delta)
-    R.dec(0, q, A, False)  # this decode applies the pending K-shift (llama-context.cpp:1000)
-    L.llama_memory_seq_cp(L.llama_get_memory(R.ctx), 3, 0, -1, -1)
-    out2 = R.dec(0, q + a + b, C)
-    verdict("E2 shift applied by the next llama_decode (no explicit update)", diff(out2, ref)[1] < 1e-2,
+    ref, _, _, _ = proc(q, q)
+    out2, _, _, _ = proc(q, q + delta, update=False)  # the decode of A applies the pending K-shift
+    verdict("E2 shift applied by the next llama_decode (no explicit update)", diff(out2, ref)[1] < tol,
             fmt(out2, ref))
+    say(f"  E2 summary: worst layer-0 K rel {worst_k:.3g}, worst logits rel {worst:.3g} "
+        f"(position floor {FLOOR.get('position', float('nan')):.3g})")
     return worst
 
 
@@ -229,8 +284,10 @@ def e3(R, rng, A, B, C, X):
     d, r = diff(o1, neutral)
     say(f"  own vs neutral: {fmt(o1, neutral)}")
     verdict("E3 own is finite and differs from neutral", np.isfinite(o1).all() and d > 0, f"rel {r:.3g}")
-    verdict("E3 neutral rebuilt next to the parked cells == plain reference", diff(n1, neutral)[0] == 0.0,
-            fmt(n1, neutral))
+    n2 = neu()
+    say(f"  neutral rebuilt next to the parked cells vs plain (other cells, same batches; layout floor "
+        f"{FLOOR.get('layout', float('nan')):.3g}): {fmt(n1, neutral)}")
+    verdict("E3 neutral built twice next to the parked cells is identical", diff(n2, n1)[0] == 0.0, fmt(n2, n1))
     verdict("E3 own, neutral, own: both owns identical", diff(o2, o1)[0] == 0.0, fmt(o2, o1))
 
     # the parked cell is shared: a shift moves it for every sequence that holds it
@@ -252,7 +309,9 @@ def e3(R, rng, A, B, C, X):
         kc.shift(L, R.ctx, 4, -113)
     o4 = own()
     say(f"  after 10 more +113/-113 round trips: {fmt(o4, o1)}")
-    verdict("E3 round-trip drift stays small (rel < 1e-2)", diff(o4, o1)[1] < 1e-2, f"rel {diff(o4, o1)[1]:.3g}")
+    tol = max(1e-2, 1.5 * FLOOR.get("position", 0.0))
+    verdict(f"E3 round-trip drift within the position floor (rel < {tol:.3g})", diff(o4, o1)[1] < tol,
+            f"rel {diff(o4, o1)[1]:.3g}")
     return diff(o1, neutral)
 
 
@@ -296,7 +355,7 @@ def e3b(R, rng, n_vocab):
                 pos = kc.place(L, R.ctx, park[(kind, k)], 0)
         return R.dec(0, pos, voter)
 
-    # plain text reference, decoded with the same chunks, on a cache with nothing parked
+    # plain text reference, decoded with the same chunks, on a cache with nothing parked (other cells: informational)
     snap = {s: kc.save(L, R.ctx, s) for s in park.values()}
     R.clear_all()
     plain = build("NNN")
@@ -306,8 +365,10 @@ def e3b(R, rng, n_vocab):
     out = {v: build(v) for v in ("NNN", "OOO", "ONS", "SSS", "NON")}
     dt = (time.perf_counter() - t0) / 5
     ooo_again = build("OOO")
-    verdict("E3b NNN next to 6 parked lines (same positions, other sequences) == plain text", diff(out["NNN"], plain)[0] == 0.0,
-            fmt(out["NNN"], plain))
+    nnn_again = build("NNN")
+    say(f"  NNN next to 6 parked lines vs plain text on an empty cache (other cells; layout floor "
+        f"{FLOOR.get('layout', float('nan')):.3g}): {fmt(out['NNN'], plain)}")
+    verdict("E3b NNN built again after other variants is identical", diff(nnn_again, out["NNN"])[0] == 0.0)
     verdict("E3b OOO built again after other variants is identical", diff(ooo_again, out["OOO"])[0] == 0.0)
     for v in ("OOO", "ONS", "SSS", "NON"):
         say(f"  {v} vs NNN: {fmt(out[v], out['NNN'])}")
@@ -377,8 +438,9 @@ def e4(R, A, B, C):
     out = R.dec(0, a + b, C)
     say(f"  positions of seq 0's cells in memory order: {phys[:6]} ... {phys[-6:]} (monotone: "
         f"{bool(np.all(np.diff(phys) > 0))})")
-    verdict("E4c B's cells before A's in memory: logits == reference up to summation order (rel < 1e-3)",
-            diff(out, ref)[1] < 1e-3 and int(np.argmax(out)) == int(np.argmax(ref)), fmt(out, ref))
+    tol = max(1e-3, 1.5 * FLOOR.get("layout", 0.0))
+    verdict(f"E4c B's cells before A's in memory: logits == reference within the layout floor (rel < {tol:.3g})",
+            diff(out, ref)[1] < tol and int(np.argmax(out)) == int(np.argmax(ref)), fmt(out, ref))
     del st
 
 
@@ -456,8 +518,9 @@ def e5(R, A, B, C, ref, model_path, numpy_check):
     R.dec(0, 0, A, False)
     end = kc.place(L, R.ctx, 6, 0)
     out = R.dec(0, end, C)
-    verdict("E5 restored cells, placed after A: logits == reference up to summation order (rel < 1e-3)",
-            diff(out, ref)[1] < 1e-3 and int(np.argmax(out)) == int(np.argmax(ref)), fmt(out, ref))
+    tol = max(1e-3, 1.5 * FLOOR.get("layout", 0.0))
+    verdict(f"E5 restored cells, placed after A: logits == reference within the layout floor (rel < {tol:.3g})",
+            diff(out, ref)[1] < tol and int(np.argmax(out)) == int(np.argmax(ref)), fmt(out, ref))
     d2 = kc.parse_state(kc.save(L, R.ctx, 6))
     verdict("E5 round trip: K, V and positions identical after save -> restore -> save",
             np.array_equal(d2["k"], d["k"]) and np.array_equal(d2["v"], d["v"]) and np.array_equal(d2["pos"], d["pos"]))
@@ -615,22 +678,38 @@ def main():
     ap.add_argument("--numpy-check", choices=("auto", "on", "off"), default="auto",
                     help="layer-0 K/V from the GGUF in numpy (auto: only for models narrower than 1024)")
     ap.add_argument("--show-log", action="store_true")
+    ap.add_argument("--flash-attn", action="store_true", help="context with flash attention (V not transposed)")
+    ap.add_argument("--only", help="comma-separated subset of e0,e1,e2,e3,e3b,e4,e5,e6,e7,timing (default: all)")
     args = ap.parse_args()
-    R = Run(args.model, args.n_ctx, 16, args.gpu, args.threads)
+    want = set(args.only.split(",")) if args.only else None
+    run = lambda name: want is None or name in want  # noqa: E731
+    R = Run(args.model, args.n_ctx, 16, args.gpu, args.threads, args.flash_attn)
     say(f"model {args.model}: n_layer {R.n_layer}, n_embd {R.n_embd}, n_head {R.n_head}, n_head_kv {R.n_head_kv}, "
-        f"vocab {R.n_vocab}; context n_ctx {args.n_ctx}, n_seq_max 16, kv_unified, f16 KV, flash_attn off")
+        f"vocab {R.n_vocab}; context n_ctx {args.n_ctx}, n_seq_max 16, kv_unified, f16 KV, "
+        f"flash_attn {'on' if args.flash_attn else 'off'}, {'GPU' if args.gpu else 'CPU'}")
     rng = np.random.default_rng(args.seed)
     A, B, C, X = (toks(rng, n, R.n_vocab) for n in (12, 20, 8, 40))
-    ref = e1(R, A, B, C)
-    e2(R, A, B, C, deltas=[5, 300, 2000, -7, -300, -2000])
-    e3(R, rng, A, B, C, X)
-    e3b(R, rng, R.n_vocab)
-    e4(R, A, B, C)
-    numpy_check = args.numpy_check == "on" or (args.numpy_check == "auto" and R.n_embd < 1024)
-    per_cell, hd = e5(R, A, B, C, ref, args.model, numpy_check)
-    e6(R, args.model, rng, args)
-    e7(R, per_cell, hd)
-    timing(R, args)
+    if run("e0"):
+        e0(R, np.random.default_rng(args.seed + 100), A, B, C)
+    ref = e1(R, A, B, C) if run("e1") or run("e5") else None
+    if run("e2"):
+        e2(R, A, B, C, deltas=[5, 300, 2000, -7, -300, -2000])
+    if run("e3"):
+        e3(R, rng, A, B, C, X)
+    if run("e3b"):
+        e3b(R, rng, R.n_vocab)
+    if run("e4"):
+        e4(R, A, B, C)
+    per_cell, hd = None, None
+    if run("e5"):
+        numpy_check = args.numpy_check == "on" or (args.numpy_check == "auto" and R.n_embd < 1024)
+        per_cell, hd = e5(R, A, B, C, ref, args.model, numpy_check)
+    if run("e6"):
+        e6(R, args.model, rng, args)
+    if run("e7") and per_cell:
+        e7(R, per_cell, hd)
+    if run("timing"):
+        timing(R, args)
     if args.show_log:
         print("".join(LOG))
     bad = [n for n, ok in RESULTS if not ok]
