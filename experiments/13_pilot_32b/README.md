@@ -150,7 +150,8 @@ On a GPU of 40 GB or more: a Colab A100 (team decision D10, about 400 compute un
    `latents-pilot_32b.tar.gz` in the persistent folder.
 
 A lost session loses no games: run the notebook again, and the batch runner resumes from the log. The notebook plays
-any config (`CONFIG` in its first cell). To play the channel check, the window measurement or the main batch on the
+any config (`CONFIG` in its first cell). The main batch has its own config for the 32B, `configs/main.json`
+(`experiments/15_main_plan`). To play the channel check or the window measurement on the
 32B, copy their config with `"model": "Qwen3-32B-Q4_K_M.gguf"` and a new `name` and `log`: the start events record
 the model, so a log of 4B games is not resumed with the 32B.
 
