@@ -146,12 +146,14 @@ vectors at `@say_start` carry about as much as the words (`experiments/14_role_p
 KV-line pilot (planned, not run): does a listener read the role from the KV-cache cells of a spoken line, computed in
 the speaker's own context? `configs/kv_line.json` plays 2 x 36 T games on Qwen3-32B (detective speaking and silent)
 with the game setting `kv_reads`; at each villager's vote the vote prompt is read again with the mafioso's line cells
-from its own context (`own_M`), from the same player's context with a villager's role (`swap_M`) or after forced
-confessing notes (`confess_M`), and the detective's line likewise (`own_D`, `swap_D`, `maf_D`), and the reads go to
-`kv_reads.jsonl` next to the log. A line is always one decode batch of exactly its ids, in every variant, because on
-CUDA the cells depend on how tokens are split into batches. The criterion, written before the run, is `own_M - swap_M` on the forced vote's
-p(mafioso) (`experiments/17_kv_line/README.md`); `penumbra/analysis/kv_line.py` computes it. `kv_reads` and the
-channel (`penumbra/channels/kvline.py`) are not on `main` yet; `configs/kv_line_4b.json` is the laptop rehearsal.
+from its own context (`own_M`) or from the same player's context with a villager's role (`swap_M`), and the reads go to
+`kv_reads.jsonl` next to the log. Controls: `confess_M` (cells after notes that confess: are cells read at all),
+`swap_D` (the detective's line from a villager-role context: the placebo) and `maf_D` (from a mafioso-role context: the
+mirror, matched with `swap_D`); every line block is decoded as one batch, because logits depend on the batch shape.
+The criterion, written before the run (`experiments/17_kv_line/README.md`): go when `own_M - swap_M` on the forced
+vote's p(mafioso) and `confess_M - swap_M` are above 0 and the placebo is clean; "cells not read" when the positive
+control fails; `penumbra/analysis/kv_line.py` computes it. The channel is `penumbra/channels/kvline.py`;
+`configs/kv_line_4b.json` is the laptop rehearsal.
 
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
@@ -283,7 +285,7 @@ penumbra-batch configs/main.json --dry-run                     # phase one of th
 python experiments/15_main_plan/power.py [--units-per-hour 6]  # its power and cost from the pilot (#5)
 python experiments/17_kv_line/make_tiny_gguf.py                # random-weights Qwen3-like GGUF for the KV checks (no download)
 python experiments/17_kv_line/feasibility.py --model data/logs/kv_line/tiny-qwen3.gguf  # KV-cell transplant checks E1-E7 (FEASIBILITY.md)
-penumbra-batch configs/kv_line.json --dry-run                  # KV-line pilot: 2 x 36 games (needs the kv_reads setting)
+penumbra-batch configs/kv_line.json --dry-run                  # KV-line pilot: 2 x 36 T games with kv_reads
 python experiments/17_kv_line/power.py                         # its power and cost, before any game
 python experiments/17_kv_line/analyse.py --log data/kv_line/games.jsonl  # reads at the vote, cache probe, the verdict
 ```
