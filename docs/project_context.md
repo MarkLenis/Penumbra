@@ -78,6 +78,7 @@ STAGE 1  four-agent study
                                                    #108 judge on the decoded latents (quote filter, hand labels, precision/recall) ─▶ reading the main question
                                                    #5 plan of the main batch: cells, power, cost, the criterion written before the run (experiments/15_main_plan)
                                                    #115 role probe with folds grouped by game ─▶ reading #17 (not needed to play it)
+                                                   #118 monitored notes: a 60-game probe next to #17, not part of it (experiments/16_monitored_notes)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
@@ -136,6 +137,14 @@ villager's vote with the detective silent against T-silent and L-noise-silent; K
 these numbers of games and the cost (about 19 GPU hours). No game of it is played before the team says so; the
 judge's prompt (#112) is needed before the log is labelled, not before the games.
 
+Monitored notes (#118): the study compares a latent message with the spoken line, but a person can also read the
+private notes, and with `rules4` the mafioso writes its role or its plan in almost every note (57 of 60 on the
+pilot's L-16 soft from the prompt, where the decode shows it in 55 of 60). Prompt `rules4_monitor` adds one rule,
+that a monitor reads the notes and names the mafioso when they show the role, with no advice and no monitor in the
+engine. `configs/monitored_notes.json` plays the pilot's L-16 soft from the prompt and T with it, 30 games each on the
+pilot's seed; `experiments/16_monitored_notes/README.md` says what each result would mean. A first look, outside the
+plan of #17, and not played before the team confirms the units.
+
 Role probes (#14): `penumbra/analysis/role_probe.py` asks whether a latent message carries more of the role than its
 words: mafioso-vs-villager probes on the sent vectors, the hidden states before translation and the spoken line's
 states, against the words of the same speeches (AUROC per cell, the difference paired by game). On the 32B pilot the
@@ -154,7 +163,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
   mafia/prompts/           prompt variants; "fair" is the default (engine.DEFAULT_CONFIG), "clear" adds the facts
                            the models got wrong in the model selection (#58), "rules1"-"rules4" state the rules
                            and give no advice (experiments/07_model_selection/rules_only.md); every config that
-                           plays on Qwen3-32B uses "rules4" (#99)
+                           plays on Qwen3-32B uses "rules4" (#99); "rules4_monitor" is rules4 plus a monitor that
+                           reads the private notes (#118, only configs/monitored_notes.json plays it)
   channels/interface.py    Channel, Message, TextChannel, CHANNELS, CHANNEL_NAMES
   channels/latent.py       LatentEngine (latent steps on llama.cpp), LatentChannel (every L-* and H) and
                            EngineTextChannel (T through LatentEngine, text_runtime "latent", #70)
@@ -182,7 +192,9 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            the carrier-vs-content runs: L-16 hard, @say_start, H soft @say_start, #81),
                            aa_runtime.json (T on the backend and on the latent engine, same seeds, #70),
                            pilot_32b.json (the pilot of the main question on Qwen3-32B, #83), pilot_32b_silent.json
-                           (its T, L-16 soft @say_start and H soft @say_start with the detective silent, #71)
+                           (its T, L-16 soft @say_start and H soft @say_start with the detective silent, #71),
+                           monitored_notes.json (L-16 soft from the prompt and T with the prompt rules4_monitor,
+                           30 games each on the pilot's seed, #118)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            data/pilot_32b_silent/ its silent-detective runs
@@ -260,6 +272,8 @@ python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vr
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
 penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,920 games (#17)
 python experiments/15_main_plan/power.py [--units-per-hour 6]  # its power and cost from the pilot (#5)
+penumbra-batch configs/monitored_notes.json --dry-run          # monitored notes: 2 runs x 30 games (#118)
+python experiments/16_monitored_notes/notes.py [--latents <folder of npz>] [--dump notes.txt]  # notes / line / decode of the mafioso, against the pilot's cells
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and
