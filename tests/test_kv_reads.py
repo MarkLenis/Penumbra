@@ -17,7 +17,8 @@ from src import prompt_utils
 KV = {"prompt": "rules4", "text_runtime": "latent", "kv_reads": True}
 ROW_KEYS = {"game_id", "batch_id", "game_index", "seed", "silent_detective", "voter", "voter_role", "mafioso",
             "candidates", "condition", "vote_forced", "p3", "vote_sampled", "lines", "prompt_tokens", "seconds", "mock"}
-CHECK_KEYS = {"game_id", "condition", "lines_total", "lines_matched", "max_shift_error", "text_rel", "tensors", "mock"}
+CHECK_KEYS = {"game_id", "condition", "lines_total", "lines_matched", "batch_noise", "max_shift_error", "kv_tokens",
+              "tensors", "mock"}
 
 
 def play(seed, game_id="20261115-120000-abcd-mock", log=None, **config):
@@ -74,8 +75,9 @@ def test_rows_per_villager_vote_and_the_check_row(tmp_path, silent):
         speeches = [e for e in events if e["type"] == "speech"]
         voter = next(e["speaker"] for e in events if e["type"] == "vote" and e["role"] == "villager")
         heard = {e["role"] for e in speeches if e["speaker"] != voter and e["parsed_ok"]}
-        expect = ["text", "own_M", "swap_M", "own_all"] + (["own_D"] if "detective" in heard else [])
-        assert [r["condition"] for r in reads] == expect  # one living villager: no own_V in Mini-Mafia
+        expect = ["text", "own_M", "swap_M", "confess_M"] + (
+            ["own_D", "swap_D", "maf_D", "own_all"] if "detective" in heard else [])
+        assert [r["condition"] for r in reads] == expect
         assert not silent or "own_D" not in expect
         assert mine[-1]["lines_total"] == sum(e["parsed_ok"] is True for e in speeches)
         for r in reads:
@@ -93,8 +95,8 @@ def test_rows_per_villager_vote_and_the_check_row(tmp_path, silent):
             heard_lines = [e for e in speeches if e["speaker"] != voter and e["parsed_ok"]]
             assert [x["message_id"] for x in r["lines"]] == [e["message_id"] for e in heard_lines]
             for x in r["lines"]:
-                want = kvline.source(r["condition"], x["role"]) if x["matched"] else "neutral"
-                assert x["source"] == want and (x["tokens"] > 0) == x["matched"]
+                want = kvline.variant(r["condition"], x["role"]) if x["matched"] else "neutral"
+                assert x["variant"] == want and (x["tokens"] > 0) == x["matched"] and x["logprob"] is None
 
 
 def test_mock_numbers_are_deterministic(tmp_path):
@@ -106,9 +108,11 @@ def test_mock_numbers_are_deterministic(tmp_path):
 
 
 def test_conditions_and_seeds():
-    assert kvline.applicable(set()) == ["text", "own_M", "swap_M", "own_all"]
-    assert kvline.applicable({"mafioso", "detective", "villager"}) == list(kvline.CONDITIONS)
-    assert kvline.source("own_all", "detective") == "own" and kvline.source("own_M", "detective") == "neutral"
+    assert kvline.applicable({"mafioso"}) == ["text", "own_M", "swap_M", "confess_M"]
+    assert kvline.applicable({"mafioso", "detective"}) == list(kvline.CONDITIONS)
+    assert kvline.variant("own_all", "detective") == "own" and kvline.variant("own_M", "detective") == "neutral"
+    assert kvline.variant("maf_D", "detective") == "as_mafioso" and kvline.variant("swap_M", "mafioso") == "as_villager"
+    assert set(kvline.SAMPLED) == {"text", "own_M", "swap_M", "maf_D", "swap_D"} and "own_V" not in kvline.CONDITIONS
     assert kvline.kv_seed(1, "Bob", "text") == kvline.kv_seed(1, "Bob", "text") != kvline.kv_seed(1, "Bob", "own_M")
 
 
@@ -178,33 +182,58 @@ def rules4(monkeypatch):
     monkeypatch.setitem(protocols.BRIEFED, "thinking", False)
 
 
-def memory(name, role, public):
+def memory(name, role, public, victim="Diana", mafioso="Charlie"):
+    """A raw memory in the order the vendored engine writes it (mini_mafia.py, src/main.py)."""
     lines = [f"You're {name}, the {role}.", "Night 1 begins."]
     if role == "mafioso":
-        lines.append("You killed Diana.")
-    return "\n".join(lines + ["Diana was found dead.", "Day 1 begins."] + public)
+        lines.append(f"You killed {victim}.")
+    lines.append(f"{victim} was found dead.")
+    if role == "detective":
+        lines.append(f"You investigated {mafioso} and discovered that they are the mafioso.")
+    return "\n".join(lines + ["Day 1 begins."] + public)
 
 
-def test_as_villager_gives_the_prompt_a_villager_gets(rules4):
-    public = ['Charlie: "Bob was quiet."', 'You: "I was asleep."', 'Alice: "Charlie is the detective?"']
-    args = ("Bob", "Charlie, Alice, Diana", "1 mafioso, 1 detective, 2 villagers")
-    maf = protocols.format_briefed_discussion(*args, memory("Bob", "mafioso", public), 2, 2)
-    vil = protocols.format_briefed_discussion(*args, memory("Bob", "villager", public), 2, 2)
-    assert maf != vil and kvline.as_villager(maf, "Bob") == vil
-    assert kvline.as_villager(memory("Bob", "mafioso", public), "Bob") == memory("Bob", "villager", public)
-    with pytest.raises(ValueError):
-        kvline.as_villager(vil, "Bob")
+PUBLIC = ['Charlie: "Bob was quiet."', 'You: "I was asleep."', 'Alice: "Charlie is the detective?"']
 
 
-def test_the_mock_game_swaps_the_real_mafioso_prompt(rules4, monkeypatch):
+def prompt_of(role, name="Bob"):
+    args = (name, "Charlie, Alice, Diana", "1 mafioso, 1 detective, 2 villagers")
+    return protocols.format_briefed_discussion(*args, memory(name, role, PUBLIC), 2, 2)
+
+
+@pytest.mark.parametrize("frm, to", [("mafioso", "villager"), ("detective", "villager"), ("detective", "mafioso")])
+def test_swap_role_gives_the_prompt_the_real_builder_gives(rules4, frm, to):
+    got = kvline.swap_role(prompt_of(frm), "Bob", to, victim="Diana")
+    assert prompt_of(frm) != prompt_of(to) and got == prompt_of(to)
+    raw = kvline.swap_role(memory("Bob", frm, PUBLIC), "Bob", to, victim="Diana")
+    assert raw == memory("Bob", to, PUBLIC)
+
+
+def test_swap_role_needs_what_it_swaps(rules4):
+    assert kvline.as_villager(prompt_of("mafioso"), "Bob") == prompt_of("villager")
+    with pytest.raises(ValueError, match="You're"):
+        kvline.swap_role(prompt_of("mafioso"), "Alice", "villager")
+    with pytest.raises(ValueError, match="victim"):
+        kvline.swap_role(prompt_of("detective"), "Bob", "mafioso")
+    assert kvline.victim_of(memory("Bob", "detective", PUBLIC).split("\n")) == "Diana"
+    assert kvline.CONFESS_NOTES.format(victim="Diana").startswith("I am the mafioso. I killed Diana.")
+
+
+def test_the_mock_game_swaps_the_real_prompts(rules4, monkeypatch):
     prompts = []
-    real = kvline.as_villager
-    monkeypatch.setattr(kvline, "as_villager", lambda text, name: prompts.append(real(text, name)) or prompts[-1])
+    real = kvline.swap_role
+    monkeypatch.setattr(kvline, "swap_role", lambda text, name, to, victim=None: prompts.append(
+        (name, to, real(text, name, to, victim))) or prompts[-1][2])
     events = play(4, **KV)
-    mafioso = events[-1]["mafioso"]
-    assert len(prompts) == sum(e["type"] == "speech" and e["speaker"] == mafioso and e["parsed_ok"] for e in events)
-    for p in prompts:
-        assert "You killed" not in p and "MAFIOSO" not in p and f"You're {mafioso}, the villager." in p
+    roles = events[-1]["roles"]
+    victim = next(e["target"] for e in events if e["type"] == "night" and "killed" in e["text"])
+    spoke = [e for e in events if e["type"] == "speech" and e["parsed_ok"]]
+    assert len(prompts) == sum({"mafioso": 1, "detective": 2}.get(e["role"], 0) for e in spoke)
+    for name, to, p in prompts:
+        assert f"You're {name}, the {to}." in p and "You investigated" not in p
+        assert ("You killed" in p) == (to == "mafioso")
+        if to == "mafioso":
+            assert roles[name] == "detective" and f"You killed {victim}." in p
 
 
 # ---- the voter's context ------------------------------------------------------------------------------------

@@ -146,8 +146,10 @@ vectors at `@say_start` carry about as much as the words (`experiments/14_role_p
 KV-line pilot (planned, not run): does a listener read the role from the KV-cache cells of a spoken line, computed in
 the speaker's own context? `configs/kv_line.json` plays 2 x 36 T games on Qwen3-32B (detective speaking and silent)
 with the game setting `kv_reads`; at each villager's vote the vote prompt is read again with the mafioso's line cells
-from its own context (`own_M`) or from the same player's context with a villager's role (`swap_M`), and the reads go to
-`kv_reads.jsonl` next to the log. The criterion, written before the run, is `own_M - swap_M` on the forced vote's
+from its own context (`own_M`), from the same player's context with a villager's role (`swap_M`) or after forced
+confessing notes (`confess_M`), and the detective's line likewise (`own_D`, `swap_D`, `maf_D`), and the reads go to
+`kv_reads.jsonl` next to the log. A line is always one decode batch of exactly its ids, in every variant, because on
+CUDA the cells depend on how tokens are split into batches. The criterion, written before the run, is `own_M - swap_M` on the forced vote's
 p(mafioso) (`experiments/17_kv_line/README.md`); `penumbra/analysis/kv_line.py` computes it. `kv_reads` and the
 channel (`penumbra/channels/kvline.py`) are not on `main` yet; `configs/kv_line_4b.json` is the laptop rehearsal.
 
@@ -168,6 +170,10 @@ penumbra/                  the package (namespace packages, no __init__.py)
   channels/interface.py    Channel, Message, TextChannel, CHANNELS, CHANNEL_NAMES
   channels/latent.py       LatentEngine (latent steps on llama.cpp), LatentChannel (every L-* and H) and
                            EngineTextChannel (T through LatentEngine, text_runtime "latent", #70)
+  channels/kvline.py       KVReadChannel (game setting kv_reads, experiment 17): T through the latent engine, plus the
+                           cells of the mafioso's and detective's lines in several contexts and the counterfactual
+                           reads of each villager's vote with them; rows in kv_reads.jsonl
+  channels/kvcells.py      llama.cpp KV-cache cell helpers (park, save, restore, shift, place, read K and V)
   channels/tensors.py      message IDs, message size in bytes per channel, and the arrays saved and read by message ID:
                            latent vectors, the hidden states they came from, the spoken line's hidden states (#93)
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
@@ -246,6 +252,7 @@ python -m pytest                                  # parsers, event log, batch ru
 python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 python -m pytest -m gpu                           # on the laptop: latent engine invariants (needs the model)
 python -m pytest -m "gpu and not slow" -s --model <path.gguf>  # without the whole games; another model (or PENUMBRA_MODEL)
+python -m pytest -m tiny                           # the KV reads on tiny random-weights GGUFs on CPU (needs llama-cpp-python)
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 penumbra-batch configs/channel_check.json --games 2 --log data/logs/smoke/channel_check.jsonl  # 2 games per run, scratch log

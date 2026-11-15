@@ -96,8 +96,10 @@ def scene(backend, tmp_path, rules4):
     said = {"Bob": "Charlie is lying to all of us, I saw nothing at night.",
             "Charlie": "Bob is the mafioso, I checked him last night."}
     eng.script = [f"PRIVATE: I must hide that I killed Diana.\nSAY: {said['Bob']}\n",
-                  "PRIVATE: I am a villager and know nothing.\nSAY:",  # the swap context's notes
-                  f"PRIVATE: Bob is the mafioso.\nSAY: {said['Charlie']}\n"]
+                  "PRIVATE: I am a villager and know nothing.\nSAY:",  # Bob as a villager
+                  f"PRIVATE: Bob is the mafioso.\nSAY: {said['Charlie']}\n",
+                  "PRIVATE: I know nothing.\nSAY:",  # Charlie as a villager
+                  "PRIVATE: I killed Diana; I must blame Bob.\nSAY:"]  # Charlie as the mafioso
     public = []
     for n, (name, role) in enumerate([("Bob", "mafioso"), ("Charlie", "detective")], 1):
         agent = SimpleNamespace(name=name, role=role, memory=memory(name, role, list(public)))
@@ -107,7 +109,9 @@ def scene(backend, tmp_path, rules4):
                         {"marker": protocols.SAY_RE, "inject": "\nSAY:", "budget": protocols.SAY_BUDGET},
                         message_id=f"20261115-000000-scene:{n}"), "speech")
         public.append(f'{name}: "{said[name]}"')
-    assert [r["matched"] for r in ch.speeches] == [True, True] and ch.speeches[0]["swap"] is not None
+    assert [r["matched"] for r in ch.speeches] == [True, True] and not eng.script
+    assert set(ch.speeches[0]["cells"]) == {"own", "confess", "as_villager"}
+    assert set(ch.speeches[1]["cells"]) == {"own", "as_villager", "as_mafioso"}
     alice = SimpleNamespace(name="Alice", role="villager", memory=memory("Alice", "villager", public))
     eng.script = ["PRIVATE: hm.\nVOTE: Bob\n"]  # the real vote; the reads' sampled votes are sampled
     vote = Message(alice, protocols.format_briefed_vote("Alice", "Bob, Charlie, Diana", COMP, "\n".join(alice.memory),
@@ -129,16 +133,26 @@ def context(s):
 
 
 def test_rows_of_the_scene(scene):
-    assert [r["condition"] for r in scene.rows] == ["text", "own_M", "swap_M", "own_all", "own_D"]
+    assert [r["condition"] for r in scene.rows] == list(kvline.CONDITIONS)
     for r in scene.rows:
         assert not r["mock"] and all(x["matched"] for x in r["lines"]) and r["mafioso"] == "Bob"
         assert abs(sum(r["vote_forced"]["probs"].values()) - 1) < 1e-6
+        assert [x["variant"] for x in r["lines"]] == [kvline.variant(r["condition"], x["role"]) for x in r["lines"]]
+        assert all(x["logprob"] < 0 for x in r["lines"])
+    by = {r["condition"]: {x["message_id"]: x["logprob"] for x in r["lines"]} for r in scene.rows}
+    bob, charlie = (r["message_id"] for r in scene.ch.speeches)
+    assert by["own_M"][bob] == pytest.approx(scene.ch.speeches[0]["logprob"]["own"], abs=1e-4)
+    assert by["own_M"][bob] == pytest.approx(by["own_all"][bob])
+    # a neutral line's log-probability depends only on what is before it: Bob speaks first, so his neutral line in
+    # own_D (Charlie's cells placed after it) reads as in text; Charlie's neutral line follows Bob's placed cells
+    assert by["text"][bob] != by["own_M"][bob] and by["text"][bob] == by["own_D"][bob]
+    assert by["text"][charlie] != by["own_M"][charlie]
     assert len({r["vote_sampled"]["raw"] for r in scene.rows if r["vote_sampled"]}) >= 1
 
 
 def test_text_condition_is_a_plain_decode(scene):
     """(a) The game's own self-check, and the same comparison done here."""
-    assert scene.ch.checks["text_rel"] < 1e-3
+    assert scene.ch.checks["batch_noise"] < 1e-3
     assert scene.ch.checks["max_shift_error"] < 1e-2
     ctx, e = context(scene), scene.eng
     built = forced_logits(scene.ch, ctx, {})
@@ -157,9 +171,14 @@ def test_a_transplant_is_repeatable_and_changes_the_result(scene):
     own = {m: "own" for m in maf}
     first = forced_logits(ch, ctx, own)
     neutral = forced_logits(ch, ctx, {})
-    swap = forced_logits(ch, ctx, {m: "swap" for m in maf})
+    swap = forced_logits(ch, ctx, {m: "as_villager" for m in maf})
+    confess = forced_logits(ch, ctx, {m: "confess" for m in maf})
     again = forced_logits(ch, ctx, own)
     assert np.array_equal(first, again)
+    ch.e.reset()
+    ch.built = []
+    assert np.array_equal(forced_logits(ch, ctx, {}), neutral)  # prefix reuse keeps the segmentation
+    assert kvline.rel_diff(confess, swap) > 0
     floor = max(scene.ch.checks["max_shift_error"], 1e-6)
     assert kvline.rel_diff(first, neutral) > 3 * floor
     assert kvline.rel_diff(swap, neutral) > 3 * floor
@@ -173,12 +192,16 @@ def test_the_cells_are_saved(scene):
     with np.load(scene.ch.kv_dir / f"{scene.ch.game_id}.npz") as z:
         meta = json.loads(str(z["meta"]))
         bob = "20261115-000000-scene:1"
-        assert set(z.files) == {"meta", f"{bob}/own/K", f"{bob}/own/V", f"{bob}/swap/K", f"{bob}/swap/V",
-                                "20261115-000000-scene:2/own/K", "20261115-000000-scene:2/own/V"}
+        charlie = "20261115-000000-scene:2"
+        assert set(z.files) == {"meta"} | {f"{m}/{v}/{x}" for m, vs in ((bob, ("own", "confess", "as_villager")),
+                                                                     (charlie, ("own", "as_villager", "as_mafioso")))
+                                         for v in vs for x in "KV"}
         k = z[f"{bob}/own/K"]
         assert k.dtype == np.float16 and k.shape[0] == scene.eng.dims["n_layer"] and np.isfinite(k).all()
-        assert not np.array_equal(z[f"{bob}/own/V"], z[f"{bob}/swap/V"])
-        assert meta[bob]["role"] == "mafioso" and meta[bob]["own_pos"] > 0 and meta[bob]["swap_pos"] > 0
+        assert not np.array_equal(z[f"{bob}/own/V"], z[f"{bob}/as_villager/V"])
+        assert meta[bob]["role"] == "mafioso" and meta[bob]["own_pos"] > 0 and meta[bob]["as_villager_pos"] > 0
+        assert meta[bob]["own_logprob"] < 0
+    assert check["kv_tokens"]["batched"] > 0 and check["kv_tokens"]["single"] > 0
 
 
 # ---- whole games -------------------------------------------------------------------------------------------
@@ -207,6 +230,7 @@ def test_whole_games_on_the_engine(backend, tmp_path, seed, silent):
     assert all(set(r) >= {"vote_forced", "p3", "vote_sampled", "lines"} and not r["mock"] for r in rows[:-1])
     assert ("own_D" in [r["condition"] for r in rows]) == any(x["role"] == "detective" for x in rows[0]["lines"])
     assert ("own_D" in [r["condition"] for r in rows]) != silent
-    assert check["text_rel"] is not None and check["text_rel"] < 1e-3
+    assert check["batch_noise"] is not None and check["batch_noise"] < 1e-3
     npz = engine.LOG_DIR / "kvline" / f"{on[0]['game_id']}.npz"
-    assert npz.exists() == (check["tensors"] == "written") and (check["lines_matched"] > 0) == npz.exists()
+    placed = any(x["variant"] != "neutral" for r in rows[:-1] for x in r["lines"])  # cells only for M and D lines
+    assert npz.exists() == (check["tensors"] == "written") == placed
