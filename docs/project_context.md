@@ -139,7 +139,10 @@ judge's prompt (#112) is needed before the log is labelled, not before the games
 Role probes (#14): `penumbra/analysis/role_probe.py` asks whether a latent message carries more of the role than its
 words: mafioso-vs-villager probes on the sent vectors, the hidden states before translation and the spoken line's
 states, against the words of the same speeches (AUROC per cell, the difference paired by game). On the 32B pilot the
-vectors at `@say_start` carry about as much as the words (`experiments/14_role_probe`).
+vectors at `@say_start` carry about as much as the words (`experiments/14_role_probe`). The pilot's report leaves one
+game out, which costs hours per cell at 240 games; `--folds 10` groups the folds by game index (index mod 10) for the
+main batch, and the report also sets each cell's vectors against the words of T on the same game indices, the second
+condition of the criterion in `experiments/15_main_plan` (#115).
 
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
@@ -242,6 +245,7 @@ python experiments/12_reveal_labels/validate.py --server http://127.0.0.1:8080  
 python experiments/12_reveal_labels/lens_validate.py  # the judge on the 32B pilot's decoded latents against labels of 150 decodes (#108)
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
 python penumbra/analysis/role_probe.py --log data/pilot_32b/games.jsonl --latents <folder of npz>  # mafioso vs villager: AUROC of the words, vectors, hidden, said_mean, words + vectors; the latent minus the words (#14)
+python penumbra/analysis/role_probe.py --log <main log> --latents <folder of npz> --folds 10  # the same with 10 folds grouped by game index, and the vectors against the words of T (#115)
 penumbra-batch configs/channel_check.json                 # 15 runs x 30 games: every latent channel, identity and soft (#68), carrier vs content (#81)
 python experiments/08_channel_check/check.py              # per cell rates, the pass/fail criteria of the channel check, the lens numbers (#91)
 python experiments/10_latent_window/window.py             # breakdown per window of the shared cache (#63), with the lens numbers per cell

@@ -26,4 +26,17 @@ Paired: the same speeches, the same resampled games. Above 0 with the interval w
 | L-noise soft @say_start | -0.42 (-0.54 to -0.32) | +0.05 (+0.02 to +0.08) | +0.05 (+0.02 to +0.08) | +0.01 (+0.00 to +0.03) |
 | T engine | – | – | +0.10 (+0.06 to +0.15) | – |
 
+## Against the words of T engine (AUROC, input minus the words of T engine)
+
+The input's probe on this cell against the words' probe on T engine, on the game indices both cells have, resampled together. The second condition of the criterion of the main batch.
+
+| Channel | Games | vectors | words + vectors |
+|---|---|---|---|
+| H soft | 30 | -0.42 (-0.49 to -0.35) | -0.08 (-0.18 to +0.01) |
+| H soft @say_start | 29 | -0.03 (-0.10 to +0.03) | -0.01 (-0.08 to +0.06) |
+| L-16 hard @say_start | 30 | -0.08 (-0.17 to +0.02) | -0.00 (-0.08 to +0.08) |
+| L-16 soft | 30 | +0.10 (+0.05 to +0.15) | +0.10 (+0.05 to +0.15) |
+| L-16 soft @say_start | 30 | -0.02 (-0.09 to +0.05) | -0.02 (-0.09 to +0.06) |
+| L-noise soft @say_start | 30 | -0.37 (-0.47 to -0.27) | +0.07 (+0.01 to +0.12) |
+
 Batches: pilot_32b-H-rules4-nothink-qwen-m16-soft-balanced, pilot_32b-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced, pilot_32b-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced, pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced, pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced, pilot_32b-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced, pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced
