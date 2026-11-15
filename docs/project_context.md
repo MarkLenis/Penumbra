@@ -77,7 +77,6 @@ STAGE 1  four-agent study
                                                    #99 rules4 on the 32B (prompt of every 32B config; 30-game text screen before #17)
                                                    #108 judge on the decoded latents (quote filter, hand labels, precision/recall) ─▶ reading the main question
                                                    #5 plan of the main batch: cells, power, cost, the criterion written before the run (experiments/15_main_plan)
-                                                   #115 role probe with folds grouped by game ─▶ reading #17 (not needed to play it)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
