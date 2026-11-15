@@ -41,7 +41,7 @@ E3b a whole voter context: [anchor][h1][line1][h2][line2][h3][line3][voter promp
   NON vs NNN: max|d| 0.817, rel 0.229, argmax 354 vs 354
   OOO vs SSS: max|d| 1.59, rel 0.443, argmax 354 vs 354
   [PASS] E3b every variant finite and different from NNN
-  3.2 ms per voter context on this model
+  40.2 ms per voter context on this model
 
 E4 position rules
   decode with a gap (seq 0 ends at 11, batch starts at 15): accepted=False
@@ -74,9 +74,9 @@ E6 many parked lines; memory and cost of more sequences in a unified cache
   n_seq_max 16: llama_kv_cache_unified:        CPU KV buffer size =     4.00 MiB | llama_kv_cache_unified: size =    4.00 MiB (  4096 cells,   4 layers, 16/1 seqs), K (f16):    2.00 MiB, V (f16):    2.00 MiB
   n_seq_max 64: llama_kv_cache_unified:        CPU KV buffer size =     4.00 MiB | llama_kv_cache_unified: size =    4.00 MiB (  4096 cells,   4 layers, 64/1 seqs), K (f16):    2.00 MiB, V (f16):    2.00 MiB
   [PASS] E6 KV buffer is the same for n_seq_max 2, 16 and 64 (unified: one stream of n_ctx cells): ('4.00',) MiB
-  10 lines parked in seqs 2..11: [(40, 99), (110, 169), (180, 239)] ... (one shift + update: 3.22 ms)
+  10 lines parked in seqs 2..11: [(40, 99), (110, 169), (180, 239)] ... (one shift + update: 16.18 ms)
   [PASS] E6 10 parked lines coexist
-  one-token decode in seq 0: 0.26 ms with nothing parked, 0.42 ms with 600 parked cells (attention spans every used cell of the unified cache, masked)
+  one-token decode in seq 0: 0.68 ms with nothing parked, 3.37 ms with 600 parked cells (attention spans every used cell of the unified cache, masked)
   n_seq_max 4, decode into seq 6: accepted=True; its saved cells carry n_seq_id=0; restore ok=False; log: state_seq_set_data: error loading state: failed to restore kv cache
   [PASS] E6 keep seq ids < n_seq_max (a higher id decodes, but its state cannot be saved/restored): informational
 
@@ -89,5 +89,10 @@ E7 memory arithmetic
     n_ctx 16384: 4.00 GiB
     one spoken line of 40 tokens: 10.0 MiB; 10 parked lines: 100 MiB
     one spoken line of 80 tokens: 20.0 MiB; 10 parked lines: 200 MiB
+
+Timing (CPU, n_ctx 4096)
+  prompt of 1400 tokens: 0.363 s (3859 tokens/s)
+  single-token decode: 64.79 ms (15.4 tokens/s), after a 1400-token prompt
+  one K-shift update over the whole cache (4096 cells): 9.38 ms (median of 3; the first 7.25 ms)
 
 29/29 checks passed

@@ -54,7 +54,7 @@ class Run:
         L.llama_log_set(self._cb, ctypes.c_void_p(0))
         L.llama_backend_init()
         mp = L.llama_model_default_params()
-        mp.n_gpu_layers = 999 if gpu else 0
+        mp.n_gpu_layers = 2**31 - 1 if gpu else 0  # every layer, as llama-cpp-python does for -1
         self.model = L.llama_model_load_from_file(str(model).encode(), mp)
         if not self.model:
             raise SystemExit(f"could not load {model}")
@@ -568,11 +568,48 @@ def e7(R, per_cell_measured, hd):
         say(f"    one spoken line of {n} tokens: {q * n / 2**20:.1f} MiB; 10 parked lines: {10 * q * n / 2**20:.0f} MiB")
 
 
+def timing(R, args):
+    """Speed on this hardware, for the cost estimate: one K-shift update (it rotates the K of every cell of the cache,
+    used or not, build_graph_shift), a prompt of --prompt-tokens tokens in one call, and 40 single-token decodes."""
+    say(f"\nTiming ({'GPU' if args.gpu else 'CPU'}, n_ctx {args.n_ctx})")
+    L, ctx = R.L, R.ctx
+    rng = np.random.default_rng(7)
+    n = min(args.prompt_tokens, args.n_ctx - 100)
+    prompt = toks(rng, n, R.n_vocab)
+    R.clear_all()
+    R.dec(0, 0, prompt[:16], False)  # warm-up
+    L.llama_synchronize(ctx)
+    R.clear_all()
+    t0 = time.perf_counter()
+    R.dec(0, 0, prompt)
+    L.llama_synchronize(ctx)
+    t_prompt = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    for i in range(40):
+        R.dec(0, n + i, [prompt[i]])
+    L.llama_synchronize(ctx)
+    t_step = (time.perf_counter() - t0) / 40
+    mem = L.llama_get_memory(ctx)
+    shifts = []
+    for k in range(3):
+        L.llama_memory_seq_add(mem, 0, -1, -1, 1 if k % 2 == 0 else -1)
+        t0 = time.perf_counter()
+        L.llama_kv_self_update(ctx)
+        L.llama_synchronize(ctx)
+        shifts.append(time.perf_counter() - t0)
+    R.clear_all()
+    say(f"  prompt of {n} tokens: {t_prompt:.3f} s ({n / t_prompt:.0f} tokens/s)")
+    say(f"  single-token decode: {t_step * 1000:.2f} ms ({1 / t_step:.1f} tokens/s), after a {n}-token prompt")
+    say(f"  one K-shift update over the whole cache ({args.n_ctx} cells): "
+        f"{np.median(shifts) * 1000:.2f} ms (median of 3; the first {shifts[0] * 1000:.2f} ms)")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--model", required=True)
     ap.add_argument("--n-ctx", type=int, default=4096)
     ap.add_argument("--gpu", action="store_true", help="offload every layer (CUDA build)")
+    ap.add_argument("--prompt-tokens", type=int, default=1400, help="prompt length for the timing")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--numpy-check", choices=("auto", "on", "off"), default="auto",
@@ -593,6 +630,7 @@ def main():
     per_cell, hd = e5(R, A, B, C, ref, args.model, numpy_check)
     e6(R, args.model, rng, args)
     e7(R, per_cell, hd)
+    timing(R, args)
     if args.show_log:
         print("".join(LOG))
     bad = [n for n, ok in RESULTS if not ok]

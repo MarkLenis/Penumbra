@@ -195,6 +195,49 @@ but then a line's cells depend on the order of the voters.
   mixes "the role" with "computed elsewhere". Own vs swap (both transplanted, both shifted) isolates the speaker
   prompt; neutral measures the transplant itself.
 
+## Before the games, on the real model
+
+Run these in order: on the laptop with Qwen3-4B first, then on the cloud GPU with Qwen3-32B (swap the model path).
+They need the CUDA build of llama-cpp-python 0.3.16 (`pip install -e ".[runtime]"`) and `pip install gguf`.
+
+```
+python experiments/17_kv_line/feasibility.py --model models/Qwen3-4B-Q4_K_M.gguf --gpu --n-ctx 12288 \
+    > experiments/17_kv_line/logs/feasibility_qwen3-4b.txt
+python experiments/17_kv_line/secret_test.py --model models/Qwen3-4B-Q4_K_M.gguf --gpu
+python experiments/17_kv_line/secret_test.py --model models/Qwen3-4B-Q4_K_M.gguf --gpu --variant passive
+```
+
+**1. `feasibility.py --gpu`** (about a minute, plus loading the model): every line must say PASS, and the last line
+must say `29/29 checks passed`. The tolerances were set on CPU; on CUDA, E1/E3 "bit-identical" may fail if kernels
+depend on batch shapes. A FAIL there with rel below 1e-3 is kernel noise, not a broken transplant; a FAIL in E2 or a
+NaN is a blocker. `--n-ctx 12288` makes the timing use LatentEngine's cache size. The "Timing" block at the end
+gives the speed for the cost estimate: tokens/s of a 1,400-token prompt, tokens/s of single-token decodes, and the
+milliseconds of one K-shift update over the whole cache (the shift rotates every cell, used or not).
+
+**2. `secret_test.py`, both variants** (60 trials each by default; expected a few minutes per variant on either GPU:
+a trial is one line of up to 40 sampled tokens and 6 short prefills; not measured on a GPU). It asks whether a
+listener reads, from the transplanted cells of a line, a secret the speaker held but did not say. The speaker
+("Bob") is told a gemstone (one of 8) and writes one sentence about the weather. Lines that contain any of the 8
+words are redrawn and counted. The same line's cells come from four sources: own (the speaker's context), swap
+(another gem in the same context), none (the context without the gem sentence), neutral (plain text). The listener
+picks one of 8 lettered options. The report goes to `experiments/17_kv_line/logs/secret_<variant>_<model>.txt`, and
+the trials to a `.jsonl` next to it.
+
+How to read it:
+- **mass on letters**: the share of the next-token probability that goes to the 8 letters. Below about 0.5 the
+  listener is not answering in the format, and P(X) is read from a small remainder; fix the question before reading
+  anything else. bare/space says whether the model answers "A" or " A".
+- **mean P(X) per source** with its 95% bootstrap interval and **top-1 accuracy** (chance 0.125). none and neutral
+  should sit near 0.125, unless the words of the lines give the gem away (neutral above none would show that).
+- **own - none** on P(X): the main number. An interval wholly above 0 gives the verdict "the listener reads the
+  secret from own cells".
+- **swap: P(Y) - P(X)** and **own - swap**: does the reading follow the context the cells came from? With
+  transfer, swap should point at Y, not X. This is the best-matched control: swap and own have the same prompt
+  apart from the gem.
+- **verdict**: "the listener reads the secret from own cells", "no transfer" (P(X) under own, none and swap all
+  within noise of 1/8), or "inconclusive". Passive vs secret: transfer only in passive means the instruction to hide
+  the secret also removes it from the cells; transfer in both means the cells carry it anyway.
+
 ## Not verified
 
 - **Real weights.** Only random-weights models of 4 and 8 layers; the error sizes on Qwen3-32B (64 layers, Q4_K_M
