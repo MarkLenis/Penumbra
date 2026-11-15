@@ -2,7 +2,8 @@
 
 The engine adapter (mafia/engine.py, PlayerLLM) builds a Message for each model call and hands it to the
 game's channel; it never asks which channel that is. The text channel lives here, the latent channels in
-latent.py (LatentChannel), and so does T generated through the latent engine (EngineTextChannel, #70).
+latent.py (LatentChannel), and so does T generated through the latent engine (EngineTextChannel, #70); T with the
+KV reads at the villagers' votes is KVReadChannel in kvline.py (game setting kv_reads, experiment 17).
 
 Channel codes are what games log (`channel` in the start event, docs/log_format.md); CHANNEL_NAMES gives
 the names used in the project explanation (section 2.1, step 3, table 3). L-noise is a control that is
@@ -21,7 +22,8 @@ MODES = ("speech", "vote")
 class Message:
     """One model call of one player. `budget`, `stop_fn` and `force` come from the reply protocol and are
     the same on every channel. on_start() runs before each generation, on_token(delta, phase) streams text.
-    message_id names a speech ("<game_id>:<n>", channels/tensors.py); None on a vote."""
+    message_id names a speech ("<game_id>:<n>", channels/tensors.py); None on a vote. candidates: on a vote, the
+    players the voter may choose (the KV reads of channels/kvline.py read the vote over them); None on a speech."""
     agent: Any
     prompt: str
     budget: int
@@ -30,6 +32,7 @@ class Message:
     on_start: Optional[Callable[[], None]] = None
     on_token: Optional[Callable[[str, str], None]] = None
     message_id: Optional[str] = None
+    candidates: Optional[list] = None
 
 
 class Channel:
