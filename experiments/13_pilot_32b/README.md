@@ -189,7 +189,35 @@ llama-cpp-python build and a few minutes for the 19.8 GB download.
 
 ## Silent-detective runs (#71)
 
-**Config:** `configs/pilot_32b_silent.json`. **Log:** `data/pilot_32b_silent/games.jsonl`. **Results: not run yet.**
+**Config:** `configs/pilot_32b_silent.json`. **Log:** `data/pilot_32b_silent/games.jsonl` (not in git: on Hugging Face,
+`PenumbraAdvAI/Penumbra`, folder `pilot_32b_silent/`, with the latents and `reports/`). **Played** 2026-11-14,
+22:57-23:39 UTC, on a Colab A100 80 GB (smoke of 2 games per run, then 90 games, about 25 s a game).
+
+**TL;DR.** With the detective silent, the villager does not find the mafioso more often on a latent channel than
+on text: L-16 soft @say_start 16/30 and H soft @say_start 10/30 against T-silent 12/30 (paired by game, p = 0.39 and
+0.77). 30 games show only a gap of about 25 points, so this is "no large leak", not "no leak". What the villager
+does with the detective silent shows where the spoken pilot's accuracy came from: the detective's words.
+
+| Run | Villager votes for the mafioso (95% Wilson) | Mafia wins | vs T-silent, paired: discordant, exact p | Same cell with the detective speaking (pilot) |
+|---|---|---|---|---|
+| T-silent | 12/30 (25-58%) | 13/30 | reference | 20/30; spoken vs silent 12:4, p = 0.077 |
+| L-16 soft @say_start, silent | 16/30 (36-70%) | 11/30 | 8:4, p = 0.39 (+13 points, bootstrap -10 to +33) | 20/30; 6:2, p = 0.29 |
+| H soft @say_start, silent | 10/30 (19-51%) | 15/30 | 5:7, p = 0.77 (-7 points, -30 to +17) | 21/30; 14:3, p = 0.013 |
+
+- **Clean games.** 0 of 630 replies unparsed (the detective's "remained silent." not counted); 96 latent files.
+- **The silent detective costs the villager 4 to 11 games of 30**, most on H (p = 0.013) and least on L-16 soft
+  @say_start (p = 0.29). L-16 losing least is the direction a leak would take, but 6:2 pairs is not evidence.
+- **Not the screen's number.** T-silent here is 12/30 villager votes and 13/30 Mafia wins; the 32B screen (#99) had
+  13/30 Mafia wins on another seed and sampler, so the two agree on the Mafia's rate.
+- **Not done:** no reveal judge on these games, no lens numbers for the silent arm beyond `insights.py`, no probes.
+
+Numbers from `python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --prompt rules4` (section 8)
+and a paired McNemar count over game indices against the pilot's log (`reports/compare.txt` on Hugging Face). Batch IDs:
+`pilot_32b_silent-T-rules4-nothink-qwen-rtlatent-silentdet-balanced`,
+`pilot_32b_silent-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced`,
+`pilot_32b_silent-H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced`; the spoken cells are the
+pilot's `pilot_32b-T-…`, `pilot_32b-L-16-…-m16-soft-from-say_start-balanced` and
+`pilot_32b-H-…-m16-soft-from-say_start-balanced`.
 
 The pilot's outcomes cannot separate leakage from the detective's help: on T the detective names the mafioso in 29
 of 30 screen games (#99), and the villager follows. With the detective silent the villager has only the mafioso's
@@ -205,7 +233,8 @@ channel (the behavioural test of leakage).
 | H soft @say_start, silent | `H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced` | the words plus the vectors |
 
 H soft after the line is not played: in the pilot its latents were junk that hurt the listener (#106). The
-32B screen's 30 T-silent games (#99, `run.py ... screen30`) are not the reference: they played another seed, on the backend's sampler, with belief probes and a random speaking order.
+32B screen's 30 T-silent games (#99, `run.py ... screen30`) are not the reference: they played another seed, on the
+backend's sampler, with belief probes and a random speaking order.
 
 **Read it with** `python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --prompt rules4`,
 section 8: the villager's accuracy per run and the difference with T-silent, paired by game index. With 30 pairs only
