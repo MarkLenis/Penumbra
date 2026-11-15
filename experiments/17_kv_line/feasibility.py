@@ -198,7 +198,7 @@ def e0(R, rng, A, B, C):
 def e2(R, A, B, C, deltas):
     say("\nE2 position shift: compute A,B at other positions in a spare sequence, seq_add, copy, decode C")
     L = R.L
-    a, b = len(A), len(B)
+    a = len(A)
     say(f"  llama_memory_can_shift: {L.llama_memory_can_shift(L.llama_get_memory(R.ctx))}")
     say("  the reference is the same procedure with shift 0 (A,B decoded where they end up): same batches, same cells")
 
