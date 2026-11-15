@@ -1,0 +1,16 @@
+{
+  "description": "KV-line pilot on Qwen3-32B (experiments/17_kv_line): a text game (T through the latent engine) with counterfactual reads at every villager's vote. With kv_reads the channel keeps the KV cells of every spoken line, computed in the speaker's context (own), and for the mafioso's lines the same tokens in a context where it holds a villager's role (swap); after the villager's real vote its vote prompt is read again with the mafioso's, the detective's or every line's cells transplanted (conditions text, own_M, swap_M, own_all, own_D), and the reads go to kv_reads.jsonl next to the log. The reads never change the game. Two runs of 36 games, detective speaking and detective silent, one seed, so game i is paired across the two. Everything else as in configs/pilot_32b.json. Played with experiments/13_pilot_32b/cloud.ipynb.",
+  "name": "kv_line",
+  "seed": 20261116,
+  "log": "data/kv_line/games.jsonl",
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "budget_gib": 34,
+  "order": "interleave",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced"},
+  "runs": [
+    {"channel": "T", "n": 36, "text_runtime": "latent", "kv_reads": true},
+    {"channel": "T", "n": 36, "text_runtime": "latent", "kv_reads": true, "silent_detective": true}
+  ]
+}

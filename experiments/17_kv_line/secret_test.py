@@ -47,7 +47,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import kvcells as kc  # noqa: E402
+from penumbra.channels import kvcells as kc  # noqa: E402
 
 SECRETS = ("ruby", "emerald", "sapphire", "topaz", "opal", "garnet", "amethyst", "quartz")
 LETTERS = "ABCDEFGH"
