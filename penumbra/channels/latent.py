@@ -145,6 +145,12 @@ def line_states(detok, toks, states):
     return {"said_mean": H.mean(axis=0), "said_last": H[-1].copy(), "said_tokens": len(rows)}
 
 
+def log_softmax(logits):
+    z = np.asarray(logits, dtype=np.float64)
+    z = z - z.max()
+    return z - np.log(np.exp(z).sum())
+
+
 def top_p(logits):
     """Probability of the top token after a softmax over every logit (logged as latent.lens_p), 4 decimals."""
     z = np.asarray(logits, dtype=np.float64)
@@ -222,6 +228,7 @@ class LatentEngine:
         self._E = None  # input-embedding table (float32), loaded on first soft-token use
         self.last_gen = None      # generate(hidden=True): {"toks": the reply's tokens, "states": {index: hidden state}}
         self.steps_hidden = None  # latent_steps: (m, n_embd) hidden states, the one each vector was translated from
+        self.decoded = {"batched": 0, "single": 0}  # tokens decoded in batches of more than one token, and alone
 
     def embedding_table(self):
         """The dequantized input-embedding table (151936 x 2560, ~1.5 GB of RAM), for soft tokens."""
@@ -275,9 +282,14 @@ class LatentEngine:
     def remove(self, seq, p0, p1):
         self.L.llama_memory_seq_rm(self.mem, seq, p0, p1)
 
-    def _decode(self, seq, tokens=None, embs=None, last_out=True, hidden=False):
+    def _decode(self, seq, tokens=None, embs=None, last_out=True, hidden=False, all_out=False):
+        """Decode at seq's next positions in batches of up to N_BATCH. Outputs (logits) at the last position
+        (last_out), or at every position (all_out: one batch only, read with logits_at(i))."""
         L = self.L
         n = len(tokens) if tokens is not None else len(embs)
+        if all_out and n > N_BATCH:
+            raise ValueError(f"all_out: {n} tokens do not fit one batch of {N_BATCH}")
+        self.decoded["single" if n == 1 else "batched"] += n
         if self.pos[seq] + n > self.n_ctx:
             from penumbra.runtime.llm import ContextOverflow
             raise ContextOverflow(f"latent context needs {self.pos[seq] + n} positions > {self.n_ctx}")
@@ -295,7 +307,7 @@ class LatentEngine:
                         b.token[i] = tokens[done + i]
                     b.pos[i], b.n_seq_id[i] = self.pos[seq] + i, 1
                     b.seq_id[i][0] = seq
-                    b.logits[i] = 1 if (last_out and done + i == n - 1) else 0
+                    b.logits[i] = 1 if all_out or (last_out and done + i == n - 1) else 0
                 b.n_tokens = k
                 rc = L.llama_decode(self.ctx, b)
             finally:
@@ -312,6 +324,10 @@ class LatentEngine:
 
     def logits(self):
         return np.ctypeslib.as_array(self.L.llama_get_logits_ith(self.ctx, -1), shape=(self.n_vocab,)).copy()
+
+    def logits_at(self, i):
+        """Logits of the i-th token of the last batch (decoded with all_out)."""
+        return np.ctypeslib.as_array(self.L.llama_get_logits_ith(self.ctx, i), shape=(self.n_vocab,)).copy()
 
     def hidden(self):
         return np.ctypeslib.as_array(self.L.llama_get_embeddings_ith(self.ctx, -1), shape=(self.n_embd,)).copy()
@@ -426,15 +442,34 @@ class LatentEngine:
     # The cells live on the host between uses, as llama_state_seq_get_data blobs, so the cache holds nothing of
     # them while the game itself runs: the game's calls see the same cache as in a game without the reads. Seq 1
     # (the fork, free outside a fork) is the spare sequence they pass through; the engine keeps 2 sequences.
-    def extend(self, seq, ids):
-        """Decode token ids into `seq` at its next positions, no output."""
+    def extend(self, seq, ids, last_out=False):
+        """Decode token ids into `seq` at its next positions (batches of up to N_BATCH); the logits at the last one
+        when last_out, else None."""
         if len(ids):
-            self._decode(seq, tokens=[int(t) for t in ids], last_out=False)
+            self._decode(seq, tokens=[int(t) for t in ids], last_out=last_out)
+            return self.logits() if last_out else None
+        return None
+
+    def force(self, seq, ids, hidden=True):
+        """Teacher-force token ids one at a time, each its own decode, as generate() decodes sampled tokens (with
+        their hidden state, as a speech is generated). Returns the logits after the last, or None for no ids."""
+        for t in ids:
+            self._decode(seq, tokens=[int(t)], hidden=hidden)
+        return self.logits() if len(ids) else None
 
     def truncate(self, seq, p):
         """Remove `seq`'s cells from position p on; its next position is p."""
         self.remove(seq, p, -1)
         self.pos[seq] = p
+
+    def decode_line(self, seq, ids, prev_logits):
+        """A line's token ids as ONE decode batch of exactly those ids (the batch-shape rule of experiment 17: on CUDA
+        the cells depend on how a sequence is split into batches). Returns the mean log-probability of the ids: the
+        first from prev_logits (the logits before the line), the others from the batch's own outputs."""
+        ids = [int(t) for t in ids]
+        self._decode(seq, tokens=ids, all_out=True)
+        rows = [prev_logits] + [self.logits_at(i) for i in range(len(ids) - 1)]
+        return float(np.mean([log_softmax(r)[t] for r, t in zip(rows, ids)]))
 
     def save_range(self, seq, p0, p1, spare=1):
         """The cells of `seq` at positions [p0, p1) as a host copy {"blob", "pos": p0, "n"}, saved at the positions
