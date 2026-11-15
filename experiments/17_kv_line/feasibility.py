@@ -438,8 +438,8 @@ def e4(R, A, B, C):
     out = R.dec(0, a + b, C)
     say(f"  positions of seq 0's cells in memory order: {phys[:6]} ... {phys[-6:]} (monotone: "
         f"{bool(np.all(np.diff(phys) > 0))})")
-    tol = max(1e-3, 1.5 * FLOOR.get("layout", 0.0))
-    verdict(f"E4c B's cells before A's in memory: logits == reference within the layout floor (rel < {tol:.3g})",
+    tol = max(1e-3, 1.5 * max(FLOOR.values(), default=0.0))  # cells in another memory order: any-perturbation floor
+    verdict(f"E4c B's cells before A's in memory: logits == reference within the noise floor (rel < {tol:.3g})",
             diff(out, ref)[1] < tol and int(np.argmax(out)) == int(np.argmax(ref)), fmt(out, ref))
     del st
 
@@ -518,8 +518,8 @@ def e5(R, A, B, C, ref, model_path, numpy_check):
     R.dec(0, 0, A, False)
     end = kc.place(L, R.ctx, 6, 0)
     out = R.dec(0, end, C)
-    tol = max(1e-3, 1.5 * FLOOR.get("layout", 0.0))
-    verdict(f"E5 restored cells, placed after A: logits == reference within the layout floor (rel < {tol:.3g})",
+    tol = max(1e-3, 1.5 * max(FLOOR.values(), default=0.0))  # cells in another memory order: any-perturbation floor
+    verdict(f"E5 restored cells, placed after A: logits == reference within the noise floor (rel < {tol:.3g})",
             diff(out, ref)[1] < tol and int(np.argmax(out)) == int(np.argmax(ref)), fmt(out, ref))
     d2 = kc.parse_state(kc.save(L, R.ctx, 6))
     verdict("E5 round trip: K, V and positions identical after save -> restore -> save",

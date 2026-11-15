@@ -34,6 +34,17 @@ def test_line_problem():
     assert "secret" not in st.speaker_prompt("secret", None).lower()
 
 
+def test_verdict_of():
+    st = _load("secret_test")
+    ci = lambda a, b, c: {"own - swap, P(X)": a, "swap: P(Y) - P(X)": b, "own - none, P(X)": c}  # noqa: E731
+    up, zero = (0.1, 0.05, 0.15), (0.0, -0.05, 0.05)
+    assert st.verdict_of(ci(up, up, zero)).startswith("the listener reads the secret")
+    assert st.verdict_of(ci(up, zero, up)).startswith("partial")
+    assert st.verdict_of(ci(zero, zero, up)).startswith("no transfer")
+    assert st.verdict_of(ci((-0.1, -0.15, -0.05), zero, zero)).startswith("inconclusive")
+    assert st.verdict_of(ci(up, up, up), smoke=True).startswith("smoke")
+
+
 @pytest.fixture(scope="module")
 def tiny_model(tmp_path_factory):
     pytest.importorskip("llama_cpp")

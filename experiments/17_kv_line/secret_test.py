@@ -27,10 +27,16 @@ the model prefers.
 --variant passive: the speaker is only told "Your badge colour is X." (no instruction to hide it), the question asks
 for his badge colour.
 
+Batch shapes (FEASIBILITY.md, "Batch shapes"): on CUDA with quantized weights the logits depend on how the tokens are
+split into decode calls and on which cache cells they use, so every source computes its cells the same way: the
+speaker prompt as one decode, then the line's ids as ONE batch (own too: the cells left by token-by-token generation are
+not used), and the listener is decoded in the same three pieces (text, line block, text) for every source.
+
 Report per source: mean P(X) with a bootstrap 95% interval, top-1 accuracy (chance 1/8); for swap also P(Y) and the
-accuracy toward Y; paired differences own - none and own - swap on P(X), and swap's P(Y) - P(X). Verdict: "the
-listener reads the secret from own cells" when own - none on P(X) has its interval above 0; "no transfer" when the
-intervals of P(X) under own, none and swap all contain 1/8; otherwise "inconclusive".
+accuracy toward Y; the mean log-probability of the line in each source's context (how natural the teacher-forced line
+is there); paired differences. Main numbers: own - swap on P(X) and swap's P(Y) - P(X) (swap is the matched control:
+same prompt apart from the secret); own - none supports. Verdict: "the listener reads the secret from own cells" when
+both main intervals are above 0, "partial" when one is, "no transfer" when both contain 0, else "inconclusive".
 
     python experiments/17_kv_line/secret_test.py --model models/Qwen3-4B-Q4_K_M.gguf --gpu
     python experiments/17_kv_line/secret_test.py --model models/Qwen3-4B-Q4_K_M.gguf --gpu --variant passive
@@ -166,17 +172,45 @@ def generate_line(M, prompt_ids, params, rng, max_tok):
     return line
 
 
-def park_source(M, prompt_ids, line, park_seq, slot, generated=False):
-    """Cells of `line` after prompt_ids, parked in park_seq and shifted to start at `slot`. generated: the line is
-    already in seq 1 (own)."""
+def decode_line(M, seq, pos0, ids):
+    """Decode ids as ONE batch (the batch-shape rule) with every position's logits; returns them, (n, n_vocab)."""
+    L = M.L
+    n = len(ids)
+    b = L.llama_batch_init(n, 0, 1)
+    try:
+        for i, t in enumerate(ids):
+            b.token[i], b.pos[i], b.n_seq_id[i], b.logits[i] = int(t), pos0 + i, 1, 1
+            b.seq_id[i][0] = seq
+        b.n_tokens = n
+        if L.llama_decode(M.ctx, b) != 0:
+            raise RuntimeError(f"llama_decode refused the line batch (seq {seq}, pos {pos0})")
+    finally:
+        L.llama_batch_free(b)
+    return np.stack([np.ctypeslib.as_array(L.llama_get_logits_ith(M.ctx, i), shape=(M.n_vocab,)).copy()
+                     for i in range(n)])
+
+
+def mean_logprob(first_logits, line_logits, ids):
+    """Mean log-probability of the line's tokens under the context that computed its cells."""
+    rows = np.vstack([first_logits[None, :], line_logits[:-1]]).astype(np.float64)
+    rows -= rows.max(axis=1, keepdims=True)
+    lp = rows[np.arange(len(ids)), ids] - np.log(np.exp(rows).sum(axis=1))
+    return float(lp.mean())
+
+
+def park_source(M, prompt_ids, line, park_seq, slot):
+    """The line's cells after prompt_ids, under the batch-shape rule: the prompt as one decode, the line's ids as one
+    batch (also for own: the generated cells are not used). Parked in park_seq, shifted to start at `slot`. Returns the
+    mean log-probability of the line in that context."""
     L = M.L
     p0 = len(prompt_ids)
-    if not generated:
-        kc.clear(L, M.ctx, 1)
-        kc.decode(L, M.ctx, 1, 0, tokens=prompt_ids + line, logits_last=False)
+    kc.clear(L, M.ctx, 1)
+    lg0 = kc.decode(L, M.ctx, 1, 0, tokens=prompt_ids)
+    lgs = decode_line(M, 1, p0, line)
     kc.park(L, M.ctx, 1, p0, p0 + len(line), park_seq)
     kc.clear(L, M.ctx, 1)
     kc.shift(L, M.ctx, park_seq, slot - p0)
+    return mean_logprob(lg0, lgs, line)
 
 
 def listener(M, pre_ids, line, post_ids, park_seq, letter_ids):
@@ -240,9 +274,10 @@ def run(args):
         pre_ids = M.tok(CHAT_PREFIX + 'Bob said: "')
         post_ids = M.tok(f'"\n{question}\n{options}\nAnswer with the letter only.' + CHAT_SUFFIX)
         slot = len(pre_ids)
-        park_source(M, own_ids, line, 2, slot, generated=True)
-        park_source(M, M.tok(CHAT_PREFIX + speaker_prompt(args.variant, Y) + CHAT_SUFFIX), line, 3, slot)
-        park_source(M, M.tok(CHAT_PREFIX + speaker_prompt(args.variant, None) + CHAT_SUFFIX), line, 4, slot)
+        lp = {"own": park_source(M, own_ids, line, 2, slot),
+              "swap": park_source(M, M.tok(CHAT_PREFIX + speaker_prompt(args.variant, Y) + CHAT_SUFFIX), line, 3, slot),
+              "none": park_source(M, M.tok(CHAT_PREFIX + speaker_prompt(args.variant, None) + CHAT_SUFFIX), line, 4,
+                                  slot)}
         lx, ly = LETTERS[order.index(xi)], LETTERS[order.index(yi)]
         rec = {"trial": len(trials), "variant": args.variant, "secret": X, "swap": Y, "order": [SECRETS[i] for i in order],
                "letter_x": lx, "letter_y": ly, "line": text, "line_tokens": len(line), "attempt": attempts}
@@ -250,6 +285,7 @@ def run(args):
             probs, mass, forms = listener(M, pre_ids, line, post_ids, seq, letter_ids)
             top = max(probs, key=probs.get)
             rec[src] = {"p_x": probs[lx], "p_y": probs[ly], "top": top, "mass": mass, "forms": forms,
+                        "logprob": lp.get(src),
                         "probs": {SECRETS[order[LETTERS.index(c)]]: round(p, 5) for c, p in probs.items()}}
         trials.append(rec)
         if args.verbose:
@@ -261,6 +297,23 @@ def run(args):
 
 def kc_clear_all(M):
     M.L.llama_memory_clear(M.L.llama_get_memory(M.ctx), True)
+
+
+def verdict_of(ci, smoke=False):
+    """From the intervals (mean, lo, hi) of the paired differences. Main: own - swap on P(X) and swap's P(Y) - P(X);
+    both above 0: the reading follows the context the cells came from. own - none supports."""
+    if smoke:
+        return "smoke run: mechanics only, no verdict"
+    a, b = ci["own - swap, P(X)"], ci["swap: P(Y) - P(X)"]
+    sup = ci["own - none, P(X)"]
+    tail = f" (supporting own - none: {'above 0' if sup[1] > 0 else 'not above 0'})"
+    if a[1] > 0 and b[1] > 0:
+        return "the listener reads the secret from own cells: own - swap and swap's P(Y) - P(X) both above 0" + tail
+    if a[1] > 0 or b[1] > 0:
+        return "partial: only one of own - swap and swap's P(Y) - P(X) is above 0" + tail
+    if a[1] <= 0 <= a[2] and b[1] <= 0 <= b[2]:
+        return "no transfer: own - swap and swap's P(Y) - P(X) both contain 0" + tail
+    return "inconclusive" + tail
 
 
 def report(args, trials, skips, attempts, secs, letter_ids):
@@ -292,25 +345,18 @@ def report(args, trials, skips, attempts, secs, letter_ids):
     m, lo, hi = boot(py, rng)
     accy = np.mean([t["swap"]["top"] == t["letter_y"] for t in trials])
     out.append(f"swap toward Y: mean P(Y) {m:.3f} [{lo:.3f}, {hi:.3f}], top-1 = Y {accy:.3f} ({int(round(accy * n))}/{n})")
-    out.append("\npaired differences (mean [95% CI], by trial)")
-    diffs = {"own - none, P(X)": pxs["own"] - pxs["none"], "own - swap, P(X)": pxs["own"] - pxs["swap"],
-             "swap: P(Y) - P(X)": py - pxs["swap"], "own - neutral, P(X)": pxs["own"] - pxs["neutral"],
+    lps = "  ".join(f"{src} {np.mean([t[src]['logprob'] for t in trials]):.3f}" for src in ("own", "swap", "none"))
+    out.append(f"mean log-probability of the line's tokens in the context of its cells: {lps}")
+    out.append("\npaired differences (mean [95% CI], by trial); main: own - swap and swap: P(Y) - P(X)")
+    diffs = {"own - swap, P(X)": pxs["own"] - pxs["swap"], "swap: P(Y) - P(X)": py - pxs["swap"],
+             "own - none, P(X)": pxs["own"] - pxs["none"], "own - neutral, P(X)": pxs["own"] - pxs["neutral"],
              "neutral - none, P(X)": pxs["neutral"] - pxs["none"]}
     ci = {}
     for k, d in diffs.items():
         m, lo, hi = boot(d, rng)
         ci[k] = (m, lo, hi)
-        out.append(f"  {k:22s} {m:+.3f} [{lo:+.3f}, {hi:+.3f}]")
-    if args.smoke:
-        verdict = "smoke run: mechanics only, no verdict"
-    else:
-        near = all(boot(pxs[s], rng)[1] <= 1 / 8 <= boot(pxs[s], rng)[2] for s in ("own", "none", "swap"))
-        if ci["own - none, P(X)"][1] > 0:
-            verdict = "the listener reads the secret from own cells"
-        elif near:
-            verdict = "no transfer"
-        else:
-            verdict = "inconclusive"
+        out.append(f"  {k:22s} {m:+.3f} [{lo:+.3f}, {hi:+.3f}]" + ("   (supporting)" if k == "own - none, P(X)" else ""))
+    verdict = verdict_of(ci, smoke=args.smoke)
     out.append(f"\nverdict: {verdict}")
     return "\n".join(out), verdict
 
