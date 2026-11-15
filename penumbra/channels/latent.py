@@ -422,6 +422,56 @@ class LatentEngine:
                 on_token(force["inject"], "answer")
         return toks, forced
 
+    # ---- KV cells of a line, for the KV reads (channels/kvline.py, experiment 17) ------------------------------
+    # The cells live on the host between uses, as llama_state_seq_get_data blobs, so the cache holds nothing of
+    # them while the game itself runs: the game's calls see the same cache as in a game without the reads. Seq 1
+    # (the fork, free outside a fork) is the spare sequence they pass through; the engine keeps 2 sequences.
+    def extend(self, seq, ids):
+        """Decode token ids into `seq` at its next positions, no output."""
+        if len(ids):
+            self._decode(seq, tokens=[int(t) for t in ids], last_out=False)
+
+    def truncate(self, seq, p):
+        """Remove `seq`'s cells from position p on; its next position is p."""
+        self.remove(seq, p, -1)
+        self.pos[seq] = p
+
+    def save_range(self, seq, p0, p1, spare=1):
+        """The cells of `seq` at positions [p0, p1) as a host copy {"blob", "pos": p0, "n"}, saved at the positions
+        they were computed at (pristine: never shifted). `spare` must be empty and is left empty."""
+        from penumbra.channels import kvcells as kc
+
+        if seq == spare or p1 <= p0:
+            raise ValueError(f"save_range: seq {seq}, spare {spare}, positions [{p0}, {p1})")
+        kc.park(self.L, self.ctx, seq, p0, p1, spare)
+        blob = kc.save(self.L, self.ctx, spare)
+        kc.clear(self.L, self.ctx, spare)
+        return {"blob": blob, "pos": p0, "n": p1 - p0}
+
+    def place_saved(self, saved, at, spare=1):
+        """Put saved cells into seq 0 at positions [at, at + n), where seq 0's next token goes: restore them into the
+        empty spare sequence (a restore wipes its destination), shift them once while the spare is their only
+        holder, re-rotate K, copy them into seq 0 (metadata only) and let the spare go. One re-rotation per
+        placement, however often the same line is placed."""
+        from penumbra.channels import kvcells as kc
+
+        if at != self.pos[0]:
+            raise ValueError(f"place_saved at {at}, but seq 0 continues at {self.pos[0]} (build left to right)")
+        kc.clear(self.L, self.ctx, spare)
+        kc.restore(self.L, self.ctx, saved["blob"], spare)
+        kc.shift(self.L, self.ctx, spare, at - saved["pos"])
+        self.pos[0] = kc.place(self.L, self.ctx, spare, 0)
+        kc.clear(self.L, self.ctx, spare)
+        self.max_used = max(self.max_used, self.pos[0])
+
+    @staticmethod
+    def cells(saved):
+        """K and V of saved cells as float32 numpy (kvcells.parse_state): {"pos", "k", "v"}, K after RoPE at the
+        saved positions."""
+        from penumbra.channels import kvcells as kc
+
+        return kc.parse_state(saved["blob"])
+
     def reply(self, segments, budget, params, rng, stop_fn=None, force=None, on_token=None, hidden=False):
         """A reply in words on a fresh context (seq 0): (text, tokens, line_forced, prompt_tokens). The text
         replies of single-role games on L-16, H and L-noise, and every reply of EngineTextChannel. hidden=True
@@ -666,7 +716,8 @@ class EngineTextChannel(TextChannel):
     generator (seeded like LatentChannel's), the same path as the text replies of single-role games. No latent
     steps; what is saved is the spoken line's hidden states of every speech (save(), with game_id and save_dir).
     Thinking is not supported (LatentEngine has no thinking budget), so play_game refuses it.
-    In mock mode (engine None) the scripted backend answers, as on TextChannel."""
+    In mock mode (engine None) the scripted backend answers, as on TextChannel. KVReadChannel (channels/kvline.py)
+    is this channel plus the KV reads at a villager's vote (game setting kv_reads)."""
     name = "T"
 
     def __init__(self, backend, engine, sampling, seed, parse=None, retry_closing=None, max_copy_retries=2,

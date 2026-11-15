@@ -244,7 +244,8 @@ def describe(s0):
     return (f"channel {ch}{extra} | prompt {s0.get('prompt', 'repo')}"
             + (f" [{s0['prompt_hash']}]" if s0.get("prompt_hash") else "")
             + f", {think}, sampling {s0.get('sampling', 'repo')}"
-            + (", silent detective" if s0.get("silent_detective") else ""))
+            + (", silent detective" if s0.get("silent_detective") else "")
+            + (", KV reads" if s0.get("kv_reads") else ""))
 
 
 def load_batches(path):

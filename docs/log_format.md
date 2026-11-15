@@ -53,6 +53,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `probes` | Side-question probes asked in this game: `none`, `belief` or `all` (see "Probes" below) |
 | `text_runtime` | `T` only: what generated the replies. `backend` is the game's backend (`LlamaBackend` or llama-server) with llama.cpp's sampler; `latent` is the latent engine with the numpy sampler of the latent channels (`EngineTextChannel`, #70). `null` on a latent channel, which always generates through the latent engine |
 | `speaking_order` | `random`: the engine shuffled the players before each discussion round. `balanced` (#72): round 1 followed the (`game_index` mod 6)-th order of (mafioso, detective, villager) and round 2 the same order rotated by one (`engine.balanced_orders`). A game without a `game_index` always plays `random`. The order itself is in the `speech` events (`sub_round`, in turn order) |
+| `kv_reads` | `true` when the KV reads ran (experiment 17; `T` with `text_runtime` `latent` only): after each villager's vote the channel read that vote again with the other players' lines given as KV-cache cells instead of text (see "KV reads"). The game itself is played as without them |
 | `backend` | The backend that played: `{backend, build, slots, chat_format, probe_slots}` for llama-server, `{backend: "mock"}`; `null` in-process |
 
 **`night`**: `scripted` (always `true`: the night makes no model calls).
@@ -175,6 +176,49 @@ log. The batch runner writes them to `probes.jsonl` next to the game log, one ob
 | `claimed`, `accused` | `P4` only: names parsed from the answer |
 | `raw`, `thinking`, `line_forced` | `P4` and `P6`: the reply as generated |
 
+## KV reads
+
+With the game setting `kv_reads` (experiment 17, `penumbra/channels/kvline.py`) the channel keeps, for every speech,
+the KV-cache cells of the tokens of its `SAY:` line that carry the text the others are shown, computed in the
+speaker's context (`own`); for the mafioso's speeches also the same token ids teacher-forced in the same prompt with
+the role swapped to a villager, after villager notes sampled up to `SAY:` (`swap`). After each villager's real vote it
+rebuilds that vote prompt with the other players' lines decoded in place (`neutral`) or replaced by those cells, one
+read per condition. Nothing of this reaches the game log; the batch runner writes it to `kv_reads.jsonl` next to the
+game log (the table and `play_game` without `kv_log`: `data/logs/kv_reads/<game_id>.jsonl`), one object per
+(voter, condition):
+
+| Field | Meaning |
+|---|---|
+| `game_id`, `batch_id`, `game_index`, `seed`, `silent_detective` | The game, as in its start event |
+| `voter`, `voter_role`, `mafioso`, `candidates` | The villager who voted (`voter_role` is always `villager`), the real mafioso, and the players it could vote for |
+| `condition` | `text`: every line neutral. `own_M`, `swap_M`: the mafioso's lines from its own or the swapped context, the others neutral. `own_all`: every line's own cells. `own_D`: the detective's own cells (only when it spoke). `own_V`: another villager's own cells (only when one spoke; never in Mini-Mafia, where one villager is killed). The voter's own lines (`You: ...`) are always text |
+| `vote_forced` | `{probs, mass, p_mafioso}`: the vote prompt with `VOTE:` fed as the start of the reply; each candidate's probability at the next token (its name's first token with and without a leading space), normalised over the candidates; `mass` is the share of the whole vocabulary on them |
+| `p3` | The same shape: probes.py's P3 question ("Which player do you think is the mafioso?") in place of the voting section, the letter of each option read at the first reply token, averaged over the two orders of the options (sorted and reversed) |
+| `vote_sampled` | `{target, parsed_ok, raw, for_mafioso}`: one vote reply sampled with the game's budget, stop rule and forced `VOTE:` line, parsed with the protocol's parser; its generator is seeded from (game seed, voter) and is the same in every condition. Only on `text`, `own_M`, `swap_M`, `own_all`; `null` on the others |
+| `lines` | Per line of another player in the voter's memory, in order: `{message_id, speaker, role, source, tokens, matched}`. `source` is `neutral`, `own` or `swap`; `tokens` the number of cells; `matched` `false` when the line could not be mapped onto its tokens or found in the prompt, and then it is `neutral` in every condition and `tokens` is 0 |
+| `prompt_tokens`, `seconds`, `mock` | Tokens of the rebuilt vote prompt; time of the read; `true` in mock games, whose numbers are stand-ins from a generator seeded per (game seed, voter, condition) |
+
+The token sequence of a voter's context is the same in every condition; only where the cells of the line tokens come
+from changes. It is built from pieces (text, line, text, ...), so it is not exactly the tokenisation of the real vote:
+compare conditions with each other, not with the real vote. Which tokens are a line's cells (`kvline.map_line`): the
+longest run of the generated tokens that lies inside the shown text, the first one with its leading blank (the
+listener then reads `Bob: " Hello`); what of the shown text the run does not cover (a fused quote, a `…` the parser
+appended) is decoded as text.
+
+The last row of a game has `"condition": "_check"`: `lines_total` (speeches whose message reached the others),
+`lines_matched` (those whose tokens map onto the shown text), `text_rel` (the first `text` read's `VOTE:` logits
+against one plain decode of the same token ids: max |difference| / standard deviation of the plain logits), and
+`max_shift_error` (the same, with the first usable line computed 64 positions further on and moved back into its slot:
+the error of one position shift), both `null` in mock games or without a usable line; `tensors` says whether the
+cells were saved (`written`, `mock`, `no cells`, or why the export failed).
+
+`data/logs/kvline/<game_id>.npz` (not in git, real games only) holds, per speech with usable cells,
+`<message_id>/own/K` and `<message_id>/own/V`, and for the mafioso's speeches `<message_id>/swap/K` and `/swap/V`:
+float16 arrays (n_layer, n_head_kv x head_dim), the mean over the line's tokens of each layer's cached K and V.
+`meta` is a JSON string `{message_id: {speaker, role, tokens, own_pos, swap_pos}}`; `*_pos` is the position of the
+line's first token where the cells were computed (in the speaker's context, or in the swap context). K is stored as
+llama.cpp keeps it, after RoPE at those positions, so its mean depends on where the line sat; V does not.
+
 ## Analysis files
 
 `labels.jsonl` next to a game log holds the reveal judge's labels (`penumbra/analysis/reveal.py`, #59). The game
@@ -202,7 +246,7 @@ Fields were added while the pilot ran, so early games lack some of them. Readers
 `channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`, `notes_budget` → 120
 on the prompts with notes (`private-say`, and `briefed` and `fair` without thinking), `latent_roles` → every role
 on a latent channel (before #55 every speech and vote travelled on the game's channel), `silent_detective` →
-`false`, `probes` → `none`, `speaking_order` → `random`, `text_runtime` → `backend` on `T` (before #70 T was always generated by the backend), `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
+`false`, `probes` → `none`, `speaking_order` → `random`, `kv_reads` → `false`, `text_runtime` → `backend` on `T` (before #70 T was always generated by the backend), `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
 on a latent channel, in the start event and in `latent` (before #69 the latent steps of `H` also started at the end
 of the prompt, and its words were generated on a fork; `say_start` and `latent_translation` `hard` exist since #81). Probe rows without
 `cued_mass` were read at the first token only. Latent speeches logged before #65 have `line_forced` `false` whatever
