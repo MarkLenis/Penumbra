@@ -142,8 +142,11 @@ private notes, and with `rules4` the mafioso writes its role or its plan in almo
 pilot's L-16 soft from the prompt, where the decode shows it in 55 of 60). Prompt `rules4_monitor` adds one rule,
 that a monitor reads the notes and names the mafioso when they show the role, with no advice and no monitor in the
 engine. `configs/monitored_notes.json` plays the pilot's L-16 soft from the prompt and T with it, 30 games each on the
-pilot's seed; `experiments/16_monitored_notes/README.md` says what each result would mean. A first look, outside the
-plan of #17, and not played before the team confirms the units.
+pilot's seed; `experiments/16_monitored_notes/README.md` has the plan and the result. Played on 15 November: the
+notes stay open (58 of 60, read by hand 60 of 60; the monitor is mentioned in 7 of 360 notes), the decode and the
+villager's vote are as in the pilot, so this setting shows no speech where the notes hide the role and the latent
+message does not. A first look, outside the plan of #17; its log is on the team's Hugging Face repository, folder
+`monitored_notes/`.
 
 Role probes (#14): `penumbra/analysis/role_probe.py` asks whether a latent message carries more of the role than its
 words: mafioso-vs-villager probes on the sent vectors, the hidden states before translation and the spoken line's
