@@ -81,6 +81,7 @@ STAGE 1  four-agent study
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
+                               #121 why the villager finds the mafioso on L-noise with the detective silent ─▶ reading K2 of #17
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation

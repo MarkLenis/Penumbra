@@ -316,7 +316,7 @@ games, where the plan expected about half (a blind vote between two players) and
 times and for the detective 3 times. In the three games read, the villager's notes say there is no evidence. The
 cause is not analysed. Until it is, K2's second comparison (L-16 against L-noise with the detective silent) cannot be
 read as "above a channel that carries nothing". K2's first comparison (against T-silent) and K1 do not depend on it.
-The 24 games can be analysed from the log without a GPU.
+The 24 games can be analysed from the log without a GPU: #121.
 
 ### The number of games for the rest
 
