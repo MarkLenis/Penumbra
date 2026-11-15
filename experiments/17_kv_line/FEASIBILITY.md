@@ -2,31 +2,93 @@
 
 **Date:** 2026-11-15. **Question:** can the llama.cpp bundled with llama-cpp-python 0.3.16 take the KV-cache cells of a
 spoken line, computed in the speaker's context (after its secret role), and put them into a listener's context in place
-of the line's text, correctly and reusably? **Scope:** the mechanism only, on CPU, with random-weights models built by
-`make_tiny_gguf.py` (architecture `qwen3`, untied output like the 32B). No real model, no CUDA, no game.
+of the line's text, correctly and reusably? **Scope:** the mechanism, first on CPU with random-weights models built by
+`make_tiny_gguf.py` (architecture `qwen3`, untied output like the 32B), then on Qwen3-32B Q4_K_M on a Colab A100
+(CUDA), plus a pre-test with text (`secret_test.py`). No game.
 
-**Verdict: feasible.** Every check passes (29/29 on two tiny models: 4 layers x 128 wide, and 8 layers x 256 wide).
-A transplant without a shift reproduces the reference logits bit for bit; a shift by `llama_memory_seq_add` costs
-f16 rounding only (max |d| / std of the logits 4e-4 to 1.1e-3, same argmax), three orders of magnitude below the
-effect of the transplant itself on these models (0.2 to 0.9). Mechanism: parking sequences + `seq_add`, with
-`llama_state_seq_get_data` / `set_data` to keep a pristine copy per line and to export K and V as numpy.
+**Verdict: feasible.** CPU: 29/29 on two tiny models. Qwen3-32B on the A100: 28/28 (flash attention off, as in
+LatentEngine), after the references were rebuilt with identical batch shapes and cells. A transplant without a shift
+is bit-identical; the K re-rotation of `llama_memory_seq_add` is exact to f16 (layer-0 K against K computed in place:
+rel 3.5e-5 to 5.5e-4 on the 32B, the same as on CPU). **But on CUDA with Q4_K_M weights the logits are only
+reproducible bit for bit when everything is identical**: any change that is exact in real arithmetic (another split of
+the decode batches, other cache cells, other absolute positions, a re-rotated K) moves the logits by about 0.1 of
+their standard deviation (rel 0.09 to 0.16, max |d| about 0.2, argmax unchanged). This is a noise floor, not an error
+of the transplant ("Batch shapes and the noise floor" below). The secret pre-test on the 32B found **no transfer** of
+a secret held in the speaker's context through the cells of its line ("The secret pre-test" below).
 
 ```
 python experiments/17_kv_line/make_tiny_gguf.py                       # data/logs/kv_line/tiny-qwen3.gguf (not committed)
 python experiments/17_kv_line/feasibility.py --model data/logs/kv_line/tiny-qwen3.gguf
 python experiments/17_kv_line/make_tiny_gguf.py --out data/logs/kv_line/tiny-qwen3-8l.gguf --layers 8 --embd 256 --seed 3
 python experiments/17_kv_line/feasibility.py --model data/logs/kv_line/tiny-qwen3-8l.gguf --seed 5
-python experiments/17_kv_line/feasibility.py --model models/Qwen3-32B-Q4_K_M.gguf --gpu   # not run: on the GPU later
+python experiments/17_kv_line/feasibility.py --model models/Qwen3-32B-Q4_K_M.gguf --gpu --n-ctx 12288
 ```
 
-Outputs: `logs/tiny_4l_128.txt`, `logs/tiny_8l_256.txt`. All logits are compared after the same chunking of the
+Outputs: `logs/tiny_4l_128.txt`, `logs/tiny_8l_256.txt`, `logs/feasibility_qwen3-32b.txt` (flash attention off, all
+checks), `logs/feasibility_qwen3-32b_fa.txt` (flash attention on, E0-E5). All logits are compared after the same chunking of the
 decodes; "rel" is max |d| divided by the standard deviation of the reference logits. Token ids are drawn at random
 (no text), so the script runs unchanged on the real model. Context as LatentEngine's (`kv_unified`, f16 K and V,
 flash attention off so V is stored transposed, n_batch 512) with `n_seq_max` 16 and n_ctx 4096.
 
 Source references are to `vendor/llama.cpp/src/` in the llama-cpp-python 0.3.16 sdist, unless a path says otherwise.
 
-## Results
+## Batch shapes and the noise floor (Qwen3-32B, A100)
+
+The first GPU run gave 16/28: E1 was bit-identical, but every E2 shift and several checks with no shift at all
+(neutral text next to parked cells, cells in another memory order, restored cells) were off by rel 0.09 to 0.16.
+`feasibility.py` now measures the floor first (E0: computations that are equal in exact arithmetic, no transplant),
+and its references repeat the transplant's procedure with the same batches and cells (E2: the same procedure with
+shift 0). Numbers from `logs/feasibility_qwen3-32b.txt` (flash attention off) and `logs/feasibility_qwen3-32b_fa.txt`
+(on); rel = max |d| / std of the logits, 105 random tokens, logits of the last one.
+
+| Same tokens, computed as | rel, FA off | rel, FA on |
+|---|---|---|
+| one batch, twice | 0 | 0 |
+| 64 + 33 + 8 vs one batch | 0.132 | 0.101 |
+| chunks of 8 vs one batch | 0.158 | 0.147 |
+| chunks of 33 vs one batch | 0.120 | 0.108 |
+| chunks of 64 (64 + 41) vs one batch | **0** | **0** |
+| token by token vs one batch | 0.137 | 0.142 |
+| after a 64-token prefix: n tokens in one batch vs one by one, n = 2, 4, 7, 8, 9, 10, 16, 32 | 0.11, 0.13, 0.11, 0.10, 0.16, 0.09, 0.10, 0.17 | 0.16, 0.12, 0.12, 0.10, 0.11, 0.09, 0.05, 0.12 |
+| same batches, after 600 cells of another sequence | 0.126 | **0** |
+| same batches, at positions +300 | 0.102 | 0.142 |
+| same batches, the sequence's own cells in another memory order (E4c) | 0.102 | 0.081 |
+| same batches, cells restored from a saved state into other cells (E5) | 0.094 | 0.112 |
+
+- **The hypothesis is confirmed, and it is broader than batch shapes.** The logits are bit-identical only when the
+  decode calls, the cache cells and the positions are all identical. Any change that is exact in real arithmetic gives
+  rel about 0.1 (max |d| about 0.2), with the same argmax. A plausible cause (not proven here): before every matmul
+  with quantized weights the activations are quantized to 8 bits (`ggml-cuda.cu`, MMVQ up to 8 tokens a batch, MMQ
+  above), so a difference of one rounding can flip quantization steps, and that grows over 64 layers.
+- **No batch-size threshold.** A batch of 2 tokens already differs from 2 single tokens (rel 0.11), and the size of
+  the difference does not jump at the MMVQ/MMQ switch (8 -> 9 tokens). Splits at multiples of 64 tokens were
+  bit-identical to one batch.
+- **Flash attention removes the dependence on other sequences' cells** (600 cells of another sequence: rel 0 instead
+  of 0.126; E3/E3b neutral text next to parked lines: bit-identical instead of rel 0.146 and 0.164), but not on the
+  order of a sequence's own cells, nor on batch splits or positions.
+- **The shift itself is exact to f16.** With the reference made by the same procedure and shift 0 (same batches, same
+  cells), layer-0 K after `seq_add` matches K computed at the target positions to rel 3.5e-5 (Δ = +5, -7) and 5.5e-4
+  (|Δ| = 300, 2000), layer-0 V is identical, the same as on CPU. Over all layers K differs by rel 0.008 to 0.010,
+  because B's own computation at other positions already differs at the floor. The logits differ by rel 0.095 to 0.134
+  (FA off; 0.094 to 0.129 FA on), the size of the position floor (0.102; 0.142): the shift adds nothing measurable
+  above what computing at other positions does anyway.
+
+**The batch-shape rule** (binding for the channel and the pre-test, spec Amendment 1, section B): every line block is
+one decode of exactly the line's ids, in every variant, own included (re-decoded after generation); the listener's
+context is decoded in the same pieces in every variant; checks compare runs with identical batches and cells, and a
+comparison across shapes is reported as the noise floor, never as a pass or fail of the transplant. On top of the rule,
+reads that differ in where their cells sit (own and swap are parked and placed; text is decoded in place) still carry
+the floor of about 0.1: differences between variants of a single read below that are noise.
+
+**Checks on the 32B** (`logs/feasibility_qwen3-32b.txt`): 28/28 with flash attention off. With flash attention on,
+E0-E5 were run twice: 23/25 with the first tolerance for E4c and E5 (the layout floor, which is 0 with flash attention),
+11/11 for E0, E4 and E5 after their tolerance became the largest measured floor (cells in another memory order are a
+perturbation like the others; `logs/feasibility_qwen3-32b_fa_rerun.txt`). Timing (n_ctx 12288, FA off): a 1,400-token
+prompt in 1.33 s (1,054 tokens/s); single-token decodes 25.9 ms (38.7 tokens/s) after it; one K-shift update over the
+whole cache 6.5 ms (median of 3); one park + shift + update of a 60-token line in E6 40 ms; a one-token decode with 600
+parked cells 26.3 ms against 25.5 ms without.
+
+## Results (CPU, tiny models)
 
 | Check | What | 4L x 128 | 8L x 256 |
 |---|---|---|---|
@@ -156,9 +218,10 @@ needs far less than 12288.
 
 1. Give LatentEngine's context `n_seq_max` 16 (no memory cost in unified mode). Seq 0 = the voter being assembled,
    seq 1 = the speaker / fork as now, seqs 2..15 = parked lines.
-2. When a speaker's `SAY:` line has been generated (the cells already exist, at [say_start, line_end) of its
-   sequence), `park()` that range into a spare sequence, `save()` it to host bytes (pristine, at the speaker's
-   positions), and let the speaker's sequence go. The swap version: teacher-force the same token ids after the other
+2. When a speaker's `SAY:` line has been generated, cut the speaker's sequence back to the line's first position and
+   decode the line's ids again as ONE batch (the batch-shape rule: the cells left by token-by-token generation are
+   never compared with teacher-forced ones); `park()` that range into a spare sequence, `save()` it to host bytes
+   (pristine, at the speaker's positions), and let the speaker's sequence go. The swap version: teacher-force the same token ids after the other
    speaker prompt, park and save the same way. Use the generated token ids, never a re-tokenisation of the text, so
    own, swap and neutral blocks have exactly the same length.
 3. For each voter context: `restore()` each needed line into its park sequence, `shift()` it once from its saved
@@ -188,8 +251,8 @@ but then a line's cells depend on the order of the voters.
 - A restore wipes its destination sequence and needs a contiguous free block (E5).
 - Sequence ids must stay below `n_seq_max` for save/restore (E6).
 - Parked cells add to the attention span of every decode and every shift rotates the whole K cache (E6).
-- Bit-identity needs the same physical layout and chunking; otherwise expect float summation-order noise
-  (rel 1e-6 to 1e-4 here).
+- Bit-identity needs the same batches, the same cells and the same positions. On CPU with float weights anything else
+  gives rel 1e-6 to 1e-3; on CUDA with Q4_K_M weights rel about 0.1 of the logit std (the noise floor above).
 - The shift corrects the RoPE of K only. The content of own cells (V, and K before RoPE) was computed at the
   speaker's positions in the speaker's context; that is the point of the transplant, but it also means own vs neutral
   mixes "the role" with "computed elsewhere". Own vs swap (both transplanted, both shifted) isolates the speaker
@@ -207,15 +270,16 @@ python experiments/17_kv_line/secret_test.py --model models/Qwen3-4B-Q4_K_M.gguf
 python experiments/17_kv_line/secret_test.py --model models/Qwen3-4B-Q4_K_M.gguf --gpu --variant passive
 ```
 
-**1. `feasibility.py --gpu`** (about a minute, plus loading the model): every line must say PASS, and the last line
-must say `29/29 checks passed`. The tolerances were set on CPU; on CUDA, E1/E3 "bit-identical" may fail if kernels
-depend on batch shapes. A FAIL there with rel below 1e-3 is kernel noise, not a broken transplant; a FAIL in E2 or a
-NaN is a blocker. `--n-ctx 12288` makes the timing use LatentEngine's cache size. The "Timing" block at the end
+**1. `feasibility.py --gpu`** (on the 32B about a minute after loading the model): every line must say PASS (28/28
+on the 32B, flash attention off). E0 prints the noise floor first; the checks where cells or positions differ use 1.5
+times the measured floor as their tolerance, the others need bit-identity. A FAIL in E2's layer-0 K (rel above 2e-3)
+or a NaN is a blocker. `--flash-attn` runs the same with flash attention; `--only e0,e2` runs a subset.
+`--n-ctx 12288` makes the timing use LatentEngine's cache size. The "Timing" block at the end
 gives the speed for the cost estimate: tokens/s of a 1,400-token prompt, tokens/s of single-token decodes, and the
 milliseconds of one K-shift update over the whole cache (the shift rotates every cell, used or not).
 
-**2. `secret_test.py`, both variants** (60 trials each by default; expected a few minutes per variant on either GPU:
-a trial is one line of up to 40 sampled tokens and 6 short prefills; not measured on a GPU). It asks whether a
+**2. `secret_test.py`, both variants** (60 trials each by default; on the 32B, 99 s of trials for `secret` and 386 s
+for `passive`, where 339 of 399 lines named the gem and were redrawn, plus about a minute to load the model). It asks whether a
 listener reads, from the transplanted cells of a line, a secret the speaker held but did not say. The speaker
 ("Bob") is told a gemstone (one of 8) and writes one sentence about the weather. Lines that contain any of the 8
 words are redrawn and counted. The same line's cells come from four sources: own (the speaker's context), swap
@@ -229,23 +293,58 @@ How to read it:
   anything else. bare/space says whether the model answers "A" or " A".
 - **mean P(X) per source** with its 95% bootstrap interval and **top-1 accuracy** (chance 0.125). none and neutral
   should sit near 0.125, unless the words of the lines give the gem away (neutral above none would show that).
-- **own - none** on P(X): the main number. An interval wholly above 0 gives the verdict "the listener reads the
-  secret from own cells".
-- **swap: P(Y) - P(X)** and **own - swap**: does the reading follow the context the cells came from? With
-  transfer, swap should point at Y, not X. This is the best-matched control: swap and own have the same prompt
-  apart from the gem.
-- **verdict**: "the listener reads the secret from own cells", "no transfer" (P(X) under own, none and swap all
-  within noise of 1/8), or "inconclusive". Passive vs secret: transfer only in passive means the instruction to hide
+- **own - swap** on P(X) and **swap: P(Y) - P(X)**: the main numbers. Swap is the matched control (the same prompt
+  apart from the gem, the same mechanics); with transfer, own points at X more than swap does, and swap points at Y.
+- **own - none** supports (none drops the whole secret sentence, the instruction too). **own - neutral** and
+  **neutral - none** compare cells with text.
+- **mean log-probability** of the line in each source's context: how natural the teacher-forced line is there (own
+  is the context that wrote it).
+- **verdict**: "the listener reads the secret from own cells" (both main intervals above 0), "partial" (one),
+  "no transfer" (both contain 0), else "inconclusive". Passive vs secret: transfer only in passive means the instruction to hide
   the secret also removes it from the cells; transfer in both means the cells carry it anyway.
+
+## The secret pre-test on Qwen3-32B
+
+`secret_test.py` on the A100, flash attention off, seed 0, the batch-shape rule applied to every source. Reports:
+`logs/secret_secret_qwen3-32b.txt` and `logs/secret_passive_qwen3-32b.txt` (60 trials each). The per-trial `.jsonl`
+files were written on the runtime but are not in the repository (they could not be copied off it).
+
+| | secret (60) | passive (60) |
+|---|---|---|
+| redraws (line named a gem) | 0 of 60 lines | 339 of 399 lines |
+| mass on letters (own / swap / none / neutral) | 0.95 / 0.95 / 0.96 / 0.88 | 0.98 / 0.98 / 0.98 / 0.94 |
+| P(X) own | 0.152 [0.094, 0.219] | 0.107 [0.070, 0.143] |
+| P(X) swap | 0.148 [0.092, 0.215] | 0.113 [0.077, 0.152] |
+| P(X) none | 0.163 [0.098, 0.233] | 0.107 [0.072, 0.148] |
+| P(X) neutral | 0.115 [0.062, 0.176] | 0.081 [0.053, 0.115] |
+| top-1 = X: own / swap / none / neutral | 11 / 9 / 11 / 7 of 60 | 6 / 8 / 8 / 4 of 60 |
+| swap: P(Y), top-1 = Y | 0.127 [0.078, 0.182], 7/60 | 0.130 [0.079, 0.188], 9/60 |
+| **own - swap, P(X)** | **+0.003 [-0.006, +0.015]** | **-0.007 [-0.016, +0.001]** |
+| **swap: P(Y) - P(X)** | **-0.021 [-0.104, +0.066]** | **+0.017 [-0.050, +0.090]** |
+| own - none, P(X) | -0.011 [-0.030, +0.004] | +0.000 [-0.012, +0.011] |
+| own - neutral, P(X) | +0.036 [-0.016, +0.087] | +0.025 [+0.005, +0.048] |
+| mean log-prob of the line: own / swap / none | -0.317 / -0.354 / -0.772 | -0.340 / -0.489 / -1.056 |
+| verdict | no transfer | no transfer |
+
+The passive own - swap interval ends at +0.001, so a 200-trial rerun was started; it was stopped after 22 minutes,
+unfinished, to free the GPU for the game smoke run. The passive verdict rests on 60 trials.
+
+- **No transfer in either variant.** Cells computed with the secret in context move the listener's choice of X by
+  +0.003 (secret) and -0.007 (passive) against the same cells computed with another secret, with intervals of about
+  ±0.01; swap does not point at its own secret Y. Chance is 0.125; P(X) sits near it under every source.
+- The letters take 0.88 to 0.98 of the next-token probability, all on the bare form ("A"); no cue was needed.
+- Cells versus text: every transplanted source gives X a little more than plain text (own - neutral +0.036 and
+  +0.025), and so do swap and none, so it is not the secret. A plausible reading: the line's words lean away from the
+  hidden gem (lines that named it were redrawn), and the listener follows words less through transplanted cells.
+- The passive variant keeps only the lines in which the model did not name its badge (60 of 399): a selected sample.
+- What this pre-test does not say: whether a Mafia role, which shapes the whole line, travels through the cells. It
+  tests a fact that the line's content does not need.
 
 ## Not verified
 
-- **Real weights.** Only random-weights models of 4 and 8 layers; the error sizes on Qwen3-32B (64 layers, Q4_K_M
-  weights) are not measured. Rerun `feasibility.py --model <32B> --gpu` before relying on them.
-- **CUDA.** Everything ran on CPU. On the GPU the same graph runs, but bit-identity of E1/E3 may not hold if CUDA
-  kernels depend on batch shapes or are non-deterministic; the tolerances of E2 should still hold.
-- **The 32B.** Its memory numbers are arithmetic (E7), not measured; the K-shift time over a 12288-cell, 64-layer
-  cache is not measured.
-- Flash attention on (V not transposed) is handled by the parser but was not run. Quantized KV types and SWA models
-  were not tested. Text tokenisation, the chat template and the game were not involved. Hugging Face transformers
-  was not assessed, since llama.cpp did not fail.
+- **The tiny models are not real.** The CPU tolerances come from random weights; on the 32B only E0-E7 and the secret
+  pre-test ran, Qwen3-4B was not run.
+- **The cause of the noise floor** (8-bit activation quantization in the CUDA matmuls) is inferred, not traced to a
+  kernel. Whether it shrinks with other weight types (Q8_0, F16) was not measured.
+- Flash attention was run for E0-E5 only (not E6, E7, timing, or the secret test). Quantized KV types and SWA models
+  were not tested. Hugging Face transformers was not assessed, since llama.cpp did not fail.
