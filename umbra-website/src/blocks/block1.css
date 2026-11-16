@@ -1,0 +1,107 @@
+.g-panel svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.g-name {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  fill: var(--fg);
+}
+
+.g-role {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.g-note {
+  font-family: var(--font-mono);
+  fill: var(--fg-soft);
+}
+
+.g-note-strong {
+  fill: var(--fg);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.g-arc-label {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 5px;
+}
+
+.g-cage rect {
+  fill: var(--line);
+}
+
+.g-event {
+  border-top: var(--edge) solid var(--line);
+  padding: 0.9rem 1rem 1rem;
+  min-height: 11.5rem;
+}
+
+@media (min-width: 40rem) {
+  .g-event {
+    min-height: 8.5rem;
+    padding-inline: 1.5rem;
+  }
+}
+
+.g-meta {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  margin: 0 0 0.4rem;
+}
+
+.g-text {
+  font-size: 1.0625rem;
+  margin: 0;
+}
+
+.g-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+  margin-top: calc(var(--drop) + 1rem);
+}
+
+.g-phases {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+
+.g-phases span {
+  border-left: var(--edge) solid var(--line);
+  padding-left: 0.3rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (max-width: 34rem) {
+  .g-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .g-track {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .g-phases span:first-child,
+  .g-phases span:last-child {
+    font-size: 0;
+  }
+}

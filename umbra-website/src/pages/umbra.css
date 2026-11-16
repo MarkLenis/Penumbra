@@ -1,0 +1,64 @@
+.umbra-page {
+  min-height: 100svh;
+  color: var(--fg);
+}
+
+.umbra-page .block {
+  padding-top: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.umbra-title {
+  font-size: clamp(4rem, 16vw, 10rem);
+  font-weight: 900;
+  line-height: 0.85;
+  margin-bottom: 1.25rem;
+}
+
+.umbra-items {
+  list-style: none;
+  margin: 2rem 0;
+  padding: 0;
+  border-top: var(--edge) solid var(--line);
+}
+
+.umbra-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  padding: 0.8rem 0;
+  border-bottom: var(--edge) solid var(--line);
+}
+
+.umbra-items strong {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.umbra-state {
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  border: var(--edge) dashed currentColor;
+  padding: 0.05rem 0.35rem;
+}
+
+@media (max-width: 34rem) {
+  .umbra-items li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .umbra-items li span:not(.umbra-state) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.umbra-back {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}

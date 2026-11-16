@@ -1,0 +1,55 @@
+/* Tokens. The page goes from paper (penumbra) to ink (umbra): --dusk runs 0 -> 1 with the scroll (useDusk).
+   Blocks rest in the light half or the dark half and take their foreground set from .zone-light / .zone-dark,
+   so text never sits on the mid-tone that the background passes through between two blocks. */
+:root {
+  --paper: #e8e6df;
+  --ink: #111216;
+  --dusk: 0;
+  /* oklab, not oklch: both ends are near-grey, and an oklch mix of them comes out with hue "none", which the
+     browser paints as hue 0 (a pink-to-mauve tint across the whole page). */
+  --bg: color-mix(in oklab, var(--ink) calc(var(--dusk) * 100%), var(--paper));
+
+  --font-display: "Big Shoulders Variable", "Arial Narrow", sans-serif;
+  --font-text: "Atkinson Hyperlegible Next Variable", Verdana, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+
+  --col: 36rem;
+  --wide: 60rem;
+  --gutter: 16px;
+  --edge: 2px;
+  --drop: 6px;
+}
+
+.zone-light {
+  --fg: #16171c;
+  --fg-soft: #4b4c54;
+  --surface: #f6f4ee;
+  --surface-2: #dcd9cf;
+  --line: #16171c;
+  --shade: #16171c;
+  --unlit: #24252c;
+  --unlit-fg: #8e8d88;
+  --puppet: #16171c;
+  --mafioso: #b4410f;
+  --detective: #1f4fb8;
+  --villager: #0d6e66;
+  --instrument: #5b32b4;
+  --on-accent: #f6f4ee;
+}
+
+.zone-dark {
+  --fg: #eceae3;
+  --fg-soft: #a9a8a2;
+  --surface: #1b1c22;
+  --surface-2: #2a2b33;
+  --line: #eceae3;
+  --shade: #000000;
+  --unlit: #0b0b0e;
+  --unlit-fg: #6f6e6a;
+  --puppet: #eceae3;
+  --mafioso: #f59a5b;
+  --detective: #7aa8f5;
+  --villager: #4fd1c2;
+  --instrument: #b49bf5;
+  --on-accent: #111216;
+}

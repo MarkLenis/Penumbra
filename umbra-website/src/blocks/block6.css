@@ -1,0 +1,25 @@
+.fg-grid {
+  display: grid;
+  gap: 1.75rem 2.5rem;
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 52rem) {
+  .fg-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.fg-contrast {
+  margin: 1rem 0 0;
+  font-weight: 600;
+}
+
+.fg-instrument {
+  color: var(--instrument);
+}
+
+.fg-grid .stamp {
+  margin-top: 0.45rem;
+}

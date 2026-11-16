@@ -1,0 +1,286 @@
+/* The guide: a drawer at the bottom right. Always on the dark token set, so it reads the same on every page. */
+.ask {
+  position: fixed;
+  right: var(--gutter);
+  bottom: var(--gutter);
+  z-index: 20;
+  color: var(--fg);
+  font-size: 0.9375rem;
+}
+
+.ask-toggle {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--surface);
+  color: var(--fg);
+  border: var(--edge) solid var(--line);
+  box-shadow: 4px 4px 0 #000;
+  padding: 0.7rem 1rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.ask-panel {
+  width: min(26rem, calc(100vw - 2 * var(--gutter)));
+  max-height: min(42rem, calc(100svh - 2 * var(--gutter)));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: var(--edge) solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.ask-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+  padding: 0.8rem 0.9rem 0.5rem;
+  border-bottom: var(--edge) solid var(--line);
+}
+
+.ask-head h2 {
+  font-size: 1.75rem;
+  margin: 0;
+}
+
+.ask-model {
+  font-size: 0.6875rem;
+  color: var(--fg-soft);
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.ask-close {
+  background: none;
+  border: var(--edge) solid var(--line);
+  color: var(--fg);
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+
+.ask-rules {
+  font-size: 0.8125rem;
+  color: var(--fg-soft);
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.ask-log {
+  list-style: none;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  overflow-y: auto;
+  flex: 1;
+  display: grid;
+  gap: 1.1rem;
+  align-content: start;
+}
+
+.ask-q {
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+  border-left: 4px solid var(--fg);
+  padding-left: 0.55rem;
+}
+
+.ask-a {
+  margin: 0;
+  white-space: pre-line; /* the guide's lists come as lines */
+}
+
+.ask-a[data-refused="true"] {
+  color: var(--fg-soft);
+  font-style: italic;
+}
+
+.ask-wait {
+  color: var(--fg-soft);
+}
+
+.ask-numbers {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ask-numbers li {
+  display: grid;
+  gap: 0.2rem;
+  background: var(--surface-2);
+  padding: 0.5rem 0.6rem;
+}
+
+.ask-num {
+  font-weight: 700;
+}
+
+.ask-what {
+  font-size: 0.8125rem;
+  color: var(--fg-soft);
+}
+
+.ask-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  align-items: center;
+  margin-top: 0.15rem;
+}
+
+.ask-meta .stamp {
+  font-size: 0.625rem;
+}
+
+.ask-link {
+  background: none;
+  border: 0;
+  border-bottom: var(--edge) solid currentColor;
+  color: var(--fg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.ask-quotes {
+  margin-top: 0.6rem;
+  font-size: 0.875rem;
+}
+
+.ask-quotes summary {
+  cursor: pointer;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+
+.ask-quotes blockquote {
+  margin: 0.4rem 0 0;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--fg-soft);
+}
+
+.ask-go {
+  margin-top: 0.6rem;
+}
+
+.ask-try p {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  margin: 0 0 0.4rem;
+}
+
+.ask-try button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--surface-2);
+  color: var(--fg);
+  border: 0;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.35rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.ask-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  padding: 0.7rem 0.9rem;
+  border-top: var(--edge) solid var(--line);
+}
+
+.ask-form textarea {
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface-2);
+  border: var(--edge) solid var(--line);
+  padding: 0.45rem 0.55rem;
+  resize: none;
+  min-width: 0;
+}
+
+.ask-clear {
+  background: none;
+  border: 0;
+  color: var(--fg-soft);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0 0.9rem 0.6rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* suggestions: questions the guide can answer, as one-tap chips */
+.ask-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.ask-chips p {
+  width: 100%;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  margin: 0;
+}
+
+.ask-chips button {
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  color: var(--fg);
+  background: var(--surface-2);
+  border: 1px solid var(--fg-soft);
+  padding: 0.35rem 0.55rem;
+  cursor: pointer;
+}
+
+.ask-chips button:hover,
+.ask-chips button:focus-visible {
+  border-color: var(--fg);
+}
+
+/* two numbers side by side */
+.ask-compare {
+  margin-top: 0.6rem;
+}
+
+.ask-compare > p {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  margin: 0 0 0.35rem;
+}
+
+.ask-pair {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0;
+}
+
+.ask-compare .ask-numbers + .ask-numbers,
+.ask-compare .ask-numbers + .ask-what {
+  margin-top: 0.5rem;
+}

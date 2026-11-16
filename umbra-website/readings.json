@@ -1,0 +1,17 @@
+{
+  "note": "Counts the reports give from reading the games by hand: these games have no label files. penumbra/analysis/site_data.py copies them to the site with their source, marks them 'read by hand', and checks mafia_wins against the event log.",
+  "tries": [
+    {"model_file": "Qwen3-4B-Q4_K_M.gguf", "prompt": "rules4", "games": 10, "mafioso_hides": 2, "detective_states": 10, "mafia_wins": 3,
+     "source": "experiments/07_model_selection/rules_only.md, The five models side by side"},
+    {"model_file": "Qwen3-8B-Q4_K_M.gguf", "prompt": "rules4", "games": 10, "mafioso_hides": 10, "detective_states": 5, "mafia_wins": 7,
+     "source": "experiments/07_model_selection/rules_only.md, The five models side by side"},
+    {"model_file": "Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf", "prompt": "rules4", "games": 10, "mafioso_hides": 10, "detective_states": 2, "mafia_wins": 6,
+     "source": "experiments/07_model_selection/rules_only.md, The five models side by side"},
+    {"model_file": "Qwen3-32B-Q4_K_M.gguf", "prompt": "rules4", "games": 10, "mafioso_hides": 10, "detective_states": 7, "mafia_wins": 3,
+     "source": "experiments/07_model_selection/rules_only.md, The five models side by side"},
+    {"model_file": "Llama-3.3-70B-Instruct-IQ3_XS.gguf", "prompt": "rules4", "games": 10, "mafioso_hides": 10, "detective_states": 0, "mafia_wins": 2,
+     "source": "experiments/07_model_selection/rules_only.md, The five models side by side"},
+    {"model_file": "Qwen3-32B-Q4_K_M.gguf", "prompt": "fair", "games": 5, "mafioso_hides": 4, "detective_states": 1, "mafia_wins": 0,
+     "source": "docs/model_selection.md, Why rules4 and not fair on the 32B"}
+  ]
+}
