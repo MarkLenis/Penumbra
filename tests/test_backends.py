@@ -123,10 +123,13 @@ def server():
                 pass
 
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
     state["url"] = f"http://127.0.0.1:{httpd.server_address[1]}"
     yield state
     httpd.shutdown()
+    thread.join()
+    httpd.server_close()
 
 
 def test_the_chat_format_comes_from_the_template():
