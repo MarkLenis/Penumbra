@@ -97,19 +97,19 @@ exists so far:
 | `report/certificate.py` | The residual-leak report of a mask (`erase`, `reencode` and `cut` on a record): the reader battery before and after, a reader fitted before the mask, the words, the receiver, the cost, a verdict no stronger than the worst row |
 | `report/html.py` | One self-contained HTML page for an audit, a scan or a report |
 | `words.py` | The words' row: 0.50 on twins by construction; TF-IDF on the same lines for the speaker task |
-| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `audit`, `scan`, `mask`, `report` |
+| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `audit`, `scan`, `mask`, `report`, `demo` |
+| `demo.py` | `umbra demo`: the JSON set the site's demo reads (`umbra-website/public/data/umbra/`), from a run and its reports, plus the numbers of the KV relay's report (its tensors are not here); no tensors and no local paths in it |
 | `synthetic.py` | Synthetic twins: the mock data source for tests |
 | `bench/kv_line.py` | Recomputes the reader numbers of `sources/kv_reader/results.txt` and checks them |
 
-Planned for 0.1 (product design, "Порядок сборки 0.1"): `umbra demo` (the JSON set for the site's demo) and the
-site pages. Live capture, the API (`umbra serve`), Docker, MCP and the relay come in 0.2 and 0.3.
+Planned for 0.1 (product design, "Порядок сборки 0.1"): the site pages. Live capture, the API (`umbra serve`), Docker, MCP and the relay come in 0.2 and 0.3.
 
 ```
 cd umbra
 pip install -e ".[test]"
 python -m pytest                                   # synthetic twins, no data, no model; seconds
 git -C .. archive origin/kv-line-data kv_line | tar -x -C <work>      # the KV-line pilot's cells, 153 MB
-python -m umbra.bench.kv_line --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl  # results.txt, 15 numbers
+python -m umbra.bench.kv_line --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl  # results.txt, 19 numbers
 UMBRA_KV_LINE=<work>/kv_line python -m pytest -m data                 # the same as a test (not in CI)
 
 umbra synthetic --out runs/syn                     # try every command without data
@@ -118,6 +118,8 @@ umbra import-penumbra --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl
 umbra audit runs/kv_line                           # runs/kv_line/reports/audit.json and .html (about 40 s)
 umbra scan runs/kv_line                            # a status for every message
 umbra mask runs/kv_line --method erase --k 1       # residual-leak report (about 2 min); also reencode, cut
+umbra demo runs/kv_line --out ../umbra-website/public/data/umbra \
+    --relay-report <report.md of experiment 18> --relay-games <its games.jsonl>  # the site demo's data
 ```
 
 Reports are JSON (the source) and one HTML page each; they hold message IDs, scores and summaries, never tensors.

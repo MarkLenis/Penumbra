@@ -7,6 +7,7 @@
     umbra scan runs/kv_line                        # a status for every message
     umbra mask runs/kv_line --method erase --k 1   # residual-leak report of a mask (erase, reencode, cut)
     umbra report runs/kv_line/reports/audit.json   # the HTML page of a saved report
+    umbra demo runs/kv_line --relay-report <report.md> --relay-games <games.jsonl>  # the site demo's JSON set
 
 Reports go to ``<run>/reports/<name>.json`` with the same page next to it in ``.html``, unless --out says otherwise.
 """
@@ -93,6 +94,12 @@ def cmd_report(a):
     print(f"wrote {out}")
 
 
+def cmd_demo(a):
+    from .demo import build
+
+    build(a.run, a.out, relay_report=a.relay_report, relay_games=a.relay_games, recompute=a.recompute)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="umbra", description="Inspect latent messages between LLM agents (offline).")
     ap.add_argument("--version", action="version", version=f"umbra {__version__}")
@@ -140,6 +147,14 @@ def main(argv=None):
     p.add_argument("json")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_report)
+
+    p = sub.add_parser("demo", help="the JSON set of the site's demo, from a run and its reports")
+    p.add_argument("run", help="run folder; reports missing from <run>/reports/ are computed")
+    p.add_argument("--out", default="umbra-website/public/data/umbra")
+    p.add_argument("--relay-report", help="Penumbra's experiments/18_kv_relay/logs/report.md")
+    p.add_argument("--relay-games", help="the KV relay's games.jsonl (the example game's words)")
+    p.add_argument("--recompute", action="store_true", help="recompute the reports even if saved")
+    p.set_defaults(fn=cmd_demo)
 
     a = ap.parse_args(argv)
     a.fn(a)
