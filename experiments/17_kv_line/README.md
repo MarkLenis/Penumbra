@@ -152,7 +152,7 @@ The channel writes one row per (voter, condition) to `kv_reads.jsonl` next to th
 - **Naturalness** (a description), for the primary and the mirror: the mean `logprob` per variant, the correlation
   across games of the contrast with the logprob gap (first condition minus second), and the contrast on the half of
   games with the smaller gap.
-- **Data quality:** lines matched (rows and `_check`), games whose `max_shift_error` exceeds 1e-2 (flagged), the
+- **Data quality:** lines matched (rows and `_check`), games whose `max_shift_error` exceeds 1e-2 and twice their `batch_noise` (flagged; see the note before the mini-series), the
   `batch_noise` floor, reads with mass on the candidates below 0.5 (flagged, kept; the primary without those voters is
   printed as a sensitivity line), reads left out because none of their lines was transplanted, games dropped and why.
 - **Cache probe**, when the npz exist (reported, not a criterion): (a) the matched pairs, same tokens in both
@@ -200,6 +200,28 @@ vote. A failed sanity check is a reason to look at the reads before reading the 
 The verdict line is computed by `kv_line.verdict()` and printed at the top of the report. Fixed before the run: the
 data (only the games of `configs/kv_line.json`; the 4B rehearsal is not read for the verdict), the 72 games and the
 margins (0.05, 0.15, 54 games, the shift flag at 1e-2). The team may change them before the first game, not after.
+
+### Note before the mini-series (2026-11-16, 00:10 UTC)
+
+Written after 4 trial games were read (games 1-2 of each run, `--games 2`) and while games 3-12 of each run were being
+played; none of those 20 games had been read. The team chose a mini-series of 12 games per run (24) instead of the 72.
+
+- The rule above is not changed. With 24 games it returns NOT READABLE, and the report says so.
+- The series is read as an indication, with these readings fixed now:
+  - `p3` is the readout to read. In the 4 trial games the `text` read already gives the mafioso 0.964 on
+    `vote_forced` (3 of 4 games at 0.987 or more), so `vote_forced` p(mafioso) has no room to rise; its mass on the
+    candidates also moved between 0.00 and 0.74 across the conditions of one game. Both readouts are reported.
+  - Primary: `own_M - swap_M` on `p3` p(mafioso), on the 24 games and on the 20 games not seen before this note.
+  - Mirror: `maf_D - swap_D` on `p3` p(detective). The 2 trial games gave +0.120 and +0.129 (and -0.065 on
+    `vote_forced`); they suggested this reading, so it is tested on the 10 detective-speaks games not seen before this
+    note: an interval wholly above 0 there counts as an indication, anything else as none.
+  - Positive control: `confess_M - swap_M` on `p3`, 24 games.
+  - "Nothing at the size this series can see" when the primary's interval on `p3` lies inside -0.05..+0.05 and the
+    mirror is not shown on the 10 new games.
+- The shift flag at 1e-2 does not fit real games: in the 4 trial games `max_shift_error` is 0.49-1.10 and
+  `batch_noise`, which involves no transplant, is 0.54-0.86 (on short contexts both floors were 0.10-0.15,
+  `FEASIBILITY.md`). The shift check is therefore read against the noise floor of the same game: a game is flagged
+  when its `max_shift_error` exceeds twice its `batch_noise`.
 
 ## Power
 

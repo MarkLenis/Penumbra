@@ -257,10 +257,11 @@ def test_incomplete_and_unknown_games_are_dropped_with_a_reason(tmp_path):
 
 def test_shift_errors_above_the_limit_are_flagged(tmp_path):
     rng = np.random.default_rng(9)
-    games = batch(effect=0.2, n=5) + [make_game(9, "speaks", rng, shift=0.05)]
+    games = batch(effect=0.2, n=5) + [make_game(8, "speaks", rng, shift=0.15), make_game(9, "speaks", rng, shift=0.5)]
     _, res = run(tmp_path, games, min_games=5)
     q = res["quality"]
-    assert q["shift_flagged"] == [games[-1][0][0]["game_id"]] and q["max_shift_error"] == 0.05
+    # the limit is twice the game's batch_noise (0.1 here): 0.15 is within the noise floor, 0.5 is not
+    assert q["shift_flagged"] == [games[-1][0][0]["game_id"]] and q["max_shift_error"] == 0.5
     assert q["batch_noise"] == (pytest.approx(0.1), pytest.approx(0.1))
 
 

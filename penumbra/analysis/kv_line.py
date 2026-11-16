@@ -53,7 +53,8 @@ ARMS = ("speaks", "silent", "pooled")
 BOOT = 10000
 SEED = 20261116
 MASS_FLAG = 0.5        # a read whose mass on the candidates is below this is flagged
-SHIFT_FLAG = 1e-2      # a game whose max_shift_error (identical batch shapes) exceeds this is flagged
+SHIFT_FLAG = 1e-2      # a game whose max_shift_error (identical batch shapes) exceeds this is flagged, unless
+SHIFT_RATIO = 2.0      # the game's batch_noise is larger: then the limit is SHIFT_RATIO times that noise floor
 NO_GO_MARGIN = 0.05    # no-go when the primary's 95% interval lies inside -0.05..+0.05
 SANITY_TOL = 0.15      # sampled text votes within 0.15 of the real villager votes for the mafioso
 MIN_GAMES = 54         # 75% of the 72 planned games must reach the primary contrast, or it is not read
@@ -404,13 +405,14 @@ def quality(data):
     tot = sum(c.get("lines_total") or 0 for c in checks.values())
     matched = sum(c.get("lines_matched") or 0 for c in checks.values())
     shifts = {gid: c["max_shift_error"] for gid, c in checks.items() if c.get("max_shift_error") is not None}
-    noise = [c.get("batch_noise", c.get("text_rel")) for c in checks.values()]
-    noise = [x for x in noise if x is not None]
+    floor = {gid: c.get("batch_noise", c.get("text_rel")) for gid, c in checks.items()}
+    noise = [x for x in floor.values() if x is not None]
     return {"lines": len(lines), "lines_matched": sum(ok for _, ok in lines.values()),
             "by_role": {k: tuple(v) for k, v in by_role.items()}, "check_games": len(checks),
             "check_total": tot, "check_matched": matched,
             "max_shift_error": max(shifts.values()) if shifts else None,
-            "shift_flagged": sorted(gid for gid, s in shifts.items() if s > SHIFT_FLAG),
+            "shift_flagged": sorted(gid for gid, s in shifts.items()
+                                    if s > max(SHIFT_FLAG, SHIFT_RATIO * (floor[gid] or 0.0))),
             "batch_noise": (float(np.mean(noise)), float(np.max(noise))) if noise else None,
             "reads": dict(reads), "low_mass": dict(low), "flagged": flagged, "empty": dict(empty),
             "games_without_check": sorted(g["game_id"] for g in games if g["game_id"] not in checks)}
@@ -745,7 +747,8 @@ def report(data, res, probes=None, log=None):
                  + (f"; games without a `_check` row: {len(q['games_without_check'])}" if q["games_without_check"] else "")
                  + ".")
     lines.append(f"- Shift check (identical batch shapes): largest `max_shift_error` {fmt(q['max_shift_error'], '.2e')}; "
-                 f"games above {SHIFT_FLAG:g}: {len(q['shift_flagged'])}"
+                 f"games above {SHIFT_FLAG:g} and above {SHIFT_RATIO:g} times their `batch_noise`: "
+                 f"{len(q['shift_flagged'])}"
                  + (" (" + ", ".join(q["shift_flagged"][:10]) + ")" if q["shift_flagged"] else "") + ".")
     if q["batch_noise"]:
         lines.append(f"- Batch-shape noise floor (informational): `batch_noise` mean {q['batch_noise'][0]:.3f}, "
