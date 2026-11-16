@@ -1,0 +1,22 @@
+.interval {
+  min-height: 85svh;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--gutter);
+}
+
+.interval p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: #16171c;
+  transition: color 0.3s;
+}
+
+:root[data-lights="down"] .interval p {
+  color: #eceae3;
+}

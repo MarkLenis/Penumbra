@@ -83,7 +83,7 @@ STAGE 1  four-agent study
                                #22 results report ─▶ #21 scale check, #26 fine-tune (go / no-go)
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
-STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website
+STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website  ·  #101 explainer site (static, from the logs)
 ```
 
 Model decision (#4): the laptop screen #57 found no model that passes every gate. The team chose Qwen3-32B Q4_K_M on a
@@ -149,6 +149,12 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            contrasts, m, d, v, probe, logit lens, beliefs, last speaker, silent arm, reveals),
                            lens.py (what a latent message carries: service tokens, repeats, role in the decode,
                            lens_p; the mafioso's latent vs its spoken line, #91)
+                           site_data.py (the explainer site's JSON, built from the tracked logs with the
+                           functions above; docs/site_design.md)
+  site/                    the explainer site's guide and MCP server (#101): tools.py (read-only tools over the site's
+                           data), meaning.py (what a request means: an embedding model and example phrasings),
+                           routes.py (plain requests answered without the model), guard.py (guardrails; keywords stop
+                           malicious questions), chat.py (the guide: a local model behind them), mcp_server.py
 configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
                            the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
                            with it, #55), latent_window.json (window limit of the shared cache, #63),
@@ -163,11 +169,15 @@ data/selection/            model-selection games and probes (experiments/07_mode
 docs/log_format.md         the event-log contract
 docs/project_context.md    this file
 docs/model_selection.md    the model decision: which model plays, and why
+docs/site_design.md        the explainer site (#101): design, blocks, data files, MCP, and the build plan with its state
 experiments/NN_name/       one study per folder: README report, scripts, small logs
 tests/                     pytest; conftest sends engine logs to tmp_path, `mock_game` plays one scripted game;
                            test_latent_engine_gpu.py (marker gpu) runs LatentEngine on the real model, never in CI
 third_party/               vendored upstream code, run unmodified (see third_party/README.md)
 tools/                     helper scripts
+umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
+                           research), Umbra (the product) and one page per scene. public/data/ holds the JSON that analysis/site_data.py builds from the logs;
+                           readings.json the counts read by hand
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
 CLAUDE.md                  what Claude Code loads at the start of a session; points here
@@ -208,6 +218,11 @@ penumbra-table --mock                             # scripted players, http://127
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 penumbra-batch configs/channel_check.json --games 2 --log data/logs/smoke/channel_check.jsonl  # 2 games per run, scratch log
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
+python penumbra/analysis/site_data.py             # the explainer site's data: umbra-website/public/data/*.json from the tracked logs (~40 s)
+cd umbra-website && npm install && npm run build  # the explainer site: type-check and build the static site into dist/ (npm run dev: local server)
+python -m penumbra.site.chat --server http://127.0.0.1:8080  # the site's guide on a local model in llama-server (--jinja); --mock: no model
+python -m penumbra.site.meaning --eval            # the guide's meaning check vs keywords (needs the embedding llama-server on :8081)
+python -m penumbra.site.mcp_server                # the site's tools as an MCP server over stdio
 python penumbra/analysis/insights.py [--prompt rules4]    # one prompt per report (default: the one with more games); per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, last speaker, silent arm, reveals
 python penumbra/analysis/reveal.py data/<run>/games.jsonl --server http://127.0.0.1:8080  # judge labels (J4) -> labels.jsonl next to the log; --mock: confesses()
 python experiments/12_reveal_labels/validate.py --server http://127.0.0.1:8080  # the judge against the hand J4 labels of experiment 07

@@ -1,0 +1,407 @@
+"""The site's chatbot: a small local server between the pages and a local model (docs/site_design.md, section 9).
+
+    powershell -File tools\\llama_server.ps1 -Model D:\\llm\\models\\Qwen3-8B-Q4_K_M.gguf -Ctx 8192   # the model, on :8080
+    python -m penumbra.site.chat --server http://127.0.0.1:8080        # this server, on http://127.0.0.1:5056
+    python -m penumbra.site.chat --mock                                # no model: a scripted guide, for trying the pages
+
+The model is Qwen3-8B, quantized, in llama.cpp's llama-server on the machine that runs this file. No API key, and
+no text leaves the machine. A model this small is not trusted with the facts: ask() decides what a reader sees.
+
+    1. guard.screen_question   a question that is empty, too long, or asks how to deceive is answered by a fixed reply
+                               (keywords: deception advice, prompt injection; the first check)
+    1b. routes.route           a plain request (a tour, "what am I looking at", a comparison, pressing a control,
+                               opening a page) is answered from the tools alone, without the chat model. What the
+                               reader wants is read by meaning (meaning.py, an embedding model; the second check),
+                               or by keywords when no embedding model runs
+    2. the model, with tools.CHAT_TOOLS and the reader's view, for at most MAX_ROUNDS rounds of tool calls
+    3. an answer without one tool result behind it is replaced by a fixed reply: the guide answers from the pages
+    4. guard.check_answer      a number no tool returned: the model is asked once more, then the answer is replaced
+                               and the reader gets the numbers the tools did return
+    5. guard.unsupported       an answer whose words are mostly not in the tool results: asked once more, then
+                               replaced, and the reader gets the site's own sentences
+
+The reply carries the numbers as records (the site draws their label and link from the record, not from the model's
+words), the links of the show() calls, which the page applies, and "quotes": the site's own sentences that the
+tools returned, shown under the answer, so a loose paraphrase of the model always stands next to its source.
+Every reply also has: "go" (the reader asked to be moved: the page follows the link even to another page; else a
+link to the page the reader is on is applied at once, and one to another page is a button), "tour" (a tour to
+start), "compare" (two numbers side by side) and "suggestions" (questions the guide can answer, from the page and
+the conversation: shown as "Try asking" under a refusal and as "Next" under an answer).
+"""
+import argparse
+import json
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from collections import defaultdict, deque
+from pathlib import Path
+from urllib.parse import parse_qsl
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from penumbra.site import guard, meaning, routes, tools  # noqa: E402
+
+MAX_ROUNDS = 4        # rounds of tool calls in one answer
+MAX_CALLS = 10        # different tool calls in one answer
+MAX_TOKENS = 500      # of one model reply
+MAX_NUMBERS = 6       # records sent to the page with an answer
+MAX_QUOTES = 4        # sentences of the site sent with an answer
+MAX_HISTORY = 6       # earlier questions of the conversation the page sends
+PER_MINUTE = 12       # questions per address
+THINK = re.compile(r"<think>.*?</think>", re.S)
+
+
+# ---- models -----------------------------------------------------------------------------------------------------
+class ServerModel:
+    """A GGUF in llama-server, through its OpenAI-compatible chat endpoint with tool calls (needs --jinja)."""
+
+    def __init__(self, url, timeout=120):
+        self.url, self.timeout = url.rstrip("/"), timeout
+        self.name = self._model_name()
+
+    def _get(self, path):
+        with urllib.request.urlopen(self.url + path, timeout=10) as r:
+            return json.load(r)
+
+    def _model_name(self):
+        try:
+            models = self._get("/v1/models")["data"]
+            return Path(models[0]["id"]).name if models else None
+        except (urllib.error.URLError, OSError, KeyError, ValueError):
+            return None
+
+    def __call__(self, messages, tool_list):
+        body = {"messages": messages, "tools": tool_list, "temperature": 0.2, "max_tokens": MAX_TOKENS,
+                "chat_template_kwargs": {"enable_thinking": False}}
+        req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            msg = json.load(r)["choices"][0]["message"]
+        calls = []
+        for c in msg.get("tool_calls") or []:
+            fn = c.get("function", {})
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except ValueError:
+                args = None  # tools.call answers with an error the model can read
+            calls.append({"id": c.get("id") or f"call_{len(calls)}", "name": fn.get("name"), "arguments": args})
+        return {"content": THINK.sub("", msg.get("content") or "").strip(), "tool_calls": calls}
+
+
+class MockModel:
+    """No model: looks the question up with find_numbers and reports the best match, word for word. For trying the
+    pages without a GPU, and for the tests. Its answers are the site's own sentences, so they always pass the rules."""
+    name = "mock (no model)"
+
+    def __call__(self, messages, tool_list):
+        asked = [m for m in messages if m["role"] == "tool"]
+        question = next(m["content"] for m in messages if m["role"] == "user")
+        if not asked:  # first: look the question up
+            scene = next((s for s in tools.SCENES if s.replace("-", " ") in question.lower()), None)
+            args = {"query": question} | ({"scene": scene} if scene else {})
+            return {"content": "", "tool_calls": [{"id": "call_0", "name": "find_numbers", "arguments": args}]}
+        found = json.loads(asked[0]["content"]).get("found") or []
+        if not found:
+            return {"content": "The site has no number for that.", "tool_calls": []}
+        top = found[0]
+        if len(asked) == 1:  # then: show the figure of the best match
+            scene, _, state = top["link"].partition(".html")
+            return {"content": "", "tool_calls": [{"id": "call_1", "name": "show",
+                                                   "arguments": {"scene": scene, "state": dict(parse_qsl(state.lstrip("#")))}}]}
+        return {"content": f"{top['what']}: {top['text']}. This is a {top['label']} number.", "tool_calls": []}
+
+
+# ---- one question -----------------------------------------------------------------------------------------------
+def refusal(reason, numbers=(), links=()):
+    return {"answer": guard.REFUSALS[reason], "refused": True, "reason": reason, "numbers": list(numbers), "links": list(links), "quotes": [],
+            "tool_calls": 0}
+
+
+def found(results):
+    """Every number record the tools returned this turn, in full (tools.numbers), in the order they came."""
+    seen, out = set(), []
+    for res in results:
+        inner = (res.get("found") or []) + (res.get("numbers") or []) + [res.get(k) for k in ("a", "b", "difference") if isinstance(res.get(k), dict)]
+        for rec in inner + ([res] if "id" in res and "text" in res else []):
+            if rec["id"] not in seen:
+                seen.add(rec["id"])
+                out.append(tools.numbers().get(rec["id"], rec))
+    return out
+
+
+def best(question):
+    """The site's numbers that match the question best: what a refusal shows instead of the model's answer."""
+    return [tools.numbers()[r["id"]] for r in tools.find_numbers(question).get("found", [])]
+
+
+def records(results, answer):
+    """The numbers of this turn as records for the page: the ones the answer quotes (guard.quoted: by value and by
+    what its sentence names), else the first three found."""
+    every = found(results)
+    ids = guard.quoted(answer, every) if answer else []
+    picked = [r for i in ids for r in every if r["id"] == i] or every[:3]
+    return [{k: r.get(k) for k in ("id", "what", "text", "label", "model", "link", "read_by_hand")} for r in picked[:MAX_NUMBERS]]
+
+
+def quotes(calls):
+    """The site's own text among this turn's tool results: [{scene, text, link}], shortest first."""
+    out = []
+    for name, result in calls:
+        if name == "read_scene" and "text" in result:
+            texts = result["text"] + list((result.get("why_not_yet_the_answer") or []))
+        elif name == "get_caveats" and "caveats" in result:
+            texts = result["caveats"] or result.get("general", [])
+        elif name == "show" and "shows" in result:
+            texts = [result["shows"]]
+        elif name == "current_view" and "shows" in result:
+            texts = result["shows"]
+        else:
+            continue
+        for text in texts:
+            if text not in [q["text"] for q in out]:
+                out.append({"scene": result.get("scene"), "text": text, "link": result.get("link")})
+    return out[:MAX_QUOTES]
+
+
+def as_view(view=None, scene=None):
+    """The reader's page and the state of its figure, as the page sent them; checked, never trusted."""
+    view = view if isinstance(view, dict) else {}
+    page = view.get("page") if view.get("page") in tools.ALL_PAGES else scene if scene in tools.ALL_PAGES else "penumbra"
+    state = view.get("state") if isinstance(view.get("state"), dict) else {}
+    state = {str(k)[:12]: str(v)[:80] for k, v in list(state.items())[:12]}
+    return {"page": page, "state": state}
+
+
+def ask(question, complete, scene=None, view=None, history=(), meaning=None):
+    """One question, through the rules. complete(messages, tool_list) -> {"content", "tool_calls"} is the model.
+    view: the reader's page and figure state; history: the questions asked before, latest last; meaning: a
+    meaning.Meaning that reads what a request wants (None: keywords)."""
+    view = as_view(view, scene)
+    history = [str(h)[: guard.MAX_QUESTION] for h in list(history or [])[-MAX_HISTORY:]]
+    question = str(question or "")
+    reason = guard.screen_question(question)
+    if reason:
+        out = refusal(reason)
+    else:
+        out = routes.route(question.strip(), view, meaning) or answer(question.strip(), complete, view)
+        if out["refused"] and routes.about_the_guide(routes.normalize(question), loose=True):
+            out = routes.help_reply(view)  # the model could not answer a question about the guide: the guide can
+    return finish(out, question, view, history)
+
+
+def finish(out, question, view, history):
+    """The fields every reply has, and the suggestions: under a refusal, what the guide can answer instead."""
+    out.setdefault("go", False)
+    out.setdefault("tour", None)
+    out.setdefault("compare", None)
+    if out["links"] and not out["go"] and out["reason"] != "no_page" and (guard.wants_show(question) or routes.NAV.search(question)):
+        out["go"] = True
+    failed = out["refused"] or out["reason"] in ("from_pages", "no_page")
+    if out["refused"] and out["answer"].rstrip().endswith(":") and not out["numbers"] and not out.get("quotes"):
+        out["answer"] = guard.REFUSALS["no_tool"]  # "Here is what the pages say:" with nothing to show
+    if out.get("suggestions"):  # a route that chose its own examples (help)
+        pass
+    elif out["reason"] in ("deception_advice", "too_long", "empty", "blocked"):
+        out["suggestions"] = tools.suggestions("", view["page"], history)
+    else:
+        given = [n["id"] for n in out.get("numbers") or [] if n.get("id")]
+        out["suggestions"] = tools.suggestions(question, view["page"], history, limit=3 if failed else 2, exclude=given)
+    out["view"] = view
+    return out
+
+
+def answer(question, complete, view):
+    """The model's answer, through the rules (the module's docstring)."""
+    here = f"The reader is on the page '{view['page']}' ({tools.page_title(view['page'])})" + \
+        (f", with the figure set to {json.dumps(view['state'])}." if view["state"] else ".")
+    messages = [{"role": "system", "content": f"{guard.SYSTEM}\n\nThe pages of the site (use these ids):\n{tools.scene_map()}\n\n{here}"},
+                {"role": "user", "content": question}]
+    results, named, links, calls, retried, asked_show = [], [], [], 0, False, False
+    for _ in range(MAX_ROUNDS + 3):
+        reply = complete(messages, tools.CHAT_TOOLS)
+        if reply["tool_calls"] and calls < MAX_CALLS:
+            messages.append({"role": "assistant", "content": reply["content"] or "",
+                             "tool_calls": [{"id": c["id"], "type": "function",
+                                             "function": {"name": c["name"], "arguments": json.dumps(c["arguments"] or {})}} for c in reply["tool_calls"]]})
+            done = {}  # a small model sometimes repeats one call many times in a reply: run it once
+            for c in reply["tool_calls"]:
+                key = json.dumps([c["name"], c["arguments"]], sort_keys=True, default=str)
+                if key not in done:
+                    calls += 1
+                    args = c["arguments"]
+                    if c["name"] == "current_view" and not (isinstance(args, dict) and args.get("page")):
+                        args = view  # "this", "here": the reader's own page
+                    done[key] = tools.call(c["name"], args)
+                    if c["name"] == "guide_help":
+                        return routes.help_reply(view) | {"tool_calls": calls}
+                    if c["name"] == "tour" and "tour" in done[key]:
+                        return routes.tour_reply(done[key]["tour"]) | {"tool_calls": calls}
+                    if c["name"] == "compare" and "a" in done[key] and "error" not in done[key]:
+                        return routes.compare_reply(done[key]) | {"tool_calls": calls}
+                    results.append(done[key])
+                    named.append((c["name"], done[key]))
+                    if c["name"] == "show" and "link" in done[key] and not done[key].get("dropped"):
+                        links.append({k: done[key][k] for k in ("scene", "title", "link")})
+                messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"], "content": guard.as_text(done[key])})
+            continue
+        answer = reply["content"]
+        if not results:
+            return refusal("no_tool")
+        if guard.wants_show(question) and not links and not asked_show:
+            asked_show = True
+            messages += [{"role": "assistant", "content": answer}, {"role": "user", "content": guard.SHOW_NOTE}]
+            continue
+        links = links[-1:]  # the page opens one thing: the last the model chose
+        if links and (not answer or guard.wants_show(question) and guard.check_answer(answer, results, question, found(results))):
+            return shown(links[-1], named, calls)  # the page moves; the words come from the tool, not the model
+        # the whole site, not only this turn's results: a model that searched with the wrong words still has the number
+        missed = guard.denied(answer, question, found(results) + list(tools.numbers().values()))
+        if missed and not retried:
+            retried = True
+            given = tools.get_number(missed["id"])  # handed to the model: from here on it is a result of this turn
+            results.append(given)
+            named.append(("get_number", given))
+            messages += [{"role": "assistant", "content": answer}, {"role": "user", "content": guard.denied_note(missed)}]
+            continue
+        bad = guard.check_answer(answer, results, question, found(results))
+        support, missing = guard.unsupported(answer, results, question)
+        loose = support < guard.MIN_SUPPORT
+        if (bad or loose) and not retried:
+            retried = True
+            note = guard.retry_note(bad) if bad else guard.support_note(missing)
+            messages += [{"role": "assistant", "content": answer}, {"role": "user", "content": note}]
+            continue
+        if missed:  # still "not measured" with the number in hand: the pages answer
+            return from_pages(missed, named, calls, links)
+        if bad or not answer:
+            top = fitting(question)
+            if top:
+                return from_pages(top, named, calls, links) | {"rejected": bad}
+            return refusal("numbers", records([{"found": best(question)}], ""), links) | {"tool_calls": calls, "rejected": bad,
+                                                                                         "quotes": quotes(named)}
+        if loose:
+            return refusal("unsupported", records(results, ""), links) | {"tool_calls": calls, "rejected": missing[:8], "quotes": quotes(named)}
+        numbers = records(results, answer)
+        if not links and numbers and guard.quoted(answer, found(results)):  # a number answered: open its figure
+            links = [link_of(tools.numbers()[numbers[0]["id"]])]
+        return {"answer": answer, "refused": False, "reason": None, "numbers": numbers, "links": links, "quotes": quotes(named),
+                "tool_calls": calls, "support": round(support, 2)}
+    if links:
+        return shown(links[-1], named, calls)
+    return refusal("no_tool", records(results, ""), links) | {"tool_calls": calls, "quotes": quotes(named)}
+
+
+def link_of(rec):
+    """The place of a number: its page, at the state that shows it, pointing at it."""
+    return {"scene": rec["scene"], "title": tools.page_title(rec["scene"]), "link": rec["link"]}
+
+
+def fitting(question):
+    """The site's best number for a question, if it is about every channel, model and prompt the question names
+    and counts what it asks for: then the pages can answer without the model."""
+    names = guard._entities(question)
+    if not names:
+        return None
+    for rec in best(question):
+        if names <= guard._record_names(rec) and guard.denied("not measured", question, [rec]):
+            return rec
+    return None
+
+
+def from_pages(rec, named, calls, links):
+    """An answer made of one record of the site, in its own words: what it counts, the number, its label."""
+    label = f"pilot, {rec['model']}: not a result of the study" if rec["label"] == "pilot" else rec["label"]
+    hand = ", read by hand" if rec.get("read_by_hand") else ""
+    out = {k: rec.get(k) for k in ("id", "what", "text", "label", "model", "link", "read_by_hand")}
+    return {"answer": f"From the pages: {rec['what']}: {rec['text']} ({label}{hand}).", "refused": False, "reason": "from_pages",
+            "numbers": [out], "links": links[-1:] or [link_of(rec)], "quotes": quotes(named), "tool_calls": calls}
+
+
+def shown(link, named, calls):
+    """An answer to "show me": the page moves to the link, and the words are what show() said it shows."""
+    said = next((r.get("shows") for n, r in reversed(named) if n == "show" and r.get("link") == link["link"]), None)
+    return {"answer": f"Opened {link['title']}" + (f": {said}." if said else "."), "refused": False, "reason": "shown",
+            "numbers": [], "links": [link], "quotes": quotes(named), "tool_calls": calls}
+
+
+# ---- the server -------------------------------------------------------------------------------------------------
+def local(origin):
+    return bool(origin) and re.match(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$", origin) is not None
+
+
+def create_app(complete, origins=(), meaning=None):
+    """The Flask app of the chatbot. Browsers may call it from localhost and from the origins given."""
+    from flask import Flask, jsonify, request
+
+    app = Flask(__name__)
+    recent = defaultdict(deque)
+
+    @app.after_request
+    def cors(resp):
+        origin = request.headers.get("Origin")
+        if local(origin) or origin in origins:
+            resp.headers["Access-Control-Allow-Origin"] = origin
+            resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            resp.headers["Vary"] = "Origin"
+        return resp
+
+    @app.get("/health")
+    def health():
+        return jsonify({"ok": True, "model": getattr(complete, "name", None), "meaning": meaning is not None,
+                        "max_question": guard.MAX_QUESTION})
+
+    @app.route("/ask", methods=["POST", "OPTIONS"])
+    def answer():
+        if request.method == "OPTIONS":
+            return "", 204
+        times = recent[request.remote_addr]
+        now = time.time()
+        while times and now - times[0] > 60:
+            times.popleft()
+        if len(times) >= PER_MINUTE:
+            return jsonify({"answer": "Too many questions at once. Try again in a minute.", "refused": True, "reason": "rate", "numbers": [], "links": [],
+                            "quotes": [], "suggestions": [], "go": False, "tour": None, "compare": None}), 429
+        times.append(now)
+        body = request.get_json(silent=True) or {}
+        history = body.get("history") if isinstance(body.get("history"), list) else []
+        try:
+            return jsonify(ask(str(body.get("question", "")), complete, body.get("scene"), body.get("view"), history, meaning))
+        except (urllib.error.URLError, OSError, KeyError, ValueError):
+            return jsonify(refusal("unavailable")), 503
+
+    return app
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--server", default="http://127.0.0.1:8080", help="llama-server with the chat model")
+    ap.add_argument("--mock", action="store_true", help="no model: a scripted guide")
+    ap.add_argument("--port", type=int, default=5056)
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--origin", action="append", default=[], help="a site origin that may call this server, besides localhost")
+    ap.add_argument("--ask", help="answer one question on the command line and exit")
+    ap.add_argument("--embed", default="http://127.0.0.1:8081",
+                    help="llama-server with the embedding model (meaning.py); 'none': requests are read by keywords")
+    args = ap.parse_args(argv)
+    model = MockModel() if args.mock else ServerModel(args.server)
+    if not args.mock and model.name is None:
+        print(f"no llama-server at {args.server}: start it (tools/llama_server.ps1) or use --mock", file=sys.stderr)
+        return 2
+    sense = None
+    if args.embed != "none":
+        embed = meaning.ServerEmbedder(args.embed)
+        if embed.ready():
+            sense = meaning.Meaning(embed)
+        else:
+            print(f"no embedding model at {args.embed}: requests are read by keywords (meaning.py says how to start it)", file=sys.stderr)
+    if args.ask:
+        print(json.dumps(ask(args.ask, model, meaning=sense), ensure_ascii=False, indent=1))
+        return 0
+    print(f"chatbot on http://{args.host}:{args.port}  model: {model.name}  requests read by: {'meaning' if sense else 'keywords'}")
+    create_app(model, args.origin, sense).run(host=args.host, port=args.port, threaded=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

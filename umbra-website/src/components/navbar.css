@@ -1,0 +1,113 @@
+.navbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  align-items: center;
+  padding: 0.75rem var(--gutter);
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  width: 100%;
+  margin-inline: auto;
+  color: var(--fg);
+}
+
+.navbar-home {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--fg);
+  text-decoration: none;
+  margin-right: auto;
+}
+
+.navbar-main {
+  display: flex;
+  gap: var(--edge);
+  background: var(--line);
+  border: var(--edge) solid var(--line);
+}
+
+.navbar-main a {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 0.5rem 0.8rem;
+  min-height: 2.5rem;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--fg);
+}
+
+/* Umbra is always the dark one, whichever half of the site the bar sits on */
+.navbar-main a[data-dark="true"] {
+  background: #111216;
+  color: #eceae3;
+}
+
+.navbar-main a[aria-current="page"],
+.navbar-main a[aria-current="true"] {
+  background: var(--fg);
+  color: var(--surface);
+}
+
+.navbar-main a[data-dark="true"][aria-current="page"] {
+  background: #eceae3;
+  color: #111216;
+}
+
+.navbar-scenes ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--edge);
+  background: var(--line);
+  border: var(--edge) solid var(--line);
+}
+
+.navbar-scenes a {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background: var(--surface);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.navbar-scenes a[aria-current="page"] {
+  background: var(--fg);
+  color: var(--surface);
+}
+
+.navbar-scenes a:hover {
+  background: var(--surface-2);
+}
+
+.navbar-scenes a[aria-current="page"]:hover {
+  background: var(--fg);
+}
+
+@media (max-width: 34rem) {
+  .navbar-scenes {
+    width: 100%;
+  }
+
+  .navbar-scenes ol {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+
+  .navbar-scenes a {
+    width: auto;
+  }
+}

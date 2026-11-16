@@ -1,0 +1,27 @@
+.lm-h {
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  margin: 2.5rem 0 0.9rem;
+  padding-top: 1rem;
+  border-top: var(--edge) solid var(--line);
+}
+
+.lm-list {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.lm-meta {
+  font-size: 0.875rem;
+  color: var(--fg-soft);
+}
+
+.lm-state {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: var(--edge) dashed currentColor;
+  width: fit-content;
+  padding: 0.2rem 0.5rem;
+}

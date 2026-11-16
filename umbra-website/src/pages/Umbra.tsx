@@ -1,0 +1,38 @@
+import { Stamp } from "../components/Bits";
+import { Navbar } from "../components/Navbar";
+import { content } from "../content";
+import { PENUMBRA } from "../scenes";
+import "./umbra.css";
+
+const t = content.umbra;
+
+/** The product. Not built yet: what it will be, in four lines. */
+export function Umbra() {
+  return (
+    <div className="umbra-page zone-dark" data-dusk="1">
+      <Navbar page="umbra" />
+      <main className="block">
+        <div className="col">
+          <p className="scene">{t.kicker}</p>
+          <h1 className="umbra-title">{t.title}</h1>
+          <p className="lede">{t.lede}</p>
+          <p>
+            <Stamp kind="setup">{t.todo}</Stamp>
+          </p>
+          <ul className="umbra-items" data-target="components">
+            {t.items.map((item) => (
+              <li key={item.name}>
+                <strong>{item.name}</strong>
+                <span>{item.text}</span>
+                <span className="umbra-state mono">{t.planned}</span>
+              </li>
+            ))}
+          </ul>
+          <a className="btn umbra-back" href={PENUMBRA}>
+            ← {t.back}
+          </a>
+        </div>
+      </main>
+    </div>
+  );
+}

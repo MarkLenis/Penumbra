@@ -1,0 +1,108 @@
+.hero {
+  padding-top: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.hero-title {
+  font-size: clamp(4.75rem, 20.5vw, 13.4rem);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.012em;
+  margin: 0 0 clamp(1rem, 3vw, 2rem) -0.04em;
+}
+
+.hero-text {
+  display: grid;
+  gap: 0 2.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 52rem) {
+  .hero-text {
+    grid-template-columns: minmax(0, 34rem) minmax(0, 20rem);
+    align-items: end;
+  }
+}
+
+.hero-stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.hero-stage {
+  position: relative;
+}
+
+.hero-hit {
+  position: absolute;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.hero-handle {
+  filter: drop-shadow(3px 3px 0 var(--shade));
+}
+
+.hero-name {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  fill: var(--fg);
+}
+
+.hero-role {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  transition: opacity 200ms;
+}
+
+.hero-rail {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  margin-top: 0.25rem;
+}
+
+.hero-state {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0;
+  min-height: 4.2em;
+}
+
+.hero-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.9375rem;
+  margin-top: 0.35rem;
+}
+
+@media (min-width: 40rem) {
+  .hero-state {
+    min-height: 3em;
+  }
+}
+
+/* the svg shrinks with the phone, so its lettering is set larger there */
+@media (max-width: 34rem) {
+  .hero-name {
+    font-size: 31px;
+  }
+
+  .hero-role {
+    font-size: 27px;
+  }
+
+  /* the role words under the names hang below the svg's box */
+  .hero-rail {
+    margin-top: 1.9rem;
+  }
+}

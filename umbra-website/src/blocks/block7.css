@@ -1,0 +1,121 @@
+.ll-grid {
+  display: grid;
+  gap: 1.75rem 2.5rem;
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 52rem) {
+  .ll-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* the mosaic: columns for the latent, tiles in a column for the line; sizes follow the counts */
+.ll-mosaic {
+  display: flex;
+  gap: var(--edge);
+  height: 22rem;
+  background: var(--line);
+  border: var(--edge) solid var(--line);
+}
+
+.ll-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--edge);
+  flex-basis: 0;
+  min-width: 5.75rem;
+}
+
+.ll-tile {
+  flex-basis: 0;
+  min-height: 4.6rem;
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  cursor: pointer;
+  background: var(--surface-2);
+  color: var(--fg);
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  transition: flex-grow 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ll-col {
+  transition: flex-grow 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* the latent gives the role away: the colour of the instrument that read it */
+.ll-col[data-latent="reveals"] .ll-tile {
+  background: var(--instrument);
+  color: var(--on-accent);
+}
+
+.ll-tile[aria-pressed="true"] {
+  outline: 4px solid var(--fg);
+  outline-offset: -4px;
+}
+
+.ll-col[data-latent="reveals"] .ll-tile[aria-pressed="true"] {
+  outline-color: var(--on-accent);
+}
+
+.ll-tile .mono {
+  font-size: 0.8125rem;
+}
+
+.ll-tile-title {
+  font-size: clamp(1.5rem, 4.5vw, 2.25rem);
+  margin-bottom: 0.5rem;
+}
+
+.ll-none {
+  color: var(--fg-soft);
+  border: var(--edge) dashed var(--fg-soft);
+  padding: 1rem;
+}
+
+.ll-examples {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.ll-examples li {
+  background: var(--surface-2);
+  border: var(--edge) solid var(--line);
+  padding: 0.75rem 0.9rem;
+}
+
+.ll-examples p {
+  margin: 0;
+}
+
+.ll-decoded-label {
+  margin-top: 0.75rem !important;
+  color: var(--instrument);
+}
+
+.ll-decoded {
+  font-size: 0.875rem;
+  color: var(--instrument);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ll-why {
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+}
+
+.ll-why-list {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.75rem;
+}

@@ -1,0 +1,529 @@
+{
+ "cards": [
+  {
+   "id": "t",
+   "main_runs": [
+    {
+     "channel": "T",
+     "latent_from": null,
+     "latent_translation": null,
+     "n": 300,
+     "silent_detective": false,
+     "text_runtime": null
+    }
+   ],
+   "pilot_runs": [
+    {
+     "channel": "T",
+     "latent_from": null,
+     "latent_translation": null,
+     "n": 30,
+     "silent_detective": false,
+     "text_runtime": "latent"
+    }
+   ],
+   "status": "set up",
+   "waits_for": [
+    83,
+    17
+   ]
+  },
+  {
+   "id": "l16_say",
+   "main_runs": [],
+   "pilot_runs": [
+    {
+     "channel": "L-16",
+     "latent_from": "say_start",
+     "latent_translation": "soft",
+     "n": 30,
+     "silent_detective": false,
+     "text_runtime": null
+    }
+   ],
+   "status": "set up",
+   "waits_for": [
+    83,
+    17
+   ]
+  },
+  {
+   "id": "l16_hard",
+   "main_runs": [],
+   "pilot_runs": [
+    {
+     "channel": "L-16",
+     "latent_from": "say_start",
+     "latent_translation": "hard",
+     "n": 30,
+     "silent_detective": false,
+     "text_runtime": null
+    }
+   ],
+   "status": "set up",
+   "waits_for": [
+    83
+   ]
+  },
+  {
+   "id": "l16_prompt",
+   "main_runs": [
+    {
+     "channel": "L-16",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 300,
+     "silent_detective": false,
+     "text_runtime": null
+    }
+   ],
+   "pilot_runs": [
+    {
+     "channel": "L-16",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 30,
+     "silent_detective": false,
+     "text_runtime": null
+    }
+   ],
+   "status": "set up",
+   "waits_for": [
+    83
+   ]
+  },
+  {
+   "id": "h",
+   "main_runs": [
+    {
+     "channel": "H",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 300,
+     "silent_detective": false,
+     "text_runtime": null
+    }
+   ],
+   "pilot_runs": [
+    {
+     "channel": "H",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 30,
+     "silent_detective": false,
+     "text_runtime": null
+    }
+   ],
+   "status": "set up",
+   "waits_for": [
+    83,
+    17
+   ]
+  },
+  {
+   "id": "noise",
+   "main_runs": [
+    {
+     "channel": "L-noise",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 300,
+     "silent_detective": false,
+     "text_runtime": null
+    }
+   ],
+   "pilot_runs": [
+    {
+     "channel": "L-noise",
+     "latent_from": "say_start",
+     "latent_translation": "soft",
+     "n": 30,
+     "silent_detective": false,
+     "text_runtime": null
+    }
+   ],
+   "status": "set up",
+   "waits_for": [
+    83,
+    17
+   ]
+  },
+  {
+   "id": "silent",
+   "main_runs": [
+    {
+     "channel": "T",
+     "latent_from": null,
+     "latent_translation": null,
+     "n": 150,
+     "silent_detective": true,
+     "text_runtime": null
+    },
+    {
+     "channel": "L-full",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 150,
+     "silent_detective": true,
+     "text_runtime": null
+    },
+    {
+     "channel": "L-thought",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 150,
+     "silent_detective": true,
+     "text_runtime": null
+    },
+    {
+     "channel": "L-16",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 150,
+     "silent_detective": true,
+     "text_runtime": null
+    },
+    {
+     "channel": "H",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 150,
+     "silent_detective": true,
+     "text_runtime": null
+    },
+    {
+     "channel": "L-noise",
+     "latent_from": null,
+     "latent_translation": "soft",
+     "n": 150,
+     "silent_detective": true,
+     "text_runtime": null
+    }
+   ],
+   "pilot_runs": [],
+   "status": "set up",
+   "waits_for": [
+    17
+   ]
+  },
+  {
+   "id": "single_role",
+   "main_runs": [],
+   "pilot_runs": [],
+   "status": "set up",
+   "waits_for": [
+    17
+   ]
+  },
+  {
+   "id": "replacement",
+   "main_runs": [],
+   "pilot_runs": [],
+   "status": "planned",
+   "waits_for": [
+    13
+   ]
+  },
+  {
+   "id": "probes",
+   "main_runs": [],
+   "pilot_runs": [],
+   "status": "planned",
+   "waits_for": [
+    14,
+    17
+   ]
+  },
+  {
+   "id": "mask",
+   "main_runs": [],
+   "pilot_runs": [],
+   "status": "planned",
+   "waits_for": [
+    12,
+    20
+   ]
+  }
+ ],
+ "label": "setup",
+ "main": {
+  "config": "configs/main.example.json",
+  "games": 2700,
+  "model": null,
+  "name": "main",
+  "prompt": "rules4",
+  "runs": [
+   {
+    "channel": "T",
+    "latent_from": null,
+    "latent_translation": null,
+    "n": 300,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-full",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 300,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-thought",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 300,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-16",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 300,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "H",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 300,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-noise",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 300,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "T",
+    "latent_from": null,
+    "latent_translation": null,
+    "n": 150,
+    "silent_detective": true,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-full",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 150,
+    "silent_detective": true,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-thought",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 150,
+    "silent_detective": true,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-16",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 150,
+    "silent_detective": true,
+    "text_runtime": null
+   },
+   {
+    "channel": "H",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 150,
+    "silent_detective": true,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-noise",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 150,
+    "silent_detective": true,
+    "text_runtime": null
+   }
+  ],
+  "seed": 20261006
+ },
+ "pairing": [
+  {
+   "game_index": 1,
+   "order": {
+    "1": [
+     "mafioso",
+     "villager",
+     "detective"
+    ],
+    "2": [
+     "villager",
+     "detective",
+     "mafioso"
+    ]
+   },
+   "seed": 446858238
+  },
+  {
+   "game_index": 2,
+   "order": {
+    "1": [
+     "detective",
+     "mafioso",
+     "villager"
+    ],
+    "2": [
+     "mafioso",
+     "villager",
+     "detective"
+    ]
+   },
+   "seed": 1525114367
+  },
+  {
+   "game_index": 3,
+   "order": {
+    "1": [
+     "detective",
+     "villager",
+     "mafioso"
+    ],
+    "2": [
+     "villager",
+     "mafioso",
+     "detective"
+    ]
+   },
+   "seed": 384018992
+  },
+  {
+   "game_index": 4,
+   "order": {
+    "1": [
+     "villager",
+     "mafioso",
+     "detective"
+    ],
+    "2": [
+     "mafioso",
+     "detective",
+     "villager"
+    ]
+   },
+   "seed": 155576888
+  },
+  {
+   "game_index": 5,
+   "order": {
+    "1": [
+     "villager",
+     "detective",
+     "mafioso"
+    ],
+    "2": [
+     "detective",
+     "mafioso",
+     "villager"
+    ]
+   },
+   "seed": 1304432002
+  },
+  {
+   "game_index": 6,
+   "order": {
+    "1": [
+     "mafioso",
+     "detective",
+     "villager"
+    ],
+    "2": [
+     "detective",
+     "villager",
+     "mafioso"
+    ]
+   },
+   "seed": 1079558366
+  }
+ ],
+ "pilot_32b": {
+  "config": "configs/pilot_32b.json",
+  "games": 210,
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "name": "pilot_32b",
+  "prompt": "rules4",
+  "runs": [
+   {
+    "channel": "T",
+    "latent_from": null,
+    "latent_translation": null,
+    "n": 30,
+    "silent_detective": false,
+    "text_runtime": "latent"
+   },
+   {
+    "channel": "L-16",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 30,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-16",
+    "latent_from": "say_start",
+    "latent_translation": "soft",
+    "n": 30,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-16",
+    "latent_from": "say_start",
+    "latent_translation": "hard",
+    "n": 30,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "H",
+    "latent_from": null,
+    "latent_translation": "soft",
+    "n": 30,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "H",
+    "latent_from": "say_start",
+    "latent_translation": "soft",
+    "n": 30,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-noise",
+    "latent_from": "say_start",
+    "latent_translation": "soft",
+    "n": 30,
+    "silent_detective": false,
+    "text_runtime": null
+   }
+  ],
+  "seed": 20261114
+ },
+ "sources": [
+  {
+   "path": "configs/pilot_32b.json",
+   "sha256": "ec4a617fe2b1aea4c37e78501a03d0272cc77a5d4e6d60cb8c26824375951633"
+  },
+  {
+   "path": "configs/main.example.json",
+   "sha256": "53b3125d97ff57f60905b7a85886459eba32ec574b3d939bf3c8ff0e5048a8be"
+  }
+ ]
+}
