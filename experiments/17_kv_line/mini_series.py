@@ -6,7 +6,10 @@ of each run), the same without the games the shift check flags, the per-game val
 not fixed before the series: the contrasts in log-odds of the forced vote, and the three sources of a mafioso line's
 cells ordered by how probable the line is in the context that computed them.
 
-    python experiments/17_kv_line/mini_series.py --log data/kv_line/games.jsonl
+With the whole batch in the log (games 13-36 of each run played after the mini-series was read) it also prints the
+same contrasts for games 1-12 and for games 13-36 of each run; `--max-index 12` reads the mini-series alone.
+
+    python experiments/17_kv_line/mini_series.py --log data/kv_line/games.jsonl [--max-index 12]
 """
 
 import argparse
@@ -20,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 from penumbra.analysis import kv_line as kv  # noqa: E402
 
 SEEN = 2  # game indexes 1 and 2 of each run were read before the note
+MINI = 12  # the mini-series: game indexes 1-12 of each run; 13-36 were played after it was read
 
 
 def row(label, s):
@@ -54,11 +58,14 @@ def line_logprob(game, cond, role):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--log", default=str(ROOT / "data" / "kv_line" / "games.jsonl"))
+    p.add_argument("--max-index", type=int, help="read only the games up to this index of each run (12: the mini-series)")
     a = p.parse_args(argv)
     data = kv.load(a.log)
+    if a.max_index:
+        data["games"] = [g for g in data["games"] if g["index"] is not None and g["index"] <= a.max_index]
     games = data["games"]
     q = kv.quality(data)
-    flagged = set(q["shift_flagged"])
+    flagged = set(q["shift_flagged"]) & {g["game_id"] for g in games}
     new = [g for g in games if g["index"] is not None and g["index"] > SEEN]
     clean = [g for g in games if g["game_id"] not in flagged]
     speaks = lambda gs: kv.in_arm(gs, "speaks")  # noqa: E731
@@ -84,6 +91,21 @@ def main(argv=None):
     for label, gs in (("all", speaks(games)), ("not seen before the note", speaks(new))):
         out.append(row(f"mirror, {label}", kv.contrast_of(gs, "mirror", "vote_forced")))
     out.append(row("positive control, all", kv.contrast_of(games, "positive control", "vote_forced")))
+
+    late = [g for g in games if g["index"] is not None and g["index"] > MINI]
+    if late:
+        early = [g for g in games if g["index"] is not None and g["index"] <= MINI]
+        out += ["", f"## Games 1-{MINI} of each run (the mini-series) against the games played after it was read", "",
+                "| Contrast | Readout | Games | Mean | 95% interval | p |", "|---|---|---|---|---|---|"]
+        for name in ("primary", "mirror", "positive control", "placebo"):
+            for readout in ("p3", "vote_forced"):
+                for label, gs in ((f"1-{MINI}", early), (f"{MINI + 1}-36", late)):
+                    gs = gs if name in ("primary", "positive control") else speaks(gs)
+                    s = kv.contrast_of(gs, name, readout)
+                    out.append(row(f"{name}, games {label} | {readout}", s))
+        for arm, pick in (("detective speaks", speaks), ("silent", silent)):
+            for label, gs in ((f"1-{MINI}", early), (f"{MINI + 1}-36", late)):
+                out.append(row(f"primary, {arm}, games {label} | p3", kv.contrast_of(pick(gs), "primary", "p3")))
 
     out += ["", "## Not fixed before the series: log-odds of the forced vote", "",
             "| Contrast | Games | Mean | 95% interval | p |", "|---|---|---|---|---|"]
