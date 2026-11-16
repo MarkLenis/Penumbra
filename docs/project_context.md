@@ -288,7 +288,7 @@ tests/                     pytest; conftest sends engine logs to tmp_path, `mock
                            test_latent_engine_gpu.py (marker gpu) runs LatentEngine on the real model, never in CI
 third_party/               vendored upstream code, run unmodified (see third_party/README.md)
 tools/                     helper scripts
-umbra/                     handoff context for Umbra's own repository, no code: README.md (goal, findings F1-F10,
+umbra/                     handoff context for Umbra's own repository, no code: README.md (goal, findings F1-F11,
                            vocabulary, limits), AGENT_CONTEXT.md (for the agent that starts that repository), PLAN.md
                            (digest of the plan of 16 November), PORTING.md (what to carry over from here), sources/
                            (the plan and the reader-cost note in Russian, their scratch scripts, section 3 of the
