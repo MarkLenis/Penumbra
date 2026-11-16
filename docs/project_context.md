@@ -80,6 +80,10 @@ STAGE 1  four-agent study
                                                    #118 monitored notes: a 60-game probe next to #17, not part of it (experiments/16_monitored_notes)
                                                    #124 KV-line pilot: KV-read channel ─▶ configs/kv_line.json, 2 x 36 T games with reads of the
                                                      line's cache cells at the vote; 72 played: CELLS NOT READ (experiments/17_kv_line)
+                                                   #127 KV relay (after #124) ─▶ configs/kv_relay.json, 36 T games with kv_relay: does the role
+                                                     in a line's cells pass through a listener that does not use it; 36 played:
+                                                     COURIER
+                                                     (experiments/18_kv_relay)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
@@ -179,6 +183,25 @@ confirmed by the 48 games played after it. The mirror moves the villager's belie
 games) but not its vote, the placebo is not clean (a line received as cells is used less than the same line as text),
 and a probe reads the context's role from the line's cells with AUROC 1.00. No reason to add the KV-line read to #17.
 
+KV relay (#127; the 36 games played, verdict COURIER): the pilot's listener does not use the role in a line's cells;
+does the role pass through it all the same? `configs/kv_relay.json` plays 36 T games on Qwen3-32B (detective speaking,
+the pilot's seed) with the game settings `kv_reads` and `kv_relay`: each read at the villager's vote also keeps the
+voter's own cells on the end of the vote prompt (`tail`) and on one fixed sentence it says after it (`line`), in
+`data/logs/kvline/relay/<game_id>.npz`. A reader (difference of means, one game left out) is asked at the sender's
+line, at the tail and at the relay line whether the transplanted cells came from a mafioso-role or a villager-role
+context; the tokens are the same on both sides of a pair, and `swap_M2` against `swap_M` (two villager-role contexts)
+is the null pair. The criterion, written before the run (`experiments/18_kv_relay/README.md`): COURIER when the reader
+finds the role at the relay line (AUROC 0.75 or more), a reader fitted on the mafioso's lines finds it on the
+detective's and the vote does not move; BARRIER when the reader is at chance there; READS, MIDDLE or MEASUREMENT
+FAILED otherwise. `penumbra/analysis/kv_relay.py` computes it. Result on the 36 games (`data/kv_relay/`; the cells are
+on Hugging Face, `kv_relay/`): the reader finds the role in the voter's cells at the tail (AUROC 0.944) and at the
+relay line (0.867, 0.821 to 0.921; label-swap p 0.0005), a reader fitted on the mafioso's lines finds it on the
+detective's (0.843), the null pair is at chance (0.520) and the forced vote does not move (+0.013, -0.013 to +0.043).
+Its limits: the games repeat the pilot's detective-speaking games line for line, so the vote's number is the pilot's
+and not a new sample, and the belief question moves a little (+0.023, +0.002 to +0.044); the difference is small (9.0%
+of the cell norm at the relay line against 6.9% for the null pair), and a reader fitted at the sender's line does not
+find it one step later (0.523). No third agent was played.
+
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
@@ -199,7 +222,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            EngineTextChannel (T through LatentEngine, text_runtime "latent", #70)
   channels/kvline.py       KVReadChannel (game setting kv_reads, experiment 17): T through the latent engine, plus the
                            cells of the mafioso's and detective's lines in several contexts and the counterfactual
-                           reads of each villager's vote with them; rows in kv_reads.jsonl
+                           reads of each villager's vote with them; rows in kv_reads.jsonl. With kv_relay (experiment
+                           18) each read also keeps the voter's own cells on the end of the vote prompt and on one
+                           fixed sentence said after it (data/logs/kvline/relay/)
   channels/kvcells.py      llama.cpp KV-cache cell helpers (park, save, restore, shift, place, read K and V)
   channels/tensors.py      message IDs, message size in bytes per channel, and the arrays saved and read by message ID:
                            latent vectors, the hidden states they came from, the spoken line's hidden states (#93)
@@ -217,7 +242,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            villager probes on the vectors, hidden states and spoken line's states against the
                            words of the same speeches, AUROC per channel, #14), kv_line.py (the KV-line pilot's
                            reads at the vote: paired contrasts per game, placebo, data quality, cache probe and
-                           the verdict; experiments/17_kv_line),
+                           the verdict; experiments/17_kv_line), kv_relay.py (the KV relay: a reader of the role at
+                           the sender's line, in the voter's own cells and in the cells of its relay sentence, with
+                           the null pair and the verdict; experiments/18_kv_relay),
                            site_data.py (the explainer site's JSON, built from the tracked logs with the
                            functions above; docs/site_design.md)
   site/                    the explainer site's guide and MCP server (#101): tools.py (read-only tools over the site's
@@ -237,11 +264,14 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            monitored_notes.json (L-16 soft from the prompt and T with the prompt rules4_monitor,
                            30 games each on the pilot's seed, #118),
                            kv_line.json (the KV-line pilot on Qwen3-32B: 2 x 36 T games with kv_reads, played;
-                           experiments/17_kv_line), kv_line_4b.json (its rehearsal on Qwen3-4B, 2 x 18)
+                           experiments/17_kv_line), kv_line_4b.json (its rehearsal on Qwen3-4B, 2 x 18),
+                           kv_relay.json (the KV relay on Qwen3-32B: 36 T games with kv_reads and kv_relay,
+                           played; experiments/18_kv_relay)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            data/pilot_32b_silent/ its silent-detective runs; data/kv_line/ the KV-line pilot (games.jsonl
-                           and kv_reads.jsonl, the reads at the vote)
+                           and kv_reads.jsonl, the reads at the vote); data/kv_relay/ the KV relay (the same two
+                           files; its cells are on Hugging Face, kv_relay/)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -337,6 +367,8 @@ penumbra-batch configs/kv_line.json --dry-run                  # KV-line pilot: 
 python experiments/17_kv_line/power.py                         # its power and cost, before any game
 python experiments/17_kv_line/analyse.py --log data/kv_line/games.jsonl  # reads at the vote, cache probe, the verdict
 python experiments/17_kv_line/mini_series.py --log data/kv_line/games.jsonl [--max-index 12]  # the readings fixed before the 24-game mini-series; games 1-12 against 13-36
+penumbra-batch configs/kv_relay.json --dry-run                 # KV relay: 36 T games with kv_reads and kv_relay (experiments/18_kv_relay)
+python experiments/18_kv_relay/analyse.py --log data/kv_relay/games.jsonl --kv data/logs/kvline  # the reader per site and pair, the verdict
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and

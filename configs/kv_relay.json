@@ -1,0 +1,15 @@
+{
+  "description": "KV relay on Qwen3-32B (experiments/18_kv_relay): the text games of the KV-line pilot (configs/kv_line.json, detective speaking, the same seed, so game i has the pilot's seed) with kv_relay. At every villager's vote the reads take the conditions text, own_M, swap_M, swap_M2, confess_M, swap_D and maf_D, and each read also exports the voter's own KV cells on the tail of the vote prompt and the cells of one fixed sentence the voter says after it: what the listener carries, and what it would send on. swap_M2 is the null pair of swap_M: the mafioso's line from a second villager-role context with other notes. The reads never change the game. The tensors go to data/logs/kvline/ and data/logs/kvline/relay/. One run of 36 games.",
+  "name": "kv_relay",
+  "seed": 20261116,
+  "log": "data/kv_relay/games.jsonl",
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "budget_gib": 34,
+  "order": "interleave",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced"},
+  "runs": [
+    {"channel": "T", "n": 36, "text_runtime": "latent", "kv_reads": true, "kv_relay": true}
+  ]
+}
