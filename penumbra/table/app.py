@@ -90,6 +90,7 @@ def batch_label(config):
             + ("-silentdet" if config.get("silent_detective") else "")
             + ("-balanced" if config.get("speaking_order") == "balanced" else "")
             + ("-kvreads" if config.get("kv_reads") else "")
+            + ("-kvrelay" if config.get("kv_relay") else "")
             + (f"-probes{config['probes']}" if config.get("probes", "none") != "none" else ""))
 
 
