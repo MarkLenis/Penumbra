@@ -1,0 +1,11 @@
+llama_context: n_ctx_per_seq (4096) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+llama_context: n_ctx_per_seq (6144) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+log: /content/pilot/data/logs/smoke/kv_line.jsonl
+model: /content/models/Qwen3-32B-Q4_K_M.gguf
+  kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads: 0/2 done (first 2 of 36, --games)  [channel T, prompt rules4, sampling qwen, text through the latent engine, balanced speaking order, KV reads]
+  kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads: 0/2 done (first 2 of 36, --games)  [channel T, prompt rules4, sampling qwen, text through the latent engine, silent detective, balanced speaking order, KV reads]
+4 games to play (interleave)
+[1/4] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #1/2 20261115-234725-0517 seed 1268150462: mafia wins, 114 s
+[2/4] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #1/2 20261115-234919-3da5 seed 1268150462: town wins, 54 s
+[3/4] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #2/2 20261115-235013-4080 seed 524062636: town wins, 95 s
+[4/4] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #2/2 20261115-235148-e502 seed 524062636: town wins, 56 s

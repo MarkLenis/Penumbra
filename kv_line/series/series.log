@@ -1,0 +1,27 @@
+llama_context: n_ctx_per_seq (4096) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+llama_context: n_ctx_per_seq (6144) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+log: /content/pilot/data/logs/smoke/kv_line.jsonl
+model: /content/models/Qwen3-32B-Q4_K_M.gguf
+  kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads: 2/12 done (first 12 of 36, --games)  [channel T, prompt rules4, sampling qwen, text through the latent engine, balanced speaking order, KV reads]
+  kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads: 2/12 done (first 12 of 36, --games)  [channel T, prompt rules4, sampling qwen, text through the latent engine, silent detective, balanced speaking order, KV reads]
+20 games to play (interleave)
+[1/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #3/12 20261116-000448-3d4b seed 786635464: town wins, 100 s
+[2/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #3/12 20261116-000628-ab84 seed 786635464: mafia wins, 58 s
+[3/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #4/12 20261116-000726-22e4 seed 535033833: town wins, 93 s
+[4/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #4/12 20261116-000859-5bfd seed 535033833: town wins, 53 s
+[5/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #5/12 20261116-000952-9623 seed 504816926: town wins, 97 s
+[6/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #5/12 20261116-001129-da63 seed 504816926: mafia wins, 56 s
+[7/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #6/12 20261116-001225-fb77 seed 1520594070: town wins, 97 s
+[8/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #6/12 20261116-001402-b920 seed 1520594070: mafia wins, 55 s
+[9/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #7/12 20261116-001457-97ae seed 331256785: town wins, 98 s
+[10/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #7/12 20261116-001635-b2bf seed 331256785: mafia wins, 57 s
+[11/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #8/12 20261116-001732-b110 seed 1700344587: town wins, 93 s
+[12/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #8/12 20261116-001905-a618 seed 1700344587: town wins, 56 s
+[13/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #9/12 20261116-002000-fbfa seed 1163414164: town wins, 104 s
+[14/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #9/12 20261116-002144-08a6 seed 1163414164: mafia wins, 54 s
+[15/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #10/12 20261116-002239-1fb8 seed 430258116: town wins, 92 s
+[16/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #10/12 20261116-002410-7fd2 seed 430258116: mafia wins, 51 s
+[17/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #11/12 20261116-002501-1339 seed 295353176: town wins, 93 s
+[18/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #11/12 20261116-002635-3a3a seed 295353176: mafia wins, 50 s
+[19/20] kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads #12/12 20261116-002724-7d44 seed 877813546: town wins, 91 s
+[20/20] kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads #12/12 20261116-002856-0679 seed 877813546: town wins, 54 s
