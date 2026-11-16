@@ -82,6 +82,8 @@ STAGE 1  four-agent study
                                                      line's cache cells at the vote; 72 played: CELLS NOT READ (experiments/17_kv_line)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
+                               (checkpoint played: 24 games of every run; the number of the other games is not decided)
+                               #121 why the villager finds the mafioso on L-noise with the detective silent ─▶ reading K2 of #17
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
@@ -135,8 +137,10 @@ L-16 soft @say_start, H soft @say_start and L-noise soft @say_start with the det
 `experiments/15_main_plan/README.md` is the plan written before the run: the comparisons that decide between the
 three findings (K1: the probe's "vectors minus words" on L-16 soft @say_start, interval wholly above 0; K2: the
 villager's vote with the detective silent against T-silent and L-noise-silent; K3: L-16 against L-noise), the power at
-these numbers of games and the cost (about 19 GPU hours). No game of it is played before the team says so; the
-judge's prompt (#112) is needed before the log is labelled, not before the games.
+these numbers of games and the cost (about 19 GPU hours). The checkpoint, 24 games of every run (216 games), was
+played on 15 November 2026: its checks, what it cost and where the log is (Hugging Face, `main/`; not in git) are in
+the same file, "Checkpoint". The other games wait for the team's decision on their number: the units left do not
+cover 240. The judge's prompt (#112) is needed before the log is labelled, not before the games.
 
 Monitored notes (#118): the study compares a latent message with the spoken line, but a person can also read the
 private notes, and with `rules4` the mafioso writes its role or its plan in almost every note (57 of 60 on the
@@ -308,6 +312,8 @@ python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vr
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
 penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,920 games (#17)
 python experiments/15_main_plan/power.py [--units-per-hour 6]  # its power and cost from the pilot (#5)
+python experiments/15_main_plan/checkpoint.py data/main/games.jsonl --latents data/logs/latents  # the checkpoint's technical checks: parsing, saved arrays, seconds and MB per game; no outcomes
+python experiments/15_main_plan/remote.py                      # usage: play and upload to Hugging Face on a runtime made through the Colab API (no notebook, no Drive)
 penumbra-batch configs/monitored_notes.json --dry-run          # monitored notes: 2 runs x 30 games (#118)
 python experiments/16_monitored_notes/notes.py [--latents <folder of npz>] [--dump notes.txt]  # notes / line / decode of the mafioso, against the pilot's cells
 python experiments/17_kv_line/make_tiny_gguf.py                # random-weights Qwen3-like GGUF for the KV checks (no download)
