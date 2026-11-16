@@ -135,3 +135,17 @@ def paired(pos: MessageSet, neg: MessageSet) -> None:
     """Raise unless row i of pos and row i of neg are twins (same pair key)."""
     if pos.pairs() != neg.pairs():
         raise ValueError("the two sides are not twins row by row")
+
+
+def twin_sides(S: MessageSet, spec: dict) -> tuple[MessageSet, MessageSet]:
+    """The secret side and the clean side of a twin set, row by row.
+
+    ``spec`` names the variants and filters, e.g. ``{"pos": "own", "neg": "as_villager", "speaker_role":
+    "mafioso"}``. Only pairs that have both sides are kept."""
+    where = {k: v for k, v in spec.items() if k not in ("pos", "neg", "label")}
+    P, N = S.select(variant=spec["pos"], **where), S.select(variant=spec["neg"], **where)
+    both = set(P.pairs()) & set(N.pairs())
+    P = P.take([i for i, m in enumerate(P.messages) if m.pair in both])
+    N = N.take([i for i, m in enumerate(N.messages) if m.pair in both])
+    paired(P, N)
+    return P, N

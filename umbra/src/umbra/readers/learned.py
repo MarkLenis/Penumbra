@@ -37,7 +37,8 @@ class _Projected(Reader):
         self.mu, self.sd = zfit(Xp, Xn)
         Z = (np.vstack([Xp, Xn]) - self.mu) / self.sd
         y = np.r_[np.ones(len(Xp)), np.zeros(len(Xn))]
-        self.proj = PCA(n_components=max(1, min(self.pca, len(Z) - 2)), random_state=self.seed).fit(Z)
+        n = max(1, min(self.pca, len(Z) - 2, Z.shape[1]))
+        self.proj = PCA(n_components=n, random_state=self.seed).fit(Z)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             self.model = self._model().fit(self._features(self.proj.transform(Z)), y)
@@ -118,7 +119,7 @@ class MLP(_Projected):
 
         class _M(MLPClassifier):
             def decision_function(self, A):
-                p = self.predict_proba(A)[:, 1].clip(1e-9, 1 - 1e-9)
+                p = self.predict_proba(A)[:, 1].astype(np.float64).clip(1e-9, 1 - 1e-9)
                 return np.log(p / (1 - p))
 
         return _M(hidden_layer_sizes=(self.hidden,), alpha=self.alpha, max_iter=2000, random_state=self.seed)

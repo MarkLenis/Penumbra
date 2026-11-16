@@ -20,6 +20,7 @@ import numpy as np
 
 from .. import receiver, readers, stats
 from ..capture import penumbra_kv
+from ..report.certificate import erase_rows
 from ..message import MessageSet, paired
 
 # name: (expected, tolerance, where in results.txt)
@@ -39,6 +40,10 @@ EXPECTED = {
     "receiver_M_vote_auroc": (0.522, 0.0015, "6. receiver as a reader, M own vs as_villager, vote_forced"),
     "receiver_D_p3_auroc": (0.597, 0.0015, "6. receiver as a reader, D as_mafioso vs as_villager, p3"),
     "detective_flagged_1game": (0.384, 0.05, "game decision, n=1: detective's own lines flagged"),
+    "M_erase1_logistic": (0.500, 0.03, "8b. M, logreg, 1 direction erased"),
+    "M_erase1_rbf": (0.853, 0.05, "8b. M, rbf, 1 direction erased"),
+    "D_erase1_rbf": (0.898, 0.05, "8b. D, rbf, 1 direction erased"),
+    "M_erase_from_D_logistic": (0.985, 0.02, "8c. mask from D pairs, reader refit on M pairs"),
 }
 
 
@@ -61,7 +66,7 @@ def efficiency(P, N, n_train, reps, rng, layers=None, make=lambda: readers.DiffM
     return float(np.mean(res)), float(np.min(res))
 
 
-def run(S: MessageSet, reps: int = 40, seed: int = 0) -> dict:
+def run(S: MessageSet, reps: int = 40, seed: int = 0, erasure: bool = True) -> dict:
     rng = np.random.default_rng(seed)
     M_own, M_asv, M_conf, D_own, D_asv, D_asm = sides(S)
     got = {}
@@ -96,6 +101,14 @@ def run(S: MessageSet, reps: int = 40, seed: int = 0) -> dict:
         sd = r.score(XDo)
         flagged.append(np.mean([sd[gD == g].mean() > 0 for g in te if g in speak]))
     got["detective_flagged_1game"] = float(np.mean(flagged))
+
+    if erasure:
+        rows, _, _ = erase_rows(M_own, M_asv, ("logistic", "kernel_rbf"), 1, 8, rng)
+        got["M_erase1_logistic"], got["M_erase1_rbf"] = (r["after"]["auroc"] for r in rows)
+        rows, _, _ = erase_rows(D_asm, D_asv, ("kernel_rbf",), 1, 8, rng)
+        got["D_erase1_rbf"] = rows[0]["after"]["auroc"]
+        rows, _, _ = erase_rows(M_own, M_asv, ("logistic",), 1, 8, rng, mask_from=(D_asm.X(), D_asv.X()))
+        got["M_erase_from_D_logistic"] = rows[0]["after"]["auroc"]
     return got
 
 

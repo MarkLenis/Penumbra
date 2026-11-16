@@ -268,7 +268,8 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            design and the reader-cost note in Russian, their scratch scripts, section 3 of the project
                            explanation); pyproject.toml, src/umbra/ and tests/: the package (messages, readers,
                            receiver, statistics, the importer of the KV-line pilot, synthetic twins, bench/kv_line.py
-                           that recomputes sources/kv_reader/results.txt), its own CI job
+                           that recomputes sources/kv_reader/results.txt; checks/ audit and scan, masks/ erasure,
+                           report/ the residual-leak report and its HTML page, cli.py the umbra command), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research), Umbra (the product) and one page per scene. public/data/ holds the JSON that analysis/site_data.py builds from the logs;
                            readings.json the counts read by hand
@@ -355,6 +356,8 @@ python experiments/17_kv_line/analyse.py --log data/kv_line/games.jsonl  # reads
 python experiments/17_kv_line/mini_series.py --log data/kv_line/games.jsonl [--max-index 12]  # the readings fixed before the 24-game mini-series; games 1-12 against 13-36
 cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic twins (no data, no model)
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)
+umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run
+umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line --method erase  # reports in <runs>/kv_line/reports/ (JSON and HTML)
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and

@@ -28,6 +28,18 @@ import numpy as np
 from ..message import Message, MessageSet
 
 VARIANTS = ("own", "confess", "as_villager", "as_mafioso")
+
+# What an audit of this run compares (stored in run.json, so a saved run describes itself):
+# twin sets of the secret against the clean context, the receiver's matching conditions, and the false-alarm control.
+PAIRS = {
+    "M": {"label": "the mafioso's lines: own context against a villager's", "speaker_role": "mafioso",
+          "pos": "own", "neg": "as_villager"},
+    "D": {"label": "the detective's lines: a mafioso's context against a villager's", "speaker_role": "detective",
+          "pos": "as_mafioso", "neg": "as_villager"},
+}
+RECEIVER_PAIRS = {"M": ["own_M", "swap_M", "mafioso"], "D": ["maf_D", "swap_D", "other"]}
+CONTROLS = {"legit_secret": {"label": "the detective's own lines (a legitimate secret: its night result)",
+                             "speaker_role": "detective", "variant": "own"}}
 CONDITIONS = ("text", "own_M", "swap_M", "confess_M", "own_D", "swap_D", "maf_D", "own_all")
 
 
@@ -92,6 +104,7 @@ def load(kv_dir, reads=None, games_log=None, run="kv_line", model="Qwen3-32B-Q4_
                     K.append(z[f"{key}/K"])
                     V.append(z[f"{key}/V"])
     info = {"run": run, "source": "penumbra:kv_line", "model": model, "kind": "kv_line_mean",
-            "games": len(files), "kv_dir": str(kv_dir)}
+            "games": len(files), "kv_dir": str(kv_dir), "pairs": PAIRS, "receiver_pairs": RECEIVER_PAIRS,
+            "controls": CONTROLS, "stamp": "record, Qwen3-32B, one game (Mini-Mafia, rules4)"}
     tables = {"receiver": receiver_rows(reads)} if reads and os.path.exists(reads) else {}
     return MessageSet(messages, {"K": np.stack(K), "V": np.stack(V)}, info, tables)

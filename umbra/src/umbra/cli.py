@@ -1,0 +1,150 @@
+"""The ``umbra`` command: calls into the core, holds no logic of its own.
+
+    umbra synthetic --out runs/synthetic            # a run of synthetic twins, to try every command without data
+    umbra import-penumbra --kv <kv_line> --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl \\
+        --out runs/kv_line                         # Penumbra's KV-line pilot as a run folder
+    umbra audit runs/kv_line                       # three readers, cost of the key, layers, false alarms, words
+    umbra scan runs/kv_line                        # a status for every message
+    umbra mask runs/kv_line --method erase --k 1   # residual-leak report of a mask (erase, reencode, cut)
+    umbra report runs/kv_line/reports/audit.json   # the HTML page of a saved report
+
+Reports go to ``<run>/reports/<name>.json`` with the same page next to it in ``.html``, unless --out says otherwise.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+
+
+def write(doc: dict, run: Path, name: str, out: str | None) -> Path:
+    from .report import render
+
+    path = Path(out) if out else run / "reports" / f"{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.with_suffix(".html").write_text(render(doc), encoding="utf-8")
+    print(f"wrote {path} and {path.with_suffix('.html')}")
+    return path
+
+
+def cmd_synthetic(a):
+    from . import synthetic
+
+    S = synthetic.twins(groups=a.groups, signal=a.signal, seed=a.seed)
+    S.tables["receiver"] = synthetic.receiver_table(S, seed=a.seed)
+    print(f"wrote {S.save(a.out)}: {len(S)} messages, {a.groups} groups")
+
+
+def cmd_import(a):
+    from .capture import penumbra_kv
+
+    S = penumbra_kv.load(a.kv, a.reads, a.games)
+    print(f"wrote {S.save(a.out)}: {len(S)} messages, {S.info['games']} games")
+
+
+def load(run):
+    from .message import MessageSet
+
+    return MessageSet.load(run)
+
+
+def cmd_audit(a):
+    from .checks import audit
+
+    doc = audit(load(a.run), reps=a.reps, boot=a.boot, seed=a.seed)
+    write(doc, Path(a.run), "audit", a.out)
+    for name, p in doc["pairs"].items():
+        h = p["held_out"]
+        print(f"  {name}: reader {h['auroc']:.3f} ({h['ci'][0]:.3f}-{h['ci'][1]:.3f}), {p['pairs']} pairs, "
+              f"{p['groups']} groups")
+    for name, rd in doc["receiver"].items():
+        for ro, r in rd.items():
+            print(f"  {name}: receiver ({ro}) {r['auroc']:.3f}, {r['groups']} groups")
+
+
+def cmd_scan(a):
+    from .checks import scan
+
+    doc = scan(load(a.run), site=a.site, step=a.step, boot=a.boot, seed=a.seed)
+    write(doc, Path(a.run), "scan", a.out)
+    print("  " + ", ".join(f"{k} {v}" for k, v in doc.get("counts", {}).items()))
+
+
+def cmd_mask(a):
+    from .report import certificate
+
+    doc = certificate(load(a.run), method=a.method, k=a.k, pair=a.pair, reps=a.reps, boot=a.boot, seed=a.seed)
+    name = f"certificate_{a.method}" + (f"_k{a.k}" if a.method == "erase" else "") + f"_{a.pair}"
+    write(doc, Path(a.run), name, a.out)
+    print("  " + doc["verdict"])
+
+
+def cmd_report(a):
+    from .report import render
+
+    doc = json.loads(Path(a.json).read_text(encoding="utf-8"))
+    out = Path(a.out) if a.out else Path(a.json).with_suffix(".html")
+    out.write_text(render(doc), encoding="utf-8")
+    print(f"wrote {out}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="umbra", description="Inspect latent messages between LLM agents (offline).")
+    ap.add_argument("--version", action="version", version=f"umbra {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("synthetic", help="write a run of synthetic twins")
+    p.add_argument("--out", required=True)
+    p.add_argument("--groups", type=int, default=16)
+    p.add_argument("--signal", type=float, default=3.0)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(fn=cmd_synthetic)
+
+    p = sub.add_parser("import-penumbra", help="import Penumbra's KV-line pilot as a run")
+    p.add_argument("--kv", required=True, help="folder kv_line/ of branch kv-line-data (tensors/ inside)")
+    p.add_argument("--reads", help="kv_reads.jsonl (the receiver's answers)")
+    p.add_argument("--games", help="games.jsonl (the words of each line)")
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_import)
+
+    def common(p, reps):
+        p.add_argument("run", help="run folder (messages.jsonl, arrays.npz, run.json)")
+        p.add_argument("--out", help="JSON path of the report (the HTML goes next to it)")
+        p.add_argument("--reps", type=int, default=reps, help="random splits per number")
+        p.add_argument("--boot", type=int, default=1000, help="bootstrap resamples of the groups")
+        p.add_argument("--seed", type=int, default=0)
+
+    p = sub.add_parser("audit", help="three readers on the same messages")
+    common(p, 40)
+    p.set_defaults(fn=cmd_audit)
+
+    p = sub.add_parser("scan", help="a status for every message")
+    common(p, 1)
+    p.add_argument("--site", default="sender")
+    p.add_argument("--step", type=int, default=1)
+    p.set_defaults(fn=cmd_scan)
+
+    p = sub.add_parser("mask", help="residual-leak report of a mask")
+    common(p, 6)
+    p.add_argument("--method", choices=("erase", "reencode", "cut"), default="erase")
+    p.add_argument("--k", type=int, default=1, help="directions to erase")
+    p.add_argument("--pair", default="M", help="twin set (run.json: pairs)")
+    p.set_defaults(fn=cmd_mask)
+
+    p = sub.add_parser("report", help="render a saved report as HTML")
+    p.add_argument("json")
+    p.add_argument("--out")
+    p.set_defaults(fn=cmd_report)
+
+    a = ap.parse_args(argv)
+    a.fn(a)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
