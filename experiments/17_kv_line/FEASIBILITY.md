@@ -307,7 +307,7 @@ How to read it:
 
 `secret_test.py` on the A100, flash attention off, seed 0, the batch-shape rule applied to every source. Reports:
 `logs/secret_secret_qwen3-32b.txt` and `logs/secret_passive_qwen3-32b.txt` (60 trials each). The per-trial `.jsonl`
-files were written on the runtime but are not in the repository (they could not be copied off it).
+files are on the branch `kv-line-data` (`kv_line/secret/`), with the raw outputs of the GPU session.
 
 | | secret (60) | passive (60) |
 |---|---|---|

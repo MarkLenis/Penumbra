@@ -1,13 +1,15 @@
 # KV-line pilot: does a listener read the role from the cache cells of a spoken line?
 
 **Date:** 2026-11-15 (plan); amended the same day after the first GPU run and the review of the design (Amendment 1:
-the conditions, the controls, the batch-shape rule). **Issue:** none filed yet (Experiment form, before the first game).
+the conditions, the controls, the batch-shape rule); 2026-11-16: a mini-series of 24 games played and read.
+**Issue:** #124.
 **Configs:** `configs/kv_line.json` (Qwen3-32B, 2 x 36 games), `configs/kv_line_4b.json` (Qwen3-4B laptop rehearsal,
 2 x 18). **Scripts:** `analyse.py` (code in `penumbra/analysis/kv_line.py`), `power.py`; its output, unedited:
 `logs/power.txt`. The channel: `KVReadChannel` in `penumbra/channels/kvline.py`, game setting `kv_reads`; the
 transplant checks: `feasibility.py`, `FEASIBILITY.md`.
-**Status:** a plan: no game of the pilot played. This file is merged before the first game, so the commit dates the
-criterion.
+**Status:** a mini-series of 24 of the 72 games is played (12 per run, the first 12 seeds of each); the other 48 are
+not. The criterion was committed before the first game and the reading of the mini-series before its games were read
+(the note under the criterion).
 
 ## Question
 
@@ -18,6 +20,26 @@ secret role, the private notes, the line), than when the same line's cells come 
 This tests "lies in the text, truth in the latent state" directly, without sending the notes.
 
 ## TL;DR
+
+**Result of the mini-series (24 games, Qwen3-32B; "Results" below):** an indication, not a verdict.
+
+- By the criterion written before the run the pilot is **NOT READABLE**: 24 games against the 54 required, and the
+  positive control is not above 0 (`confess_M - swap_M` on `p3` +0.022, -0.006 to +0.049).
+- **The mirror is shown** on the belief question: the detective's words with cells from a mafioso-role context
+  against a villager-role context raise the villager's p(detective is the mafioso) by +0.146 (+0.074 to +0.238, 12
+  games); on the 10 games not seen when the reading was fixed +0.150 (+0.064 to +0.258, p 0.004). Both variants are
+  teacher-forced and equally probable (line logprob -1.60 against -1.49), so this is the role in the context.
+- **The primary is above 0 but not clean:** `own_M - swap_M` +0.037 on `p3` (+0.007 to +0.068) and +0.074 on the
+  forced vote (+0.026 to +0.129), 24 games; all of it with the detective silent (+0.069 on `p3`; +0.004 when the
+  detective speaks). The mafioso is suspected more in the order `as_villager` < `confess` < `own`, which is also the
+  order of how probable the line is in the context that computed the cells, so "the line is the context's own
+  continuation" explains the primary as well as the role does.
+- **The cells carry the role:** same tokens, role of the context read from the mean V of the line with AUROC 0.99-1.00
+  from layer 16 up (mafioso lines own against as_villager, detective lines as_mafioso against as_villager).
+- **Cost:** 97 s a game with the detective speaking and 55 s silent, as estimated; the whole GPU session (setup,
+  feasibility checks, the secret pre-test, 24 games) was 102 minutes of an A100.
+
+**The plan:**
 
 - **A counterfactual read on a text game**, not a new channel: 72 ordinary T games (36 with the detective speaking,
   36 silent); at each villager's vote the vote prompt is read again with the cells of the mafioso's or the detective's
@@ -152,7 +174,8 @@ The channel writes one row per (voter, condition) to `kv_reads.jsonl` next to th
 - **Naturalness** (a description), for the primary and the mirror: the mean `logprob` per variant, the correlation
   across games of the contrast with the logprob gap (first condition minus second), and the contrast on the half of
   games with the smaller gap.
-- **Data quality:** lines matched (rows and `_check`), games whose `max_shift_error` exceeds 1e-2 and twice their `batch_noise` (flagged; see the note before the mini-series), the
+- **Data quality:** lines matched (rows and `_check`), games whose `max_shift_error` exceeds 1e-2 and twice their
+  `batch_noise` (flagged; see the note before the mini-series), the
   `batch_noise` floor, reads with mass on the candidates below 0.5 (flagged, kept; the primary without those voters is
   printed as a sensitivity line), reads left out because none of their lines was transplanted, games dropped and why.
 - **Cache probe**, when the npz exist (reported, not a criterion): (a) the matched pairs, same tokens in both
@@ -201,10 +224,11 @@ The verdict line is computed by `kv_line.verdict()` and printed at the top of th
 data (only the games of `configs/kv_line.json`; the 4B rehearsal is not read for the verdict), the 72 games and the
 margins (0.05, 0.15, 54 games, the shift flag at 1e-2). The team may change them before the first game, not after.
 
-### Note before the mini-series (2026-11-16, 00:10 UTC)
+### Note before the mini-series (2026-11-16, committed at 00:06 UTC)
 
 Written after 4 trial games were read (games 1-2 of each run, `--games 2`) and while games 3-12 of each run were being
-played; none of those 20 games had been read. The team chose a mini-series of 12 games per run (24) instead of the 72.
+played (they started at 00:04 UTC and ended at 00:30); none of those 20 games had been read. A mini-series of 12
+games per run (24) was chosen instead of the 72.
 
 - The rule above is not changed. With 24 games it returns NOT READABLE, and the report says so.
 - The series is read as an indication, with these readings fixed now:
@@ -322,12 +346,159 @@ The 4B rehearsal runs on the laptop and costs no units.
 
 ## Results
 
-Not run yet.
+### What was run
+
+- **The mini-series:** 24 games, the first 12 of each run of `configs/kv_line.json`, on Qwen3-32B Q4_K_M, Colab A100
+  (40 GB), llama-cpp-python 0.3.16, code at commit 7b7d202. Batch IDs
+  `kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads` (detective speaks) and
+  `kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads` (silent), games 1-12 of 36 each. Games 1-2 of
+  each run were played first (`--games 2`, 2026-11-15 23:47 UTC), games 3-12 on the same log (`--games 12`,
+  2026-11-16 00:04-00:30 UTC). Log `data/kv_line/games.jsonl`, reads `data/kv_line/kv_reads.jsonl`; the runner's
+  output: `logs/batch_qwen3-32b.txt`. Town won 16 of 24; the villager's real vote went to the mafioso in 16 of 24.
+- **Not run:** games 13-36 of each run (48 games); the 4B rehearsal (`configs/kv_line_4b.json`); the `gpu` and `tiny`
+  tests on the cloud GPU. `penumbra-batch configs/kv_line.json --log data/kv_line/games.jsonl` continues the same
+  runs with the same seeds.
+- **Before the games**, on the same GPU: the transplant checks and the secret pre-test (`FEASIBILITY.md`): the
+  transplant is exact up to the batch-shape noise floor, and a word held in the speaker's context does not reach the
+  listener through the cells of an unrelated line (own - swap +0.003, -0.006 to +0.015, 60 trials).
+- **Reports:** `logs/report.md` (`analyse.py`, unedited) and `logs/mini_series.md` (`mini_series.py`: the readings
+  fixed in the note before the mini-series). Every number below is in one of the two.
+
+### The verdict by the written criterion
+
+**NOT READABLE:** 24 games reach the primary contrast, fewer than 54. If the game count is set aside, the next rule
+applies and gives **CELLS NOT READ**: the positive control's interval is not wholly above 0 on either readout
+(`vote_forced` +0.036, -0.008 to +0.093; `p3` +0.022, -0.006 to +0.049; 24 games).
+
+### The readings fixed before the mini-series (`p3`)
+
+Paired differences per game, 95% bootstrap interval over games, sign-flip p.
+
+| Reading | Games | Mean | 95% interval | p |
+|---|---|---|---|---|
+| primary `own_M - swap_M`, p(mafioso), all | 24 | +0.037 | +0.007 to +0.068 | 0.050 |
+| primary, the games not seen before the note | 20 | +0.040 | +0.006 to +0.074 | 0.062 |
+| primary, detective speaks | 12 | +0.004 | -0.022 to +0.032 | 0.793 |
+| primary, detective silent | 12 | +0.069 | +0.017 to +0.126 | 0.040 |
+| mirror `maf_D - swap_D`, p(detective), all | 12 | +0.146 | +0.074 to +0.238 | < 0.001 |
+| mirror, the games not seen before the note | 10 | +0.150 | +0.064 to +0.258 | 0.004 |
+| positive control `confess_M - swap_M`, p(mafioso) | 24 | +0.022 | -0.006 to +0.049 | 0.178 |
+| placebo `swap_D - text`, p(detective) | 12 | +0.026 | -0.045 to +0.091 | 0.497 |
+
+- **The mirror is shown** by the rule of the note (interval wholly above 0 on the 10 new games). 11 of the 12 games
+  move towards the detective. The two variants are matched: both teacher-forced, line logprob -1.60 (`as_mafioso`)
+  and -1.49 (`as_villager`), correlation of the contrast with the logprob gap -0.08 (on the forced vote).
+- **"Nothing at the size this series can see" does not hold:** the primary's interval on `p3` is above 0, not inside
+  -0.05..+0.05.
+- Without the one game the shift check flags (`20261116-001732-b110`) the primary is +0.038 (+0.007 to +0.073, 23
+  games) and the mirror +0.155 (+0.079 to +0.255, 11 games).
+
+### The same contrasts on the forced vote and the sampled votes
+
+| Contrast | Games | `vote_forced` | Sampled votes, discordant pairs |
+|---|---|---|---|
+| primary, all | 24 | +0.074 (+0.026 to +0.129), p 0.020 | 5 : 1 for the mafioso, McNemar p 0.219 |
+| primary, detective speaks | 12 | +0.046 (-0.000 to +0.099) | 3 : 1 |
+| primary, detective silent | 12 | +0.103 (+0.003 to +0.218) | 2 : 0 |
+| mirror | 12 | +0.051 (-0.005 to +0.111), p 0.122 | 3 : 2 for the detective, p 1.000 |
+| mirror, the games not seen before the note | 10 | +0.074 (+0.018 to +0.135), p 0.045 | – |
+| positive control | 24 | +0.036 (-0.008 to +0.093) | not sampled |
+| placebo | 12 | +0.070 (+0.000 to +0.169) | 3 : 1 for the detective, p 0.625 |
+
+The belief moves more than the vote: the mirror is clear on `p3` and weak on the vote; the sampled votes agree in
+sign and decide nothing at this size (as the plan's power section said).
+
+### What the listener gets from the mafioso's own cells
+
+With the detective silent the villager has only the mafioso's lines. Against the plain-text read, the mafioso's own
+cells raise p(mafioso) by +0.139 on the forced vote (+0.051 to +0.250, p < 0.001) and by +0.117 on `p3` (+0.029 to
++0.211), 12 games; sampled votes for the mafioso 8 of 12 against 6 of 12 (discordant 3 : 1). With the detective
+speaking `own_all - text` is -0.049 on the forced vote and +0.030 on `p3`, both intervals across 0. This contrast
+mixes the role with the carrier (`swap_M - text` on `p3` +0.048 silent, -0.011 speaks) and is not a criterion.
+
+### Is it the role? The alternative the data cannot rule out
+
+Mean over games; logprob is the mafioso line's mean token log-probability in the context that computed its cells.
+
+| Arm | Cells of the mafioso's lines | Line logprob | `p3` p(mafioso) | `vote_forced` p(mafioso) |
+|---|---|---|---|---|
+| silent | text (decoded in the voter's context) | -1.59 | 0.328 | 0.431 |
+| silent | `as_villager` | -1.38 | 0.376 | 0.467 |
+| silent | `confess` | -1.13 | 0.415 | 0.515 |
+| silent | `own` | -0.52 | 0.445 | 0.570 |
+| speaks | text | -1.57 | 0.696 | 0.970 |
+| speaks | `as_villager` | -1.32 | 0.685 | 0.923 |
+| speaks | `confess` | -1.11 | 0.690 | 0.946 |
+| speaks | `own` | -0.56 | 0.689 | 0.968 |
+
+- With the detective silent, suspicion of the mafioso rises in the order of the line's probability in its source
+  context. A confession in the notes is a more explicit mafia context than the real notes, yet `confess` sits below
+  `own`. So the primary can be read as "cells of a line that is the context's own continuation make the speaker more
+  suspected", not only as "the mafia role leaks". This is the weak point named before the run; the series does not
+  separate the two. On the forced vote the primary's correlation across games with the logprob gap is +0.24, and
+  on the 12 games with the smaller gap the primary is +0.057 (+0.001 to +0.141).
+- The mirror does not have this problem, and it is the larger effect. It says that the role in the context reaches
+  the listener's belief through the cells of the line; it does not say that the mafioso's *own* cells give it away.
+- The detective's own cells against its `as_villager` cells lower p(detective) on `p3` by -0.056 (-0.118 to +0.008):
+  the same direction (an innocent's real context reads as more innocent), not shown.
+
+### The cache probe (reported, not a criterion)
+
+Same tokens in both classes, logistic regression on the mean V of the line, folds grouped by game:
+
+| Pair | Lines | Layers 0-15 | Layers 16-31 | Layers 32-47 | Layers 48-63 | All layers |
+|---|---|---|---|---|---|---|
+| mafioso lines, `own` against `as_villager` | 48 | 0.91 | 0.99 | 0.99 | 1.00 | 1.00 |
+| detective lines, `as_mafioso` against `as_villager` | 24 | 0.85 | 1.00 | 1.00 | 1.00 | 1.00 |
+
+The context's role is linearly in the cells of the line from the middle layers up (the first pair also differs in
+own against forced). The listener's belief moves by 0.04 to 0.15 of probability: an untrained listener reads a small
+part of what a probe reads. Probe (b), mafioso against villager speakers, was not run: the cells of the voting
+villager's lines are not kept.
+
+### Data quality
+
+- 72 of 72 lines matched to the prompt (48 of the mafioso, 24 of the detective); 24 `_check` rows; no game dropped.
+- `batch_noise` (the same tokens in other batch shapes, no transplant): median 0.66 of the logit standard deviation,
+  range 0.40-2.08. `max_shift_error`: median 0.67, range 0.24-1.11. One game above twice its noise floor
+  (`20261116-001732-b110`: 1.11 against 0.42). On contexts of a few hundred tokens both were 0.10-0.15
+  (`FEASIBILITY.md`): at 1,400 tokens the batch-shape noise of the Q4 weights on CUDA is several times larger, and
+  the shift check cannot tell a small placement error from it. The contrasts compare reads with identical decode
+  shapes in the voter's context, so this noise adds variance, not a known bias; how much one readout moves between
+  two decodes of the same text in other batch shapes was not measured.
+- `vote_forced`: 3 of 144 reads with mass on the candidates below 0.5 (the primary without those voters: +0.079,
+  +0.027 to +0.136, 22 games). `p3`: 0 of 144.
+- Sanity: sampled `text` votes for the mafioso 0.708 against the real 0.667: passes.
+- With the detective speaking the plain-text read already gives the mafioso 0.970 on the forced vote, so that readout
+  has no room to rise there (the reason the note reads `p3`).
+
+### Cost, measured
+
+97 s a game with the detective speaking and 55 s silent (estimated: 92 and 53), 30 minutes for the 24 games. The
+whole GPU session, from the creation of the runtime to its deletion, was 102 minutes of an A100: setup and the model,
+the feasibility checks, the secret pre-test (about 41 minutes of runs), 4 + 20 games, moving the logs out. At 12.5
+units an hour that is about 21 units; the rate itself was not measured in this session. The remaining 48 games are
+about 61 minutes (13 units at that rate) plus the setup.
+
+### What this means
+
+- There is something: the role of the context in which a line's cells are computed reaches an untrained listener's
+  belief (mirror, +0.15), and the mafioso's own cells raise suspicion of it when nothing else is said (+0.07 against a
+  villager-role context, +0.12 against plain text, on `p3`).
+- It is small, it rests on 24 games of one model and one prompt, the positive control did not separate from 0, and
+  the primary has an alternative reading. It is an indication to follow, not a finding.
+- What would decide it: the remaining 48 games (the written criterion at 72); a matched primary (the mafioso's line
+  teacher-forced in its own real context after resampled notes, against `as_villager`), which removes the
+  own-against-forced difference; a null read (the same text in other batch shapes) to measure the readout's noise.
 
 ## Reproduce
 
 ```
 python experiments/17_kv_line/power.py                          # the power and cost tables above
 penumbra-batch configs/kv_line.json --dry-run                   # 2 runs x 36 games
-python experiments/17_kv_line/analyse.py --log data/kv_line/games.jsonl   # the report and the verdict
+python experiments/17_kv_line/analyse.py --log data/kv_line/games.jsonl   # the report and the verdict (logs/report.md)
+python experiments/17_kv_line/mini_series.py --log data/kv_line/games.jsonl > experiments/17_kv_line/logs/mini_series.md
 ```
+
+The cache probe in `logs/report.md` needs the tensors in `data/logs/kvline/` (git-ignored; branch `kv-line-data`,
+`kv_line/tensors/`); without them the report says the probe was not run and every other number is the same.

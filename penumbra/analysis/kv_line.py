@@ -662,7 +662,7 @@ def speakers(games, npz_dir, kind="V", b=PROBE_BOOT):
                          "words": role_probe.mask_names(role_probe.spoken(e), names),
                          "vectors": feature(c, kind, list(range(c["K"].shape[0]))).astype(np.float64),
                          "hidden": None, "said_mean": None})
-    if len({r["game"] for r in rows}) < 3:
+    if len({r["game"] for r in rows}) < 3 or len({r["role"] for r in rows}) < 2:
         return None, len(rows)
     return role_probe.analyse(rows, b), len(rows)
 
@@ -840,7 +840,8 @@ def report(data, res, probes=None, log=None):
                         lines.append(f"| {label} | {v['n']} | {v['auroc']:.2f} | {v['lo']:.2f}–{v['hi']:.2f} | "
                                      + (f"{d['diff']:+.2f} ({d['lo']:+.2f} to {d['hi']:+.2f})" if d else "–") + " |")
             else:
-                lines.append("Fewer than 3 games: not run.")
+                lines.append("Not run: fewer than 3 games, or own cells of one role only (the cells of the voting "
+                             "villager's lines are not kept: its lines stay plain text in every read).")
             lines.append("")
     batches = sorted({g["batch_id"] for g in data["games"] if g["batch_id"]})
     lines += ["Batches: " + (", ".join(f"`{b}`" for b in batches) or "none")]
