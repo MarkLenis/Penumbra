@@ -55,6 +55,10 @@ ask for it when an issue depends on its exact wording.
 | 3. Platform (Django, React, game MCP) | #27–#30 | section 2.1, step 4 |
 | 4. Umbra, the tool built from the research components | #31–#36 | section 3 |
 
+Stage 4 will move to a repository of its own. `umbra/` holds the handoff context for it (no code): the goal, the
+results Umbra rests on, the plan of 16 November and what to carry over from here (`umbra/README.md`, `umbra/PORTING.md`).
+Section 3 of the project explanation is copied in `umbra/sources/project_explanation_umbra.md`.
+
 **People and hardware.** Two people: MarkLenis, who owns the repository, and DmytroYolkin. Development
 runs on an 8 GB laptop GPU (RTX 4070) under Windows.
 
@@ -96,6 +100,7 @@ STAGE 1  four-agent study
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
 STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website  ·  #101 explainer site (static, from the logs)
+         umbra/: handoff context for the Umbra repository (plan of 16 November: scan, audit, mask with a residual report)
 ```
 
 Model decision (#4): the laptop screen #57 found no model that passes every gate. The team chose Qwen3-32B Q4_K_M on a
@@ -283,6 +288,11 @@ tests/                     pytest; conftest sends engine logs to tmp_path, `mock
                            test_latent_engine_gpu.py (marker gpu) runs LatentEngine on the real model, never in CI
 third_party/               vendored upstream code, run unmodified (see third_party/README.md)
 tools/                     helper scripts
+umbra/                     handoff context for Umbra's own repository, no code: README.md (goal, findings F1-F10,
+                           vocabulary, limits), AGENT_CONTEXT.md (for the agent that starts that repository), PLAN.md
+                           (digest of the plan of 16 November), PORTING.md (what to carry over from here), sources/
+                           (the plan and the reader-cost note in Russian, their scratch scripts, section 3 of the
+                           project explanation)
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research), Umbra (the product) and one page per scene. public/data/ holds the JSON that analysis/site_data.py builds from the logs;
                            readings.json the counts read by hand
