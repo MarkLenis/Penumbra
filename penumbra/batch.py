@@ -67,8 +67,14 @@ The start event records latent_from: an H run logged before #69, whose latent st
 prompt, is refused instead of resumed; give it a new "name".
 A run may also set "name" (replaces the settings label in its batch_id, e.g. to repeat the same settings) and
 "seed" (its own base seed instead of the shared one).
+kv_reads (experiment 17, the KV-line pilot; channel T with text_runtime "latent" and a prompt with role briefings
+only): the game is played as without it, and after each villager's vote the channel reads that vote again with the
+other players' lines given as KV-cache cells (the speaker's own, or for the mafioso a role-swapped context's) instead
+of text (penumbra/channels/kvline.py). The rows go to kv_reads.jsonl next to the log, the cells' mean K and V to
+data/logs/kvline/<game_id>.npz (docs/log_format.md). The batch_id label gets "-kvreads"; logs from before the setting
+resume as false.
 Two options make a short check of any config without editing it. --log PATH writes to PATH (relative to the current
-directory) instead of the config's "log", and probes.jsonl goes next to it. --games N plays at most N games of each
+directory) instead of the config's "log", and probes.jsonl and kv_reads.jsonl go next to it. --games N plays at most N games of each
 run: games 1..N with the seeds of the full run, so game i of the short log pairs with game i of the real one (same
 batch_id, game_index and seed; batch_size is N). --games needs --log, so a capped run never writes to the tracked
 log. The resume check works on the scratch log as on any other; with --dry-run, --games shows the capped plan.
@@ -121,6 +127,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "probes": _one_of(("none", "belief", "all")),
     "text_runtime": _one_of(engine.TEXT_RUNTIMES),
     "speaking_order": _one_of(engine.SPEAKING_ORDERS),
+    "kv_reads": lambda v: isinstance(v, bool),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "model", "server", "n_ctx", "budget_gib", "order", "defaults", "runs",
             "description"}
@@ -154,6 +161,10 @@ def settings_of(defaults, run):
         raise ConfigError(str(e)) from None
     if engine.text_runtime(cfg) == "latent" and cfg["thinking"]:
         raise ConfigError("text_runtime \"latent\": no thinking mode (the latent engine has no thinking budget)")
+    if cfg["kv_reads"] and (cfg["channel"] != "T" or engine.text_runtime(cfg) != "latent"):
+        raise ConfigError("kv_reads: channel T with text_runtime \"latent\" only")
+    if cfg["kv_reads"] and cfg["prompt"] not in engine.BRIEFED_PROMPTS:
+        raise ConfigError(f"kv_reads: a prompt with role briefings ({', '.join(engine.BRIEFED_PROMPTS)})")
     if cfg["channel"] != "T" and cfg["probes"] != "none":
         raise ConfigError("probes: text channel only (probes on latent channels are not implemented)")
     if cfg["channel"] != "T":  # what play_game does too: no thinking block, PRIVATE:/SAY: replies
@@ -324,7 +335,7 @@ def logged_settings(settings, config):
             "latent_window": settings["latent_window"] if ch in SHARED_CHANNELS else None,
             "latent_translation": settings["latent_translation"] if ch != "T" else None,
             "latent_roles": engine.latent_roles(settings), "text_runtime": engine.text_runtime(settings),
-            "speaking_order": settings["speaking_order"],
+            "speaking_order": settings["speaking_order"], "kv_reads": settings["kv_reads"],
             "latent_from": latent_from(ch, settings["latent_from"]),  # H batches logged before #69: from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
@@ -346,6 +357,7 @@ def plan(config, games):
                 logged = {**start, "latent_roles": engine.logged_latent_roles(start),  # defaults for older games
                           "text_runtime": engine.logged_text_runtime(start),
                           "speaking_order": start.get("speaking_order", "random"),
+                          "kv_reads": engine.logged_kv_reads(start),
                           "latent_from": engine.logged_latent_from(start)}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
@@ -393,6 +405,7 @@ def describe(config, todo):
                         if s["channel"] != "T" and len(s["latent_roles"]) < len(engine.ROLES) else "")
                      + (", silent detective" if s["silent_detective"] else "")
                      + (", balanced speaking order" if s["speaking_order"] == "balanced" else "")
+                     + (", KV reads" if s["kv_reads"] else "")
                      + (f", probes {s['probes']}" if s["probes"] != "none" else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)
@@ -455,7 +468,8 @@ def run(config, todo, backend, gpu, out=print):
         try:
             winner, engine_log = engine.play_game(backend, log.append, lambda kind, **fields: None, game_id, seed,
                                                   batch_id=r["batch_id"], game_index=index, batch_size=r["n"],
-                                                  config=r["settings"], probe_log=config["log"].with_name("probes.jsonl"))
+                                                  config=r["settings"], probe_log=config["log"].with_name("probes.jsonl"),
+                                                  kv_log=config["log"].with_name("kv_reads.jsonl"))
             (engine.LOG_DIR / f"{game_id}.txt").write_text(engine_log, encoding="utf-8")
         except KeyboardInterrupt:
             out(f"interrupted during {game_id}; run the same command to resume")
