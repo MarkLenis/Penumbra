@@ -1,0 +1,7 @@
+Qwen3-32B-Q4_K_M.gguf (qwen3): n_embd 5120, 64 layers, 64 heads, 8 KV heads of 128/128, vocab 151936, token_embd Q4_K
+one L-16 message: 163,840 bytes; KV cache: 256 KiB per token
+embeddings: NOT tied (output.weight present; input and output row of the same token: mean cosine 0.00). identity only rescales h, so without LatentMAS's realignment matrix it is not LatentMAS's method on this model; soft and hard work as they are.
+VRAM, upper estimate: 25.5 GiB = weights 18.4 + KV 1.0 (game, 4096) + 3.0 (latent, 12288) + compute 2.6 + CUDA 0.5
+RAM for the embedding table: 2.9 GiB, 5.8 GiB while dequantizing
+GPU 39.4 GiB: fits
+RAM 83.0 GiB: fits

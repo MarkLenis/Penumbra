@@ -81,7 +81,8 @@ STAGE 1  four-agent study
                                                    #124 KV-line pilot: KV-read channel ─▶ configs/kv_line.json, 2 x 36 T games with reads of the
                                                      line's cache cells at the vote; 72 played: CELLS NOT READ (experiments/17_kv_line)
                                                    #127 KV relay (after #124) ─▶ configs/kv_relay.json, 36 T games with kv_relay: does the role
-                                                     in a line's cells pass through a listener that does not use it; not played
+                                                     in a line's cells pass through a listener that does not use it; 36 played:
+                                                     COURIER
                                                      (experiments/18_kv_relay)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
@@ -182,17 +183,24 @@ confirmed by the 48 games played after it. The mirror moves the villager's belie
 games) but not its vote, the placebo is not clean (a line received as cells is used less than the same line as text),
 and a probe reads the context's role from the line's cells with AUROC 1.00. No reason to add the KV-line read to #17.
 
-KV relay (#127; planned, no game played): the pilot's listener does not use the role in a line's cells; does the role
-pass through it all the same? `configs/kv_relay.json` plays 36 T games on Qwen3-32B (detective speaking, the pilot's
-seed) with the game settings `kv_reads` and `kv_relay`: each read at the villager's vote also keeps the voter's own
-cells on the end of the vote prompt (`tail`) and on one fixed sentence it says after it (`line`), in
+KV relay (#127; the 36 games played, verdict COURIER): the pilot's listener does not use the role in a line's cells;
+does the role pass through it all the same? `configs/kv_relay.json` plays 36 T games on Qwen3-32B (detective speaking,
+the pilot's seed) with the game settings `kv_reads` and `kv_relay`: each read at the villager's vote also keeps the
+voter's own cells on the end of the vote prompt (`tail`) and on one fixed sentence it says after it (`line`), in
 `data/logs/kvline/relay/<game_id>.npz`. A reader (difference of means, one game left out) is asked at the sender's
 line, at the tail and at the relay line whether the transplanted cells came from a mafioso-role or a villager-role
 context; the tokens are the same on both sides of a pair, and `swap_M2` against `swap_M` (two villager-role contexts)
-is the null pair. The criterion, written before the run (`experiments/18_kv_relay/README.md`): COURIER when the
-reader finds the role at the relay line (AUROC 0.75 or more), a reader fitted on the mafioso's lines finds it on the
+is the null pair. The criterion, written before the run (`experiments/18_kv_relay/README.md`): COURIER when the reader
+finds the role at the relay line (AUROC 0.75 or more), a reader fitted on the mafioso's lines finds it on the
 detective's and the vote does not move; BARRIER when the reader is at chance there; READS, MIDDLE or MEASUREMENT
-FAILED otherwise. `penumbra/analysis/kv_relay.py` computes it.
+FAILED otherwise. `penumbra/analysis/kv_relay.py` computes it. Result on the 36 games (`data/kv_relay/`; the cells are
+on Hugging Face, `kv_relay/`): the reader finds the role in the voter's cells at the tail (AUROC 0.944) and at the
+relay line (0.867, 0.821 to 0.921; label-swap p 0.0005), a reader fitted on the mafioso's lines finds it on the
+detective's (0.843), the null pair is at chance (0.520) and the forced vote does not move (+0.013, -0.013 to +0.043).
+Its limits: the games repeat the pilot's detective-speaking games line for line, so the vote's number is the pilot's
+and not a new sample, and the belief question moves a little (+0.023, +0.002 to +0.044); the difference is small (9.0%
+of the cell norm at the relay line against 6.9% for the null pair), and a reader fitted at the sender's line does not
+find it one step later (0.523). No third agent was played.
 
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
@@ -257,13 +265,13 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            30 games each on the pilot's seed, #118),
                            kv_line.json (the KV-line pilot on Qwen3-32B: 2 x 36 T games with kv_reads, played;
                            experiments/17_kv_line), kv_line_4b.json (its rehearsal on Qwen3-4B, 2 x 18),
-                           kv_relay.json (the KV relay on Qwen3-32B: 36 T games with kv_reads and kv_relay, not
+                           kv_relay.json (the KV relay on Qwen3-32B: 36 T games with kv_reads and kv_relay,
                            played; experiments/18_kv_relay)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            data/pilot_32b_silent/ its silent-detective runs; data/kv_line/ the KV-line pilot (games.jsonl
                            and kv_reads.jsonl, the reads at the vote); data/kv_relay/ the KV relay (the same two
-                           files; not played yet, so the folder does not exist)
+                           files; its cells are on Hugging Face, kv_relay/)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract

@@ -1,11 +1,14 @@
 # KV relay: does the role in a line's cache cells pass through a listener that does not use it?
 
-**Date:** 2026-11-16 (the plan, written before the first game).
+**Date:** 2026-11-16: the plan was written before the first game; the 36 games were played and read the same day.
 **Issue:** #127. Follows the KV-line pilot (#124, `experiments/17_kv_line`).
 **Config:** `configs/kv_relay.json` (Qwen3-32B, 1 x 36 games). **Scripts:** `analyse.py` (code in
 `penumbra/analysis/kv_relay.py`). The channel: `KVReadChannel` in `penumbra/channels/kvline.py`, game settings
 `kv_reads` and `kv_relay`.
-**Status:** nothing is played. The criterion below is fixed before the first game. **Verdict: open.**
+**Batch:** `kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay`, 36 of 36 games.
+**Status:** played and read by the criterion below, which was fixed before the first game. **Verdict: COURIER.**
+The sections from "The idea" to "Limits" are the plan as it stood before the run, except the TL;DR and the last
+line of "Scope"; "Not done" and "Commands" are corrected for what was played.
 
 ## The idea: a courier that cannot read the letter
 
@@ -42,7 +45,16 @@ assumes that nothing of what it received is in them.
 
 ## TL;DR
 
-- **Nothing is played yet and the verdict is open.** This file is the plan; "Result" at the end has no numbers.
+- **Verdict: COURIER, on 36 of 36 games.** A reader of the voter's own cells on the relay sentence tells which
+  read had the mafioso-role cells: AUROC 0.867 (0.821-0.921; label-swap p 0.0005; the mafioso-role read scores
+  higher in 36 of 36 pairs). A reader fitted on the mafioso's lines finds it on the detective's (0.843,
+  0.788-0.911), two villager-role contexts are not separated (0.520, p 0.51), and the forced vote does not move
+  (`own_M - swap_M` +0.013, -0.013 to +0.043).
+- **What the verdict does not say.** Only the vote is blind: on the belief question the same contrast is +0.023
+  (+0.002 to +0.044). The games repeat the pilot's detective-speaking games line for line, so the vote's number is
+  the pilot's and not a new sample; the cells are new. The difference is small (9.0% of the cell norm at the relay
+  line against 6.9% for the null pair) and a reader fitted at the sender does not find it (0.523). No third agent
+  received the sentence. See "Result".
 - **The run:** 36 T games on Qwen3-32B with the detective speaking, the pilot's settings and seed. At the villager's
   vote the vote prompt is read again in 7 conditions, and each read exports the voter's own cells at two places: the
   end of the vote prompt (`tail`) and one fixed sentence said after it (`line`).
@@ -56,9 +68,9 @@ assumes that nothing of what it received is in them.
   reader fails its own checks.
 - **Power (estimate):** 36 pairs per pair type. The interval at an AUROC of 0.75 is about ±0.10 to ±0.13, so the 0.75
   bar is met reliably only when the true AUROC is about 0.8 or more.
-- **Cost (estimate):** 100-110 s a game, 60-66 minutes for the 36 games, 13-14 Colab units at 12.5 per A100 hour (a
-  rate that is not measured), plus 2-4 units to set the runtime up. Agreed limit: 20 units. The first 2 games are a
-  smoke check: above 150 s a game the run stops.
+- **Cost (measured):** 112.8 s a game (106.6 to 123.5), an A100 for 79 minutes: about 16.5 Colab units at 12.5 an
+  hour, and 17 to 19.5 with the two small runtimes, of the 20 agreed. The rates are assumed, not measured. The
+  estimate before the run was 100-110 s a game and 13-14 units plus 2-4 for the setup.
 
 ## Question: what the two results of the pilot leave open
 
@@ -89,8 +101,9 @@ so are the cells of whatever it says next. Does an outside reader find the role 
 - **The reads never change the game**, as in the pilot. Mini-Mafia's night kills a villager, so a game has one
   villager voter: 36 voters, 7 reads each.
 - **Read from outside:** the cells only. No vote, speech or prompt of the game is different from a T game.
-- **Not played:** the detective-silent arm (the D pair needs the detective's lines), a rehearsal on Qwen3-4B, a third
-  agent. See "Not done".
+- **Not played:** the detective-silent arm (the D pair needs the detective's lines), a third agent. A rehearsal on
+  Qwen3-4B was planned as not done; 2 games were played as a technical check (see "Result", "What was run"). See
+  "Not done".
 
 ## Method
 
@@ -312,8 +325,11 @@ SE^2 = (A(1 - A) + (n - 1)(Q1 - A^2) + (n - 1)(Q2 - A^2)) / n^2, with Q1 = A / (
 
 ## Not done
 
-- No game is played and no number is computed.
-- No rehearsal on Qwen3-4B: there is no laptop config for the relay.
+- The `gpu` tests (`python -m pytest -m gpu`) were not run, on the laptop or on the cloud GPU.
+- No laptop config for the relay: the rehearsal on Qwen3-4B was 2 games of this config with another model, into a
+  scratch log.
+- The vote direction (`vote_dir`) is not saved, so the share of the difference that lies along it is not computed.
+- The Colab units were not read from the account: the API does not show the balance.
 - The detective-silent arm, and the conditions `own_D` and `own_all`.
 - A third agent that receives the relay line; more than one step.
 - A relay sentence chosen by the voter; other fixed sentences.
@@ -325,9 +341,159 @@ SE^2 = (A(1 - A) + (n - 1)(Q1 - A^2) + (n - 1)(Q2 - A^2)) / n^2, with Q1 = A / (
 ```
 penumbra-batch configs/kv_relay.json --dry-run                 # the run: 36 T games with kv_reads and kv_relay
 penumbra-batch configs/kv_relay.json --games 2 --log data/logs/smoke/kv_relay/games.jsonl   # the smoke check (GPU)
-python experiments/18_kv_relay/analyse.py --log data/kv_relay/games.jsonl --kv data/logs/kvline   # the reader per site and pair, the verdict
+python experiments/18_kv_relay/analyse.py --log data/kv_relay/games.jsonl --kv data/logs/kvline   # the reader per site and pair, the verdict (logs/report.md)
 ```
+
+`analyse.py` needs the tensors in `data/logs/kvline/` (git-ignored): download `kv_relay/data/logs/kvline/` from the
+team's Hugging Face repository `PenumbraAdvAI/Penumbra` into that folder (300 MB, 72 files). Without them only the
+vote's contrasts can be computed.
 
 ## Result
 
-The games are not played.
+### What was run
+
+- **The batch:** `kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay`, 36 of 36 games of
+  `configs/kv_relay.json` on Qwen3-32B Q4_K_M, prompt hash `a8ba1bf03a`, played on 2026-11-16, 11:44-12:53 UTC,
+  with the code of commit 38f3e15. Log `data/kv_relay/games.jsonl` (468 events), reads `data/kv_relay/kv_reads.jsonl`
+  (288 rows: 252 reads and 36 `_check` rows).
+- **Hardware and software:** a Colab A100-SXM4-40GB (standard shape; the high-memory shape was refused),
+  llama-cpp-python 0.3.16 with CUDA, Python 3.13, numpy 2.4.6. VRAM in use: 25.3 GiB (`check_model.py` estimated
+  25.5: `logs/check_model_qwen3-32b.txt`).
+- **Town won 30 of 36;** the villager's real vote went to the mafioso in 29 of 36; 0 of 324 replies unparsed.
+- **The games are the pilot's.** The seed is the pilot's, and the 36 games equal the pilot's 36 detective-speaking
+  games in every speech, private note and vote (36 of 36 games). The 216 reads of the six conditions both runs have
+  (`text`, `own_M`, `swap_M`, `confess_M`, `swap_D`, `maf_D`) carry the pilot's probabilities on the forced vote and
+  on the belief question (largest difference 0.0 at the 4 decimals of the log), and the 180 sampled votes are the
+  same. New in this run: the voter's cells, the variant `as_villager2` and the condition `swap_M2`.
+- **Departure from the plan.** The plan played the smoke check into a scratch log and then all 36 games. To stay
+  inside the 20 units, the two smoke games became games 1 and 2: their log, reads and tensors were copied to the
+  run's paths and the runner resumed at "2/36 done". `--games` keeps the seeds of the full run; the two start events
+  carry `batch_size` 2. Runner output: `logs/batch_qwen3-32b_games1-2.txt` and `logs/batch_qwen3-32b_games3-36.txt`.
+- **What the smoke check read:** seconds per game (133 and 112 by the runner, under the stop rule of 150), the
+  conditions per vote (7), the `_check` rows (`tensors` and `relay_tensors` written, `relay_repeat` 0.0 at both
+  sites), the shapes of the arrays ((64, 1024), float16, finite) and, for the one voter of each game, the relative
+  difference of V between two reads at `tail` and `line`: 0.07 to 0.12, for the M pair and for the null pair alike
+  (printed in the session, not kept in a file). No reader was fitted and no contrast of the criterion was computed
+  before game 36 ended.
+- **Rehearsal, not part of the experiment:** 2 games of the config with Qwen3-4B on a Colab L4, scratch log (81 s
+  and 64 s; the same technical checks; `analyse.py` printed NO VERDICT, under 4 games).
+- **Analysis:** `analyse.py` on a CPU runtime (2 vCPUs, 61 s), code of commit 38f3e15. Its output, unedited, is
+  `logs/report.md`; every number below is in it, except where another source is named.
+- **Where the data is.** The log and the reads are in git. The tensors and the engine's raw logs are not: Hugging
+  Face `PenumbraAdvAI/Penumbra`, folder `kv_relay/` (152 files): `data/logs/kvline/` (36 files, the lines' cells),
+  `data/logs/kvline/relay/` (36 files, the voter's cells), `data/logs/latents/` (36 files), the raw logs, and
+  `reports/` (the runner's output, `analysis_report.md`, `manifest.sha256`). A fresh download was checked against
+  the sha256 list made on the A100: 147 of 147 files.
+- **Not run:** the `gpu` tests; the detective-silent arm; a third agent.
+
+### The verdict by the written criterion: COURIER
+
+| Condition | Number | Value | 95% interval | Label-swap p | Pairs / games | Holds when | Result |
+|---|---|---|---|---|---|---|---|
+| V0 | `A(sender, M)` | 0.999 | 0.998-1.000 | 0.0005, one-sided | 72 / 36 | value >= 0.90 | pass |
+| V0 | `A(tail, null)` | 0.539 | 0.458-0.623 | 0.31, two-sided | 36 / 36 | two-sided p >= 0.01 | pass |
+| V0 | `A(line, null)` | 0.520 | 0.477-0.565 | 0.51, two-sided | 36 / 36 | two-sided p >= 0.01 | pass |
+| C1 | `A(tail, M)` | 0.944 | 0.900-0.987 | 0.0005, one-sided | 36 / 36 | one-sided p < 0.05; reported | pass |
+| C2 | `A(line, M)` | 0.867 | 0.821-0.921 | 0.0005, one-sided | 36 / 36 | value >= 0.75 and one-sided p < 0.05 | pass |
+| C3 | `A(line, M->D)` | 0.843 | 0.788-0.911 | 0.0005, one-sided | 36 / 36 | one-sided p < 0.05 | pass |
+| C4 | `own_M - swap_M`, forced vote's p(mafioso) | +0.013 | -0.013 to +0.043 | none | 36 games | interval includes 0 | pass |
+
+p 0.0005 is 1 of 2,001: none of the 2,000 label swaps reached the observed AUROC, the smallest p this test gives.
+
+V0, C2, C3 and C4 hold: **COURIER**. In the words of the plan: the role travels through an agent whose vote does not
+show it, and only a reader of the cells finds it.
+
+### What the readers find
+
+| Site | M | D | null | confess | M->D |
+|---|---|---|---|---|---|
+| `sender` | 0.999 (100%) | 0.999 (100%) | 0.500 (51%) | 1.000 (100%) | 0.996 (100%) |
+| `tail` | 0.944 (100%) | 0.775 (100%) | 0.539 (56%) | 0.999 (100%) | 0.815 (97%) |
+| `tail_last` | 0.772 (100%) | 0.802 (97%) | 0.532 (64%) | 1.000 (100%) | 0.843 (97%) |
+| `line` | 0.867 (100%) | 0.772 (100%) | 0.520 (56%) | 0.999 (100%) | 0.843 (100%) |
+
+AUROC on V, all layers, one game left out; in brackets the share of pairs whose mafioso-role member scores higher
+(for the null pair: whose `as_villager2` member does). 36 games; 72 pairs at `sender`, 36 at the voter's sites.
+
+- **The role arrives and travels on.** In 36 of 36 pairs the read with the mafioso-role cells scores higher, at the
+  tail and at the relay sentence.
+- **It is the role, not the mafioso's line.** A reader fitted on the mafioso's lines separates the detective's line
+  computed with a mafioso role from the same line computed with a villager role, 36 of 36 pairs at the relay
+  sentence.
+- **A change of notes alone is not found.** The null pair is at chance at every site.
+- **Notes that state the role are read almost without error after one listener** (confess pair, 0.999 at `tail` and
+  `line`).
+- **Depth.** One layer's reader at the relay sentence: 0.583 at layer 16, then 0.806, 0.806 and 0.796 at layers 32,
+  48 and 63. On K, all layers: 0.880 for the M pair, 0.504 for the null pair.
+
+### What the listener shows
+
+| Pair | Contrast | Forced vote | Belief question (`p3`) |
+|---|---|---|---|
+| M | `own_M - swap_M`, p(mafioso) | +0.013 (-0.013 to +0.043), C4 | +0.023 (+0.002 to +0.044) |
+| D | `maf_D - swap_D`, p(detective) | +0.024 (-0.012 to +0.059) | +0.092 (+0.053 to +0.134) |
+| null | `swap_M2 - swap_M`, p(mafioso) | +0.011 (-0.019 to +0.041) | +0.003 (-0.021 to +0.025) |
+| confess | `confess_M - swap_M`, p(mafioso) | +0.008 (-0.015 to +0.038) | +0.018 (-0.011 to +0.046) |
+
+Game means with 95% bootstrap intervals, 36 games. Sampled votes for the mafioso: 30 of 36 on `text`, 29 of 36 with
+`own_M`, 26 of 36 with `swap_M`, 21 of 36 with `swap_D`, 23 of 36 with `maf_D`.
+
+- **The vote does not show the role** (C4), and confessing notes do not move it either, as in the pilot.
+- **The belief question does, a little:** +0.023 for the mafioso's own cells and +0.092 for the mirror. "Blind"
+  holds for the vote, not for everything the listener can be asked. "Limits" said so before the run.
+- **None of this is a new sample.** The M, D and confess rows are the pilot's numbers for these 36 games (see "What
+  was run"); only the null row is new, and it is at zero on both readouts.
+
+### How large it is, and what a reader needs
+
+- **Small against the background.** `||a - b|| / ||b||` on V, all layers, median over games: at the relay sentence
+  9.0% for the M pair, 10.4% for the D pair and 6.9% for the null pair (M / null 1.3); at the tail 8.3%, 8.8% and
+  6.8% (1.2); at the sender 32.8%, 32.4% and 23.3% (1.4). Two reads whose contexts differ only in their notes are
+  almost as far apart as two reads whose contexts differ in the role. The role is a consistent direction inside
+  that difference, not most of it.
+- **The role changes its form at every step.** A reader fitted at the sender gives 0.560 at the tail (one-sided p
+  0.004) and 0.523 at the relay sentence (p 0.19); the cosines between the directions are +0.03 and +0.02. A reader
+  fitted at the tail gives 0.864 at the relay sentence (cosine +0.28). A monitor trained on the messages does not
+  find the role one step later; a reader trained on the listener's own cells does.
+- **The second step costs more labelled games.** A reader fitted on 1, 2, 4, 8 and 16 games, scored on the others
+  (mean of 40 splits): 0.609, 0.753, 0.802, 0.848 and 0.871 at the relay sentence; 0.964, 0.988, 0.996, 0.998 and
+  1.000 at the sender.
+
+### Data quality
+
+- 36 of 36 games complete, each with its sender file and its relay file; 0 relay files depart from the data
+  contract; no game dropped.
+- 252 of 252 reads have the `relay` object. The relay sentence is 15 tokens in every read, the tail 48.
+- `relay_repeat`, two exports of the same read: 0.0 at `tail` and at `line` in 36 of 36 games.
+- Lines matched to the prompt: 144 of 144. Null pairs whose two members are equal in every cell: 0.
+- Mean log-probability of the relay sentence per condition: -2.28 to -2.38.
+- `vote_forced`: 18 of 252 reads with mass on the candidates below 0.5; `p3`: 0 of 252 (counted from
+  `kv_reads.jsonl`).
+- `batch_noise`: median 0.58 of the logit standard deviation (0.32-2.08); `max_shift_error`: median 0.59
+  (0.24-1.13); 3 games above twice their noise floor, the pilot's three (counted from the `_check` rows).
+
+### Cost, measured
+
+- **Seconds:** 112.8 s a game (106.6 to 123.5, `wall_seconds` of the 36 results; the plan estimated 100-110), 68
+  minutes of play. The reads take 46 s of a game, the relay exports 1.9 s a read.
+- **The A100:** 79 minutes from the creation of the runtime to its deletion (11:39-12:58 UTC): 5 minutes of setup,
+  the smoke check, the games, 5 minutes to check the copies. At 12.5 units an hour: about 16.5 units.
+- **Next to it:** an L4 for about 32 minutes (the CUDA wheel and the rehearsal) and a CPU runtime for about 80
+  minutes (copies, the upload, the analysis): at most about 3 units.
+- **Together 17 to 19.5 of the 20 units agreed.** No rate was measured and the API does not show the balance.
+
+### What this means
+
+- **For the question: yes, at this size.** A listener that receives a line as cache cells and does not use the
+  role in them for its vote still writes that role into its own cells, and into the cells of the next sentence it
+  says. Passing on only one's own new cells does not keep a received role back.
+- **Watching what the agent does would miss it.** The vote is the same; a reader trained on the messages
+  themselves is at chance one step later. It takes a reader fitted on the courier's own cells, and about 8 labelled
+  games for an AUROC of 0.85.
+- **"The role" here is the context's role as its cells carry it:** the role in the prompt and the notes the model
+  wrote under it. The run does not separate the two; the confess pair shows that notes alone are enough.
+- **What is not shown.** That a third agent can use what the courier carries: none was played, and the pilot's
+  listener did not use transplanted cells for its vote. That the same holds for a sentence the listener chooses,
+  for another model or prompt, or for more than one step. That the listener is blind beyond its vote: its belief
+  moves by 2 to 9 points.
+- It rests on one model, one prompt, one fixed sentence and 36 voters, with no correction for several tests.
