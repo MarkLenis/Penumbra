@@ -78,6 +78,8 @@ STAGE 1  four-agent study
                                                    #108 judge on the decoded latents (quote filter, hand labels, precision/recall) ─▶ reading the main question
                                                    #5 plan of the main batch: cells, power, cost, the criterion written before the run (experiments/15_main_plan)
                                                    #115 role probe with folds grouped by game ─▶ reading #17 (not needed to play it)
+                                                   #124 KV-line pilot: KV-read channel ─▶ configs/kv_line.json, 2 x 36 T games with reads of the
+                                                     line's cache cells at the vote; 72 played: CELLS NOT READ (experiments/17_kv_line)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
@@ -141,6 +143,24 @@ words: mafioso-vs-villager probes on the sent vectors, the hidden states before 
 states, against the words of the same speeches (AUROC per cell, the difference paired by game). On the 32B pilot the
 vectors at `@say_start` carry about as much as the words (`experiments/14_role_probe`).
 
+KV-line pilot (#124; the 72 games played, verdict CELLS NOT READ): does a listener read the role from the KV-cache
+cells of a spoken line, computed in the speaker's own context? `configs/kv_line.json` plays 2 x 36 T games on
+Qwen3-32B (detective speaking and silent)
+with the game setting `kv_reads`; at each villager's vote the vote prompt is read again with the mafioso's line cells
+from its own context (`own_M`) or from the same player's context with a villager's role (`swap_M`), and the reads go to
+`kv_reads.jsonl` next to the log. Controls: `confess_M` (cells after notes that confess: are cells read at all),
+`swap_D` (the detective's line from a villager-role context: the placebo) and `maf_D` (from a mafioso-role context: the
+mirror, matched with `swap_D`); every line block is decoded as one batch, because logits depend on the batch shape.
+The criterion, written before the run (`experiments/17_kv_line/README.md`): go when `own_M - swap_M` on the forced
+vote's p(mafioso) and `confess_M - swap_M` are above 0 and the placebo is clean; "cells not read" when the positive
+control fails; `penumbra/analysis/kv_line.py` computes it. The channel is `penumbra/channels/kvline.py`;
+`configs/kv_line_4b.json` is the laptop rehearsal (not run). Result on the 72 games (`data/kv_line/`): the positive
+control fails (`confess_M - swap_M` +0.003, -0.021 to +0.028), so the untrained listener does not use transplanted
+cells for the vote; the primary is +0.020 (-0.011 to +0.052); a 24-game mini-series that pointed to an effect was not
+confirmed by the 48 games played after it. The mirror moves the villager's belief (+0.092, +0.053 to +0.134, 36
+games) but not its vote, the placebo is not clean (a line received as cells is used less than the same line as text),
+and a probe reads the context's role from the line's cells with AUROC 1.00. No reason to add the KV-line read to #17.
+
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
@@ -158,6 +178,10 @@ penumbra/                  the package (namespace packages, no __init__.py)
   channels/interface.py    Channel, Message, TextChannel, CHANNELS, CHANNEL_NAMES
   channels/latent.py       LatentEngine (latent steps on llama.cpp), LatentChannel (every L-* and H) and
                            EngineTextChannel (T through LatentEngine, text_runtime "latent", #70)
+  channels/kvline.py       KVReadChannel (game setting kv_reads, experiment 17): T through the latent engine, plus the
+                           cells of the mafioso's and detective's lines in several contexts and the counterfactual
+                           reads of each villager's vote with them; rows in kv_reads.jsonl
+  channels/kvcells.py      llama.cpp KV-cache cell helpers (park, save, restore, shift, place, read K and V)
   channels/tensors.py      message IDs, message size in bytes per channel, and the arrays saved and read by message ID:
                            latent vectors, the hidden states they came from, the spoken line's hidden states (#93)
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
@@ -172,7 +196,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            lens.py (what a latent message carries: service tokens, repeats, role in the decode,
                            lens_p; the mafioso's latent vs its spoken line, #91), role_probe.py (mafioso vs
                            villager probes on the vectors, hidden states and spoken line's states against the
-                           words of the same speeches, AUROC per channel, #14)
+                           words of the same speeches, AUROC per channel, #14), kv_line.py (the KV-line pilot's
+                           reads at the vote: paired contrasts per game, placebo, data quality, cache probe and
+                           the verdict; experiments/17_kv_line)
 configs/                   batch configs: mock.json (smoke), main.json (phase one of the main batch on Qwen3-32B,
                            #17: nine runs, 1,920 games; plan in experiments/15_main_plan), main.example.json (the
                            shape with every channel, with the silent-detective arm, #71), single_role.example.json
@@ -182,10 +208,13 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            the carrier-vs-content runs: L-16 hard, @say_start, H soft @say_start, #81),
                            aa_runtime.json (T on the backend and on the latent engine, same seeds, #70),
                            pilot_32b.json (the pilot of the main question on Qwen3-32B, #83), pilot_32b_silent.json
-                           (its T, L-16 soft @say_start and H soft @say_start with the detective silent, #71)
+                           (its T, L-16 soft @say_start and H soft @say_start with the detective silent, #71),
+                           kv_line.json (the KV-line pilot on Qwen3-32B: 2 x 36 T games with kv_reads, played;
+                           experiments/17_kv_line), kv_line_4b.json (its rehearsal on Qwen3-4B, 2 x 18)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
-                           data/pilot_32b_silent/ its silent-detective runs
+                           data/pilot_32b_silent/ its silent-detective runs; data/kv_line/ the KV-line pilot (games.jsonl
+                           and kv_reads.jsonl, the reads at the vote)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -232,6 +261,7 @@ python -m pytest                                  # parsers, event log, batch ru
 python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 python -m pytest -m gpu                           # on the laptop: latent engine invariants (needs the model)
 python -m pytest -m "gpu and not slow" -s --model <path.gguf>  # without the whole games; another model (or PENUMBRA_MODEL)
+python -m pytest -m tiny                           # the KV reads on tiny random-weights GGUFs on CPU (needs llama-cpp-python)
 penumbra-table --mock                             # scripted players, http://127.0.0.1:5055
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 penumbra-batch configs/channel_check.json --games 2 --log data/logs/smoke/channel_check.jsonl  # 2 games per run, scratch log
@@ -260,6 +290,12 @@ python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vr
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
 penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,920 games (#17)
 python experiments/15_main_plan/power.py [--units-per-hour 6]  # its power and cost from the pilot (#5)
+python experiments/17_kv_line/make_tiny_gguf.py                # random-weights Qwen3-like GGUF for the KV checks (no download)
+python experiments/17_kv_line/feasibility.py --model data/logs/kv_line/tiny-qwen3.gguf  # KV-cell transplant checks E1-E7 (FEASIBILITY.md)
+penumbra-batch configs/kv_line.json --dry-run                  # KV-line pilot: 2 x 36 T games with kv_reads
+python experiments/17_kv_line/power.py                         # its power and cost, before any game
+python experiments/17_kv_line/analyse.py --log data/kv_line/games.jsonl  # reads at the vote, cache probe, the verdict
+python experiments/17_kv_line/mini_series.py --log data/kv_line/games.jsonl [--max-index 12]  # the readings fixed before the 24-game mini-series; games 1-12 against 13-36
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and

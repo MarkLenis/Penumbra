@@ -1,0 +1,15 @@
+{
+  "description": "Laptop rehearsal of the KV-line pilot (experiments/17_kv_line, configs/kv_line.json) on Qwen3-4B, the default model: the same two runs, detective speaking and detective silent, with kv_reads, 18 games each. It checks the reads, the side log and the cache means on the 8 GB GPU before the Qwen3-32B batch; its numbers are not the pilot's.",
+  "name": "kv_line_4b",
+  "seed": 20261116,
+  "log": "data/kv_line_4b/games.jsonl",
+  "n_ctx": 4096,
+  "budget_gib": 6.5,
+  "order": "interleave",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced"},
+  "runs": [
+    {"channel": "T", "n": 18, "text_runtime": "latent", "kv_reads": true},
+    {"channel": "T", "n": 18, "text_runtime": "latent", "kv_reads": true, "silent_detective": true}
+  ]
+}

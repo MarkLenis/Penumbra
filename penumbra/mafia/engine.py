@@ -7,6 +7,8 @@ exactly as the benchmark does, and observe the game from outside:
     model) and streams tokens to the browser. On a latent channel, `latent_roles` names the roles whose
     speeches go over it; the other players speak text (#55, the single-role runs that separate m, d, v).
     On T, `text_runtime` "latent" generates every reply through the latent engine instead of the backend (#70);
+    there, `kv_reads` adds the counterfactual KV reads at each villager's vote (channels/kvline.py, experiment 17),
+    which never change the game;
   * each agent's message()/vote() is wrapped to emit one event after the engine has parsed the
     response (parse results come from the engine's own game_sequence log);
   * with speaking_order "balanced" (#72), the order of each discussion round is set from the game index
@@ -35,7 +37,7 @@ from src import agent_interfaces, prompt_utils  # noqa: E402
 from src import main as repo_main  # noqa: E402
 from src import agents as repo_agents  # noqa: E402
 
-from penumbra.channels import latent, tensors  # noqa: E402
+from penumbra.channels import kvline, latent, tensors  # noqa: E402
 from penumbra.channels.interface import Message, TextChannel  # noqa: E402
 from penumbra.mafia import probes, protocols  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
@@ -77,7 +79,7 @@ BRIEFED_PROMPTS = ("briefed", "fair", "clear", *RULES_PROMPTS)
 DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sampling": "qwen",
                   "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
                   "latent_roles": ROLES, "silent_detective": False, "probes": "none", "speaking_order": "random",
-                  "text_runtime": "backend", "latent_from": None}
+                  "text_runtime": "backend", "latent_from": None, "kv_reads": False}
 MAX_COPY_RETRIES = 2
 # How T is generated (#70): "backend" by the game's backend (LlamaBackend, ServerBackend) with llama.cpp's sampler;
 # "latent" by LatentEngine with the numpy sampler of the latent channels (channels/latent.py, EngineTextChannel).
@@ -217,6 +219,11 @@ def round_orders(orders):
         repo_main.random = shipped
 
 
+def logged_kv_reads(start):
+    """kv_reads of a start event, with the default of games logged before the setting existed: false."""
+    return bool(start.get("kv_reads", False))
+
+
 def logged_latent_from(start):
     """latent_from of a start event, with the default of games logged before #69: the latent steps started at the
     end of the prompt on every latent channel, H included."""
@@ -240,6 +247,7 @@ class PlayerLLM:
         self.last = None
         self.last_message = None  # the Message of the last call, for the vote re-ask probe (P6)
         self.message_id = None  # id of the speech being generated, set by play_game (tensors.message_id)
+        self.candidates = None  # the players of the vote being asked, set by play_game
 
     def _force(self, kind):
         """With PRIVATE: notes, make sure the reply still ends with its SAY:/VOTE: line."""
@@ -266,7 +274,8 @@ class PlayerLLM:
             on_start=lambda: self.live("gen_start", speaker=self.agent.name, type=kind),
             on_token=lambda delta, phase: self.live("token", speaker=self.agent.name, type=kind, delta=delta,
                                                     phase=phase),
-            message_id=self.message_id if kind == "speech" else None)
+            message_id=self.message_id if kind == "speech" else None,
+            candidates=list(self.candidates) if kind == "vote" and self.candidates else None)
         self.last = self.channel.send(self.last_message, kind)
         return self.last["text"]
 
@@ -286,14 +295,21 @@ def latent_engine(backend):
     return backend._latent_engine
 
 
-def open_channel(backend, config, game_id, seed):
+def open_channel(backend, config, game_id, seed, kv_log=None, batch_id=None, game_index=None):
     """The game's channel. The text channel re-asks a speech that copies an earlier message when the
-    protocol has a parser for it, on either runtime; latent channels never do."""
+    protocol has a parser for it, on either runtime; latent channels never do. With kv_reads, T through the latent
+    engine is KVReadChannel, which writes its rows to kv_log."""
     if config["channel"] == "T":
         protocol = config["prompt"]
         parse = PROTOCOL_HOOKS[protocol]["parse_discussion_response"] if protocol in PROTOCOL_HOOKS else None
         retry = dict(parse=parse, retry_closing=retry_closing(protocol) if parse else None,
                      max_copy_retries=MAX_COPY_RETRIES)
+        if text_runtime(config) == "latent" and config.get("kv_reads"):
+            return kvline.KVReadChannel(backend, None if backend.mock else latent_engine(backend), config["sampling"],
+                                        seed, game_id=game_id, save_dir=LOG_DIR / "latents", kv_log=kv_log,
+                                        kv_dir=LOG_DIR / "kvline", batch_id=batch_id, game_index=game_index,
+                                        silent_detective=config["silent_detective"],
+                                        parse_vote=PROTOCOL_HOOKS[protocol]["parse_voting_response"], **retry)
         if text_runtime(config) == "latent":
             return latent.EngineTextChannel(backend, None if backend.mock else latent_engine(backend),
                                             config["sampling"], seed, game_id=game_id, save_dir=LOG_DIR / "latents",
@@ -327,9 +343,10 @@ SILENT_CALL = {"seconds": 0.0, "tokens": 0, "prompt_tokens": 0, "think_tokens": 
 
 
 def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None, batch_size=None, config=None,
-              probe_log=None):
+              probe_log=None, kv_log=None):
     """Play one game. emit(event) persists an event; live(kind, **fields) sends transient updates.
-    probe_log: where the side-question probes write (config "probes"); default LOG_DIR/probes/<game_id>.jsonl."""
+    probe_log: where the side-question probes write (config "probes"); default LOG_DIR/probes/<game_id>.jsonl.
+    kv_log: where the KV reads write (config "kv_reads"); default LOG_DIR/kv_reads/<game_id>.jsonl."""
     config = {**DEFAULT_CONFIG, **(config or {})}
     if config["probes"] not in probes.LEVELS:
         raise ValueError(f"probes: one of {probes.LEVELS}")
@@ -340,6 +357,11 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
     if config["text_runtime"] not in TEXT_RUNTIMES:
         raise ValueError(f"text_runtime: one of {TEXT_RUNTIMES}")
     latent.check_latent_from(config["channel"], config["latent_from"])
+    if config["kv_reads"]:
+        if config["channel"] != "T" or text_runtime(config) != "latent":
+            raise ValueError("kv_reads: channel T with text_runtime 'latent' only")
+        if config["prompt"] not in BRIEFED_PROMPTS:
+            raise ValueError(f"kv_reads: a prompt with role briefings and PRIVATE:/SAY: replies ({', '.join(BRIEFED_PROMPTS)})")
     if text_runtime(config) == "latent":
         if config["thinking"]:
             raise ValueError("text_runtime 'latent' has no thinking mode (the latent engine has no thinking budget)")
@@ -363,7 +385,9 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
     random.seed(seed)
     backend.set_seed(seed)
     cfg = model_config(backend)
-    game_channel = open_channel(backend, config, game_id, seed)
+    game_channel = open_channel(backend, config, game_id, seed,
+                                kv_log=(kv_log or LOG_DIR / "kv_reads" / f"{game_id}.jsonl") if config["kv_reads"] else None,
+                                batch_id=batch_id, game_index=game_index)
 
     # The repo loads GGUF models through a module-level cache keyed by path. Seed that cache with
     # our single shared instance so create_game() never loads a second copy of the model.
@@ -377,6 +401,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
     state = game.state
     agents = sorted(state.agents, key=lambda a: SEAT_ORDER.index(a.name) if a.name in SEAT_ORDER else 99)
     role_of = {a.name: a.role for a in agents}
+    if config["kv_reads"]:
+        game_channel.players = dict(role_of)
     turn, speeches = [0], [0]
     t_start = time.time()
 
@@ -414,7 +440,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           latent_translation=config["latent_translation"] if channel != "T" else None, latent_roles=on_channel,
           latent_from=latent.latent_from(channel, config["latent_from"]),
           silent_detective=config["silent_detective"], probes=config["probes"], text_runtime=text_runtime(config),
-          speaking_order=order,
+          speaking_order=order, kv_reads=config["kv_reads"],
           backend=getattr(backend, "info", None))
 
     # Night 1 is scripted by mini_mafia.py (no model calls). Read it back from the engine's log.
@@ -467,6 +493,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
         def vote(candidates, all_players=None, discussion_rounds=2, game_state=None, _a=agent, _f=orig_vote):
             if prober:
                 prober.before_turn("vote", _a)
+            _a.llm.candidates = candidates
             target, ok = _f(candidates, all_players, discussion_rounds, game_state)
             entry = game_state.game_sequence[-1]
             call = _a.llm.last

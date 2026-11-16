@@ -33,8 +33,10 @@ penumbra = ["mafia/prompts/*.txt", "mafia/prompts/*/*.txt", "analysis/*.txt", "t
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # GPU tests run only on request (python -m pytest -m gpu): a later -m on the command line replaces this one.
-addopts = ["-m", "not gpu"]
+# The tiny tests (CPU, llama-cpp-python and a tiny random GGUF) also run only on request: python -m pytest -m tiny.
+addopts = ["-m", "not gpu and not tiny"]
 markers = [
     "gpu: needs llama-cpp-python and the model file (--model or PENUMBRA_MODEL); not run in CI",
     "slow: whole games on the real model, minutes each (deselect with -m \"gpu and not slow\")",
+    "tiny: the KV reads on a tiny random-weights GGUF on CPU (experiments/17_kv_line); needs llama-cpp-python, not run in CI",
 ]
