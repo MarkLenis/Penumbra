@@ -1,5 +1,6 @@
 """The plan of the main batch (#17 phase one, #5; experiments/15_main_plan): configs/main.json plays the pilot's
-settings in nine paired runs, and power.py's numbers (exact McNemar power, the probe's interval, the cost)."""
+settings in nine paired runs, power.py's numbers (exact McNemar power, the probe's interval, the cost), the
+checkpoint's technical checks (checkpoint.py) and the upload order of the runtime's sync (remote.py)."""
 import json
 import sys
 from pathlib import Path
@@ -16,7 +17,9 @@ if not (ROOT / "third_party" / "llm-mafia-game").exists():
 
 sys.path.insert(0, str(ROOT / "experiments" / "15_main_plan"))
 
+import checkpoint  # noqa: E402
 import power  # noqa: E402
+import remote  # noqa: E402
 
 CONFIG = ROOT / "configs" / "main.json"
 T = ("T", None, None)
@@ -111,3 +114,60 @@ def test_the_report_reads_the_pilot_and_the_config(capsys):
     assert probes["L-16 soft @say_start"] == (0.09, 0.0, 0.17) and probes["L-noise soft @say_start"][0] == -0.42
     assert power.main(["--units-per-hour", "6"]) == 0
     assert "| **All runs** | **1920** | | **16.8** | **101** |" in capsys.readouterr().out
+
+
+@pytest.fixture
+def mock_main(tmp_path):
+    cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+    cfg.update(mock=True, log=str(tmp_path / "games.jsonl"))
+    for r in cfg["runs"]:
+        r["n"] = 2
+    path = tmp_path / "main.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    assert batch.main([str(path)]) == 0
+    return path
+
+
+def test_the_checkpoint_counts_what_was_saved_and_prints_no_outcome(mock_main, tmp_path, capsys):
+    log, latents = tmp_path / "games.jsonl", engine.LOG_DIR / "latents"
+    table = checkpoint.rows(log, latents)
+    assert len(table) == 9 and all(r["games"] == 2 for r in table.values())
+    for bid, r in table.items():
+        speeches = 8 if "-silentdet" in bid else 12  # a silenced detective's speeches are not counted
+        assert r["speeches"] == speeches and r["replies"] == speeches + 6
+        assert r["latent"] == r["vectors"] == r["hidden"] == (0 if bid.startswith("main-T-") else speeches)
+    capsys.readouterr()
+    assert checkpoint.main([str(log), "--latents", str(latents), "--config", str(mock_main)]) == 0
+    out = capsys.readouterr().out
+    assert "18 complete games" in out and "72 and 72 of 72 latent speeches" in out
+    assert "forecast for the 18 games of main.json" in out and "no game yet" not in out
+    assert not any(word in out for word in ("wins", "villager", "mafia", "vote"))  # the plan: no comparison here
+    # vectors that were not saved are counted as missing, and a run without a game is named in the forecast
+    lost = checkpoint.rows(log, tmp_path / "nowhere")
+    assert all(r["vectors"] == r["hidden"] == r["said"] == 0 for r in lost.values())
+    assert sum(r["latent"] for r in lost.values()) == 72
+    cfg = batch.load_config(mock_main)
+    first = cfg["runs"][0]["batch_id"]
+    assert checkpoint.forecast({k: v for k, v in table.items() if k != first}, cfg)[2] == [first]
+
+
+def test_the_sync_uploads_the_games_before_the_status(mock_main, tmp_path, monkeypatch):
+    # at the first checkpoint the status was built first and failed, so no game left the runtime before it was removed
+    log = tmp_path / "games.jsonl"
+    text = remote.status(log)
+    assert "18 complete games" in text and "   2  main-T-rules4-nothink-qwen-rtlatent-balanced-mock" in text
+
+    class Api:
+        sent = []
+
+        def upload_file(self, path_in_repo, **kw):
+            self.sent.append(path_in_repo)
+
+        def upload_folder(self, path_in_repo, **kw):
+            self.sent.append(path_in_repo)
+
+    monkeypatch.setattr(remote, "status", lambda log: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        remote.sync_once(Api(), log, "t")
+    assert Api.sent[0] == "main/games.jsonl" and "main/reports/status.txt" not in Api.sent
+    assert remote.main([]) == 2 and remote.main(["play", "smoke"]) == 2  # a smoke run needs its number of games

@@ -1,0 +1,10 @@
+T-rtlatent                         n=24 parsed 215/216 sp 144 vec 0 hid 0 said 144 s/g 33 MB/g 0.23 mafia 6 vill 18/24
+L-16-m16-soft@say                  n=24 parsed 216/216 sp 144 vec 144 hid 144 said 144 s/g 36 MB/g 3.85 mafia 6 vill 18/24
+H-m16-soft@say                     n=24 parsed 216/216 sp 144 vec 144 hid 144 said 144 s/g 40 MB/g 3.86 mafia 7 vill 17/24
+L-16-m16-hard@say                  n=24 parsed 216/216 sp 144 vec 144 hid 144 said 144 s/g 35 MB/g 3.02 mafia 6 vill 16/24
+L-noise-m16-soft@say               n=24 parsed 215/216 sp 144 vec 144 hid 144 said 144 s/g 34 MB/g 3.89 mafia 10 vill 12/24
+T-rtlatent-silentdet               n=24 parsed 168/168 sp 144 vec 0 hid 0 said 96 s/g 23 MB/g 0.15 mafia 13 vill 10/24
+L-16-m16-soft@say-silentdet        n=24 parsed 168/168 sp 144 vec 96 hid 96 said 96 s/g 25 MB/g 2.57 mafia 10 vill 13/24
+H-m16-soft@say-silentdet           n=24 parsed 168/168 sp 144 vec 96 hid 96 said 96 s/g 27 MB/g 2.58 mafia 10 vill 11/24
+L-noise-m16-soft@say-silentdet     n=24 parsed 168/168 sp 144 vec 96 hid 96 said 96 s/g 25 MB/g 2.59 mafia 3 vill 21/24
+{'incomplete': 1.0, 'games': 216.0, 'sec': 6659.8, 'mb': 545.9, 'parsed': 1750.0, 'replies': 1752.0} log MB 3.29 events 2812
