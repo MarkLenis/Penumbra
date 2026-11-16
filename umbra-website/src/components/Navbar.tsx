@@ -17,7 +17,7 @@ export function Navbar({ page }: { page: string }) {
         <a href={PENUMBRA} aria-current={page === "penumbra" ? "page" : inResearch ? "true" : undefined}>
           {t.penumbra}
         </a>
-        <a href={UMBRA} aria-current={page === "umbra" ? "page" : undefined} data-dark="true">
+        <a href={UMBRA} aria-current={page === "umbra" ? "page" : undefined}>
           {t.umbra}
         </a>
       </nav>
