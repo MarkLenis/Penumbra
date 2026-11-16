@@ -1,0 +1,760 @@
+/* Umbra: the product's pages (main, how it works, demo, docs, limits). Always the dark zone; the same hard edges and
+   drops as the research half. Status colours: "reads" takes the alarm colour, "not read by this reader" stays
+   neutral (it is not a green light), "not checked" is dashed. */
+
+.umbra-page {
+  min-height: 100svh;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+.umbra-page .block {
+  padding-top: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+.umbra-page section.wide {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+
+.umbra-title {
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 14vw, 9rem);
+  font-weight: 900;
+  line-height: 0.85;
+  text-transform: uppercase;
+  margin: 0 0 1.25rem;
+}
+
+.umbra-state {
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  border: var(--edge) dashed currentColor;
+  padding: 0.05rem 0.35rem;
+  white-space: nowrap;
+  width: fit-content;
+}
+
+/* ---- the product's own row under the site bar ---------------------------------------------------------------- */
+.u-subnav {
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+}
+
+.u-subnav ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0;
+  border-bottom: var(--edge) solid var(--line);
+  width: max-content;
+  min-width: 100%;
+}
+
+.u-subnav a {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--fg-soft);
+  padding: 0.6rem 0.8rem;
+  white-space: nowrap;
+}
+
+.u-subnav a:hover {
+  color: var(--fg);
+}
+
+.u-subnav a[aria-current="page"] {
+  color: var(--surface);
+  background: var(--fg);
+}
+
+/* ---- type ---------------------------------------------------------------------------------------------------- */
+.u-h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.u-h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.05;
+  text-transform: uppercase;
+  margin: 2.25rem 0 0.9rem;
+}
+
+.u-small {
+  font-size: 0.875rem;
+  color: var(--fg-soft);
+}
+
+p.u-small {
+  margin: 0.4rem 0;
+}
+
+.u-big {
+  font-size: clamp(3.5rem, 12vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.u-unk {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--unlit-fg);
+  border-bottom: 1px dashed currentColor;
+}
+
+.u-ci {
+  color: var(--fg-soft);
+  font-size: 0.875em;
+}
+
+.u-q {
+  font-weight: 700;
+  margin: 0.5rem 0;
+}
+
+.u-said {
+  font-style: italic;
+}
+
+.u-secret {
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mafioso);
+}
+
+.u-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 1.5rem 0;
+}
+
+.u-actions a.btn {
+  text-decoration: none;
+  display: inline-grid;
+  place-items: center;
+}
+
+.u-local {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--fg-soft);
+}
+
+.u-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.umbra-page a {
+  color: var(--fg);
+  text-underline-offset: 3px;
+}
+
+.u-plain {
+  padding-left: 1.1rem;
+}
+
+.u-plain li {
+  margin: 0.3rem 0;
+}
+
+/* ---- cards and grids ----------------------------------------------------------------------------------------- */
+.u-card {
+  background: var(--surface);
+  border: var(--edge) solid var(--line);
+  box-shadow: var(--drop) var(--drop) 0 var(--shade);
+  padding: 1rem 1.1rem;
+  margin: 0 0 1.25rem;
+  min-width: 0;
+}
+
+.u-card-head {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0 0 0.6rem;
+}
+
+.u-card > p:last-child {
+  margin-bottom: 0;
+}
+
+.u-grid2,
+.u-grid3,
+.u-cards {
+  display: grid;
+  gap: 0 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.u-grid3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.u-cards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.u-cards .u-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.u-cards .umbra-state {
+  margin-top: auto;
+}
+
+.u-hero {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+}
+
+.u-fact .segmented {
+  margin: 0.75rem 0 0;
+}
+
+.u-list {
+  margin: 0;
+  border-top: var(--edge) solid var(--line);
+}
+
+.u-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: 0.25rem 1.25rem;
+  padding: 0.8rem 0;
+  border-bottom: var(--edge) solid var(--line);
+}
+
+.u-list dt {
+  font-weight: 700;
+}
+
+.u-list dd {
+  margin: 0;
+  color: var(--fg-soft);
+}
+
+.u-versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--edge) solid var(--line);
+}
+
+.u-versions li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  padding: 0.7rem 0;
+  border-bottom: var(--edge) solid var(--line);
+}
+
+.u-v {
+  font-weight: 700;
+}
+
+@media (max-width: 34rem) {
+  .u-list > div {
+    grid-template-columns: 1fr;
+  }
+
+  .u-versions li {
+    grid-template-columns: 3rem 1fr;
+  }
+
+  .u-versions .umbra-state {
+    grid-column: 2;
+  }
+}
+
+/* ---- the status tag: three statuses, never "safe" ------------------------------------------------------------ */
+.u-status {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.05rem 0.4rem;
+  border: var(--edge) solid var(--fg-soft);
+  color: var(--fg-soft);
+  white-space: nowrap;
+}
+
+.u-status[data-status="reads"] {
+  background: var(--mafioso);
+  border-color: var(--mafioso);
+  color: var(--on-accent);
+}
+
+.u-status[data-status="weak"] {
+  border-color: var(--instrument);
+  color: var(--instrument);
+}
+
+.u-status[data-status="not_checked"],
+.u-status[data-status="not_computed"] {
+  border-style: dashed;
+  color: var(--unlit-fg);
+  border-color: var(--unlit-fg);
+}
+
+/* ---- tables ---------------------------------------------------------------------------------------------------- */
+.u-wrap {
+  overflow-x: auto;
+  margin: 0 0 1.25rem;
+  border: var(--edge) solid var(--line);
+  background: var(--surface);
+}
+
+.u-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9375rem;
+}
+
+.u-table th {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--fg-soft);
+  border-bottom: var(--edge) solid var(--line);
+  padding: 0.55rem 0.7rem;
+  white-space: nowrap;
+}
+
+.u-table td {
+  border-bottom: 1px solid var(--surface-2);
+  padding: 0.5rem 0.7rem;
+  vertical-align: top;
+}
+
+.u-table td.u-said {
+  max-width: 26rem;
+  min-width: 14rem;
+}
+
+.u-table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---- the dashboard (demo) ------------------------------------------------------------------------------------- */
+.u-dash {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 2rem;
+  max-width: calc(76rem + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 1.5rem var(--gutter) 4rem;
+}
+
+.u-side ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: sticky;
+  top: 1rem;
+  border-left: var(--edge) solid var(--line);
+}
+
+.u-mode {
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  margin: 0 0 0.75rem;
+}
+
+.u-side-btn,
+.u-side-off {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.55rem 0.8rem;
+  min-height: 2.5rem;
+  background: none;
+  border: 0;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.u-side-btn[aria-current="page"] {
+  background: var(--fg);
+  color: var(--surface);
+}
+
+.u-side-off {
+  color: var(--unlit-fg);
+  cursor: default;
+}
+
+.u-side-off .mono {
+  font-size: 0.625rem;
+  border: 1px dashed currentColor;
+  padding: 0 0.25rem;
+  margin-left: 0.25rem;
+}
+
+.u-main {
+  min-width: 0;
+}
+
+.u-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.u-head .u-small {
+  flex: 1 1 100%;
+  margin: 0;
+  max-width: 48rem;
+}
+
+.u-tabs {
+  margin-bottom: 1.25rem;
+}
+
+.u-crumb {
+  font-size: 0.8125rem;
+  color: var(--fg-soft);
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.u-tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--edge);
+  background: var(--line);
+  border: var(--edge) solid var(--line);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.u-tab {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.5rem 0.75rem;
+  min-height: 2.5rem;
+  background: var(--surface);
+  border: 0;
+  cursor: pointer;
+}
+
+.u-tab[aria-current="page"] {
+  background: var(--fg);
+  color: var(--surface);
+}
+
+.u-tab:disabled {
+  color: var(--unlit-fg);
+  cursor: default;
+}
+
+@media (max-width: 48rem) {
+  .u-dash {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .u-side ul {
+    position: static;
+    display: flex;
+    overflow-x: auto;
+    border-left: 0;
+    border-bottom: var(--edge) solid var(--line);
+  }
+
+  .u-side-btn,
+  .u-side-off {
+    width: auto;
+    white-space: nowrap;
+  }
+}
+
+.u-picker {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 1rem;
+  max-width: 100%;
+}
+
+.u-picker select {
+  font: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  background: var(--surface);
+  color: var(--fg);
+  border: var(--edge) solid var(--line);
+  padding: 0.4rem 0.5rem;
+  min-height: 2.5rem;
+  max-width: 100%;
+}
+
+.u-passport {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0;
+  margin: 0 0 1.25rem;
+  border: var(--edge) solid var(--line);
+}
+
+.u-passport > div {
+  padding: 0.5rem 0.75rem;
+  border-right: 1px solid var(--surface-2);
+  border-bottom: 1px solid var(--surface-2);
+}
+
+.u-passport dt {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+
+.u-passport dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.u-verdict {
+  border-color: var(--mafioso);
+  margin-top: 1.25rem;
+}
+
+.u-example p {
+  margin: 0.4rem 0;
+}
+
+/* the trace: one box per place of the message, left to right */
+.u-trace {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.25rem;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.u-site {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  background: var(--surface);
+  border: var(--edge) solid var(--line);
+  box-shadow: var(--drop) var(--drop) 0 var(--shade);
+  padding: 0.9rem 1rem;
+  position: relative;
+}
+
+.u-site[data-status="reads"] {
+  border-color: var(--mafioso);
+}
+
+.u-site .u-status {
+  width: fit-content;
+}
+
+.u-step {
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+
+/* charts: AUROC from 0.5 to 1 */
+.u-chart {
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+  display: block;
+}
+
+.u-chart .u-grid {
+  stroke: var(--surface-2);
+  stroke-width: 1;
+}
+
+.u-tick {
+  fill: var(--fg-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.u-line {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+
+.u-line-lo {
+  fill: none;
+  stroke: var(--fg-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.u-dot {
+  fill: var(--fg);
+}
+
+.u-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.u-bars li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.2rem 0;
+  font-size: 0.8125rem;
+}
+
+.u-bar {
+  height: 0.8rem;
+  background: var(--surface-2);
+}
+
+.u-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--fg);
+}
+
+/* ---- how it works, docs, limits ------------------------------------------------------------------------------- */
+.u-prose {
+  max-width: 44rem;
+}
+
+.u-prose h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  text-transform: uppercase;
+  line-height: 1.05;
+  margin: 2.5rem 0 0.75rem;
+}
+
+.u-prose h3 {
+  margin: 1.5rem 0 0.4rem;
+}
+
+.u-code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  background: var(--surface);
+  border: var(--edge) solid var(--line);
+  padding: 0.8rem 1rem;
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.5;
+}
+
+.u-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+.u-steps {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  counter-reset: step;
+}
+
+.u-steps li {
+  border: var(--edge) solid var(--line);
+  background: var(--surface);
+  padding: 0.75rem 0.9rem;
+  counter-increment: step;
+}
+
+.u-steps li::before {
+  content: counter(step);
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 1;
+  margin-bottom: 0.3rem;
+}
+
+.u-eyes {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  margin: 1rem 0;
+}
+
+.u-eyes > div {
+  border: var(--edge) solid var(--line);
+  padding: 0.8rem 0.9rem;
+  background: var(--surface);
+}
+
+.u-eyes .u-big {
+  font-size: clamp(2.5rem, 8vw, 3.5rem);
+}
