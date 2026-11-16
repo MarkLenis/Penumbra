@@ -1,0 +1,45 @@
+# 1. A paired contrast per game (72 games pooled, 36 per arm)
+
+| SD of the difference | Games | 95% half-width | Smallest effect at 80% power | Go if the effect is 0.00 / 0.05 / 0.10 / 0.20 | No-go if the effect is 0 / 0.025 |
+|---|---|---|---|---|---|
+| 0.1 | 36 | ±0.033 | 0.047 | 2% / 85% / 100% / 100% | 70% / 32% |
+| 0.1 | 72 | ±0.023 | 0.033 | 2% / 99% / 100% / 100% | 98% / 56% |
+| 0.1 | 144 | ±0.016 | 0.023 | 2% / 100% / 100% / 100% | 100% / 85% |
+| 0.2 | 36 | ±0.065 | 0.093 | 2% / 32% / 85% / 100% | 0% / 0% |
+| 0.2 | 72 | ±0.046 | 0.066 | 2% / 56% / 99% / 100% | 13% / 7% |
+| 0.2 | 144 | ±0.033 | 0.047 | 2% / 85% / 100% / 100% | 70% / 32% |
+| 0.3 | 36 | ±0.098 | 0.140 | 2% / 17% / 52% / 98% | 0% / 0% |
+| 0.3 | 72 | ±0.069 | 0.099 | 2% / 29% / 81% / 100% | 0% / 0% |
+| 0.3 | 144 | ±0.049 | 0.070 | 2% / 52% / 98% / 100% | 3% / 2% |
+
+A no-go needs a half-width below 0.05: at 72 games the SD must be below 0.216; at 144, below 0.306.
+The mirror and the placebo have the detective-speaks arm only: the 36-game rows.
+
+# 2. Sampled votes under common random numbers
+
+| Mean shift of p(target) | Expected discordant pairs of 72 | Exact McNemar p if all go one way |
+|---|---|---|
+| 0.05 | 4 | 0.125 |
+| 0.10 | 7 | 0.016 |
+| 0.20 | 14 | < 0.001 |
+
+# 3. Cost
+
+Measured on the A100 with the 32B: prefill 1053 tokens/s, one decode step 25.8 ms, one K-shift 6 ms. Assumed: 25.8 ms fixed per decode call, 0.5 s per condition, notes and vote replies at their budgets (upper bounds).
+
+| Per game | Detective speaks | Detective silent |
+|---|---|---|
+| Conditions read | 8 | 4 |
+| Sampled votes | 5 | 3 |
+| Extra contexts (2 per mafioso speech, 2 per detective speech) | 8 | 4 |
+| Own cells re-decoded (s) | 0.5 | 0.3 |
+| Extra contexts (s) | 28.1 | 10.3 |
+| Reads (s) | 32.2 | 17.8 |
+| Total beyond the game (s) | 60.7 | 28.4 |
+
+| Rates | Seconds per game, speaks / silent (game + reads) | Batch (h) | Units at 12.5/h | Units at 6/h | Smoke run, 2 games per run (h) |
+|---|---|---|---|---|---|
+| as measured | 92 / 53 | 1.45 | 18 | 9 | 0.08 |
+| half as fast | 179 / 105 | 2.84 | 36 | 17 | 0.16 |
+
+The games alone: 0.56 h. The session start is already paid.

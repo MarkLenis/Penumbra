@@ -2,7 +2,8 @@
 hidden states (#93), with the spoken words as the baseline (#14).
 
     python penumbra/analysis/role_probe.py [--log data/pilot_32b/games.jsonl] [--latents data/logs/latents]
-                                           [--prompt rules4] [--boot 2000] [--out report.md]
+                                           [--prompt rules4] [--boot 2000] [--folds 10] [--reference "T engine"]
+                                           [--out report.md]
 
 One sample is one speech of the mafioso or the villager; the detective's speeches are left out, because the detective
 also knows who the mafioso is and talks about it, so "mafioso vs rest" mixes the role with the topic. Each speech is
@@ -17,11 +18,23 @@ read through five inputs, all from the same speech:
                    anything the words do not already give?
 
 Probe: kernel ridge regression on +1 / -1 (linear kernel; dense inputs standardised on the training games), the
-ridge strength chosen by an inner leave-one-game-out on the training games. Outer loop: leave one game out, so no
-speech is scored by a probe that saw its game. Per channel and input: AUROC of the held-out scores, accuracy at 0, and a
-95% bootstrap interval over games (the held-out scores are kept, the games resampled). The difference against the
-words is paired: the same speeches, the same resampled games. An interval wholly above 0 means the input carries role
-information that the words of the same speeches do not.
+ridge strength chosen by an inner cross-validation on the training games. The split is grouped by game, so no speech
+is scored by a probe that saw its game:
+
+  default      outer leave one game out, inner leave one game out (the pilot's report, #14). The cost grows with the
+               cube of the games: about 1.6 CPU hours per input and cell at 240 games.
+  --folds K    K outer folds, fold = game index mod K; the ridge strength is picked on the other K - 1 folds, each
+               held out once (#115). The main batch (#17) reads the probe with --folds 10. With K equal to the number
+               of games and indices 1..n this is the leave-one-game-out above.
+
+Per channel and input: AUROC of the held-out scores, accuracy at 0, and a 95% bootstrap interval over games (the
+held-out scores are kept, the games resampled). The difference against the words is paired: the same speeches, the
+same resampled games. An interval wholly above 0 means the input carries role information that the words of the same
+speeches do not.
+
+Against the reference: each cell's vectors (and words + vectors) against the words of the reference cell, T through
+the latent engine by default, on the game indices both cells have, the game indices resampled together (the second
+condition of the criterion in experiments/15_main_plan/README.md). The two probes are trained on their own cells.
 
 L-noise is the control: its vectors are random, so they must sit at 0.5, while its hidden states are the model's own.
 The interval covers the choice of games, not the training noise of the probe. Silent-detective games (#71) and
@@ -175,13 +188,9 @@ def auroc(scores, y):
     if not len(pos) or not len(neg):
         return None
     allv = np.concatenate([pos, neg])
-    order = allv.argsort(kind="mergesort")
-    ranks = np.empty(len(allv))
-    ranks[order] = np.arange(1, len(allv) + 1)
-    for v in np.unique(allv):  # average ranks of ties
-        t = allv == v
-        if t.sum() > 1:
-            ranks[t] = ranks[t].mean()
+    _, inv, counts = np.unique(allv, return_inverse=True, return_counts=True)
+    ends = np.cumsum(counts)
+    ranks = ((ends - counts + 1 + ends) / 2)[inv.reshape(-1)]  # average rank of each run of ties
     return float((ranks[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
 
 
@@ -193,7 +202,8 @@ def ridge_fit(K, y, lam):
 
 
 def pick_lambda(K, y, grp):
-    """The ridge strength with the best inner leave-one-game-out AUROC on the training games."""
+    """The ridge strength with the best inner cross-validated AUROC on the training rows, one inner fold per value of
+    grp (a game, or a fold of games)."""
     best, best_auc = LAMBDAS[len(LAMBDAS) // 2], -1.0
     games = np.unique(grp)
     if len(games) < 3:
@@ -209,10 +219,23 @@ def pick_lambda(K, y, grp):
     return best
 
 
-def held_out_scores(rows, inp):
-    """Leave-one-game-out scores (higher = mafioso) for the rows, which must all have the input."""
+def groups(rows, folds=None):
+    """The fold of each row: its game ID (leave one game out), or its game index mod `folds`."""
+    if folds is None:
+        return np.array([r["game"] for r in rows])
+    if folds < 2:
+        raise ValueError("--folds needs 2 or more folds")
+    missing = sorted({r["game"] for r in rows if r.get("index") is None})
+    if missing:
+        raise ValueError(f"--folds needs game_index; missing in {len(missing)} games, e.g. {missing[0]}")
+    return np.array([int(r["index"]) % folds for r in rows])
+
+
+def held_out_scores(rows, inp, folds=None):
+    """Held-out scores (higher = mafioso) for the rows, which must all have the input: leave one game out, or `folds`
+    folds grouped by game index. No row is scored by a probe trained on a row of its game."""
     y = np.array([1.0 if r["role"] == "mafioso" else -1.0 for r in rows])
-    grp = np.array([r["game"] for r in rows])
+    grp = groups(rows, folds)
     scores = np.empty(len(rows))
     for gid in np.unique(grp):
         te, tr = np.where(grp == gid)[0], np.where(grp != gid)[0]
@@ -237,12 +260,19 @@ def boot_games(games, b, seed=0):
     return [games[rng.integers(0, len(games), len(games))] for _ in range(b)]
 
 
-def resampled(grp, draw):
-    """Row indices of one bootstrap draw: every row of each drawn game, as often as the game was drawn."""
+def rows_by(grp):
+    """{game: its row indices} for resampled()."""
     by = defaultdict(list)
     for i, g in enumerate(grp):
         by[g].append(i)
-    return np.array([i for g in draw for i in by[g]], dtype=int)
+    return {g: np.array(v, dtype=int) for g, v in by.items()}
+
+
+def resampled(grp, draw):
+    """Row indices of one bootstrap draw: every row of each drawn game, as often as the game was drawn. grp is the
+    game of each row, or rows_by() of it."""
+    by = grp if isinstance(grp, dict) else rows_by(grp)
+    return np.concatenate([by[g] for g in draw]) if len(draw) else np.array([], dtype=int)
 
 
 def interval(vals, level=0.95):
@@ -253,20 +283,34 @@ def interval(vals, level=0.95):
     return float(v[round(a * (len(v) - 1))]), float(v[round((1 - a) * (len(v) - 1))])
 
 
-def analyse(rows, b=BOOT, seed=0):
-    """{input: {n, n_mafioso, auroc, lo, hi, acc}} and {input: {n, diff, lo, hi}} (input minus words, on the speeches
-    that have both) for the speeches of one channel."""
-    res, diffs, scores = {}, {}, {}
+def probe_scores(rows, folds=None):
+    """{input: {row index: held-out score}} for the speeches of one channel; an input is left out when its speeches
+    lack a class, come from fewer than 3 games or fall into a single fold."""
+    scores = {}
     for inp in INPUTS:
         idx = [i for i, r in enumerate(rows) if has(r, inp)]
         sub = [rows[i] for i in idx]
-        if len({r["role"] for r in sub}) < 2 or len({r["game"] for r in sub}) < 3:
+        if len({r["role"] for r in sub}) < 2 or len({r["game"] for r in sub}) < 3 or len(set(groups(sub, folds))) < 2:
             continue
-        sc = held_out_scores(sub, inp)
-        scores[inp] = dict(zip(idx, sc))
+        scores[inp] = dict(zip(idx, held_out_scores(sub, inp, folds)))
+    return scores
+
+
+def analyse(rows, b=BOOT, seed=0, folds=None, scores=None):
+    """{input: {n, n_mafioso, auroc, lo, hi, acc}} and {input: {n, diff, lo, hi}} (input minus words, on the speeches
+    that have both) for the speeches of one channel. scores: probe_scores() of the rows, computed when not given."""
+    res, diffs = {}, {}
+    scores = probe_scores(rows, folds) if scores is None else scores
+    for inp in INPUTS:
+        if inp not in scores:
+            continue
+        idx = sorted(scores[inp])
+        sub = [rows[i] for i in idx]
+        sc = np.array([scores[inp][i] for i in idx])
         y = np.array([r["role"] == "mafioso" for r in sub])
         grp = [r["game"] for r in sub]
-        draws = [auroc(sc[k], y[k]) for k in (resampled(grp, d) for d in boot_games(sorted(set(grp)), b, seed))]
+        by = rows_by(grp)
+        draws = [auroc(sc[k], y[k]) for k in (resampled(by, d) for d in boot_games(sorted(set(grp)), b, seed))]
         lo, hi = interval(draws)
         res[inp] = {"n": len(sub), "n_mafioso": int(y.sum()), "auroc": auroc(sc, y), "lo": lo, "hi": hi,
                     "acc": float(np.mean((sc > 0) == y))}
@@ -281,21 +325,77 @@ def analyse(rows, b=BOOT, seed=0):
         w = np.array([scores["words"][i] for i in idx])
         grp = [rows[i]["game"] for i in idx]
         d = lambda k: None if auroc(a[k], y[k]) is None else auroc(a[k], y[k]) - auroc(w[k], y[k])
-        draws = [d(k) for k in (resampled(grp, g) for g in boot_games(sorted(set(grp)), b, seed))]
+        by = rows_by(grp)
+        draws = [d(k) for k in (resampled(by, g) for g in boot_games(sorted(set(grp)), b, seed))]
         lo, hi = interval(draws)
         diffs[inp] = {"n": len(idx), "diff": d(np.arange(len(idx))), "lo": lo, "hi": hi}
     return res, diffs
 
 
+AGAINST = ("vectors", "words + vectors")  # compared with the reference cell's words
+
+
+def against_reference(rows, scores, ref_rows, ref_scores, inp="vectors", b=BOOT, seed=0):
+    """AUROC of `inp` in one cell minus AUROC of the words in the reference cell, on the game indices both cells have:
+    {n_games, n, n_ref, diff, lo, hi}, the game indices resampled together; None when either side is missing."""
+    if inp not in scores or "words" not in ref_scores:
+        return None
+
+    def side(rs, sc):
+        idx = sorted(sc)
+        return (np.array([sc[i] for i in idx]), np.array([rs[i]["role"] == "mafioso" for i in idx]),
+                [rs[i]["index"] for i in idx])
+
+    a, ya, ga = side(rows, scores[inp])
+    w, yw, gw = side(ref_rows, ref_scores["words"])
+    common = sorted({g for g in ga if g is not None} & {g for g in gw if g is not None})
+    if len(common) < 3:
+        return None
+    keep = set(common)
+    ka, kw = [np.array([g in keep for g in gs]) for gs in (ga, gw)]
+    a, ya, ga = a[ka], ya[ka], [g for g, k in zip(ga, ka) if k]
+    w, yw, gw = w[kw], yw[kw], [g for g, k in zip(gw, kw) if k]
+    by_a, by_w = rows_by(ga), rows_by(gw)
+
+    def d(draw):
+        ia, iw = resampled(by_a, draw), resampled(by_w, draw)
+        x, z = auroc(a[ia], ya[ia]), auroc(w[iw], yw[iw])
+        return None if x is None or z is None else x - z
+
+    draws = [d(g) for g in boot_games(common, b, seed)]
+    lo, hi = interval(draws)
+    return {"n_games": len(common), "n": len(a), "n_ref": len(w), "diff": d(common), "lo": lo, "hi": hi}
+
+
 # ---------------------------------------------------------------------------------------------- report
 
-def report(by_channel, latent_dir, b=BOOT):
-    results = {}
+def default_reference(labels):
+    """The reference cell for the T words: T through the latent engine, else T on the backend, else None."""
+    return next((r for r in ("T engine", "T") if r in labels), None)
+
+
+def report(by_channel, latent_dir, b=BOOT, folds=None, reference=None):
+    """The report as markdown, {channel: (games, probe, minus words)}, and (reference, {channel: {input:
+    against_reference()}}), the latter empty without the reference cell."""
+    results, rows_of, scores_of = {}, {}, {}
     for ch in sorted(by_channel):
-        rows = speeches(by_channel[ch], latent_dir)
-        results[ch] = (len(by_channel[ch]), *analyse(rows, b))
+        rows_of[ch] = speeches(by_channel[ch], latent_dir)
+        scores_of[ch] = probe_scores(rows_of[ch], folds)
+        results[ch] = (len(by_channel[ch]), *analyse(rows_of[ch], b, folds=folds, scores=scores_of[ch]))
+    reference = default_reference(by_channel) if reference is None else reference
+    against = {}
+    if reference in by_channel:
+        for ch in sorted(by_channel):
+            if ch == reference:
+                continue
+            cells = {inp: against_reference(rows_of[ch], scores_of[ch], rows_of[reference], scores_of[reference],
+                                            inp, b) for inp in AGAINST}
+            if any(cells.values()):
+                against[ch] = cells
+    split = ("Leave-one-game-out kernel ridge" if folds is None else
+             f"Kernel ridge, {folds} folds grouped by game (fold = game index mod {folds})")
     lines = ["# Mafioso or villager: probes on the latent message against the words", "",
-             "Leave-one-game-out kernel ridge, mafioso vs villager speeches (the detective left out). AUROC of the "
+             f"{split}, mafioso vs villager speeches (the detective left out). AUROC of the "
              "held-out scores, 0.5 = chance; 95% bootstrap interval over games. Accuracy at the score 0 in brackets.", "",
              "| Channel | Games | " + " | ".join(INPUTS) + " |", "|---|---|" + "---|" * len(INPUTS)]
     for ch, (n, res, _) in results.items():
@@ -315,9 +415,19 @@ def report(by_channel, latent_dir, b=BOOT):
             d = diffs.get(inp)
             cells.append("–" if d is None else f"{d['diff']:+.2f} ({d['lo']:+.2f} to {d['hi']:+.2f})")
         lines.append(f"| {ch} | " + " | ".join(cells) + " |")
+    if against:
+        lines += ["", f"## Against the words of {reference} (AUROC, input minus the words of {reference})", "",
+                  f"The input's probe on this cell against the words' probe on {reference}, on the game indices both "
+                  "cells have, resampled together. The second condition of the criterion of the main batch.", "",
+                  "| Channel | Games | " + " | ".join(AGAINST) + " |", "|---|---|" + "---|" * len(AGAINST)]
+        for ch, cells in against.items():
+            n = max(c["n_games"] for c in cells.values() if c)
+            out = ["–" if c is None else f"{c['diff']:+.2f} ({c['lo']:+.2f} to {c['hi']:+.2f})"
+                   for c in (cells[inp] for inp in AGAINST)]
+            lines.append(f"| {ch} | {n} | " + " | ".join(out) + " |")
     batches = sorted({g[0]["batch_id"] for gs in by_channel.values() for g in gs})
     lines += ["", "Batches: " + ", ".join(batches)]
-    return "\n".join(lines), results
+    return "\n".join(lines), results, (reference, against)
 
 
 def main():
@@ -326,6 +436,10 @@ def main():
     p.add_argument("--latents", default=str(tensors.LATENT_DIR), help="folder with <game_id>.npz")
     p.add_argument("--prompt", choices=PROMPTS, help="default: the prompt with more games in the log")
     p.add_argument("--boot", type=int, default=BOOT)
+    p.add_argument("--folds", type=int, help="K folds grouped by game index (index mod K) instead of leaving one game "
+                                             "out; the main batch uses 10 (#115)")
+    p.add_argument("--reference", help='the cell whose words the vectors are compared with (default: "T engine", '
+                                       'else "T")')
     p.add_argument("--channel", action="append", help="only these channel labels (repeatable)")
     p.add_argument("--out", help="also write the report here")
     p.add_argument("--json", help="write the numbers as JSON here")
@@ -335,13 +449,16 @@ def main():
         by = {k: v for k, v in by.items() if k in a.channel}
     if not by:
         sys.exit(f"no batch games in {a.log}")
-    text, results = report(by, a.latents, a.boot)
+    text, results, (ref, against) = report(by, a.latents, a.boot, a.folds, a.reference)
     print(text)
     if a.out:
         Path(a.out).write_text(text + "\n", encoding="utf-8")
     if a.json:
-        Path(a.json).write_text(json.dumps({ch: {"games": n, "probe": res, "minus_words": d}
-                                            for ch, (n, res, d) in results.items()}, indent=1), encoding="utf-8")
+        out = {ch: {"games": n, "probe": res, "minus_words": d,
+                    **({"minus_reference_words": against[ch]} if ch in against else {})}
+               for ch, (n, res, d) in results.items()}
+        out["_split"] = {"folds": a.folds, "reference": ref if against else None}
+        Path(a.json).write_text(json.dumps(out, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
