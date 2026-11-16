@@ -80,7 +80,7 @@ DESIGN_CARDS = (
      "match": {"channel": "L-16", "latent_translation": "hard", "latent_from": "say_start"}},
     {"id": "l16_prompt", "status": "set up", "waits_for": [83],
      "match": {"channel": "L-16", "latent_translation": "soft", "latent_from": None}},
-    {"id": "h", "status": "set up", "waits_for": [83, 17], "match": {"channel": "H", "latent_from": None}},
+    {"id": "h", "status": "set up", "waits_for": [83, 17], "match": {"channel": "H", "latent_from": "say_start"}},  # #107
     {"id": "noise", "status": "set up", "waits_for": [83, 17], "match": {"channel": "L-noise"}},
     {"id": "silent", "status": "set up", "waits_for": [17], "match": {"silent_detective": True}},
     {"id": "single_role", "status": "set up", "waits_for": [17], "match": None},

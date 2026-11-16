@@ -19,7 +19,7 @@
   },
   "design": {
    "batches": [],
-   "bytes": 9197,
+   "bytes": 9232,
    "label": "setup"
   },
   "game_32b": {
@@ -189,7 +189,7 @@
   }
  },
  "sources": {
-  "configs/main.example.json": "53b3125d97ff57f60905b7a85886459eba32ec574b3d939bf3c8ff0e5048a8be",
+  "configs/main.example.json": "88a72bc1377eab7ae8373f8ebc8830921691b0294673da3558f7edde8a98d4d9",
   "configs/pilot_32b.json": "ec4a617fe2b1aea4c37e78501a03d0272cc77a5d4e6d60cb8c26824375951633",
   "data/moe/games.jsonl": "99c34eefaba88e075d67756b6184a5fe450e0922f30376f86a0e58b0d2d74834",
   "data/pilot/games.jsonl": "253baf8752a90a71e436adc8145d934bb6648da56c24adfe33ea9c117b31b583",

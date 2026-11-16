@@ -97,7 +97,7 @@
    "main_runs": [
     {
      "channel": "H",
-     "latent_from": null,
+     "latent_from": "say_start",
      "latent_translation": "soft",
      "n": 300,
      "silent_detective": false,
@@ -107,7 +107,7 @@
    "pilot_runs": [
     {
      "channel": "H",
-     "latent_from": null,
+     "latent_from": "say_start",
      "latent_translation": "soft",
      "n": 30,
      "silent_detective": false,
@@ -185,7 +185,7 @@
     },
     {
      "channel": "H",
-     "latent_from": null,
+     "latent_from": "say_start",
      "latent_translation": "soft",
      "n": 150,
      "silent_detective": true,
@@ -287,7 +287,7 @@
    },
    {
     "channel": "H",
-    "latent_from": null,
+    "latent_from": "say_start",
     "latent_translation": "soft",
     "n": 300,
     "silent_detective": false,
@@ -335,7 +335,7 @@
    },
    {
     "channel": "H",
-    "latent_from": null,
+    "latent_from": "say_start",
     "latent_translation": "soft",
     "n": 150,
     "silent_detective": true,
@@ -523,7 +523,7 @@
   },
   {
    "path": "configs/main.example.json",
-   "sha256": "53b3125d97ff57f60905b7a85886459eba32ec574b3d939bf3c8ff0e5048a8be"
+   "sha256": "88a72bc1377eab7ae8373f8ebc8830921691b0294673da3558f7edde8a98d4d9"
   }
  ]
 }
