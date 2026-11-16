@@ -55,12 +55,14 @@ configs/aa_runtime.json plays T on both runtimes with the same seeds (experiment
 speaking_order (#72): "random" (default) lets the engine shuffle the players before each discussion round;
 "balanced" gives round 1 of game i the (i mod 6)-th order of (mafioso, detective, villager) and round 2 the same
 order rotated by one (engine.balanced_orders), so a run of a multiple of 6 games has every role speak last equally
-often. configs/main.example.json uses "balanced".
+often. configs/main.example.json uses "balanced". configs/main.json is phase one of the main batch on Qwen3-32B
+(#17; the plan, the power analysis and the cost are in experiments/15_main_plan).
 latent_translation: "identity" (default), "soft" or "hard" (the embedding of the most likely token: soft's content
 on the carrier of ordinary tokens, #81). latent_from (#81): where a speech's latent steps start; null (default) keeps
 the channel's own: "say" on H (after the spoken line, #69), "prompt" on the other latent channels (end of the
 prompt). "say_start" starts them at the start of the SAY: line, after the private notes, on L-16, L-noise and H;
 "say" is H's only; L-thought and L-full take neither. configs/channel_check.json has the 2 x 2 of carrier and content.
+The main batch plays H only with "say_start" (#106): on the 32B the latents after the line are junk.
 The start event records latent_from: an H run logged before #69, whose latent steps started at the end of the
 prompt, is refused instead of resumed; give it a new "name".
 A run may also set "name" (replaces the settings label in its batch_id, e.g. to repeat the same settings) and

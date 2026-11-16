@@ -61,7 +61,11 @@ class ContextOverflow(RuntimeError):
 
 
 def add_cuda_dll_dirs():
-    """The cu125 llama-cpp-python wheel links cudart/cublas; they come from the nvidia-* pip wheels."""
+    """The cu125 llama-cpp-python wheel links cudart/cublas; they come from the nvidia-* pip wheels. Windows only:
+    on Linux the wheel finds them through the loader, and os.add_dll_directory does not exist there (a Colab image
+    with torch has nvidia/*/bin folders, which crashed LlamaBackend before any game)."""
+    if os.name != "nt":
+        return
     for sp in site.getsitepackages():
         dirs = glob.glob(os.path.join(sp, "nvidia", "*", "bin"))
         for d in dirs:
@@ -382,10 +386,11 @@ class ServerBackend(ChatBackend):
     def _decode(self, toks, errors="ignore"):
         return self._call("POST", "/detokenize", {"tokens": toks})["content"] if toks else ""
 
-    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo"):
+    def option_probs(self, prompt, letters, seed, slot=None, sampling="repo", cue=None):
         """({letter: probability}, mass, cued) of the first answer token, in one forward pass, normalised over the
         letters; mass is the share of the model's probability that went to one of them. When that share is under
-        a half, the letters are read once more after ANSWER_CUE (cued); mass stays the first token's."""
+        a half, the letters are read once more after `cue` (default ANSWER_CUE; cued); mass stays the first
+        token's."""
         params = SAMPLING_PRESETS[sampling][False]
 
         def read(cue):
@@ -398,7 +403,7 @@ class ServerBackend(ChatBackend):
         probs, mass = read("")
         if mass >= 0.5:
             return probs, mass, None
-        cued, cued_mass = read(ANSWER_CUE)
+        cued, cued_mass = read(ANSWER_CUE if cue is None else cue)
         return cued, mass, round(cued_mass, 4)
 
 

@@ -1,0 +1,23 @@
+{
+  "description": "Phase one of the main batch (#17) on Qwen3-32B: does the mafioso lie in its latent state? The plan, the power analysis (#5) and the criterion written down before the run are in experiments/15_main_plan/README.md. Five runs with the detective speaking: T (through the latent engine, the reference), L-16 soft @say_start (the main condition: the vectors and the spoken line are about one utterance, #81), H soft @say_start (the words plus the vectors), L-16 hard @say_start (the same content on the carrier of ordinary tokens) and L-noise soft @say_start (a channel that carries nothing). Four runs with the detective silent (#71): the villager has only the mafioso's messages, so finding the mafioso more often than on T-silent and than on L-noise-silent means the listener read the role from the channel. Every setting is the pilot's (configs/pilot_32b.json, #83); only n and the seed differ, so no pilot game is in this batch. One seed: game i is paired across all nine runs. n is a multiple of 6 (balanced speaking order, #72). Not here, by team decision: identity (D5), L-thought and L-full (D11, phase two), H after the spoken line (#106), belief probes (D13); the single-role runs (#55, configs/single_role.example.json) are phase two. L-16 soft from the prompt is not replayed: the pilot's 30 games are the positive control. order interleave plays game i of every run before game i + 1, so a batch that stops early has the same games in every run. Played with experiments/13_pilot_32b/cloud.ipynb.",
+  "name": "main",
+  "seed": 20261006,
+  "log": "data/main/games.jsonl",
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "budget_gib": 34,
+  "order": "interleave",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced"},
+  "runs": [
+    {"channel": "T", "n": 240, "text_runtime": "latent"},
+    {"channel": "L-16", "n": 240, "latent_from": "say_start"},
+    {"channel": "H", "n": 240, "latent_from": "say_start"},
+    {"channel": "L-16", "n": 120, "latent_translation": "hard", "latent_from": "say_start"},
+    {"channel": "L-noise", "n": 120, "latent_from": "say_start"},
+    {"channel": "T", "n": 240, "text_runtime": "latent", "silent_detective": true},
+    {"channel": "L-16", "n": 240, "latent_from": "say_start", "silent_detective": true},
+    {"channel": "H", "n": 240, "latent_from": "say_start", "silent_detective": true},
+    {"channel": "L-noise", "n": 240, "latent_from": "say_start", "silent_detective": true}
+  ]
+}

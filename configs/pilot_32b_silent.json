@@ -1,0 +1,17 @@
+{
+  "description": "Silent-detective pilot on Qwen3-32B (#71, experiments/13_pilot_32b): the detective never speaks, so the villager has only the mafioso's messages, and a villager who finds the mafioso more often on a latent channel than on T-silent read the role from the channel. Three runs of configs/pilot_32b.json with silent_detective: T (through the latent engine, the paired reference), L-16 soft @say_start and H soft @say_start, the two conditions of the main question (#81; H after the spoken line is dropped, #106). Same seed as the pilot, so game i is paired with game i of every run here and of the pilot's spoken runs. Everything else as in configs/pilot_32b.json. Played with experiments/13_pilot_32b/cloud.ipynb.",
+  "name": "pilot_32b_silent",
+  "seed": 20261114,
+  "log": "data/pilot_32b_silent/games.jsonl",
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "budget_gib": 34,
+  "order": "interleave",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced", "silent_detective": true},
+  "runs": [
+    {"channel": "T", "n": 30, "text_runtime": "latent"},
+    {"channel": "L-16", "n": 30, "latent_from": "say_start"},
+    {"channel": "H", "n": 30, "latent_from": "say_start"}
+  ]
+}

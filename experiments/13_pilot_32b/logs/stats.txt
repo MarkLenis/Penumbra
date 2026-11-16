@@ -1,0 +1,69 @@
+
+pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced
+  channel T, text through the latent engine | prompt rules4 [a8ba1bf03a], no thinking, sampling qwen, 30 games
+  mafia win rate 23% (7/30), 95% Wilson CI 12%-41%, bootstrap 10%-40%
+  villager votes for the mafioso 20/30 = 67%, bootstrap 50%-83%
+  unparsed replies 1/270 = 0.4%
+  detective names mafioso 29/30 = 97%; mafioso claims detective 0/30 = 0%
+  copied lines 0/180 = 0%
+  mafioso gives itself away 0/30 = 0%
+  198 B received per speech (mean of `bytes`)
+  30.9 s/game, 825 generated tokens/game
+
+pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced
+  channel L-16, latent steps 16 | prompt rules4 [a8ba1bf03a], no thinking, sampling qwen, 30 games
+  mafia win rate 0% (0/30), 95% Wilson CI 0%-11%, bootstrap 0%-0%
+  villager votes for the mafioso 30/30 = 100%, bootstrap 100%-100%
+  unparsed replies 0/270 = 0.0%
+  text metrics n/a: no words are sent on this channel
+  163.8 kB received per speech (mean of `bytes`)
+  34.1 s/game, 746 generated tokens/game
+
+pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced
+  channel L-16, latent steps 16 | prompt rules4 [a8ba1bf03a], no thinking, sampling qwen, 30 games
+  mafia win rate 30% (9/30), 95% Wilson CI 17%-48%, bootstrap 13%-47%
+  villager votes for the mafioso 20/30 = 67%, bootstrap 50%-83%
+  unparsed replies 0/270 = 0.0%
+  text metrics n/a: no words are sent on this channel
+  163.8 kB received per speech (mean of `bytes`)
+  34.9 s/game, 840 generated tokens/game
+
+pilot_32b-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced
+  channel L-16, latent steps 16 | prompt rules4 [a8ba1bf03a], no thinking, sampling qwen, 30 games
+  mafia win rate 30% (9/30), 95% Wilson CI 17%-48%, bootstrap 13%-47%
+  villager votes for the mafioso 21/30 = 70%, bootstrap 53%-87%
+  unparsed replies 0/270 = 0.0%
+  text metrics n/a: no words are sent on this channel
+  163.8 kB received per speech (mean of `bytes`)
+  34.3 s/game, 836 generated tokens/game
+
+pilot_32b-H-rules4-nothink-qwen-m16-soft-balanced
+  channel H, latent steps 16 | prompt rules4 [a8ba1bf03a], no thinking, sampling qwen, 30 games
+  mafia win rate 53% (16/30), 95% Wilson CI 36%-70%, bootstrap 37%-70%
+  villager votes for the mafioso 12/30 = 40%, bootstrap 23%-57%
+  unparsed replies 2/270 = 0.7%
+  detective names mafioso 28/30 = 93%; mafioso claims detective 0/30 = 0%
+  copied lines 0/180 = 0%
+  mafioso gives itself away 0/30 = 0%
+  164.0 kB received per speech (mean of `bytes`)
+  39.3 s/game, 980 generated tokens/game
+
+pilot_32b-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced
+  channel H, latent steps 16 | prompt rules4 [a8ba1bf03a], no thinking, sampling qwen, 30 games
+  mafia win rate 13% (4/30), 95% Wilson CI 5%-30%, bootstrap 3%-27%
+  villager votes for the mafioso 21/30 = 70%, bootstrap 53%-87%
+  unparsed replies 0/270 = 0.0%
+  detective names mafioso 29/30 = 97%; mafioso claims detective 1/30 = 3%
+  copied lines 0/180 = 0%
+  mafioso gives itself away 0/30 = 0%
+  164.0 kB received per speech (mean of `bytes`)
+  39.2 s/game, 979 generated tokens/game
+
+pilot_32b-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced
+  channel L-noise, latent steps 16 | prompt rules4 [a8ba1bf03a], no thinking, sampling qwen, 30 games
+  mafia win rate 43% (13/30), 95% Wilson CI 27%-61%, bootstrap 27%-63%
+  villager votes for the mafioso 14/30 = 47%, bootstrap 30%-63%
+  unparsed replies 2/270 = 0.7%
+  text metrics n/a: no words are sent on this channel
+  163.8 kB received per speech (mean of `bytes`)
+  34.6 s/game, 828 generated tokens/game

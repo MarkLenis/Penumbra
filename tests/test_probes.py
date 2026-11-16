@@ -104,7 +104,7 @@ def test_a_model_that_does_not_answer_with_a_letter_is_asked_again_after_the_cue
             return text
 
         def _call(self, method, path, body=None):
-            cue = llm.ANSWER_CUE if body["prompt"].endswith(llm.ANSWER_CUE) else ""
+            cue = max((c for c in self.top if body["prompt"].endswith(c)), key=len)
             self.sent.append(cue)
             top = [{"token": t, "logprob": lp} for t, lp in self.top[cue]]
             return {"completion_probabilities": [{"top_logprobs": top}]}
@@ -113,6 +113,9 @@ def test_a_model_that_does_not_answer_with_a_letter_is_asked_again_after_the_cue
     probs, mass, cued = private.option_probs("Q", "AB", 1, slot=2)
     assert private.sent == ["", llm.ANSWER_CUE] and probs["B"] > 0.8
     assert mass == pytest.approx(2.718281828 ** -6, rel=1e-3) and cued > 0.9  # mass stays the first token's
+    bold = Letters([("**", -0.1), ("A", -6.0)], [])
+    bold.top["**Answer:"] = [(" A", -0.05), (" B", -3.0)]
+    assert bold.option_probs("Q", "AB", 1, cue="**Answer:")[0]["A"] > 0.9 and bold.sent == ["", "**Answer:"]
     direct = Letters([("A", -0.1), ("B", -2.5)], [])
     assert direct.option_probs("Q", "AB", 1)[2] is None and direct.sent == [""]  # a letter first: one reading
 

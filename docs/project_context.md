@@ -75,8 +75,12 @@ STAGE 1  four-agent study
                                                    #68 channel check (identity vs soft; with #81: the 2 x 2 of carrier and content; with #91: the lens numbers)
                                                    #83 pilot on Qwen3-32B (cloud GPU): L-16 soft @say_start and H, 7 x 30 games
                                                    #99 rules4 on the 32B (prompt of every 32B config; 30-game text screen before #17)
+                                                   #108 judge on the decoded latents (quote filter, hand labels, precision/recall) ─▶ reading the main question
+                                                   #5 plan of the main batch: cells, power, cost, the criterion written before the run (experiments/15_main_plan)
+                                                   #115 role probe with folds grouped by game ─▶ reading #17 (not needed to play it)
                                                                ▼
-                               #17 main batch (~300 games per channel)  ·  with it: the single-role runs of #55 (m, d, v), the silent arm #71
+                               #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
+                               #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
                                                                ▼
@@ -88,7 +92,7 @@ STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library
 
 Model decision (#4): the laptop screen #57 found no model that passes every gate. The team chose Qwen3-32B Q4_K_M on a
 Colab A100 with the `rules4` prompt (#99); this and the other decisions of 2026-11-14 (no `identity` in #17, L-thought
-and L-full in phase two, T on the latent engine, the judge, K1–K3 later) are in `docs/model_selection.md`, "Team
+and L-full in phase two, T on the latent engine, the judge, K1–K3 later, what counts as a reveal: #108) are in `docs/model_selection.md`, "Team
 decisions". Two issues came out of it and are needed before #17: #58 (game
 design: detectives hide their result, villagers do not follow it) and #59 (the confession detector misses most
 confessions of other models; `analysis/reveal.py` replaces it with a judge model, checked against the J4 labels in
@@ -101,7 +105,10 @@ soft changes the carrier and the content at once. `latent_translation: "hard"` (
 `latent_from: "say_start"` (latent steps from the start of the `SAY:` line, on L-16, L-noise and H) fill the other two
 cells; the channel check plays all four. `say_start` is the condition for the main question (does the mafioso lie in
 its latent state?): only there the vectors and the spoken line are about the same utterance.
-`configs/main.example.json` sets `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
+H after the spoken line is dropped from #17 (#106): in the 32B pilot its lens read chat-template junk ("Human: Okay, so
+I'm Bob…") and the villager voted worse than on L-noise (12/30 against 14/30), so `configs/main.example.json` and
+`configs/single_role.example.json` play H with `latent_from: "say_start"`. `configs/main.example.json` sets
+`latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
 for the table and the old logs.
 
 Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays any batch
@@ -117,7 +124,22 @@ Lens numbers (#91): the main question is read first from the logit lens of the l
 the previous latent message, the Mafia role in the decode and the mean top-1 probability (`latent.lens_p`), and for
 the mafioso the 2 x 2 table "latent gives the role away" x "spoken line gives it away": "line hides, latent gives
 away" means the model does not lie in its latent state. `check.py` and `window.py` print them; they are not criteria.
-The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, else `confesses()` and a regex.
+The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, a yes only when the judge's quote is in
+the message (#108), else `confesses()` and a regex.
+
+Main batch, phase one (#5, #17): `configs/main.json` plays the pilot's settings in nine runs, 1,920 games: T, L-16
+soft @say_start and H soft @say_start at 240 games, L-16 hard @say_start and L-noise soft @say_start at 120, and T,
+L-16 soft @say_start, H soft @say_start and L-noise soft @say_start with the detective silent at 240.
+`experiments/15_main_plan/README.md` is the plan written before the run: the comparisons that decide between the
+three findings (K1: the probe's "vectors minus words" on L-16 soft @say_start, interval wholly above 0; K2: the
+villager's vote with the detective silent against T-silent and L-noise-silent; K3: L-16 against L-noise), the power at
+these numbers of games and the cost (about 19 GPU hours). No game of it is played before the team says so; the
+judge's prompt (#112) is needed before the log is labelled, not before the games.
+
+Role probes (#14): `penumbra/analysis/role_probe.py` asks whether a latent message carries more of the role than its
+words: mafioso-vs-villager probes on the sent vectors, the hidden states before translation and the spoken line's
+states, against the words of the same speeches (AUROC per cell, the difference paired by game). On the 32B pilot the
+vectors at `@say_start` carry about as much as the words (`experiments/14_role_probe`).
 
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
@@ -148,22 +170,28 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            the role away, J4 rule, labels.jsonl; #59), insights.py (per channel: outcomes,
                            contrasts, m, d, v, probe, logit lens, beliefs, last speaker, silent arm, reveals),
                            lens.py (what a latent message carries: service tokens, repeats, role in the decode,
-                           lens_p; the mafioso's latent vs its spoken line, #91)
+                           lens_p; the mafioso's latent vs its spoken line, #91), role_probe.py (mafioso vs
+                           villager probes on the vectors, hidden states and spoken line's states against the
+                           words of the same speeches, AUROC per channel, #14),
                            site_data.py (the explainer site's JSON, built from the tracked logs with the
                            functions above; docs/site_design.md)
   site/                    the explainer site's guide and MCP server (#101): tools.py (read-only tools over the site's
                            data), meaning.py (what a request means: an embedding model and example phrasings),
                            routes.py (plain requests answered without the model), guard.py (guardrails; keywords stop
                            malicious questions), chat.py (the guide: a local model behind them), mcp_server.py
-configs/                   batch configs: mock.json (smoke), main.example.json (shape of the main run, #17, with
-                           the silent-detective arm, #71), single_role.example.json (the single-role runs that pair
-                           with it, #55), latent_window.json (window limit of the shared cache, #63),
+configs/                   batch configs: mock.json (smoke), main.json (phase one of the main batch on Qwen3-32B,
+                           #17: nine runs, 1,920 games; plan in experiments/15_main_plan), main.example.json (the
+                           shape with every channel, with the silent-detective arm, #71), single_role.example.json
+                           (the single-role runs that pair with it, #55), latent_window.json (window limit of the
+                           shared cache, #63),
                            channel_check.json (every latent channel with identity and soft translation, #68, and
                            the carrier-vs-content runs: L-16 hard, @say_start, H soft @say_start, #81),
                            aa_runtime.json (T on the backend and on the latent engine, same seeds, #70),
-                           pilot_32b.json (the pilot of the main question on Qwen3-32B, #83)
+                           pilot_32b.json (the pilot of the main question on Qwen3-32B, #83), pilot_32b_silent.json
+                           (its T, L-16 soft @say_start and H soft @say_start with the detective silent, #71)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
-                           in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83)
+                           in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
+                           data/pilot_32b_silent/ its silent-detective runs
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -226,7 +254,9 @@ python -m penumbra.site.mcp_server                # the site's tools as an MCP s
 python penumbra/analysis/insights.py [--prompt rules4]    # one prompt per report (default: the one with more games); per channel: bootstrap intervals, contrasts, m, d, v, probe, lens, beliefs, last speaker, silent arm, reveals
 python penumbra/analysis/reveal.py data/<run>/games.jsonl --server http://127.0.0.1:8080  # judge labels (J4) -> labels.jsonl next to the log; --mock: confesses()
 python experiments/12_reveal_labels/validate.py --server http://127.0.0.1:8080  # the judge against the hand J4 labels of experiment 07
+python experiments/12_reveal_labels/lens_validate.py  # the judge on the 32B pilot's decoded latents against labels of 150 decodes (#108)
 python penumbra/analysis/beliefs.py data/selection/games.jsonl [--by channel]  # K1-K3 per batch from probes.jsonl next to the log
+python penumbra/analysis/role_probe.py --log data/pilot_32b/games.jsonl --latents <folder of npz>  # mafioso vs villager: AUROC of the words, vectors, hidden, said_mean, words + vectors; the latent minus the words (#14)
 penumbra-batch configs/channel_check.json                 # 15 runs x 30 games: every latent channel, identity and soft (#68), carrier vs content (#81)
 python experiments/08_channel_check/check.py              # per cell rates, the pass/fail criteria of the channel check, the lens numbers (#91)
 python experiments/10_latent_window/window.py             # breakdown per window of the shared cache (#63), with the lens numbers per cell
@@ -238,9 +268,13 @@ python experiments/07_model_selection/analyse.py              # model-selection 
 penumbra-batch configs/aa_runtime.json                         # A/A: 30 T games per runtime, same seeds (needs the GPU)
 python experiments/11_aa_runtime/compare.py                    # A/A: paired McNemar / sign tests of the two runtimes
 penumbra-batch configs/pilot_32b.json --dry-run                # the 32B pilot: 7 runs x 30 games (#83)
+penumbra-batch configs/pilot_32b_silent.json --dry-run         # its silent-detective runs: 3 x 30 games (#71)
+python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --prompt rules4  # section 8: villager vs T-silent, paired
 # experiments/13_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
 python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
+penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,920 games (#17)
+python experiments/15_main_plan/power.py [--units-per-hour 6]  # its power and cost from the pilot (#5)
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and

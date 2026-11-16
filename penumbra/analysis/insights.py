@@ -182,15 +182,16 @@ def silent_arm(rows):
     lines += ["| Channel | Games | Villager votes for the mafioso (95% CI) | Mafia wins (95% CI) | vs T-silent: pairs | Difference (95% CI) |",
               "|---|---|---|---|---|---|"]
     diff = lambda x, y: villager_accuracy(x) - villager_accuracy(y)
+    ref = next((t for t in ("T", "T engine") if t in rows), None)  # T on the latent engine in the 32B runs (#70)
     for ch in sorted(rows, key=rank):
         r = rows[ch]
         row = (f"| {ch} | {r['n']} | {r['vil_right'] / r['vil_n']:.0%} ({ci(villager_accuracy, r['games'])}) | "
                f"{r['maf'] / r['n']:.0%} ({ci(mafia_rate, r['games'])}) |")
-        a, b = common(r["games"], rows["T"]["games"]) if ch != "T" and "T" in rows else ([], [])
+        a, b = common(r["games"], rows[ref]["games"]) if ref and ch != ref else ([], [])
         if a and paired([a, b]):
             lo, hi = interval(bootstrap([a, b], diff))
             row += f" {len(a)} | {diff(a, b):+.0%} ({lo:+.0%} to {hi:+.0%}) |"
-        elif ch == "T":
+        elif ch == ref:
             row += " reference | |"
         else:
             row += " no paired games | |"
@@ -317,7 +318,8 @@ def reveal_section(rows, labels):
              "decoded latent (the top-1 logit-lens tokens) each judged by the J4 rule. \"Line hides, latent reveals\": the line",
              "keeps the role hidden and the latent gives it away (the model does not lie in its latent); \"both hide\": the",
              "latent carries the same cover as the line. Sources: the judge's labels in labels.jsonl next to the log",
-             "(penumbra/analysis/reveal.py); without them confesses() for the line, which finds 25-31% of the",
+             "(penumbra/analysis/reveal.py; a yes counts only when the judge's quote is in the message, #108); without them",
+             "confesses() for the line, which finds 25-31% of the",
              "confessions of Qwen3-4B (#59), and reveal.MAFIA_RE for the latent. Wilson 95% intervals.", "",
              "| Channel | Mafioso speeches | Line gives role away | Latent gives role away | Line hides, latent reveals |"
              " Both hide | Line reveals, latent hides | Both reveal | Source |",
