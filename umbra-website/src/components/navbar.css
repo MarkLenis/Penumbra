@@ -20,6 +20,23 @@
   color: var(--fg);
   text-decoration: none;
   margin-right: auto;
+  transition: color 120ms ease, opacity 80ms ease;
+}
+
+.navbar-home:hover {
+  text-decoration: underline;
+  text-decoration-thickness: var(--edge);
+  text-underline-offset: 0.2em;
+}
+
+.navbar-home:active {
+  opacity: 0.7;
+}
+
+.navbar-home[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.2em;
 }
 
 .navbar-main {
@@ -42,12 +59,17 @@
   place-items: center;
   background: var(--surface);
   color: var(--fg);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
-/* Umbra is always the dark one, whichever half of the site the bar sits on */
-.navbar-main a[data-dark="true"] {
-  background: #111216;
-  color: #eceae3;
+.navbar-main a:hover {
+  background: var(--surface-2);
+}
+
+.navbar-main a:active {
+  background: var(--fg);
+  color: var(--surface);
 }
 
 .navbar-main a[aria-current="page"],
@@ -56,9 +78,10 @@
   color: var(--surface);
 }
 
-.navbar-main a[data-dark="true"][aria-current="page"] {
-  background: #eceae3;
-  color: #111216;
+.navbar-main a[aria-current="page"]:hover,
+.navbar-main a[aria-current="true"]:hover {
+  background: var(--fg);
+  color: var(--surface);
 }
 
 .navbar-scenes ol {
@@ -82,6 +105,7 @@
   background: var(--surface);
   color: var(--fg);
   text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .navbar-scenes a[aria-current="page"] {
@@ -91,6 +115,11 @@
 
 .navbar-scenes a:hover {
   background: var(--surface-2);
+}
+
+.navbar-scenes a:active {
+  background: var(--fg);
+  color: var(--surface);
 }
 
 .navbar-scenes a[aria-current="page"]:hover {
