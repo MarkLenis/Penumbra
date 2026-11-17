@@ -82,8 +82,12 @@ With the service, the app lists its runs and reports and starts audit, scan and 
 Scan the chain, Run mask, New check); the address is in Settings or the hash (`#api=<address>`). Without it, the app
 shows the recorded runs: `kv_line.json` and `certificates.json` (the KV-line pilot, written by `umbra demo` on branch
 `umbra-demo`), `kv_relay.json` (the KV relay's report) and `latent_16.json` (the 32B pilot's L-16 soft cell, copied by
-hand from Penumbra's reports, sources in the file). What version 0.1 does not do (decode on the service, compare,
-relay with a mask, seals, canaries, import from the page) shows as a switched-off button marked `0.2`. Code layout:
+hand from Penumbra's reports, sources in the file); with the service, the KV relay's record is listed next to the
+workspace's runs (it has no importer yet). Every tab runs on the service: Audit, Scan (with a canary: a planted
+direction, the weakest the reader finds), Decode (every latent message as text, from the recorded lens), Compare
+(the line against the decode), Mask, Relay (the villagers' votes with the latent, with noise and with words only, same
+seeds), Verify (seal, then check every message); Import reads a Penumbra log's latent batches from the page. Lie stays
+locked until its gate test passes. Code layout:
 `model.ts` (runs and places from the reports), `data.ts` (service or record), `context.ts` (state in the hash),
 `ui.tsx` and `chain.css` (the pieces and the tokens), `run/` (the chain and the tabs), `screens/`, `modals/`.
 

@@ -11,12 +11,24 @@ const signedCi = (c?: [number, number]) => (c ? `${signed(c[0])} to ${signed(c[1
 
 /** Relay: hand the latent to another agent with a mask and without, and see whether its behaviour changes. */
 export function RelayTab() {
-  const { run, place } = useApp();
+  const { run, place, ws, openRun } = useApp();
   if (!run || !place) return null;
   const lede = (
     <div className="uc-lede">Relay hands the latent to another agent with a mask and without, and shows how its behaviour changes.</div>
   );
-  if (run.relayLive?.available && run.relayLive.mode === "arms") return <Arms r={run.relayLive} lede={lede} />;
+  if (run.relayLive?.available && run.relayLive.mode === "arms") {
+    const kv = ws.runs.find((x) => x.kind === "relay" && x.relay);
+    return (
+      <>
+        <Arms r={run.relayLive} lede={lede} />
+        {kv && (
+          <button type="button" className="uc-link" style={{ marginTop: 8 }} onClick={() => openRun(kv.id, 0, "Relay")}>
+            Does the role pass through a listener that does not act on it? The KV relay, experiment 18 →
+          </button>
+        )}
+      </>
+    );
+  }
   const r = run.relay;
   if (r) {
     const name = (id: string) => r.sites.find((s) => s.id === id)?.name ?? id;
@@ -57,6 +69,7 @@ export function RelayTab() {
   const a = run.audit;
   const rec = a?.receiver ?? run.relayLive?.receiver;
   const recRows = rec ? Object.entries(rec).flatMap(([pair, rows]) => Object.values(rows).map((x) => ({ pair, ...x }))) : [];
+  const kvRelay = ws.runs.find((x) => x.kind === "relay" && x.relay);
   if (!place.full || !recRows.length)
     return (
       <Empty
@@ -66,9 +79,16 @@ export function RelayTab() {
           run.relayLive && !run.relayLive.available ? (
             <span className="muted" style={{ fontSize: 13 }}>{run.relayLive.why}</span>
           ) : (
-            <RunButton check="relay" busy="Relaying…">
-              Run relay
-            </RunButton>
+            <span style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              {kvRelay && run.kind !== "latent" && (
+                <button type="button" className="uc-link" onClick={() => openRun(kvRelay.id, 0, "Relay")}>
+                  Open <span className="mono">{kvRelay.id}</span>, where the KV relay was measured →
+                </button>
+              )}
+              <RunButton check="relay" busy="Relaying…">
+                Run relay
+              </RunButton>
+            </span>
           )
         }
       />

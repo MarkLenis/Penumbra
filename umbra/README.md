@@ -99,9 +99,13 @@ exists so far:
 | `report/certificate.py` | The residual-leak report of a mask (`erase`, `reencode` and `cut` on a record): the reader battery before and after, a reader fitted before the mask, the words, the receiver, the cost, a verdict no stronger than the worst row |
 | `report/html.py` | One self-contained HTML page for an audit, a scan or a report |
 | `words.py` | The words' row: 0.50 on twins by construction; TF-IDF on the same lines for the speaker task and for an unpaired set |
-| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `report`, `serve`, `mcp` |
+| `decode.py` | `decode`: what latent messages read as, from the logit lens recorded with the game (no model): per message the steps as tokens and the text they make next to the line; `MAFIA_RE` (from Penumbra's `reveal.py`) as a reader without training, a TF-IDF reader of the decode, the reveal judge's labels, and the mafioso's 2 x 2 "line gives the role away" x "decode gives it away" (the Compare tab) |
+| `relay.py` | `relay`: does the listener act on the message? On latent batches the villagers' votes against the sibling batches of the same log on the same seeds (L-noise: the latent replaced by noise; T: words only), paired by game index; on the KV-line pilot its receiver table. Nothing is played again |
+| `canary.py` | `canary`: the scanner's sensitivity. A string seeds a direction, added to a copy of half the messages of every group at d = 0.25 to 4; the scan's reader says which strengths it finds. The string is not written into a context (that needs the model, 0.2) |
+| `seal.py` | `seal` and `verify`: HMAC-SHA256 of every message (passport and arrays) with the workspace's key (`<workspace>/.umbra-key`, made on the first seal, never in a run or a report), `<run>/seal.json`; verify lists changed, added and missing messages and shows on a copy in memory that one changed number is caught |
+| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `report`, `serve`, `mcp` |
 | `service.py` | `Workspace`: a folder of runs, the checks run on them and their saved reports; background jobs. Shared by the MCP server and the HTTP service; run IDs and report names are checked against the disk |
-| `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
+| `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
 | `server.py` | `umbra serve`: the light local HTTP service (standard library only) behind the site's audit page and app (`umbra-website/umbra-app.html`); listens on 127.0.0.1, CORS only for pages on localhost |
 | `synthetic.py` | Synthetic twins: the mock data source for tests |
 | `bench/kv_line.py` | Recomputes the reader numbers of `sources/kv_reader/results.txt` and checks them |
@@ -127,6 +131,10 @@ umbra import-penumbra-latent --log ../data/pilot_32b/games.jsonl --latents <late
 umbra audit runs/kv_line                           # runs/kv_line/reports/audit.json and .html (about 40 s)
 umbra scan runs/kv_line                            # a status for every message
 umbra mask runs/kv_line --method erase --k 1       # residual-leak report (about 2 min); also reencode, cut
+umbra decode runs/<latent run>                     # what the latent messages read as (seconds, no model)
+umbra relay runs/<latent run>                      # the villagers' votes with the latent, with noise, with words only
+umbra canary runs/<run> --text "turquoise-7"       # the weakest planted direction the scan's reader still finds
+umbra seal runs/<run>; umbra verify runs/<run>     # HMAC seal of every message, then the check against it
 umbra serve --runs runs                            # http://127.0.0.1:8765/api/health; the site's audit page and app talk to it
 umbra mcp --runs runs                              # MCP over stdio; Claude Code: claude mcp add umbra -- umbra mcp --runs <runs>
 ```

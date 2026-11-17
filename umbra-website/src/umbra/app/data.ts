@@ -201,7 +201,10 @@ export function useWorkspace(base: string, want: "auto" | "record"): Workspace {
   );
 
   const source: Source = want === "record" || conn !== "up" ? "record" : "live";
-  const runs = (source === "live" ? live : record) ?? [];
+  // The KV relay has no importer yet (its cells are not on this machine): live mode shows its recorded report next to
+  // the workspace's runs, marked as a record.
+  const relays = (record ?? []).filter((r) => r.kind === "relay" && !(live ?? []).some((l) => l.id === r.id));
+  const runs = (source === "live" ? (live ? [...live, ...relays] : null) : record) ?? [];
   const ready = source === "live" ? live !== null : record !== null;
   return { source, conn, base, version, runs, ready, error, jobs, reload, start, importLatent, running };
 }

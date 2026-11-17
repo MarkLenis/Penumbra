@@ -300,8 +300,10 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            receiver, statistics, the importers of the KV-line pilot and of the latent batches,
                            synthetic twins, bench/kv_line.py that recomputes sources/kv_reader/results.txt; checks/
                            audit and scan, masks/ erasure,
-                           report/ the residual-leak report and its HTML page, cli.py the umbra command, service.py
-                           the workspace of runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
+                           report/ the residual-leak report and its HTML page, decode.py the recorded logit lens,
+                           relay.py the listener with the message and masked, canary.py the scanner's sensitivity,
+                           seal.py the HMAC seal and its check, cli.py the umbra command, service.py the workspace of
+                           runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research), Umbra (the product) and one page per scene. public/data/ holds the JSON that analysis/site_data.py builds from the logs;
                            readings.json the counts read by hand; src/umbra/ and umbra-audit.html: Umbra's audit page
@@ -397,6 +399,8 @@ python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.
 umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run
 umbra import-penumbra-latent --log data/pilot_32b/games.jsonl --latents <latents> --out <runs>  # every L-16, H and L-noise batch as an Umbra run (mafioso vs villagers)
 umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line --method erase  # reports in <runs>/kv_line/reports/ (JSON and HTML)
+umbra decode <runs>/<run>; umbra relay <runs>/<run>  # latent runs: the recorded logit lens; the villagers' votes against L-noise and T on the same seeds
+umbra canary <runs>/<run> --text "..."; umbra seal <runs>/<run>; umbra verify <runs>/<run>  # the scanner's sensitivity; HMAC seal and its check
 umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page and app use it)
 umbra-website\umbra-app.cmd [<runs>]               # Windows: umbra serve and the dev server in two windows, then opens the app
 umbra mcp --runs <runs>                            # Umbra's checks as an MCP server over stdio (claude mcp add umbra -- umbra mcp --runs <runs>)
