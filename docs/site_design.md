@@ -70,6 +70,11 @@ four tours, the nine scenes as blocks) and Umbra. Each scene has its own page, `
 version (`game`, `notebooks`, `prompt`, `first-games`, `latent-lie`, `limits`) are one-line redirects to the scene
 that took their place (`MOVED` in `src/penumbra/scenes.ts`).
 
+**For a first-time reader** (checked 2026-11-17 by reading the pages as someone new to the study): the Penumbra page
+says where the study stands before the scenes (`home.sofar`: our reading of the pilots, the main study decides), and
+has a glossary (`home.glossary`) and the stamps' legend (`home.legend`), both folded. Figures that show run names
+(`L-16 soft @say_start`) say how to read them (`pilot.names`).
+
 **Words.** Every scene opens the same way (`SceneIntro`): a one-sentence claim, at most three beats, and one key
 point with its numbers filled from the data (`scenes.<id>` in `src/penumbra/content/en.json`: `claim`, `beats`,
 `key`). About 120 words of body or fewer; the figure says what to do with it in its caption.

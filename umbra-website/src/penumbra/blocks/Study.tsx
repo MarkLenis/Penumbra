@@ -55,6 +55,7 @@ function Figure({ main }: { main: MainCheckpoint }) {
           );
         })}
       </ol>
+      <p className="note">{content.pilot.names}</p>
       {run ? <RunPanel run={run} key={run.cell} /> : <p className="note">{t.noData}</p>}
       <div className="sc-criteria" data-target="criteria">
         <p className="kicker">{t.criteria}</p>

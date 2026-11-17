@@ -90,7 +90,7 @@ function Figure({ pilot }: { pilot: Pilot32 }) {
               ))}
             </tbody>
           </table>
-          <p className="note">{t.tr}</p>
+          <p className="note">{t.names}</p>
         </div>
         <div aria-live="polite">
           <p className="kicker">{t.barsTitle}</p>

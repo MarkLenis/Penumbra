@@ -53,7 +53,34 @@ export function Home() {
         <div className="wide">
           <p className="scene">{t.scene}</p>
           <h2>{t.title}</h2>
+          <aside className="home-sofar" data-target="sofar">
+            <p className="kicker">{t.sofarTitle}</p>
+            <p>{t.sofar}</p>
+          </aside>
           <p className="lede home-intro">{t.intro}</p>
+          <div className="home-help">
+            <details>
+              <summary>{t.glossaryTitle}</summary>
+              <dl className="home-glossary">
+                {t.glossary.map(([term, def]) => (
+                  <div key={term}>
+                    <dt>{term}</dt>
+                    <dd>{def}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+            <details>
+              <summary>{t.legendTitle}</summary>
+              <ul className="home-legend">
+                {(Object.entries(t.legend) as [StampKind, string][]).map(([kind, what]) => (
+                  <li key={kind}>
+                    <Stamp kind={kind} /> {what}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
           <TourList />
           <ol className="doors">
             {light.map((s, i) => (

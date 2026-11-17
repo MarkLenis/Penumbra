@@ -67,6 +67,7 @@ function LensPanel({ data }: { data: LeakageData }) {
       <div className="fig-row">
         <Segmented legend={t.cellLegend} name="lens-cell" value={cell.cell} options={names.map((v) => ({ value: v, label: v }))} onChange={setName} />
       </div>
+      <p className="note">{content.pilot.names}</p>
       <div className="ll-grid">
         <div>
           <p className="kicker">

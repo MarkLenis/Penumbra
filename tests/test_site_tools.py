@@ -364,7 +364,7 @@ def test_routes(question, page, reason, link, extra):
 def test_what_am_i_looking_at():
     nobody = Script()
     r = chat.ask("What am I looking at?", nobody, view={"page": "pilot", "state": {"cell": "L-16 soft"}})
-    assert r["reason"] == "view" and "seven channels" in r["answer"].lower() and nobody.seen == []
+    assert r["reason"] == "view" and "210 games" in r["answer"].lower() and nobody.seen == []
     assert "pilot.l-16-soft.villager" in [n["id"] for n in r["numbers"]]
 
 

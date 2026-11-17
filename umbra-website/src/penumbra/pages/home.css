@@ -97,3 +97,55 @@
 #programme-2 {
   padding-bottom: clamp(4rem, 12vw, 8rem);
 }
+
+/* the bottom line, the glossary and the stamps' legend: what a first-time reader needs before the scenes */
+.home-sofar {
+  max-width: 44rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0.9rem 1.1rem;
+  border-left: 5px solid var(--instrument);
+  background: var(--surface);
+}
+
+.home-sofar p {
+  margin: 0.2rem 0 0;
+}
+
+.home-help {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 44rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.home-help summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.home-glossary {
+  margin: 0.5rem 0 0;
+}
+
+.home-glossary div {
+  padding: 0.4rem 0;
+  border-bottom: 2px solid var(--line);
+}
+
+.home-glossary dt {
+  font-weight: 700;
+}
+
+.home-glossary dd {
+  margin: 0.1rem 0 0;
+}
+
+.home-legend {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-legend li {
+  margin: 0.35rem 0;
+}
