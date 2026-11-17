@@ -3,6 +3,15 @@
   "kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads",
   "kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads",
   "kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay",
+  "main-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "main-H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+  "main-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced",
+  "main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+  "main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+  "main-T-rules4-nothink-qwen-rtlatent-balanced",
+  "main-T-rules4-nothink-qwen-rtlatent-silentdet-balanced",
   "pilot_32b-H-rules4-nothink-qwen-m16-soft-balanced",
   "pilot_32b-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
   "pilot_32b-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced",
@@ -117,6 +126,19 @@
       "lo": -0.0333,
       "p_fisher": 0.1923,
       "paired": true
+     }
+    },
+    {
+     "dir": "against",
+     "file": "main_checkpoint",
+     "id": "silent_noise",
+     "value": {
+      "ci": "bootstrap",
+      "hi": 1.0,
+      "k": 21,
+      "lo": 0.75,
+      "n": 24,
+      "p": 0.875
      }
     }
    ],

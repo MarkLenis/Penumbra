@@ -1,8 +1,8 @@
 {
- "about": "The files of the team's Hugging Face repo that the site and the guide read. site_data.py --hf downloads them at this revision into data/logs/hf/<revision>/. Pin the revision to a commit hash after a pull.",
+ "about": "The files of the team's Hugging Face repo that the site and the guide read. site_data.py --hf downloads them at this revision into data/logs/hf/<revision>/. The revision is pinned to a commit hash (pulled 2026-11-17).",
  "repo": "PenumbraAdvAI/Penumbra",
  "repo_type": "model",
- "revision": "main",
+ "revision": "e1e546f2ad9d079092329c52915754fa9d1788e1",
  "files": [
   {"path": "main/games.jsonl", "what": "the main batch, phase one: the checkpoint's games (#17)"},
   {"path": "main/reports/checkpoint_checks.txt", "what": "the checkpoint's technical checks"}

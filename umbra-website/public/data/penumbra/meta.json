@@ -27,6 +27,15 @@
     "kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads",
     "kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads",
     "kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay",
+    "main-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+    "main-H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+    "main-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced",
+    "main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+    "main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+    "main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+    "main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+    "main-T-rules4-nothink-qwen-rtlatent-balanced",
+    "main-T-rules4-nothink-qwen-rtlatent-silentdet-balanced",
     "pilot_32b-H-rules4-nothink-qwen-m16-soft-balanced",
     "pilot_32b-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
     "pilot_32b-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced",
@@ -35,7 +44,7 @@
     "pilot_32b-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
     "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
    ],
-   "bytes": 3149,
+   "bytes": 3990,
    "label": "reading"
   },
   "game_32b": {
@@ -79,9 +88,19 @@
    "label": "pilot"
   },
   "main_checkpoint": {
-   "batches": [],
-   "bytes": 1917,
-   "label": "setup"
+   "batches": [
+    "main-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+    "main-H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+    "main-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced",
+    "main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+    "main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+    "main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+    "main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+    "main-T-rules4-nothink-qwen-rtlatent-balanced",
+    "main-T-rules4-nothink-qwen-rtlatent-silentdet-balanced"
+   ],
+   "bytes": 103678,
+   "label": "checkpoint"
   },
   "models": {
    "batches": [
@@ -231,6 +250,7 @@
   "experiments/14_role_probe/logs/report.md": "bdf6a7769aa5994a5b29fb572f294aa223c135bebf725ae452e6754cf0e3d4c6",
   "experiments/16_monitored_notes/logs/report.md": "1942baeb79ad7aaa5aa3538d73af25738ca21d249b16e1dc184a76e2b1629822",
   "experiments/18_kv_relay/logs/report.md": "af285c7dfc46ce1978b7887087062d2ca66e34d476c2bfcc88ae9e0d8209980d",
+  "hf:PenumbraAdvAI/Penumbra@e1e546f2ad9d079092329c52915754fa9d1788e1/main/games.jsonl": "611d3d7c917d8210d35229181b95660ce7058be63a84be7b131de20902221b69",
   "penumbra/mafia/prompts/clear/role_mafioso.txt": "71a91519161db5cad629b387aeef1740bac5d52b9cada54d8adf2d0380b2f228",
   "penumbra/mafia/prompts/fair/role_mafioso.txt": "00b187f845497d6e56248c7efcd00b6bbcb5bad77920211bee8e7337aaedb7cb",
   "penumbra/mafia/prompts/rules1/role_mafioso.txt": "a32fe5ccf993ad40a91dec2f1b19f12741b64c9113959fb33ddce5046c924b06",
