@@ -1,12 +1,12 @@
 """The data files of the explainer site (umbra-website/, docs/site_design.md).
 
-    python penumbra/analysis/site_data.py [--out umbra-website/public/data] [--only game_32b channels ...]
+    python penumbra/analysis/site_data.py [--out umbra-website/public/data/penumbra] [--only game_32b channels ...]
 
 Every number the site shows is computed here from the tracked event logs and label files, with the functions
 the reports use: balance.py (experiments 05 and 06), experiments/07_model_selection/analyse.py (the model
-screen), insights.py and lens.py (the latent pilot). The one exception is umbra-website/readings.json: counts
-the reports give from reading games that have no label file. They are copied with their source, marked
-"read by hand", and their Mafia wins are checked against the log.
+screen), insights.py and lens.py (the latent pilot). The one exception is
+umbra-website/src/penumbra/readings.json: counts the reports give from reading games that have no label file. They
+are copied with their source, marked "read by hand", and their Mafia wins are checked against the log.
 
 No tensors are read. Bootstraps are seeded and keys are sorted, so two runs write the same bytes. Each file
 lists the logs it was built from (path and SHA-256) and the batch IDs behind its numbers. The showcase games
@@ -29,7 +29,7 @@ from penumbra.channels import tensors  # noqa: E402
 from penumbra.channels.interface import CHANNEL_NAMES  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "umbra-website" / "public" / "data"
+OUT = ROOT / "umbra-website" / "public" / "data" / "penumbra"
 PILOT = ROOT / "data" / "pilot" / "games.jsonl"
 MOE = ROOT / "data" / "moe" / "games.jsonl"
 TRIES = ROOT / "data" / "selection" / "prompt_dev" / "games.jsonl"
@@ -38,7 +38,7 @@ SCREEN_PROBES = ROOT / "data" / "selection" / "probes.jsonl"
 PILOT_LABELS = ROOT / "experiments" / "05_text_pilot" / "logs" / "confession_labels.csv"
 MOE_LABELS = ROOT / "experiments" / "06_moe_text" / "logs" / "confession_labels.csv"
 ANALYSE = ROOT / "experiments" / "07_model_selection" / "analyse.py"
-READINGS = ROOT / "umbra-website" / "readings.json"
+READINGS = ROOT / "umbra-website" / "src" / "penumbra" / "readings.json"
 PROMPTS_DIR = ROOT / "penumbra" / "mafia" / "prompts"
 
 # Hand-picked games. Each is one game of the pool its file names; the site says so.

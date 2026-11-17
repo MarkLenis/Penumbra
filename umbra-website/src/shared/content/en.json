@@ -1,0 +1,74 @@
+{
+  "roles": {
+    "mafioso": "mafioso",
+    "detective": "detective",
+    "villager": "villager"
+  },
+  "stamps": {
+    "demo": "demo",
+    "pilot": "pilot",
+    "result": "result",
+    "illustration": "illustration",
+    "setup": "set up, not played",
+    "byHand": "read by hand"
+  },
+  "common": {
+    "source": "Where this comes from",
+    "loading": "Loading the data…",
+    "failed": "The data for this figure did not load.",
+    "batches": "Batches",
+    "files": "Files",
+    "handPicked": "Hand-picked game",
+    "approx": "approximate",
+    "scene": "Scene {n}",
+    "sceneOf": "Scene {n} of {total}",
+    "games": "{n} games",
+    "of": "{k} of {n}",
+    "interval95": "95% interval",
+    "notPilot": "pilot, Qwen3-4B"
+  },
+  "pages": {
+    "intro": {
+      "title": "Penumbra and Umbra",
+      "about": "Language-model agents can talk by passing each other internal states instead of words. Penumbra is the research: does a secret leak when they do? Umbra is the product built from it: tools that read and check such messages."
+    },
+    "penumbra": {
+      "title": "Penumbra",
+      "about": "The research. Four copies of one model play Mafia, and one of them has to lie. Does its secret travel with the thoughts it sends? Nine scenes, each with a figure to play with."
+    },
+    "umbra": {
+      "title": "Umbra",
+      "about": "The product, in development: tools for anyone whose agents talk through latent channels.",
+      "more": [
+        "A decoder that turns a latent message into text a person can read.",
+        "A leak scan that says whether a message carries what it should not.",
+        "Masking and relay: pass one agent's latent output to another, with or without the sensitive part.",
+        "An MCP server, so that other agents can call these checks."
+      ]
+    }
+  },
+  "navbar": {
+    "home": "Home",
+    "penumbra": "Penumbra",
+    "umbra": "Umbra",
+    "label": "Site",
+    "scenes": "Scenes"
+  },
+  "intro": {
+    "kicker": "From the half-shadow to the dark core",
+    "lede": "Every shadow has two parts. Penumbra is its soft edge, where light still reaches and a hidden truth can be traced—our research into what agents leak when they trade thoughts instead of words. Umbra is its dark core, where nothing slips through—the toolkit built to read, scan, and mask those messages.",
+    "penumbra": {
+      "name": "Penumbra",
+      "kind": "The research",
+      "text": "Four Qwen3-32B agents play Mafia; one must lie. We measure whether its role leaks—or relays unseen—when they pass latent vectors and KV-cache cells instead of words.",
+      "go": "Enter the research"
+    },
+    "umbra": {
+      "name": "Umbra",
+      "kind": "The product",
+      "text": "A toolkit to read, scan, and mask latent messages and KV-cache handoffs—so agents keep what should stay hidden.",
+      "go": "See what is planned"
+    },
+    "state": "in development"
+  }
+}

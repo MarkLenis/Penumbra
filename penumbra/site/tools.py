@@ -1,7 +1,7 @@
 """The explainer site's tools: read-only answers from the site's own data files (docs/site_design.md, section 9).
 
 The MCP server (mcp_server.py) and the chatbot (chat.py) expose exactly these tools. They read
-umbra-website/public/data/*.json, the files the pages show, and never a log, a tensor or a model. So a number an
+umbra-website/public/data/penumbra/*.json, the files the pages show, and never a log, a tensor or a model. So a number an
 assistant quotes through them is a number on the site, with its denominator, its interval, its label (result,
 pilot, demo, set up) and a link that opens the page at the figure and state it belongs to.
 
@@ -30,8 +30,9 @@ from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "umbra-website"
-DATA = SITE / "public" / "data"
-CONTENT = SITE / "src" / "content" / "en.json"
+DATA = SITE / "public" / "data" / "penumbra"
+# The site's words, one file per area (shared, penumbra, umbra); every top-level key is in exactly one of them.
+CONTENT = tuple(SITE / "src" / area / "content" / "en.json" for area in ("shared", "penumbra", "umbra"))
 
 SCENES = ("game", "notebooks", "model", "prompt", "channels", "first-games", "latent-lie", "study", "limits")
 PAGES = ("intro", "penumbra", "umbra")  # the pages that are not scenes: the start, the research, the product
@@ -54,7 +55,10 @@ def data(name):
 
 @lru_cache(maxsize=None)
 def content():
-    return json.loads(CONTENT.read_text(encoding="utf-8"))
+    words = {}
+    for path in CONTENT:
+        words.update(json.loads(path.read_text(encoding="utf-8")))
+    return words
 
 
 def slug(text):
@@ -458,7 +462,7 @@ def get_example(scene, which=None):
 
 
 def dots():
-    """The ids of the model dots of scene 3, by evidence: the page builds the same ids (src/blocks/Block3Models.tsx)."""
+    """The ids of the model dots of scene 3, by evidence: the page builds the same ids (src/penumbra/blocks/Block3Models.tsx)."""
     m = data("models")["evidence"]
     return {"screen": [r["key"] for r in m["screen"] if r["prompt"] == "fair"],
             "pilot": [dot(r["model"], r["variant"]) for r in m["pilot_variants"]],
