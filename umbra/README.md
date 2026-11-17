@@ -1,8 +1,11 @@
-# Umbra: handoff folder
+# Umbra
 
-**State, 2026-11-16: no code.** This folder holds the context for Umbra, the product stage of Penumbra, so that it
-can move to its own repository. It describes what Umbra is for, the research results it rests on, the plan, and
-which parts of Penumbra to carry over. Nothing here runs, and nothing in `penumbra/` depends on it.
+**State, 2026-11-16: version 0.1 (offline audit) in progress.** This folder is Umbra, the product stage of Penumbra:
+the context it rests on (what it is for, the research results, the plan, what to carry over from Penumbra) and the
+Python package `umbra` (`src/umbra/`). The team decided on 16 November to keep Umbra in this repository as a folder
+with its own package, tests and CI job, and to build its backend as one light service rather than Django (decisions 1
+and 2 of the product design, `sources/umbra_product_design_2026-11-16.ru.md`). Nothing in `penumbra/` depends on
+`umbra/`, and `umbra` does not import `penumbra`.
 
 `umbra-website/` is a different thing: the explainer site of the Penumbra research (#101). Its Umbra page says "to be
 done".
@@ -77,15 +80,45 @@ secret. A paper about the tool needs at least two models and two kinds of secret
 - **Closed models.** Umbra needs open weights and access to states; training-free transfer needs the same model at
   both ends.
 
+## The package
+
+Version 0.1 is an offline audit: saved tensors in, numbers with their denominators out, no model and no GPU. What
+exists so far:
+
+| Module | What it does |
+|---|---|
+| `message.py` | `Message` (a latent message with its place in the chain and its twin) and `MessageSet` (passports plus stacked arrays, saved as a folder: `messages.jsonl`, `arrays.npz`, `run.json`, one `<table>.jsonl` per table) |
+| `readers/` | Readers of the secret: difference of means and top-k (`dom.py`), logistic, quadratic, RBF kernel, linear SVM in the span of the training rows and a small MLP (`learned.py`); `evaluate()` trains on some groups and tests on the others |
+| `receiver.py` | The receiver as a reader: its AUROC and paired difference between two conditions of the same message |
+| `stats.py` | AUROC, splits by group, bootstrap intervals over groups |
+| `capture/penumbra_kv.py` | Imports Penumbra's KV-line pilot (tensors of branch `kv-line-data`, `kv_reads.jsonl`, the event log) |
+| `synthetic.py` | Synthetic twins: the mock data source for tests |
+| `bench/kv_line.py` | Recomputes the reader numbers of `sources/kv_reader/results.txt` and checks them |
+
+Planned for 0.1 (product design, "Порядок сборки 0.1"): `audit`, `scan`, `mask` (cut and mean-difference erasure)
+with the residual-leak report in JSON and HTML, the `umbra` command, `umbra demo` (the JSON set for the site's demo),
+and the site pages. Live capture, the API (`umbra serve`), Docker, MCP and the relay come in 0.2 and 0.3.
+
+```
+cd umbra
+pip install -e ".[test]"
+python -m pytest                                   # synthetic twins, no data, no model; seconds
+git -C .. archive origin/kv-line-data kv_line | tar -x -C <work>      # the KV-line pilot's cells, 153 MB
+python -m umbra.bench.kv_line --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl  # results.txt, 15 numbers
+UMBRA_KV_LINE=<work>/kv_line python -m pytest -m data                 # the same as a test (not in CI)
+```
+
 ## Contents
 
 | File | What it is |
 |---|---|
-| `README.md` | This file: goal, findings, vocabulary, limits |
+| `README.md` | This file: goal, findings, vocabulary, limits, the package |
+| `pyproject.toml`, `src/umbra/`, `tests/` | The `umbra` package and its tests (CI job `umbra` in `.github/workflows/tests.yml`) |
 | `AGENT_CONTEXT.md` | For the agent that starts the new repository: what to read first, decisions already made, rules, first steps, open questions. Meant to become that repository's `CLAUDE.md` (or the file it loads) |
 | `PLAN.md` | English digest of the 16 November plan: competitors and the free niche, functions and priorities, architecture, order of work, paper venues |
 | `PORTING.md` | Which Penumbra modules, scripts, data and issues Umbra uses, with paths, and what to carry over, adapt or leave |
 | `sources/umbra_plan_2026-11-16.ru.md` | The full plan (Russian, unchanged), with its sources |
+| `sources/umbra_product_design_2026-11-16.ru.md` | The product design (Russian, unchanged): users, functions, site pages, dashboard screens, the monorepo layout, versions 0.1-0.3 |
 | `sources/kv_reader_cost_2026-11-16.ru.md` | The analysis behind F2–F4 (Russian, unchanged) |
 | `sources/kv_reader/` | Its scripts and their output, unchanged: the first prototype of `audit` and the residual report |
 | `sources/project_explanation_umbra.md` | The Umbra parts of the project explanation of 4 October 2026, unchanged |
