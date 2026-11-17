@@ -121,7 +121,6 @@ export function useWorkspace(base: string, want: "auto" | "record"): Workspace {
         if (!alive) return;
         setLive(runs);
         setConn("up");
-        setError(null);
       } catch {
         if (alive) {
           setConn("down");
@@ -143,24 +142,35 @@ export function useWorkspace(base: string, want: "auto" | "record"): Workspace {
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
-  /** Poll a job every 0.5 s until it is done or failed, then reload the runs. */
+  /** Poll a job every 0.5 s until it is done or failed; then read that run's reports again (all runs after an
+   * import) before the job shows as finished, so the button stays busy until the result is on the screen. */
   const follow = useCallback(
     (j: Job, what: string) =>
       new Promise<Job | null>((resolve) => {
         setJobs((js) => [j, ...js.filter((x) => x.id !== j.id)]);
+        let busy = false;
         const t = window.setInterval(async () => {
+          if (busy) return;
+          busy = true;
           try {
             const next = await api.job(base, j.id);
-            setJobs((js) => js.map((x) => (x.id === next.id ? next : x)));
-            if (next.status !== "running") {
-              clearInterval(t);
-              if (next.status === "failed") setError(`${what} failed: ${next.error}`);
-              setTick((k) => k + 1);
-              resolve(next);
+            if (next.status === "running") {
+              busy = false;
+              return;
             }
+            clearInterval(t);
+            if (next.status === "failed") setError(`${what} failed: ${next.error}`);
+            const info = j.run !== "*" ? (await api.runs(base)).find((i) => i.id === j.run) : undefined;
+            if (info) {
+              const fresh = await loadLiveRun(base, info);
+              setLive((ls) => (ls ? ls.map((x) => (x.id === fresh.id ? fresh : x)) : ls));
+            } else setTick((k) => k + 1);
+            setJobs((js) => js.map((x) => (x.id === next.id ? next : x)));
+            resolve(next);
           } catch (e) {
             clearInterval(t);
-            setError(String(e));
+            setError(`${what}: ${e instanceof Error ? e.message : String(e)}`);
+            setJobs((js) => js.map((x) => (x.id === j.id ? { ...x, status: "failed", error: String(e) } : x)));
             resolve(null);
           }
         }, 500);

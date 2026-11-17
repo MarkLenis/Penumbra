@@ -40,6 +40,13 @@ function Grid({ g1, g1ci, g2, g3, g4 }: { g1: ReactNode; g1ci?: string; g2: Reac
   );
 }
 
+/** Why a run has no decode to compare or show, when that is known before a click (L-noise) or after one. */
+export function noDecode(run: { channel?: string | null; decode?: { available: boolean; why?: string } }): string | null {
+  if (run.channel === "L-noise") return "L-noise sends random vectors of the same norm: there is no latent to read as text. It is the control.";
+  if (run.decode && !run.decode.available) return run.decode.why ?? "This run has no decode.";
+  return null;
+}
+
 /** Compare: what the agent said next to what its latent carries: decode, judge and reader side by side. */
 export function CompareTab() {
   const { run, place } = useApp();
@@ -111,7 +118,9 @@ export function CompareTab() {
         : `${st.label}.`;
     grid = <Grid g1="—" g2="—" g3="—" g4="—" />;
     foot = `Counts need a judge label on every message${run.kind === "kv" ? "; KV cells have no decode to judge" : ""}.`;
-  } else
+  } else if (noDecode(run))
+    return <Empty title="Nothing to compare on this run." text={noDecode(run)} />;
+  else
     return (
       <Empty
         title="Compare has not been run on this place."

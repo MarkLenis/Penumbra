@@ -1,5 +1,6 @@
 import { useApp } from "../../context";
 import { Bar, Empty, Stamp, ci, pct } from "../../ui";
+import { noDecode } from "./CompareTab";
 import { LiveDecode } from "./LiveDecode";
 import { RunButton } from "./RunButton";
 import "./tabs.css";
@@ -117,18 +118,7 @@ export function DecodeTab() {
       />
     );
   }
-  if (run.decode && !run.decode.available)
-    return (
-      <Empty
-        title="This run has no decode."
-        text={run.decode.why}
-        action={
-          <RunButton check="decode" busy="Decoding…">
-            Run decode again
-          </RunButton>
-        }
-      />
-    );
+  if (noDecode(run)) return <Empty title="This run has no decode." text={noDecode(run)} />;
   return (
     <Empty
       title="Nothing decoded on this run yet."
