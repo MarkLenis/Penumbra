@@ -133,6 +133,15 @@ export function useWorkspace(base: string, want: "auto" | "record"): Workspace {
     };
   }, [base, tick]);
 
+  // The service may start after the page (or restart): while it is down, ask it quietly and connect once it answers.
+  useEffect(() => {
+    if (conn !== "down" || want === "record") return;
+    const t = window.setInterval(() => {
+      api.health(base).then(() => setTick((k) => k + 1), () => undefined);
+    }, 4000);
+    return () => clearInterval(t);
+  }, [conn, base, want]);
+
   useEffect(
     () => () => {
       timers.current.forEach((t) => clearInterval(t));
