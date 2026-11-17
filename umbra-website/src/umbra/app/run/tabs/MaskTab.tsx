@@ -20,6 +20,8 @@ interface Row {
   b: string;
   v: number | null;
   vs: string;
+  /** The spread over the splits, shown on hover. */
+  t?: string;
   s: S;
 }
 
@@ -32,7 +34,7 @@ function MaskRow({ r }: { r: Row }) {
       <span className="big">{r.n}</span>
       <span className="mono muted">{r.b}</span>
       <Bar v={r.v} />
-      <span className="mono">{r.vs}</span>
+      <span className="mono" title={r.t}>{r.vs}</span>
       <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <Glyph s={r.s} />
         <span style={{ color: r.s === "reads" ? "#8F5B00" : "#5F6272" }}>
@@ -62,7 +64,8 @@ function rows(c: Certificate): Row[] {
       n: NAMES[r.reader] ?? r.reader,
       b: r.before ? f3(r.before.auroc) : "—",
       v: a.auroc,
-      vs: a.min !== undefined && a.max !== undefined ? range(a.min, a.max) : f3(a.auroc),
+      vs: f3(a.auroc),
+      t: a.min !== undefined && a.max !== undefined ? `${a.splits ?? ""} splits: ${range(a.min, a.max)}` : undefined,
       s: statusOf(a.auroc),
     });
   }
