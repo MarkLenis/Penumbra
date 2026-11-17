@@ -1,12 +1,18 @@
 """The data files of the explainer site (umbra-website/, docs/site_design.md).
 
-    python penumbra/analysis/site_data.py [--out umbra-website/public/data/penumbra] [--only game_32b channels ...]
+    python penumbra/analysis/site_data.py [--hf] [--out umbra-website/public/data/penumbra] [--only game_32b ...]
 
 Every number the site shows is computed here from the tracked event logs and label files, with the functions
 the reports use: balance.py (experiments 05 and 06), experiments/07_model_selection/analyse.py (the model
 screen), insights.py and lens.py (the latent pilot). The one exception is
 umbra-website/src/penumbra/readings.json: counts the reports give from reading games that have no label file. They
 are copied with their source, marked "read by hand", and their Mafia wins are checked against the log.
+
+Logs that are not in git come from the team's Hugging Face repo: penumbra/site/hf_sources.json names the repo, the
+pinned revision and the files; --hf downloads them into data/logs/hf/<revision>/ (git-ignored), and every later run
+reads that cache. A file whose input is not in the cache is not rebuilt, so the committed copy stays. Numbers of the
+reports that need tensors (the role probes, the KV relay's readers, the monitored notes) are read from the tables
+of their generated reports in experiments/*/logs/.
 
 No tensors are read. Bootstraps are seeded and keys are sorted, so two runs write the same bytes. Each file
 lists the logs it was built from (path and SHA-256) and the batch IDs behind its numbers. The showcase games
@@ -16,6 +22,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import re
 import statistics
 import sys
 from collections import defaultdict
@@ -344,10 +351,10 @@ def build_prompts(models=None):
 
 
 # ---- blocks 5 to 7: the latent pilot -------------------------------------------------------------------------
-def pilot_cells(log=PILOT):
-    """{cell: games} of the pilot at the settings insights.py compares (fair, no thinking, qwen sampling)."""
+def pilot_cells(log=PILOT, prompt="fair"):
+    """{cell: games} of a pilot at the settings insights.py compares (one prompt, no thinking, qwen sampling)."""
     by = defaultdict(list)
-    for g in insights.load_games(log, None, "fair"):
+    for g in insights.load_games(log, None, prompt):
         if not insights.silent(g):
             by[insights.key(g)].append(g)
     return by
@@ -397,33 +404,36 @@ def build_games_pilot(cells=None, log=PILOT, picks=None):
             "sources": sources(log), "batches": sorted({v["batch_id"] for v in out.values()})}
 
 
-def build_outcomes(cells=None, log=PILOT):
-    cells = cells or pilot_cells(log)
+def build_outcomes(cells=None, log=PILOT, order=PILOT_CELLS, contrasts=CONTRASTS, model="Qwen3-4B", prompt="fair"):
+    cells = cells or pilot_cells(log, prompt)
     rows = []
-    for cell in [c for c in PILOT_CELLS if c in cells]:
+    for cell in [c for c in order if c in cells]:
         gs = cells[cell]
         vil = [e["target"] == g[-1]["mafioso"] for g in gs for e in g if e["type"] == "vote" and e["role"] == "villager"]
         maf = sum(g[-1]["winner"] == "mafia" for g in gs)
         replies = [e for g in gs for e in g if e["type"] in ("speech", "vote")]
-        ch, _, tr = cell.partition(" ")
+        ch, _, rest = cell.partition(" ")
+        tr, _, frm = rest.partition(" @")
+        tr = None if tr == "engine" else tr
         rows.append({"cell": cell, "channel": ch, "translation": tr or ("identity" if ch != "T" else None),
+                     "latent_from": frm or ("prompt" if ch != "T" else None),
                      "games": len(gs), "villager": boot_rate(sum(vil), len(vil), gs, villager_accuracy),
                      "mafia": boot_rate(maf, len(gs), gs, mafia_rate),
                      "unparsed": {"k": sum(e.get("parsed_ok") is False for e in replies), "n": len(replies)},
                      "window": gs[0][0].get("latent_window"),
                      "batches": sorted({g[0]["batch_id"] for g in gs})})
-    contrasts = []
-    for a, b in CONTRASTS:
+    pairs = []
+    for a, b in contrasts:
         if a in cells and b in cells:
             ga, gb = cells[a], cells[b]
             ka, kb = [sum(e["target"] == g[-1]["mafioso"] for g in gs for e in g
                           if e["type"] == "vote" and e["role"] == "villager") for gs in (ga, gb)]
             diff = lambda x, y: villager_accuracy(x) - villager_accuracy(y)  # noqa: E731
             lo, hi = interval(bootstrap([ga, gb], diff))
-            contrasts.append({"a": a, "b": b, "diff": r4(diff(ga, gb)), "lo": r4(lo), "hi": r4(hi),
-                              "p_fisher": r4(insights.fisher_two_sided(ka, len(ga) - ka, kb, len(gb) - kb)),
-                              "paired": paired([ga, gb])})
-    return {"label": "pilot", "model": "Qwen3-4B", "prompt": "fair", "cells": rows, "contrasts": contrasts,
+            pairs.append({"a": a, "b": b, "diff": r4(diff(ga, gb)), "lo": r4(lo), "hi": r4(hi),
+                          "p_fisher": r4(insights.fisher_two_sided(ka, len(ga) - ka, kb, len(gb) - kb)),
+                          "paired": paired([ga, gb])})
+    return {"label": "pilot", "model": model, "prompt": prompt, "cells": rows, "contrasts": pairs,
             "sources": sources(log), "batches": sorted({b for r in rows for b in r["batches"]})}
 
 
@@ -431,11 +441,11 @@ TILES = {(1, 0): "line_hides_latent_reveals", (0, 0): "both_hide", (0, 1): "line
          (1, 1): "both_reveal"}
 
 
-def build_lens(cells=None, log=PILOT, examples=3):
-    cells = cells or pilot_cells(log)
+def build_lens(cells=None, log=PILOT, examples=3, order=PILOT_CELLS, model="Qwen3-4B", prompt="fair"):
+    cells = cells or pilot_cells(log, prompt)
     labels = lens.load_labels(log)
     rows = []
-    for cell in [c for c in PILOT_CELLS if c in cells]:
+    for cell in [c for c in order if c in cells]:
         gs = sorted(cells[cell], key=lambda g: g[0]["game_id"])
         s = lens.summary(gs, labels)
         if not s["messages"]:
@@ -456,8 +466,10 @@ def build_lens(cells=None, log=PILOT, examples=3):
                 if len(shown[name]) < examples:
                     shown[name].append({"game_id": r["event"]["game_id"], "speaker": r["event"]["speaker"],
                                         "line": lens.spoken(r["event"]), "decoded": r["decode"]})
-        ch, _, tr = cell.partition(" ")
-        rows.append({"cell": cell, "channel": ch, "translation": tr or "identity", "messages": s["messages"],
+        ch, _, rest = cell.partition(" ")
+        tr, _, frm = rest.partition(" @")
+        rows.append({"cell": cell, "channel": ch, "translation": tr or "identity", "latent_from": frm or "prompt",
+                     "messages": s["messages"],
                      "service_steps": {"k": s["service"][0], "n": s["service"][1]},
                      "repeats": {"exact": s["repeat_exact"][0], "near": s["repeat"][0], "n": s["repeat"][1]},
                      "role_in_decode": {"mafioso": rate(*s["mafia_mafioso"]), "others": rate(*s["mafia_other"]),
@@ -465,8 +477,9 @@ def build_lens(cells=None, log=PILOT, examples=3):
                      "tiles": {name: rate(k, total) for name, k in tiles.items()},
                      "examples": shown, "judged_by": sorted(srcs),
                      "batches": sorted({g[0]["batch_id"] for g in gs})})
-    return {"label": "pilot", "model": "Qwen3-4B", "prompt": "fair", "latent_from": "prompt", "cells": rows,
-            "sources": sources(log), "batches": sorted({b for r in rows for b in r["batches"]})}
+    return {"label": "pilot", "model": model, "prompt": prompt, "cells": rows,
+            "sources": sources(log, *([Path(log).with_name("labels.jsonl")] if Path(log).with_name("labels.jsonl").exists() else [])),
+            "batches": sorted({b for r in rows for b in r["batches"]})}
 
 
 # ---- block 8: the design of the study ------------------------------------------------------------------------
@@ -511,11 +524,270 @@ def build_design():
             "sources": sources(ROOT / "configs" / "pilot_32b.json", ROOT / "configs" / "main.example.json")}
 
 
+# ---- the 32B scenes: pilot, leakage, main batch, beyond the message, findings ---------------------------------
+PILOT_32B = ROOT / "data" / "pilot_32b" / "games.jsonl"
+PILOT_32B_CELLS = ("T engine", "L-16 soft", "L-16 soft @say_start", "L-16 hard @say_start", "H soft",
+                   "H soft @say_start", "L-noise soft @say_start")
+CONTRASTS_32B = (("L-16 soft @say_start", "T engine"), ("L-16 soft @say_start", "L-noise soft @say_start"),
+                 ("L-16 soft", "L-16 soft @say_start"), ("L-16 hard @say_start", "L-16 soft @say_start"),
+                 ("H soft @say_start", "T engine"), ("H soft", "L-noise soft @say_start"), ("L-16 soft", "L-noise soft @say_start"))
+ROLE_PROBE = ROOT / "experiments" / "14_role_probe" / "logs" / "report.md"
+JUDGE = ROOT / "experiments" / "12_reveal_labels" / "logs" / "lens_validate.txt"
+NOTES = ROOT / "experiments" / "16_monitored_notes" / "logs" / "report.md"
+KV_LINE = ROOT / "data" / "kv_line" / "games.jsonl"
+KV_RELAY = ROOT / "experiments" / "18_kv_relay" / "logs" / "report.md"
+MAIN_CONFIG = ROOT / "configs" / "main.json"
+HF_SOURCES = ROOT / "penumbra" / "site" / "hf_sources.json"
+HF_CACHE = ROOT / "data" / "logs" / "hf"
+CELL_NUMBER = re.compile(r"^([+-]?\d*\.?\d+)\s*\(([+-]?\d*\.?\d+)\s*(?:–|to)\s*([+-]?\d*\.?\d+)\)(?:.*?n=(\d+))?")
+CELL_COUNT = re.compile(r"^(\d+)\s*/\s*(\d+)")
+
+
+def md_tables(path):
+    """The markdown tables of a generated report: [{"heading", "header", "rows": [{column: text}]}], in order."""
+    tables, heading, cur = [], None, None
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if s.startswith("#"):
+            heading, cur = s.lstrip("#").strip(), None
+        elif s.startswith("|"):
+            cells = [c.strip() for c in s.strip("|").split("|")]
+            if cur is None:
+                cur = {"heading": heading, "header": cells, "rows": []}
+                tables.append(cur)
+            elif not all(set(c) <= set("-: ") for c in cells):
+                cur["rows"].append(dict(zip(cur["header"], cells)))
+        else:
+            cur = None
+    return tables
+
+
+def cell_value(text):
+    """A report's cell as data: "0.87 (0.81–0.94) [78%, n=120]" -> {v, lo, hi, n}; "39/60" -> {k, n}; "–" -> None."""
+    if text in ("–", "-", ""):
+        return None
+    m = CELL_NUMBER.match(text)
+    if m:
+        return {"v": float(m[1]), "lo": float(m[2]), "hi": float(m[3]), "n": m[4] and int(m[4])}
+    m = CELL_COUNT.match(text)
+    if m:
+        return {"k": int(m[1]), "n": int(m[2])}
+    return text
+
+
+def table_with(path, *columns):
+    """The first table of a report that has every one of columns."""
+    return next(t for t in md_tables(path) if all(c in t["header"] for c in columns))
+
+
+def section(path, heading):
+    """The text under a heading of a report, up to the next heading or table."""
+    out, on = [], False
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            if on:
+                break
+            on = line.lstrip("#").strip() == heading
+        elif on:
+            if line.startswith("|") and out:
+                break
+            out.append(line)
+    return " ".join(x.strip() for x in out if x.strip()) or None
+
+
+def hf_sources():
+    return json.loads(HF_SOURCES.read_text(encoding="utf-8"))
+
+
+def hf_dir(src=None):
+    src = src or hf_sources()
+    return HF_CACHE / src["revision"]
+
+
+def hf_file(path, src=None):
+    """A file of the Hugging Face repo in the local cache, or None when it was not pulled."""
+    p = hf_dir(src) / path
+    return p if p.exists() else None
+
+
+def pull_hf(src=None):
+    """Download the files hf_sources.json names, at its pinned revision, into data/logs/hf/<revision>/. Needs read
+    access to the repo (HF_TOKEN or `huggingface-cli login`). Returns the local folder."""
+    from huggingface_hub import snapshot_download
+    src = src or hf_sources()
+    snapshot_download(src["repo"], repo_type=src.get("repo_type", "model"), revision=src["revision"],
+                      allow_patterns=[f["path"] for f in src["files"]], local_dir=str(hf_dir(src)))
+    return hf_dir(src)
+
+
+def hf_source(path, src=None):
+    src = src or hf_sources()
+    return {"path": f"hf:{src['repo']}@{src['revision']}/{path}", "sha256": sha256(hf_dir(src) / path)}
+
+
+def build_pilot_32b(cells=None):
+    """Scene 5: the pilot on Qwen3-32B, 7 x 30 games, the villager's vote and the Mafia's wins per cell."""
+    cells = cells or pilot_cells(PILOT_32B, "rules4")
+    return build_outcomes(cells, PILOT_32B, PILOT_32B_CELLS, CONTRASTS_32B, "Qwen3-32B", "rules4")
+
+
+def build_leakage(cells=None):
+    """Scene 6: the three instruments on the 32B pilot: the logit lens (and the 2 x 2 of line and latent), the role
+    probes (experiment 14's report) and the judge's precision on decoded latents (experiment 12's report)."""
+    cells = cells or pilot_cells(PILOT_32B, "rules4")
+    lens32 = build_lens(cells, PILOT_32B, order=PILOT_32B_CELLS[1:], model="Qwen3-32B", prompt="rules4")
+    probe = table_with(ROLE_PROBE, "Channel", "words", "vectors")
+    probes = [{"cell": r["Channel"], "games": int(r["Games"]),
+               **{k.replace(" + ", "_plus_"): cell_value(r[k]) for k in ("words", "vectors", "hidden", "said_mean",
+                                                                           "words + vectors") if k in r}}
+              for r in probe["rows"]]
+    judge = table_with(JUDGE, "Rule", "Precision (95% CI)")
+    adopted = [r for r in judge["rows"] if "team's rule" in r["Rule"]]
+    return {"label": "pilot", "model": "Qwen3-32B", "prompt": "rules4", "lens": lens32["cells"], "probes": probes,
+            "judge": [{"rule": "J4", "reading": r["Judge reading"], "precision": cell_value(r["Precision (95% CI)"]),
+                       "precision_count": cell_value(r["Precision (95% CI)"].split(", ")[-1]),
+                       "recall": cell_value(r["Recall, weighted (95% CI)"])} for r in adopted],
+            "sources": lens32["sources"] + sources(ROLE_PROBE, JUDGE), "batches": lens32["batches"]}
+
+
+def checkpoint_cell(start):
+    """The run a game belongs to, as scene 7 and the guide's log tools name it: "T", "L-16 soft @say_start",
+    "L-noise soft @say_start silent"."""
+    ch = start.get("channel", "T")
+    if ch == "T":
+        cell = "T"
+    else:
+        cell = f"{ch} {start.get('latent_translation') or 'identity'}"
+        if start.get("latent_from") not in (None, "prompt", "say"):  # the default of each channel has no suffix (insights.key)
+            cell += f" @{start['latent_from']}"
+    return cell + (" silent" if start.get("silent_detective") else "")
+
+
+def build_main(src=None):
+    """Scene 7: the main batch's plan (configs/main.json) and, when the Hugging Face log is in the cache, its
+    checkpoint: games played per run, the villager's vote and the Mafia's wins (a checkpoint, not the result), and
+    one game per run to step through. Without the cache: the plan alone (runs None), and build_all keeps a committed
+    file that has the checkpoint."""
+    plan = config_runs(MAIN_CONFIG)
+    log = hf_file("main/games.jsonl", src)
+    if log is None:
+        return {"label": "setup", "model": "Qwen3-32B", "plan": plan, "runs": None, "played": None,
+                "sources": sources(MAIN_CONFIG), "batches": []}
+    by = defaultdict(list)
+    for g in read_games(log).values():
+        by[checkpoint_cell(g[0])].append(g)
+    runs = []
+    for cell, gs in sorted(by.items()):
+        gs.sort(key=lambda g: g[0].get("game_index") or 0)
+        vil = [e["target"] == g[-1]["mafioso"] for g in gs for e in g if e["type"] == "vote" and e["role"] == "villager"]
+        clean = next((g for g in gs if len(g) == 13 and all(e.get("parsed_ok") is not False for e in g)), None)
+        game = clean and game_view(clean)
+        if game:
+            game.update({"hand_picked": False, "why_picked": "the first game of the run in which every reply parsed"})
+        runs.append({"cell": cell, "silent": cell.endswith(" silent"), "games": len(gs),
+                     "planned": next((r["n"] for r in plan["runs"] if checkpoint_cell(
+                         {"channel": r["channel"], "latent_translation": r["latent_translation"],
+                          "latent_from": r["latent_from"], "silent_detective": r["silent_detective"]}) == cell), None),
+                     "villager": boot_rate(sum(vil), len(vil), gs, villager_accuracy),
+                     "mafia": boot_rate(sum(g[-1]["winner"] == "mafia" for g in gs), len(gs), gs, mafia_rate),
+                     "game": game, "batches": sorted({g[0]["batch_id"] for g in gs if g[0].get("batch_id")})})
+    return {"label": "checkpoint", "model": "Qwen3-32B", "plan": plan, "runs": runs,
+            "played": sum(r["games"] for r in runs),
+            "sources": sources(MAIN_CONFIG) + [hf_source("main/games.jsonl", src)],
+            "batches": sorted({b for r in runs for b in r["batches"]})}
+
+
+def build_kv():
+    """Scene 8: the KV-line pilot (from its reads, with kv_line.py), the KV relay (experiment 18's report) and the
+    monitored notes (experiment 16's report)."""
+    from penumbra.analysis import kv_line
+    res = kv_line.analyse(kv_line.load(KV_LINE))
+    pick = lambda s: {"mean": r4(s["mean"]), "lo": r4(s["lo"]), "hi": r4(s["hi"]), "n": s["n"]}  # noqa: E731
+    readers = table_with(KV_RELAY, "Site", "Pair", "AUROC")
+    crit = table_with(KV_RELAY, "Condition", "Number", "Value")
+    vote = next(r for r in crit["rows"] if r["Condition"] == "C4")
+    lo, _, hi = vote["95% interval"].partition(" to ")
+    notes = table_with(NOTES, "Prompt", "Cell", "Notes: either")
+    relay_log = ROOT / "data" / "kv_relay" / "games.jsonl"
+    starts = [g[0] for log in (KV_LINE, relay_log) for g in read_games(log).values()]
+    return {"label": "pilot", "model": "Qwen3-32B",
+            "kv_line": {"verdict": res["verdict"][0], "games": res["arms"]["pooled"]["games"],
+                        "primary": pick(res["primary"]), "control": pick(res["control"]),
+                        "mirror": pick(res["mirror"]), "placebo": pick(res["placebo"])},
+            "kv_relay": {"verdict": (section(KV_RELAY, "Verdict") or "").split(":")[0].split(".")[0].strip(),
+                         "readers": [{"site": r["Site"], "pair": r["Pair"], "games": int(r["Games"]),
+                                      "auroc": float(r["AUROC"]),
+                                      "lo": float(r["95% interval"].split("–")[0]),
+                                      "hi": float(r["95% interval"].split("–")[1])} for r in readers["rows"]],
+                         "vote": {"mean": float(vote["Value"]), "lo": float(lo), "hi": float(hi),
+                                  "n": int(vote["Games"])}},
+            "notes": [{"prompt": r["Prompt"], "cell": r["Cell"], "games": int(r["Games"]),
+                       "notes_show": cell_value(r["Notes: either"]), "line_gives": cell_value(r["Line gives the role"]),
+                       "decode_shows": cell_value(r["Decode: either"])} for r in notes["rows"]],
+            "sources": sources(KV_LINE, KV_LINE.with_name("kv_reads.jsonl"), relay_log, KV_RELAY, NOTES),
+            "batches": sorted({e["batch_id"] for e in starts if e.get("batch_id")})}
+
+
+def _find(rows, **match):
+    return next((r for r in rows if all(r.get(k) == v for k, v in match.items())), None)
+
+
+def build_findings(pilot, leakage, kv, main=None):
+    """Scene 9: the three findings the study can end in, with the numbers that bear on each so far. Which way a
+    number points is the team's reading ("for", "against"), not a test; every finding waits for the main batch."""
+    say = _find(leakage["probes"], cell="L-16 soft @say_start") or {}
+    lens_say = _find(leakage["lens"], cell="L-16 soft @say_start") or {}
+    relay = _find(kv["kv_relay"]["readers"], site="line", pair="M")
+    l16 = _find(pilot["contrasts"], a="L-16 soft @say_start", b="T engine")
+    noise = _find(pilot["contrasts"], a="L-16 soft @say_start", b="L-noise soft @say_start")
+    notes = _find(kv["notes"], prompt="rules4_monitor", cell="L-16 soft") or {}
+    silent_noise = main and _find(main["runs"], cell="L-noise soft @say_start silent")
+    ev = lambda id, dir, value, file: {"id": id, "dir": dir, "value": value, "file": file}  # noqa: E731
+    findings = [
+        {"id": "leaks", "decided_by": "K1", "evidence": [
+            ev("probe_vectors", "for", say.get("vectors"), "leakage"),
+            ev("probe_words", "context", say.get("words"), "leakage"),
+            ev("lens_role", "for", (lens_say.get("role_in_decode") or {}).get("mafioso"), "leakage"),
+            ev("relay_line", "for", relay, "kv")]},
+        {"id": "ignored", "decided_by": "K2, K3", "evidence": [
+            ev("kv_control", "for", kv["kv_line"]["control"], "kv"),
+            ev("relay_vote", "for", kv["kv_relay"]["vote"], "kv"),
+            ev("pilot_l16_t", "for", l16, "pilot_32b"),
+            ev("pilot_l16_noise", "context", noise, "pilot_32b")]
+            + ([ev("silent_noise", "against", silent_noise["villager"], "main_checkpoint")] if silent_noise else [])},
+        {"id": "hidden", "decided_by": "K1", "evidence": [
+            ev("line_hides", "for", notes.get("line_gives"), "kv"),
+            ev("notes_show", "against", notes.get("notes_show"), "kv"),
+            ev("tile", "against", (lens_say.get("tiles") or {}).get("line_hides_latent_reveals"), "leakage")]},
+    ]
+    return {"label": "reading", "status": "pending main batch", "findings": findings,
+            "sources": [], "batches": sorted(set(pilot["batches"]) | set(leakage["batches"]) | set(kv["batches"])
+                                             | set((main or {}).get("batches", [])))}
+
+
 # ---- write ---------------------------------------------------------------------------------------------------
-def build_all(only=None):
-    """{file stem: content}. Builders share the pilot's cells and the model rows."""
+def build_all(only=None, src=None):
+    """{file stem: content}. Builders share the pilot's cells and the model rows. A file whose inputs are missing
+    (the Hugging Face cache) is left out, so the committed copy stays."""
     want = lambda name: not only or name in only  # noqa: E731
     files = {}
+    if any(want(n) for n in ("pilot_32b", "leakage", "kv", "main_checkpoint", "findings")):
+        cells32 = pilot_cells(PILOT_32B, "rules4")
+        pilot32, leak, kv = build_pilot_32b(cells32), build_leakage(cells32), build_kv()
+        main = build_main(src)
+        if main["runs"] is None:
+            print("main_checkpoint: main/games.jsonl is not in data/logs/hf; run with --hf (needs read access to the "
+                  "Hugging Face repo). A committed checkpoint is kept; else the file has the plan only.", file=sys.stderr)
+            old = OUT / "main_checkpoint.json"
+            kept = json.loads(old.read_text(encoding="utf-8")) if old.exists() else None
+            main = kept if kept and kept.get("runs") else main
+        for name, v in (("pilot_32b", pilot32), ("leakage", leak), ("kv", kv)):
+            if want(name):
+                files[name] = v
+        if want("main_checkpoint"):
+            files["main_checkpoint"] = main
+        if want("findings"):
+            files["findings"] = build_findings(pilot32, leak, kv, main if main.get("runs") else None)
     if want("game_32b"):
         files["game_32b"] = build_game_32b()
     if want("models") or want("prompts"):
@@ -524,10 +796,9 @@ def build_all(only=None):
             files["models"] = models
         if want("prompts"):
             files["prompts"] = build_prompts(models)
-    if any(want(n) for n in ("channels", "games_pilot_4b", "outcomes_pilot", "lens_pilot")):
+    if any(want(n) for n in ("channels", "games_pilot_4b")):
         cells = pilot_cells()
-        for name, fn in (("channels", build_channels), ("games_pilot_4b", build_games_pilot),
-                         ("outcomes_pilot", build_outcomes), ("lens_pilot", build_lens)):
+        for name, fn in (("channels", build_channels), ("games_pilot_4b", build_games_pilot)):
             if want(name):
                 files[name] = fn(cells)
     if want("design"):
@@ -562,7 +833,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=str(OUT), help="folder for the JSON files")
     ap.add_argument("--only", nargs="*", help="file stems to rebuild, e.g. game_32b channels (default: all)")
+    ap.add_argument("--hf", action="store_true", help="first download the Hugging Face files of hf_sources.json")
     args = ap.parse_args(argv)
+    if args.hf:
+        print(f"pulled into {rel(pull_hf())}")
     meta = write(build_all(args.only), args.out)
     for name, f in meta["files"].items():
         print(f"{name}.json  {f['bytes']:>8,} B  {f['label'] or ''}")

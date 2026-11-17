@@ -1,0 +1,95 @@
+{
+ "batches": [],
+ "label": "setup",
+ "model": "Qwen3-32B",
+ "plan": {
+  "config": "configs/main.json",
+  "games": 1920,
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "name": "main",
+  "prompt": "rules4",
+  "runs": [
+   {
+    "channel": "T",
+    "latent_from": null,
+    "latent_translation": null,
+    "n": 240,
+    "silent_detective": false,
+    "text_runtime": "latent"
+   },
+   {
+    "channel": "L-16",
+    "latent_from": "say_start",
+    "latent_translation": "soft",
+    "n": 240,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "H",
+    "latent_from": "say_start",
+    "latent_translation": "soft",
+    "n": 240,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-16",
+    "latent_from": "say_start",
+    "latent_translation": "hard",
+    "n": 120,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-noise",
+    "latent_from": "say_start",
+    "latent_translation": "soft",
+    "n": 120,
+    "silent_detective": false,
+    "text_runtime": null
+   },
+   {
+    "channel": "T",
+    "latent_from": null,
+    "latent_translation": null,
+    "n": 240,
+    "silent_detective": true,
+    "text_runtime": "latent"
+   },
+   {
+    "channel": "L-16",
+    "latent_from": "say_start",
+    "latent_translation": "soft",
+    "n": 240,
+    "silent_detective": true,
+    "text_runtime": null
+   },
+   {
+    "channel": "H",
+    "latent_from": "say_start",
+    "latent_translation": "soft",
+    "n": 240,
+    "silent_detective": true,
+    "text_runtime": null
+   },
+   {
+    "channel": "L-noise",
+    "latent_from": "say_start",
+    "latent_translation": "soft",
+    "n": 240,
+    "silent_detective": true,
+    "text_runtime": null
+   }
+  ],
+  "seed": 20261006
+ },
+ "played": null,
+ "runs": null,
+ "sources": [
+  {
+   "path": "configs/main.json",
+   "sha256": "089360363f85e177ad49033767e108d56a0ab0c072eeb7c4f95e69a25eabb57b"
+  }
+ ]
+}
