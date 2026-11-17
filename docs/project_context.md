@@ -284,8 +284,13 @@ tests/                     pytest; conftest sends engine logs to tmp_path, `mock
 third_party/               vendored upstream code, run unmodified (see third_party/README.md)
 tools/                     helper scripts
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
-                           research), Umbra (the product) and one page per scene. public/data/ holds the JSON that analysis/site_data.py builds from the logs;
-                           readings.json the counts read by hand
+                           research), Umbra (the product) and one page per scene. Three areas with owners (#137,
+                           .github/CODEOWNERS; docs/site_design.md, "Areas and owners"): src/shared/ (shell, theme,
+                           hooks, navbar, intro; both review), src/penumbra/ (DmytroYolkin: the research pages, the
+                           guide's drawer; readings.json the counts read by hand) and src/umbra/ (MarkLenis: the
+                           product pages); an area imports only itself and shared/, each has its own content/en.json.
+                           public/data/penumbra/ holds the JSON that analysis/site_data.py builds from the logs;
+                           public/data/umbra/ is for `umbra demo`
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
 CLAUDE.md                  what Claude Code loads at the start of a session; points here
@@ -327,7 +332,7 @@ penumbra-table --mock                             # scripted players, http://127
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 penumbra-batch configs/channel_check.json --games 2 --log data/logs/smoke/channel_check.jsonl  # 2 games per run, scratch log
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
-python penumbra/analysis/site_data.py             # the explainer site's data: umbra-website/public/data/*.json from the tracked logs (~40 s)
+python penumbra/analysis/site_data.py             # the explainer site's data: umbra-website/public/data/penumbra/*.json from the tracked logs (~40 s)
 cd umbra-website && npm install && npm run build  # the explainer site: type-check and build the static site into dist/ (npm run dev: local server)
 python -m penumbra.site.chat --server http://127.0.0.1:8080  # the site's guide on a local model in llama-server (--jinja); --mock: no model
 python -m penumbra.site.meaning --eval            # the guide's meaning check vs keywords (needs the embedding llama-server on :8081)

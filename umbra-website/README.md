@@ -20,26 +20,44 @@ npm run preview    # serve dist/, http://localhost:4173
 
 Needs Node 20 or newer. The built site works from any folder (`base: "./"`), so `dist/` can be served as it is.
 
+## Areas and owners
+
+The code is three areas (#137; the rules are in `docs/site_design.md`, "Areas and owners"):
+
+| Area | Owner | What |
+|---|---|---|
+| `src/shared/`, `src/main.tsx`, `index.html`, the build config | both review | theme, hooks, navbar, the intro, the words both use |
+| `src/penumbra/`, `public/data/penumbra/`, `penumbra.html`, the scene pages | DmytroYolkin | the research pages, the guide's drawer and tours |
+| `src/umbra/`, `public/data/umbra/`, `umbra.html`, `umbra-*.html` | MarkLenis | the product pages |
+
+An area imports only itself and `src/shared/` (`tests/test_site_areas.py` checks it). `.github/CODEOWNERS` asks the
+owner of each part for a review.
+
 ## Pages
 
-| Page | Scene |
-|---|---|
-| `index.html` | the intro: what the project is; the doors to Penumbra and Umbra |
-| `penumbra.html` | the research: the opening, the four tours, and the nine scenes as blocks |
-| `umbra.html` | the product: what it will be (to be done) |
-| `game.html` | 1. The game |
-| `notebooks.html` | 2. Two notebooks |
-| `model.html` | 3. Choosing the model |
-| `prompt.html` | 4. Choosing the prompt |
-| `channels.html` | 5. Words vs. thoughts |
-| `first-games.html` | 6. The first latent games |
-| `latent-lie.html` | 7. Does the latent lie? |
-| `study.html` | 8. How the study is built |
-| `limits.html` | 9. Limits, ethics, Umbra |
+| Page | Area | Scene |
+|---|---|---|
+| `index.html` | shared | the intro: what the project is; the doors to Penumbra and Umbra |
+| `penumbra.html` | Penumbra | the research: the opening, the four tours, and the nine scenes as blocks |
+| `umbra.html` | Umbra | the product: what it will be (to be done) |
+| `game.html` | Penumbra | 1. The game |
+| `notebooks.html` | Penumbra | 2. Two notebooks |
+| `model.html` | Penumbra | 3. Choosing the model |
+| `prompt.html` | Penumbra | 4. Choosing the prompt |
+| `channels.html` | Penumbra | 5. Words vs. thoughts |
+| `first-games.html` | Penumbra | 6. The first latent games |
+| `latent-lie.html` | Penumbra | 7. Does the latent lie? |
+| `study.html` | Penumbra | 8. How the study is built |
+| `limits.html` | Penumbra | 9. Limits, ethics, Umbra |
 
-The html files differ only in `data-page` (which page `src/main.tsx` renders) and in the starting background.
-To add a scene: add it to `src/scenes.ts`, to `scenes` in `src/content/en.json`, to `PAGES` in `vite.config.ts`,
-copy an html file, and add the scene to `SCENES`, `states()` and `targets()` in `penumbra/site/tools.py`.
+The html files differ only in `data-page` (which page `src/main.tsx` renders) and in the starting background;
+`vite.config.ts` builds every html file in this folder.
+
+- **A new Umbra page:** copy `umbra.html` to `umbra-<name>.html`, set `data-page`, and add the page to `PAGES` in
+  `src/umbra/index.tsx`; its words go into `src/umbra/content/en.json`.
+- **A new Penumbra scene:** copy a scene's html file, add the scene to `src/penumbra/scenes.ts` and to `scenes` in
+  `src/penumbra/content/en.json` (`PAGES` in `src/penumbra/index.tsx` follows `SCENES`), and add it to `SCENES`,
+  `states()` and `targets()` in `penumbra/site/tools.py`.
 
 Figure state is kept in the URL hash, so a state has a link: `game.html#step=5` (the game at its sixth event),
 `channels.html#ch=L-full&size=32b`, `model.html#ev=tries`.
@@ -82,8 +100,8 @@ python -m penumbra.site.mcp_server --base https://example.org/penumbra/       # 
 
 ## Rebuild the data
 
-Every number on the site comes from `public/data/*.json`. These files are tracked, and they are built from the
-tracked event logs:
+Every number on the Penumbra pages comes from `public/data/penumbra/*.json`. These files are tracked, and they are
+built from the tracked event logs:
 
 ```
 python penumbra/analysis/site_data.py                     # all files, about 40 s
@@ -94,7 +112,7 @@ python -m pytest tests/test_site_data.py                  # the numbers against 
 Run it after a log, a label file or `readings.json` changes, and commit the JSON with that change. The script
 reads no tensors and writes the same bytes on every run.
 
-- `readings.json`: counts that the reports give from reading games by hand, because those games have no label
+- `src/penumbra/readings.json`: counts that the reports give from reading games by hand, because those games have no label
   files. The site marks them "read by hand". The script fails if their Mafia wins differ from the log.
 - The showcase games are picked by hand: `SHOWCASE` in `site_data.py` names each game and says why.
 
@@ -102,15 +120,17 @@ reads no tensors and writes the same bytes on every run.
 
 | Path | What |
 |---|---|
-| `src/scenes.ts` | the nine scenes: id, order, light or dark |
-| `src/content/en.json` | every word of the site (a translation is one more file with the same keys) |
-| `src/theme/tokens.css` | colours of the light and the dark half, the paper-to-ink mix, fonts |
-| `src/hooks/` | `useDrag` (the one drag), `useDusk` (the background), `useHashState` (figure state in the URL), `useData` |
-| `src/components/` | `Puppet` (the cut-outs), `Thumbs` (the pictures on the main page), `Charts` (meters, the lens strip), `Ask` (the guide's drawer) |
+| `src/main.tsx` | the shell: picks the page from the areas' `PAGES`, adds the guide's layers |
+| `src/shared/content/en.json`, `src/penumbra/content/en.json`, `src/umbra/content/en.json` | every word of the site, one file per area (a translation is one more file per area with the same keys) |
+| `src/shared/theme/tokens.css` | colours of the light and the dark half, the paper-to-ink mix, fonts |
+| `src/shared/hooks/` | `useDrag` (the one drag), `useDusk` (the background), `useHashState` (figure state in the URL), `useData` |
+| `src/shared/components/` | `Navbar` (the bar on top of every page), `Puppet` (the cut-outs), `Bits` (stamps, sources, switches) |
+| `src/shared/pages/Intro.tsx` | the intro |
+| `src/penumbra/scenes.ts` | the nine scenes: id, order, light or dark |
+| `src/penumbra/components/` | `Thumbs` (the pictures on the main page), `Charts` (meters, the lens strip), `SceneNav`, `Ask` (the guide's drawer), `Spotlight` (the pointer), `Tour` (the tours) |
+| `src/penumbra/pages/`, `src/penumbra/blocks/` | `Home` (Penumbra), `ScenePage`; one file per scene |
+| `src/umbra/pages/` | `Umbra` |
 | `penumbra/site/` | `tools.py` (the read-only tools), `routes.py` (plain requests, no model), `guard.py` (the guardrails), `chat.py` (the guide's server), `mcp_server.py` |
-| `src/components/Spotlight.tsx`, `Tour.tsx`, `Navbar.tsx` | the pointer, the tours, the bar on top of every page |
-| `src/pages/` | `Intro`, `Home` (Penumbra), `Umbra`, `ScenePage` |
-| `src/blocks/` | one file per scene |
 
 ## Not done
 

@@ -119,7 +119,7 @@ def test_same_bytes_twice_and_meta(tmp_path):
 
 
 def test_tracked_files_are_current():
-    """umbra-website/public/data/ is what site_data.py builds from the logs now (models.json and prompts.json
+    """umbra-website/public/data/penumbra/ is what site_data.py builds from the logs now (models.json and prompts.json
     take half a minute and are left out here)."""
     if not site_data.OUT.exists():
         pytest.skip("the site's data folder is not in this checkout")

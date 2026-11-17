@@ -11,6 +11,9 @@ local Qwen3-8B behind guardrails) answers, points at what it talks about, presse
 reader, compares, leads tours and suggests questions; an MCP server exposes the same tools. Not done: the checks of
 step S7 (axe, a contrast measurement, Firefox and Safari) and a deploy workflow.
 
+**2026-11-17:** the site's code is split into three areas with owners (#137): the Penumbra pages, the Umbra pages and
+what both use. See section 8, "Areas and owners".
+
 ## 1. Purpose and audience
 
 - **Readers:** professors and newcomers to the project. They know some machine learning, not this repository.
@@ -36,10 +39,10 @@ step S7 (axe, a contrast measurement, Firefox and Safari) and a deploy workflow.
 
 ## 3. Honesty rules
 
-1. Every number on the page comes from a file in `umbra-website/public/data/`, which the build script computes
+1. Every number on the page comes from a file in `umbra-website/public/data/penumbra/`, which the build script computes
    from tracked logs. No number is typed into the page or the content file. One exception, kept in one place: the
    `rules4` tries have no label files, so "the mafioso hides" and "the detective states its result" for them are the
-   counts the reports give from reading the games. They sit in `umbra-website/readings.json` with their source,
+   counts the reports give from reading the games. They sit in `umbra-website/src/penumbra/readings.json` with their source,
    the page marks them "read by hand", and the build script checks their Mafia wins against the log.
 2. Every number carries its denominator (k/n), a 95% interval where one exists, and a label:
    - *result*: a finished experiment answers its own question (exp 05, 06, 07);
@@ -239,7 +242,7 @@ from the plan, a **Built** line says how.
 
 ## 5. Data pipeline
 
-`penumbra/analysis/site_data.py`, run as `python penumbra/analysis/site_data.py [--out umbra-website/public/data]`.
+`penumbra/analysis/site_data.py`, run as `python penumbra/analysis/site_data.py [--out umbra-website/public/data/penumbra]`.
 
 - **Reuse:**
   - `stats` (Wilson, bootstrap) and `tensors.with_defaults()` for `bytes`;
@@ -250,11 +253,11 @@ from the plan, a **Built** line says how.
 - **No tensors:** it reads only the tracked logs and labels.
 - **Hand-picked games:** chosen by game ID in a small `SHOWCASE` table in the script, each with its reason. The
   script checks that the ID exists and matches the stated criteria.
-- **Readings:** `umbra-website/readings.json` (honesty rule 1). The script fails if a reading's Mafia wins differ
+- **Readings:** `umbra-website/src/penumbra/readings.json` (honesty rule 1). The script fails if a reading's Mafia wins differ
   from the log.
 - **Test:** `tests/test_site_data.py` builds the files from the tracked logs and checks them against the numbers
   in the reports (experiments 07 and 08), checks that a second run gives the same bytes, and checks that the tracked
-  copies in `public/data/` are current. A scripted latent game goes through the same view. No GPU; 20 seconds.
+  copies in `public/data/penumbra/` are current. A scripted latent game goes through the same view. No GPU; 20 seconds.
 
 | File | Shape | Size |
 |---|---|---|
@@ -329,27 +332,75 @@ About 215 KB in all (indented JSON, so that diffs read), fetched by the block th
 ```
 umbra-website/
   package.json, vite.config.ts, tsconfig.json
-  index.html, penumbra.html, umbra.html, game.html, ...
-                              one html entry per page (intro, research, product, nine scenes)
-  readings.json               counts the reports give from reading games by hand (honesty rule 1)
-  public/data/*.json          built by site_data.py, tracked (small)
+  index.html                  the intro (shared)
+  penumbra.html, game.html, notebooks.html, ... limits.html
+                              the Penumbra pages: the research and the nine scenes
+  umbra.html, umbra-*.html    the Umbra pages
+                              every html file differs only in data-page and the starting --dusk; vite.config.ts
+                              builds every *.html in the folder
+  public/data/penumbra/       built by site_data.py, tracked (small)
+  public/data/umbra/          for the JSON set of `umbra demo` (empty so far)
   src/
-    main.tsx                  fonts and styles; renders the page that <html data-page> names
-    scenes.ts                 the nine scenes: id, order, where each rests between paper and ink
-    types.ts                  the shapes of the data files
-    content/en.json           every word of the site; ru.json later
-    theme/                    tokens.css (colours, the dusk mix, fonts), global.css (layout, controls)
-    hooks/                    useDrag, useReducedMotion, useInView, useMedia, useData, useHashState,
+    main.tsx                  fonts and styles; renders the page that <html data-page> names, from the areas'
+                              page registries, with the guide's layers on top
+    shared/                   what every area uses
+      theme/                  tokens.css (colours, the dusk mix, fonts), global.css (layout, controls)
+      hooks/                  useDrag, useReducedMotion, useInView, useMedia, useData, useHashState,
                               useHashCommand (a control pressed from the URL), useDusk
-    components/               Puppet (the cut-outs, the role marks), Thumbs (the pictures of the main page),
-                              Scene (a scene's section and heading), Charts (Meter, LensStrip), Ask (the guide's
-                              drawer), Navbar, Spotlight (the pointer), Tour (the bar and the list), Bits (Stamp, Source, RoleName, Segmented, Rich)
-    pages/                    Intro, Home (Penumbra: the opening, the tours, the blocks), Umbra, ScenePage
-    blocks/                   Hero, Interval, Block1Game ... Block9Limits; one file and one css per scene
+      components/             Navbar (the bar; an area adds its second row), Puppet (the cut-outs, the role marks),
+                              Bits (Stamp, Source, RoleName, Segmented, Rich)
+      pages/Intro.tsx         the intro with the two doors
+      content/                en.json (roles, stamps, common, navbar, intro, pages), index.ts (fill, slug, parts)
+      links.ts, types.ts      the links between areas; Role, PlayerName, SourceFile
+    penumbra/                 the research
+      index.tsx               PAGES (penumbra and the nine scenes) and Overlays (the guide's layers)
+      scenes.ts               the nine scenes: id, order, where each rests between paper and ink
+      types.ts, data.ts       the shapes of public/data/penumbra; useData for those files
+      readings.json           counts the reports give from reading games by hand (honesty rule 1)
+      content/en.json         every word of the research pages, the guide and the tours; ru.json later
+      components/             Thumbs (the pictures of the main page), Scene (a scene's section and heading),
+                              SceneNav (the navbar's row of scenes), Charts (Meter, LensStrip), Ask (the guide's
+                              drawer), Spotlight (the pointer), Tour (the bar and the list)
+      pages/                  Home (Penumbra: the opening, the tours, the blocks), ScenePage
+      blocks/                 Hero, Interval, Block1Game ... Block9Limits; one file and one css per scene
+    umbra/                    the product
+      index.tsx               PAGES (umbra)
+      content/en.json         every word of the Umbra pages
+      pages/                  Umbra
   README.md                   run, rebuild the data, what is built
 penumbra/site/                the guide and the MCP server (section 9): tools.py, routes.py, guard.py, chat.py,
                               mcp_server.py
 ```
+
+### Areas and owners
+
+Decided 2026-11-17 (#137). Two people work on the site at once: DmytroYolkin on the Penumbra pages (the research's
+newer results, an MCP over the logs), MarkLenis on the Umbra pages (the product pages and demo of the Umbra product
+design, `umbra/`). So the site is three areas, and adding a page or words touches only one of them.
+
+| Area | Owner | Holds |
+|---|---|---|
+| `src/shared/`, `src/main.tsx`, the build config, `index.html` | both review | theme, hooks, navbar, Puppet, Bits, the intro, the words both use |
+| `src/penumbra/`, `public/data/penumbra/`, `penumbra.html` and the nine scene pages | DmytroYolkin | the research pages, the guide's drawer and tours; with `penumbra/site/` and `site_data.py` |
+| `src/umbra/`, `public/data/umbra/`, `umbra.html`, `umbra-*.html` | MarkLenis | the product pages; with `umbra/` |
+
+`.github/CODEOWNERS` makes GitHub ask the owner of each part for a review. The rules:
+
+1. **Imports.** `src/penumbra/` and `src/umbra/` import only from themselves and `src/shared/`; `src/shared/` only
+   from itself. To use something of the other area, move it to `shared/` in a small PR of its own.
+   `tests/test_site_areas.py` checks this, and that each top-level key of the words is in exactly one `en.json`.
+2. **Words.** Each area has `content/en.json` and a `content/index.ts` that merges it with the shared words, so
+   code reads `content.<key>` from its own area. `penumbra/site/tools.py` reads the three files merged.
+3. **A new page.** Add `<page>.html` (copy one, set `data-page`; an Umbra page is named `umbra-<name>.html`), then
+   the page to `PAGES` in the area's `index.tsx`. Nothing else: `vite.config.ts` finds the html files itself. A page
+   the guide should know also goes into `SCENES`/`PAGES`, `states()` and `targets()` of `penumbra/site/tools.py`.
+4. **Navbar.** The bar is shared; an area puts its second row under it as children (Penumbra: `SceneNav`). The
+   class `navbar-scenes` styles such a row.
+5. **Data.** Each area's JSON lives in `public/data/<area>/`. `umbra demo` writes to `public/data/umbra/`.
+6. **The guide's layers** (`Overlays`: the drawer, the tours' bar, the pointer) are Penumbra's and sit on every page,
+   the Umbra pages included, as before the split. Whether the Umbra pages keep them is the Umbra area's choice.
+7. **MCP servers.** The site's guide and any later Penumbra MCP (for example one over the logs) live in
+   `penumbra/`; the Umbra MCP lives in `umbra/`. Tool names do not collide.
 
 - **Stack:** React 19 + TypeScript 7 + Vite 8, with no UI library and no chart library: figures are hand-written
   SVG and HTML on the hooks above.
