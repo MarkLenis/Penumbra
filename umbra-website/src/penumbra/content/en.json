@@ -716,7 +716,7 @@
   },
   "study": {
     "figureLabel": "The nine runs of the main batch",
-    "planned": "{played} of {n} played",
+    "planned": "{played} played · {n} planned",
     "silent": "detective silent",
     "pickRun": "Pick a run",
     "villager": "Villager votes for the mafioso",
