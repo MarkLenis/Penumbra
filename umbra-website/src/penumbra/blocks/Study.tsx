@@ -24,7 +24,7 @@ export function Study() {
   const { data, error } = useData<MainCheckpoint>("main_checkpoint");
   return (
     <Scene id="study">
-      <SceneIntro id="study" slots={{ played: data?.played ?? "…", planned: data ? data.plan.games.toLocaleString("en") : "…" }} />
+      <SceneIntro id="study" slots={{ played: data?.played ?? "…" }} />
       <figure className="figure wide">{!data ? <FigureState error={error} /> : <Figure main={data} />}</figure>
     </Scene>
   );
@@ -46,10 +46,7 @@ function Figure({ main }: { main: MainCheckpoint }) {
               <button type="button" aria-pressed={cell === name} onClick={() => setName(cell)} data-target={`run:${cell}`}>
                 <span className="mono">{cell.replace(" silent", "")}</span>
                 {r.silent_detective && <span className="sc-tag">{t.silent}</span>}
-                <span className="sc-progress" role="presentation">
-                  <span style={{ width: `${(played / r.n) * 100}%` }} />
-                </span>
-                <span className="sc-count mono">{fill(t.planned, { played, n: r.n })}</span>
+                <span className="sc-count mono">{fill(t.games, { played })}</span>
               </button>
             </li>
           );

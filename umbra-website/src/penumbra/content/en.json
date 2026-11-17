@@ -220,14 +220,14 @@
     },
     "study": {
       "title": "The main batch",
-      "description": "The main study: nine versions, its rules written down first, and how far it has got.",
-      "claim": "The main study plays the pilot's settings on new games: nine versions, {planned} games. How to read it was written down before the first game.",
+      "description": "The main study: nine versions, its rules written down first, and the games played so far.",
+      "claim": "The main study plays the pilot's settings on new games, in nine versions. How to read it was written down before the first game.",
       "beats": [
         "K1, the main question: does a probe read the liar's role from its vectors better than from its words?",
         "K2: with the detective silent, does the villager catch the liar more often with vectors than with words, and than with noise?",
         "K3: with the detective speaking, do real vectors help the villager more than random ones?"
       ],
-      "key": "Only the checkpoint is played: {played} games, 24 per version. It checks that everything works and is not a result. The rest waits for the team's decision: the GPU budget left does not cover 240 games per version, and below 180 the result will be reported as underpowered."
+      "key": "{played} games are played so far, 24 per version: a checkpoint that shows everything works, not a result. The rest waits for the team's decision on the GPU budget; with fewer than 180 games per version the result will be reported as underpowered."
     },
     "beyond": {
       "title": "Beyond the message",
@@ -716,7 +716,6 @@
   },
   "study": {
     "figureLabel": "The nine runs of the main batch",
-    "planned": "{played} played · {n} planned",
     "silent": "detective silent",
     "pickRun": "Pick a run",
     "villager": "Villager votes for the mafioso",
@@ -755,7 +754,8 @@
         "Undecided: the intervals are reported"
       ]
     ],
-    "readNote": "Pilot games are not used: the question was chosen on them."
+    "readNote": "Pilot games are not used: the question was chosen on them.",
+    "games": "{played} games played"
   },
   "beyond": {
     "figureLabel": "Follow the mafioso's cache cells",

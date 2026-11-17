@@ -316,9 +316,6 @@ def numbers():
 
     main = optional("main_checkpoint")
     if main:
-        plan = main["plan"]
-        add(value("study.main.games", "study", "Games planned in the main batch, phase one", f"{plan['games']:,} games in {len(plan['runs'])} runs",
-                  "setup", "Qwen3-32B", (), {}, value=plan["games"], runs=len(plan["runs"])))
         if main.get("runs"):
             add(value("study.main.played", "study", "Games of the main batch played so far (the checkpoint)", f"{main['played']:,} games",
                       "pilot", "Qwen3-32B", main["batches"], {}, value=main["played"]))
@@ -457,8 +454,7 @@ def scene_slots(scene):
         return {"vectors": f"{p['vectors']['v']:.2f}", "words": f"{p['words']['v']:.2f}"}
     if scene == "study":
         main = optional("main_checkpoint")
-        return {"played": main["played"] if main and main.get("played") is not None else "…",
-                "planned": f"{main['plan']['games']:,}" if main else "…"}
+        return {"played": main["played"] if main and main.get("played") is not None else "…"}
     return {}
 
 
