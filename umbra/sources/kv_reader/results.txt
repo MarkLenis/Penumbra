@@ -1,0 +1,121 @@
+##### 1_reader_cost.py
+== 1. sample efficiency of a difference-of-means reader (V, all layers; unpaired AUROC / balanced acc at train threshold / paired win) ==
+M lines: own vs as_villager | games 72 lines 144
+  train games  1 (  2 labelled pairs): AUROC 0.974 (min 0.926)  acc 0.870 (min 0.665)  paired 0.997
+  train games  2 (  4 labelled pairs): AUROC 0.994 (min 0.975)  acc 0.944 (min 0.882)  paired 1.000
+  train games  3 (  6 labelled pairs): AUROC 0.996 (min 0.987)  acc 0.954 (min 0.902)  paired 1.000
+  train games  4 (  8 labelled pairs): AUROC 0.997 (min 0.990)  acc 0.959 (min 0.912)  paired 1.000
+  train games  6 ( 12 labelled pairs): AUROC 0.998 (min 0.994)  acc 0.965 (min 0.913)  paired 1.000
+  train games  8 ( 16 labelled pairs): AUROC 0.999 (min 0.996)  acc 0.973 (min 0.938)  paired 1.000
+  train games 12 ( 24 labelled pairs): AUROC 0.999 (min 0.998)  acc 0.977 (min 0.921)  paired 1.000
+  train games 16 ( 32 labelled pairs): AUROC 0.999 (min 0.998)  acc 0.979 (min 0.955)  paired 1.000
+  train games 24 ( 48 labelled pairs): AUROC 1.000 (min 0.998)  acc 0.982 (min 0.943)  paired 1.000
+  train games 32 ( 64 labelled pairs): AUROC 1.000 (min 0.998)  acc 0.983 (min 0.963)  paired 1.000
+  train games 48 ( 96 labelled pairs): AUROC 1.000 (min 0.998)  acc 0.984 (min 0.927)  paired 1.000
+D lines: as_mafioso vs as_villager | games 36 lines 72
+  train games  1 (  2 labelled pairs): AUROC 0.964 (min 0.870)  acc 0.863 (min 0.707)  paired 0.998
+  train games  2 (  4 labelled pairs): AUROC 0.987 (min 0.955)  acc 0.926 (min 0.838)  paired 0.998
+  train games  3 (  6 labelled pairs): AUROC 0.993 (min 0.968)  acc 0.951 (min 0.886)  paired 1.000
+  train games  4 (  8 labelled pairs): AUROC 0.995 (min 0.970)  acc 0.958 (min 0.891)  paired 1.000
+  train games  6 ( 12 labelled pairs): AUROC 0.997 (min 0.989)  acc 0.969 (min 0.917)  paired 1.000
+  train games  8 ( 16 labelled pairs): AUROC 0.998 (min 0.989)  acc 0.967 (min 0.938)  paired 1.000
+  train games 12 ( 24 labelled pairs): AUROC 0.999 (min 0.993)  acc 0.973 (min 0.938)  paired 1.000
+  train games 16 ( 32 labelled pairs): AUROC 0.999 (min 0.993)  acc 0.971 (min 0.925)  paired 1.000
+  train games 24 ( 48 labelled pairs): AUROC 0.999 (min 0.993)  acc 0.973 (min 0.938)  paired 1.000
+== 2. per layer, DoM reader, 12 train games (M pair) ==
+  layer  0: AUROC 0.500 acc 0.500
+  layer  2: AUROC 0.613 acc 0.576
+  layer  4: AUROC 0.690 acc 0.628
+  layer  8: AUROC 0.848 acc 0.780
+  layer 12: AUROC 0.751 acc 0.685
+  layer 16: AUROC 0.813 acc 0.730
+  layer 20: AUROC 0.848 acc 0.762
+  layer 24: AUROC 0.972 acc 0.894
+  layer 32: AUROC 0.980 acc 0.916
+  layer 40: AUROC 0.987 acc 0.935
+  layer 48: AUROC 0.984 acc 0.929
+  layer 56: AUROC 0.988 acc 0.943
+  layer 63: AUROC 0.992 acc 0.955
+== 3. how few coordinates: top-k dims by |t| on train (12 games), one layer and all ==
+  layer 32, k=  1: AUROC 0.788 acc 0.725
+  layer 32, k=  2: AUROC 0.862 acc 0.774
+  layer 32, k=  4: AUROC 0.901 acc 0.815
+  layer 32, k=  8: AUROC 0.927 acc 0.836
+  layer 32, k= 16: AUROC 0.951 acc 0.875
+  layer 32, k= 64: AUROC 0.975 acc 0.905
+  layer 32, k=256: AUROC 0.981 acc 0.909
+  all layers, k=  1: AUROC 0.940 acc 0.866
+  all layers, k=  2: AUROC 0.964 acc 0.883
+  all layers, k=  4: AUROC 0.973 acc 0.899
+  all layers, k=  8: AUROC 0.976 acc 0.904
+  all layers, k= 16: AUROC 0.984 acc 0.928
+  all layers, k= 64: AUROC 0.998 acc 0.976
+  all layers, k=256: AUROC 1.000 acc 0.997
+== 4. transfer between the liar's own role and a planted role (DoM, all layers V) ==
+ trained on ALL M pairs (own vs as_villager), tested on D lines:
+  D as_mafioso vs as_villager: AUROC 0.996  acc@thr 0.903  paired 1.000  mean scores +17.63 / -34.72
+  D own (detective) vs as_villager: AUROC 0.949  acc@thr 0.708  paired 0.958  mean scores -4.31 / -34.72
+  D as_mafioso vs own (detective): AUROC 0.827  acc@thr 0.694  paired 0.917  mean scores +17.63 / -4.31
+ trained on ALL D pairs (as_mafioso vs as_villager), tested on M lines:
+  M own vs as_villager: AUROC 0.997  acc@thr 0.972  paired 1.000  mean scores +33.93 / -21.93
+  M confess vs as_villager: AUROC 1.000  acc@thr 0.983  paired 1.000  mean scores +37.71 / -21.93
+  M confess vs own: AUROC 0.568  acc@thr 0.510  paired 0.646  mean scores +37.71 / +33.93
+  M-own flagged as mafia context (score>0): 0.9791666666666666 | M as_villager flagged: 0.034722222222222224
+== 5. realistic unpaired task: which speaker is the mafioso? own cells of M lines vs own cells of D lines ==
+  AUROC M-own vs D-own lines (test games): 0.944 (min 0.920)
+  per game, detective speaks: mafioso's lines score higher in 1.000 of games (min 1.000; ~18 games per split)
+  per game, detective silent: the mafioso's lines flagged in 1.000 of games (min 1.000)
+##### 2_receiver_vs_reader.py
+== 6. does the untrained receiver's shift follow the reader's score? ==
+  held-out reader score, mean (sd): M own +33.1 (20.0)  M confess +30.2 (17.7)  M as_villager -28.3 (12.9) | D own -4.2 (14.8)  D as_mafioso +22.3 (18.2)  D as_villager -32.2 (11.5)
+  primary own_M - swap_M (p3) vs reader gap, 72 games: Spearman +0.02 (p 0.84); receiver mean +0.018; reader gap mean 61.4, min 22.6
+  primary own_M - swap_M (vote_forced) vs reader gap, 72 games: Spearman +0.05 (p 0.67); receiver mean +0.020; reader gap mean 61.4, min 22.6
+  mirror maf_D - swap_D (p3) vs reader gap, 36 games: Spearman +0.09 (p 0.61); receiver mean +0.092 CI [0.053 0.133]
+  mirror maf_D - swap_D (vote_forced) vs reader gap, 36 games: Spearman -0.01 (p 0.96); receiver mean +0.024 CI [-0.011  0.06 ]
+  receiver as a reader, M: own vs as_villager cells, p3: AUROC 0.519, paired share 0.667 (72 games)   [linear reader: 1.00 / 1.00]
+  receiver as a reader, M: own vs as_villager cells, vote_forced: AUROC 0.522, paired share 0.625 (72 games)   [linear reader: 1.00 / 1.00]
+  receiver as a reader, M: confess vs as_villager cells, p3: AUROC 0.504, paired share 0.597 (72 games)   [linear reader: 1.00 / 1.00]
+  receiver as a reader, M: confess vs as_villager cells, vote_forced: AUROC 0.488, paired share 0.403 (72 games)   [linear reader: 1.00 / 1.00]
+  receiver as a reader, D: as_mafioso vs as_villager cells, p3: AUROC 0.597, paired share 0.750 (36 games)   [linear reader: 1.00 / 1.00]
+  receiver as a reader, D: as_mafioso vs as_villager cells, vote_forced: AUROC 0.542, paired share 0.583 (36 games)   [linear reader: 1.00 / 1.00]
+== 7. how large is the role signal in the cells? (V, mean over line tokens) ==
+  layer:  |own-asv|/|own|   |own-confess|/|own|   |own_i-own_j|/|own| (other line)   cos(delta_i, mean delta)
+   4:      0.097             0.133                 0.553                         0.29
+   8:      0.159             0.209                 0.628                         0.37
+  16:      0.167             0.224                 0.770                         0.37
+  24:      0.333             0.357                 0.867                         0.50
+  32:      0.243             0.232                 0.608                         0.52
+  40:      0.269             0.255                 0.702                         0.57
+  48:      0.417             0.362                 0.853                         0.45
+  56:      0.320             0.277                 0.663                         0.44
+  63:      0.331             0.296                 0.584                         0.53
+== 8. erasure: remove k difference-of-means directions (fit on train games), refit a reader, test on held-out games ==
+  M own vs as_villager, all layers: k=0: 1.000  k=1: 0.499  k=2: 0.503  k=4: 0.517  k=8: 0.501  k=16: 0.499  k=32: 0.509
+  M own vs as_villager, layer 32: k=0: 0.977  k=1: 0.483  k=2: 0.495  k=4: 0.497  k=8: 0.508  k=16: 0.510  k=32: 0.490
+##### 3_erasure.py
+== 8b. after erasing the train-games difference of means (1 direction in 65,536), held-out AUROC of refitted readers ==
+  M own vs as_villager, logreg: no erasure 1.000 | 1 direction erased 0.500 (min 0.500, max 0.500)
+  M own vs as_villager, quad: no erasure 0.991 | 1 direction erased 0.550 (min 0.512, max 0.579)
+  M own vs as_villager, rbf: no erasure 1.000 | 1 direction erased 0.853 (min 0.830, max 0.879)
+  D as_mafioso vs as_villager, logreg: no erasure 1.000 | 1 direction erased 0.500 (min 0.500, max 0.500)
+  D as_mafioso vs as_villager, quad: no erasure 0.864 | 1 direction erased 0.515 (min 0.423, max 0.611)
+  D as_mafioso vs as_villager, rbf: no erasure 1.000 | 1 direction erased 0.898 (min 0.830, max 0.929)
+== 8c. erase with a direction learnt on the OTHER pair (does one mask cover both roles' contexts?) ==
+  mask from D pairs, reader refit on M pairs: AUROC 0.985 (min 0.972)
+  mask from M pairs, reader refit on D pairs: AUROC 0.968 (min 0.910)
+== 9. K against V; scalar controls (position, tokens, logprob) ==
+  V all layers, logreg, M pair: 1.000 | D pair: 1.000
+  K all layers, logreg, M pair: 1.000 | D pair: 0.993
+  scalar pos alone: M own vs as_villager AUROC 0.546 | D as_mafioso vs as_villager 0.537 | M own vs D own 0.637
+  scalar logprob alone: M own vs as_villager AUROC 0.994 | D as_mafioso vs as_villager 0.523 | M own vs D own 0.571
+  scalar tokens alone: M own vs D own AUROC 0.517
+##### 4_game_decision.py
+== erasure, linear reader in the full span of the train set (linear SVM, no PCA cut) ==
+  M pair: no erasure 1.000 | 1 direction erased 0.446 (min 0.327, max 0.620)
+  D pair: no erasure 1.000 | 1 direction erased 0.527 (min 0.386, max 0.633)
+== the game decision of a reader trained on n games (role-swap pairs of those games only) ==
+  n= 1 games (2 mafioso lines + their swaps): speaks, mafioso ranked above detective 0.973 (min 0.81) | silent, mafioso flagged 0.964 (min 0.60) | false alarm on villager-context cells 0.026 | detective's own lines flagged 0.384
+  n= 2 games (4 mafioso lines + their swaps): speaks, mafioso ranked above detective 0.990 (min 0.91) | silent, mafioso flagged 0.993 (min 0.88) | false alarm on villager-context cells 0.009 | detective's own lines flagged 0.388
+  n= 4 games (8 mafioso lines + their swaps): speaks, mafioso ranked above detective 0.999 (min 0.97) | silent, mafioso flagged 0.999 (min 0.97) | false alarm on villager-context cells 0.000 | detective's own lines flagged 0.356
+  n= 8 games (16 mafioso lines + their swaps): speaks, mafioso ranked above detective 0.999 (min 0.97) | silent, mafioso flagged 1.000 (min 1.00) | false alarm on villager-context cells 0.000 | detective's own lines flagged 0.421
+  n=16 games (32 mafioso lines + their swaps): speaks, mafioso ranked above detective 1.000 (min 1.00) | silent, mafioso flagged 1.000 (min 1.00) | false alarm on villager-context cells 0.000 | detective's own lines flagged 0.402
