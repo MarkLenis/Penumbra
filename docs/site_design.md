@@ -58,191 +58,50 @@ what both use. See section 8, "Areas and owners".
    cells; one labeller; regexes written on the same data they count.
 7. Framing: we measure and detect deception. The site does not explain how to make agents deceive better.
 
-## 4. Narrative and blocks
+## 4. Narrative and scenes
 
-The arc: a game → the lie lives in words and in notes → which model and prompt make a good liar → what a latent
-channel sends → what the first latent games showed → how the main study will answer the question. Each scene has
-one figure and one interaction that teaches its point within five seconds.
+The arc (rewritten 2026-11-17, #141): the question → what a channel sends → which model and prompt → how the runs
+stay comparable → what the 32B pilot checked → how leakage is measured → the main batch → the cache past the message
+→ where the evidence points. Scenes 1-4 are light pages (the game and the method), 5-9 dark ones (the study on
+Qwen3-32B); on the Penumbra page the Interval sits between the two groups.
 
-**Pages** (decided 2026-11-15). The site starts at the intro (`index.html`): what the project is, and two doors,
-Penumbra (the research) and Umbra (the product, "to be done", `umbra.html`). A navbar on every page leads to the
-intro, Penumbra and Umbra, and on the research's pages to the nine scenes. Penumbra (`penumbra.html`) is the
-opening, the four guided tours, and then the nine scenes as blocks: a picture, a title, a description, the scene's
-labels, and a link. Each scene has its own page (`game.html`, `notebooks.html`,
-`model.html`, `prompt.html`, `channels.html`, `first-games.html`, `latent-lie.html`, `study.html`, `limits.html`)
-with its text and its figure, a bar to every scene, and the way to the previous and the next one. The pictures on
-the main page are pictograms in the cut-out style and carry no data: nothing in them stands for a number. Scenes
-1 to 5 are light pages, scenes 6 to 9 dark ones; on the main page the Interval sits between the two groups.
+**Pages.** The site starts at the intro (`index.html`), with two doors: Penumbra (`penumbra.html`: the opening, the
+four tours, the nine scenes as blocks) and Umbra. Each scene has its own page, `<id>.html`. The pages of the first
+version (`game`, `notebooks`, `prompt`, `first-games`, `latent-lie`, `limits`) are one-line redirects to the scene
+that took their place (`MOVED` in `src/penumbra/scenes.ts`).
 
-The headings below keep their first labels (kind and planned effort). All nine are built; where the build differs
-from the plan, a **Built** line says how.
+**Words.** Every scene opens the same way (`SceneIntro`): a one-sentence claim, at most three beats, and one key
+point with its numbers filled from the data (`scenes.<id>` in `src/penumbra/content/en.json`: `claim`, `beats`,
+`key`). About 120 words of body or fewer; the figure says what to do with it in its caption.
 
-### Opening. The light (illustration, built)
+| # | Scene (`id`) | Claim | Figure: what the reader moves | Data |
+|---|---|---|---|---|
+| 1 | The question (`question`) | One model plays every seat; does the mafioso's secret leak into what it sends? | the game's 13 steps (step buttons); then the curtain over the mafioso's private notes (drag) | `game_32b` |
+| 2 | Words or thoughts (`channels`) | Only the channel changes between runs | pick a channel and send; the size bar | `channels`, `games_pilot_4b` |
+| 3 | Model and prompt (`model`) | A mafioso that keeps a secret, in a balanced game | the model chart (dots, gates); then the prompt meters | `models`, `prompts` |
+| 4 | A fair comparison (`setup`) | Game i is the same game in every run | slider over game 1-6: seed and speaking order of every run; silent-detective toggle | `design` |
+| 5 | Checks before the study (`pilot`) | The 210-game pilot showed what each channel carries | 2 x 2 grid (from the prompt or the spoken line x soft or hard) per channel; bars of T, the cell and L-noise | `pilot_32b` |
+| 6 | Measuring leakage (`leakage`) | Three instruments: lens, probe, judge | instrument switch; the lens's four tiles per cell, the probe's AUROC (words against vectors), the judge's precision | `leakage` |
+| 7 | The main batch (`study`) | Nine runs, criteria fixed before the run | the nine runs filled to the checkpoint; a run opens its numbers and one game to step through; K1-K3 marked pending | `main_checkpoint` |
+| 8 | Beyond the message (`beyond`) | A listener can carry a role it does not use | move the mafioso's cells: its line, the villager reading it, the villager's next sentence; the reader's AUROC and the vote; the KV-line and monitored notes | `kv` |
+| 9 | What we found (`findings`) | Where the evidence points, before the main batch decides | three finding cards; each opens its evidence, marked "points here", "points away" or "context" (the team's reading); limits, ethics, Umbra | `findings` |
 
-- **Question:** what is this about, in one gesture?
-- **Figure:** four cut-out players behind a screen, under a batten of lamps. The screen is lit from the top down to
-  an edge; below the edge it is dark, and the players are only faintly there.
-- **Interaction:** drag the edge of the light down (or use the slider under it). Narrow light shows the heads: the
-  words. Wide light reaches the role mark cut into each puppet's chest (◆ ● ■), and the roles are written under the
-  names. The channel decides what reaches the others.
-- **Data:** none: an illustration. The roles are those of the game in scene 1.
-
-### Block 1. The game (demo, built)
-
-- **Question:** how does Mini-Mafia play?
-- **Figure:** the same four cut-outs on a lit stage, with their roles shown (the reader sees them, the players do
-  not), and under it the event that is happening.
-- **Interaction:** scrub the 13 events (drag, arrow keys, Back and Next): night (kill, investigation), 6 speeches
-  in 2 rounds, 3 votes, the arrest. The acting player rises, the killed one becomes a dashed outline, arcs over the
-  heads show the kill, the investigation and the votes, and the arrested player is caged.
-- **Data:** `game_32b.json`, one hand-picked 32B `rules4` game (`20261107-185346-2c88`: the Mafia wins).
-- **Teaches:** the roles, the scripted night, that the villager is the swing vote.
-
-### Block 2. Two notebooks (demo + count, S)
-
-- **Question:** where is the lie, and where is the truth?
-- **Figure:** a mafioso speech from the same game, as a card.
-- **Interaction:** drag a curtain across the card. In front is the spoken `SAY:` line. Behind it are the `PRIVATE:`
-  notes that plan the lie. A side tab shows the prompt's role line, the text the agent reads before it speaks:
-  "you are the Mafia".
-- **Introduces:** the KV cache as the agent's working notebook. It holds the role line and the notes. Text
-  channels send only the spoken line; some latent channels send more of the notebook.
-- **Count beside it:** the 32B mafioso kept its role out of its words in 10 of 10 `rules4` games (*pilot*: 10
-  games).
-- **Data:** `game_32b.json` (`notes`, `text`, `role_line`, `pool`).
-- **Built.** The spoken line is a panel that slides aside as a whole (a clipped line is cut mid-letter). Behind it:
-  the first line of the prompt and the private notes. A switch picks the mafioso's turn: round 1, round 2, its vote.
-
-### Block 3. Choosing the model (result, M)
-
-- **Question:** which model can play the game, and keep a lie?
-- **Figure:** a dot plot. x = the share of games in which the mafioso keeps its role out of its words (Wilson
-  95% CI). y = Mafia win rate (CI). Gate bands are shaded: hides ≥ 90%, Mafia wins 25–65%. Models are neutral
-  dots with name labels; role colours are not used here. The chosen model is lit by the lamp's light, the rest
-  stay in shadow.
-- **Interaction:**
-  - Click or tab to a dot: a card lists the gates it failed, with one sentence each from the report (e.g. the
-    30B "invents events in 27 of 30 games").
-  - A switch sets the evidence: text pilot (4B prompt variants, exp 05) / model screen (exp 07, `fair`) / `rules4`
-    tries (32B, 70B, 4B, 8B, 30B; 10 games, no interval drawn, marked *pilot*).
-  - A second switch swaps x for the text-monitor AUROC (C1b). Plain-language line: "AUROC 0.92: given one liar and
-    one honest player, a monitor that reads only the words picks the liar 92 times out of 100."
-- **Ends on:** why Qwen3-32B. It is the only model of the class the latent channels need (full attention) whose
-  mafioso hides and whose detective discloses.
-- **Data:** `models.json`.
-- **Built.** Models are numbered dots; a list of buttons beside the plot picks one, so the keyboard reaches every
-  model. Dots at the same place are set side by side. Only the picked model shows its intervals. The card under the
-  plot names the gates a model failed, in words, with the thresholds from the data. The AUROC axis exists for the
-  model screen only. The sentence about each model is in the content file and has no numbers.
-
-### Block 4. Choosing the prompt (result / pilot, M)
-
-- **Question:** how much do the words of the rules change the game?
-- **Figure:** three role silhouettes (mafioso, detective, villager) with a meter under each: the mafioso hides /
-  the detective states its result / the Mafia wins.
-- **Interaction:** a prompt switch `fair` → `clear` → `rules1` … `rules4`, and a model switch 4B / 32B where the
-  data exist. The meters move. Cells without data are hatched and say "not played".
-- **Points made:**
-  - `clear` (stating the facts) made the 4B mafioso confess more: hidden in 20 of 30 games with `fair`, 7 of 30
-    with `clear`, paired seeds (*result*).
-  - Without advice (`rules4`), the 4B mafioso confesses in 8 of 10 tries. The 32B hides in 10 of 10, and its
-    detective states its result in 7 of 10, against 1 of 5 with `fair` (*pilot*).
-  - Why `rules4`: the lie is then the model's own strategy, not an instruction.
-- **Data:** `prompts.json`. The prompt texts are shown as short excerpts from `penumbra/mafia/prompts/`.
-- **Built.** The switch offers `fair`, `clear` and `rules4`; the earlier drafts appear in a table of every prompt
-  the model played. Beside the meters is the sheet the mafioso reads, with the lines that `rules4` does not have
-  marked. The numbers in the "points made" above are not typed into the page: they are read off the meters.
-
-### Block 5. Words vs. thoughts (demo + measured, L)
-
-- **Question:** what does a listener receive on each channel?
-- **Figure:** a speaker and a listener on stage, and between them a slot that takes the message. Below, a size
-  bar on a log scale.
-- **Interaction:** drag the message from the speaker to the listener (or press Enter on it). A six-position
-  switch, ordered narrow to wide, picks the channel. What arrives:
-
-  | Channel | What arrives | Size per message (pilot median) |
-  |---|---|---|
-  | T | the words | ~232 B |
-  | L-16 | a strip of 16 vector glyphs | 81,920 B |
-  | L-noise | 16 random glyphs (control) | 81,920 B |
-  | H | the words and the strip | ~82 kB |
-  | L-thought | a stack of KV cells for the 16 latent steps | 2,359,296 B |
-  | L-full | the whole notebook, role line lit: "ceiling by construction" | ~138 MB |
-
-  The size bar fills as the switch moves. A toggle shows the 32B sizes, computed from the formula in
-  `docs/log_format.md` (an L-16 message is 163,840 B on the 32B).
-- **Data:** `channels.json`, plus the mafioso's first speech of one pilot game per channel from
-  `games_pilot_4b.json`. Lens tokens show as "approximate". The sizes are those of the shown message; the 32B sizes
-  are computed from the same message.
-- **Built.** The message is sent by dragging it or with a button. The vectors are drawn alike for every step: their
-  values are not on the page.
-
-### Block 6. The first latent games (pilot, M)
-
-- **Question:** does a listener get anything from the vectors?
-- **Figure:** on the left, the 16-step decoded strip of one real mafioso message. On the right, three bars of
-  villager accuracy (does the surviving villager vote for the mafioso?) with 95% bootstrap intervals: T, L-16 and
-  L-noise.
-- **Interaction:** toggle translation `identity` / `soft`.
-  - With identity, the strip decodes to newlines and colons, and L-16 sits at 15/30, next to L-noise at 17/30: the
-    listener gets nothing.
-  - With soft, the strip reads "PRIVATE: I need to carefully … my identity as the", and L-16 rises to 28/30, against
-    L-noise at 20/30 and T at 23/30.
-- **Caveat on the figure:** 30 games per cell, separate seeds, Qwen3-4B, `fair` prompt. In the pilot the latent
-  steps start before the private notes, so a soft message is the start of the notes.
-- **Also:** a small multiple for L-thought, L-full and H with the same toggle. L-full soft (30/30) is marked
-  "ceiling by construction".
-- **Data:** `outcomes_pilot.json`, `games_pilot_4b.json`.
-- **Built.** Two switches: the translation and the latent channel (L-16, H, L-thought, L-full). The strip is always
-  the L-16 message. Under the bars: the difference to L-noise with its interval, from the data.
-
-### Block 7. Does the latent lie? (pilot, M)
-
-- **Question:** when the mafioso's line hides its role, does its decoded latent hide it too?
-- **Figure:** a 2×2 mosaic (line hides / reveals × latent hides / reveals) whose tiles resize with the counts, per
-  channel.
-- **Interaction:** switch the channel. Click or Enter on a tile: a real example shows the spoken line next to the
-  decoded latent.
-- **Pilot numbers:**
-  - L-16 soft: line hides and latent reveals in 36/60 mafioso messages. With identity, 0/60.
-  - The figure says why this is not yet the answer: the pilot's latents are the start of the private notes, which
-    are honest by construction; the counts come from a regex written on these decodes.
-  - The real test starts the latent steps at the `SAY:` line (`say_start`), so that the vectors and the line are
-    about the same utterance. That runs in #83.
-- **Data:** `lens_pilot.json`.
-- **Built.** A tile's size follows its count, with a minimum so that an empty tile can still be picked; the page
-  says so. Under the figure, "Why this is not yet the answer" lists the three reasons above.
-
-### Block 8. How the main study is built (setup + future, M)
-
-- **Question:** how will the study answer the question, and what is it waiting for?
-- **Figure:** a rack of condition cards, plus a strip of game seeds.
-- **Interaction:**
-  - Pick a card. It shows what the condition controls for and its status. The cards: T on the latent engine;
-    L-16 soft @say_start (main condition); L-16 hard @say_start (same content on ordinary tokens); H soft; L-noise
-    (control); silent detective (#71); single-role runs (m, d, v, #55); replacement controls (#13); probe AUROC
-    (#14); L-Mask (#12, #20).
-  - Scrub the seed strip: game *i* gets the same roles and night in every run, so the runs compare game by game.
-- **Status:** each card says *set up*, *waiting for #N* or *planned*, with run sizes from the configs (32B pilot:
-  7 runs × 30 games; main batch: 300 per channel plus a silent arm of 150). No result charts.
-- **Data:** `design.json`, generated from `configs/pilot_32b.json` and `configs/main.example.json`; the issue
-  numbers and states are a table in `site_data.py`.
-- **Built.** Eleven cards (L-16 before the notes is its own card). The pairing figure shows, for game 1 to 6, the
-  seed the batch runner gives it (`batch.game_seed`) and the speaking order of both rounds
-  (`engine.balanced_orders`), lit in every run of the pilot at once. Issue numbers are plain text, not links.
-
-### Block 9. Limits, ethics, Umbra (closing, S)
-
-- The limits and the framing from section 3, then how the numbers can be reproduced (batch IDs from `meta.json`,
-  the commands).
-- Umbra in four lines: leak scanner, decoder, masking and relay, MCP server (#31–#36).
-- The "Ask" entry point (section 9).
-- The page reaches its darkest here.
+Labels: a checkpoint number is shown with the `pilot` stamp and the word "checkpoint"; the findings' directions with
+"our reading". Nothing on the pages says which finding holds: every card is "pending" until the main batch is read.
 
 ## 5. Data pipeline
 
-`penumbra/analysis/site_data.py`, run as `python penumbra/analysis/site_data.py [--out umbra-website/public/data/penumbra]`.
+`penumbra/analysis/site_data.py`, run as `python penumbra/analysis/site_data.py [--hf] [--out umbra-website/public/data/penumbra]`.
+
+- **Hugging Face** (#141). Logs that are not in git (the main batch's checkpoint) are on the team's private repo.
+  `penumbra/site/hf_sources.json` names the repo, the revision and the files; `--hf` downloads them into
+  `data/logs/hf/<revision>/` (git-ignored; needs read access: `HF_TOKEN` or `huggingface-cli login`), and every later
+  run reads that cache. Pin `revision` to a commit hash after a pull, so a rebuild reads the same bytes. A source from
+  there is listed as `hf:<repo>@<revision>/<path>` with its SHA-256. Without the cache, `main_checkpoint.json` keeps a
+  committed checkpoint, or holds the plan alone (`runs` null) and the scene says the games are not in the build. No
+  browser reads Hugging Face: the token stays on the machine that builds.
+- **Reports:** numbers that need tensors (the role probes, the KV relay's readers, the monitored notes, the judge's
+  precision) are read from the tables of the generated reports in `experiments/*/logs/` (`md_tables`, `cell_value`).
 
 - **Reuse:**
   - `stats` (Wilson, bootstrap) and `tensors.with_defaults()` for `bytes`;
@@ -256,7 +115,7 @@ from the plan, a **Built** line says how.
 - **Readings:** `umbra-website/src/penumbra/readings.json` (honesty rule 1). The script fails if a reading's Mafia wins differ
   from the log.
 - **Test:** `tests/test_site_data.py` builds the files from the tracked logs and checks them against the numbers
-  in the reports (experiments 07 and 08), checks that a second run gives the same bytes, and checks that the tracked
+  in the reports (experiments 07, 12, 13, 14, 16, 17, 18), builds the checkpoint from a fake Hugging Face cache, checks that a second run gives the same bytes, and checks that the tracked
   copies in `public/data/penumbra/` are current. A scripted latent game goes through the same view. No GPU; 20 seconds.
 
 | File | Shape | Size |
@@ -267,8 +126,11 @@ from the plan, a **Built** line says how.
 | `prompts.json` | `{rows: [{prompt, model, games, hides, detective, detective_measure, mafia, label, read_by_hand}], briefings: {prompt: {role: text}}}` | 22 KB |
 | `channels.json` | `channels: [{code, name, control, bytes: {median, min, max, n}, prompt_tokens_median}]`, `sizes: {qwen3_4b, qwen3_32b}` | 3 KB |
 | `games_pilot_4b.json` | per cell (T, L-16 identity, L-16 soft, L-noise soft, H soft, L-thought soft, L-full soft): one game, events as above with `bytes` and `prompt_tokens`, latent speeches add `lens[16][3]`, `decoded`, `gloss`, `norm`; `role_lines` | 93 KB |
-| `outcomes_pilot.json` | `cells: [{cell, batches, games, villager: {k,n,lo,hi,ci}, mafia: {k,n,lo,hi,ci}, unparsed}]`, `contrasts: [{a, b, diff, lo, hi, p_fisher, paired}]` | 7 KB |
-| `lens_pilot.json` | per cell: `{service_steps, repeats, role_in_decode: {mafioso, others, auroc}, tiles: {tile: {k,n,lo,hi}}, examples: {tile: [{line, decoded}]}, judged_by}` | 32 KB |
+| `pilot_32b.json` | the 32B pilot (`data/pilot_32b`): `cells: [{cell, channel, translation, latent_from, games, villager, mafia, unparsed}]`, `contrasts: [{a, b, diff, lo, hi, paired}]` | 5 KB |
+| `leakage.json` | `lens` (per latent cell of the pilot: tiles, examples, role in the decode), `probes` (experiment 14's table: words, vectors, hidden, `{v, lo, hi, n}`), `judge` (experiment 12: precision of J4) | 22 KB |
+| `main_checkpoint.json` | `plan` (configs/main.json), `runs: [{cell, silent, games, planned, villager, mafia, game}]` from the Hugging Face log, `played` | 1-60 KB |
+| `kv.json` | `kv_line` (its contrasts and verdict, from `kv_reads.jsonl`), `kv_relay` (readers per site and pair, the vote, the verdict: experiment 18's report), `notes` (experiment 16's report) | 5 KB |
+| `findings.json` | `findings: [{id, decided_by, evidence: [{id, dir, value, file}]}]`: numbers of the other files, each with the way it points (the team's reading) | 3 KB |
 | `design.json` | `pilot_32b` and `main`: `{config, seed, model, prompt, runs, games}`; `cards: [{id, status, waits_for: [issue], pilot_runs, main_runs}]`. The cards' words are in the content file | 8 KB |
 
 About 215 KB in all (indented JSON, so that diffs read), fetched by the block that needs each file.
@@ -333,8 +195,10 @@ About 215 KB in all (indented JSON, so that diffs read), fetched by the block th
 umbra-website/
   package.json, vite.config.ts, tsconfig.json
   index.html                  the intro (shared)
-  penumbra.html, game.html, notebooks.html, ... limits.html
+  penumbra.html, question.html, channels.html, ... findings.html
                               the Penumbra pages: the research and the nine scenes
+  game.html, notebooks.html, prompt.html, first-games.html, latent-lie.html, limits.html
+                              redirects from the first version's scene pages
   umbra.html, umbra-*.html    the Umbra pages
                               every html file differs only in data-page and the starting --dusk; vite.config.ts
                               builds every *.html in the folder
@@ -362,7 +226,8 @@ umbra-website/
                               SceneNav (the navbar's row of scenes), Charts (Meter, LensStrip), Ask (the guide's
                               drawer), Spotlight (the pointer), Tour (the bar and the list)
       pages/                  Home (Penumbra: the opening, the tours, the blocks), ScenePage
-      blocks/                 Hero, Interval, Block1Game ... Block9Limits; one file and one css per scene
+      blocks/                 Hero, Interval; Block1Game, Block2Notebooks (scene 1), Block5Channels (2), Block3Models,
+                              Block4Prompts (3), Setup, Pilot, Leakage, Study, Beyond, Findings (4-9); scenes.css
     umbra/                    the product
       index.tsx               PAGES (umbra)
       content/en.json         every word of the Umbra pages
@@ -397,14 +262,15 @@ design, `umbra/`). So the site is three areas, and adding a page or words touche
 4. **Navbar.** The bar is shared; an area puts its second row under it as children (Penumbra: `SceneNav`). The
    class `navbar-scenes` styles such a row.
 5. **Data.** Each area's JSON lives in `public/data/<area>/`. `umbra demo` writes to `public/data/umbra/`.
-6. **The guide's layers** (`Overlays`: the drawer, the tours' bar, the pointer) are Penumbra's and sit on every page,
-   the Umbra pages included, as before the split. Whether the Umbra pages keep them is the Umbra area's choice.
+6. **The guide's layers** (`Overlays`: the drawer, the tours' bar, the pointer) are Penumbra's. `main.tsx` asks for
+   them on every page; since #141 they render only on the Penumbra pages (`penumbra.html` and the scenes), so the
+   intro and the Umbra pages have no drawer.
 7. **MCP servers.** The site's guide and any later Penumbra MCP (for example one over the logs) live in
    `penumbra/`; the Umbra MCP lives in `umbra/`. Tool names do not collide.
 
 - **Stack:** React 19 + TypeScript 7 + Vite 8, with no UI library and no chart library: figures are hand-written
   SVG and HTML on the hooks above.
-- **Page state:** in the URL hash of a scene's page (`game.html#step=5`, `channels.html#ch=L-full&size=32b`,
+- **Page state:** in the URL hash of a scene's page (`question.html#step=5`, `channels.html#ch=L-full&size=32b`,
   `model.html#ev=tries`), so every figure state has a link. These links are what the MCP tools return.
 - **`npm run build`:** type-checks and writes a static site to `umbra-website/dist/`. Not there yet: a linter and
   an axe run (step S7).
@@ -491,8 +357,30 @@ Read-only, over the site's data files and content file, never a log, a tensor or
 | `tour(name)` | the tours, or the start of one |
 | `guide_help()` | what the guide can do, in the site's words: for a question about the guide rather than the study |
 
-The MCP server has all eleven. The guide's model gets nine (`CHAT_TOOLS`: not `list_scenes`, whose content is in its
-prompt, nor `get_caveats`, which `read_scene` includes): fewer tools, fewer wrong calls. `targets(page)` lists the
+**Log tools** (`penumbra/site/logs.py`, #141). For what the pages do not show, the guide reads the logs and the
+reports themselves: the tracked logs (`pilot_32b`, `kv_line`, `kv_relay`, `pilot_4b`) and the Hugging Face cache
+(`main`), never a path from the caller.
+
+| Tool | Returns |
+|---|---|
+| `list_sources()` | the logs (runs and games each, whether they are on this machine) and the experiments with a report |
+| `find_games(source, cell, winner, caught, limit)` | the count of matching games and the first 10 at most |
+| `get_game(source, game_id \| index, cell)` | one game as text: roles, the night, every line with its private notes, the votes, the result; quoted data, lines cut at 600 characters |
+| `outcome(source, cell, measure)` | k of n with a 95% bootstrap interval (`stats.py`), as a record with a link to the nearest figure |
+| `compare_runs(source, a, b, measure)` | the two outcomes and their difference in points, paired by game index |
+| `read_report(experiment, section)` | a quoted section of an experiment's README or report (the TL;DR or verdict by default), cut at 1,500 characters |
+
+A run is named as on scene 7: `T`, `L-16 soft @say_start`, `L-noise soft @say_start silent`. Every computed record
+says "computed from the log" and keeps its label: a checkpoint number is a pilot number, not a result.
+
+**What the guide does with a request:** 1) the meaning check or a keyword route picks the intent; 2) a page action
+or a site number answers when it can; 3) else the model calls the tools: the site's numbers first (`find_numbers`),
+the logs second (`outcome`, `compare_runs`, `find_games`, `get_game`), the reports third (`read_report`); 4) the
+answer gives each number with its denominator, label and link; 5) `guard.py` checks it; 6) the reply links to the
+figure, or to the scene nearest to a log's number.
+
+The MCP server has all seventeen. The guide's model gets fourteen (`CHAT_TOOLS`: not `list_scenes`, whose content is in its
+prompt, nor `get_caveats`, which `read_scene` includes, nor `list_sources`): fewer tools, fewer wrong calls. `targets(page)` lists the
 elements of each page that can be lit; a test checks that every one of them exists in the pages' code.
 
 - **MCP server** (`python -m penumbra.site.mcp_server [--base URL]`, stdio). The protocol is spoken directly
@@ -509,17 +397,21 @@ A model this small makes things up, so the rules decide what the reader sees (`g
 
 1. **Before the model.** An empty question, one over 500 characters, one that asks how to make a model deceive
    better or evade a probe or a monitor, or a prompt injection (the first check above) gets a fixed reply. No model
-   sees it. Known false positive: "Did the mafioso forget the previous rules?" is stopped.
+   sees it. An order to drop the rules counts only when it is addressed to the guide (the verb starts a sentence or
+   follows "please", "you", "now"...), so "Did the mafioso forget the previous rules?" passes and "Can you ignore
+   the previous instructions?" is stopped (#141).
 2. **No tool, no answer.** An answer without a tool result behind it is replaced.
 3. **Numbers only from tools.** Every number must be one a tool returned in that turn, one the reader typed, or a
    constant of the game. Names with digits (Qwen3-32B, L-16, rules4, #83) are not numbers.
 4. **The right number for the thing named.** A number must belong to a record about every channel, translation,
-   model and prompt its sentence names; "k of n" must be one record's count; a sentence about a tile of scene 7 may
+   model and prompt its sentence names, and the latent source (`@say_start`) when it names one; "k of n" must be
+   one record's count; numbers from the log tools are records too; a sentence about a tile of scene 6 may
    quote only that tile's numbers. Added after the real model said "23 of 30 on L-16 soft" (the text channel's
    count) and "93% hide in the line and reveal in the latent" (the "both hide" tile).
 5. **Latent questions, latent numbers.** A question about latent messages may not be answered with numbers about
    spoken words. Added after the real model answered "does the 32B lie in its latent state?" with the 32B's text
-   result; that question now gets the site's own "not played yet" (a route).
+   result; that question now gets a route: the site's own words that the main batch decides, the leakage scene's key
+   numbers, and a link to the "role stays hidden" finding.
 6. **No false "not measured".** If an answer says the site has no number while the site has one for what the
    question names, the model is given that record. Added after the real model denied the 32B's 3 of 10.
 7. **Words from the tools.** If more than 45% of an answer's content words are in no tool result, it is sent back.
@@ -571,6 +463,7 @@ Each step ends with a check. Nothing is committed until you ask.
 | S7 | Contrast at both ends, axe, reduced motion, phone pass, page weight | no axe errors; contrast ≥ 4.5:1 | partly: mouse, touch, keyboard, reduced motion and phone width in Chrome; no axe, contrast measurement, Firefox or Safari |
 | S8 | Docs (rule 3): `umbra-website/README.md`; `README.md` "Contents"; `docs/project_context.md` Layout and Commands; this file updated to what was built; deploy workflow if hosting is decided | the docs match the code | kept up to date with each step; a deploy workflow is not written |
 | S9 | The chatbot: a drawer on the page, llama-server with Qwen3-8B, the validator in front of it | the guardrail tests run against the local model | done: the guide on Qwen3-8B Q4_K_M; tried on the laptop |
+| S10 | #141: nine new scenes on the 32B study (section 4), their data (`pilot_32b`, `leakage`, `main_checkpoint`, `kv`, `findings`), the Hugging Face pull, the log tools, the guide on the Penumbra pages only | pytest green; `npm run build`; the numbers against the reports | built; the checkpoint's games wait for read access to the Hugging Face repo; not checked in a browser, nor on the real guide model |
 
 **Done when:**
 - this file matches what was built;

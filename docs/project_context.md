@@ -99,7 +99,7 @@ STAGE 1  four-agent study
                                #22 results report ─▶ #21 scale check, #26 fine-tune (go / no-go)
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
-STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website  ·  #101 explainer site (static, from the logs)
+STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website  ·  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs
          umbra/: handoff context for the Umbra repository (plan of 16 November: scan, audit, mask with a residual report)
 ```
 
@@ -250,10 +250,13 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            the verdict; experiments/17_kv_line), kv_relay.py (the KV relay: a reader of the role at
                            the sender's line, in the voter's own cells and in the cells of its relay sentence, with
                            the null pair and the verdict; experiments/18_kv_relay),
-                           site_data.py (the explainer site's JSON, built from the tracked logs with the
-                           functions above; docs/site_design.md)
+                           site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
+                           tables and the main batch's log on Hugging Face (--hf) with the functions above;
+                           docs/site_design.md)
   site/                    the explainer site's guide and MCP server (#101): tools.py (read-only tools over the site's
-                           data), meaning.py (what a request means: an embedding model and example phrasings),
+                           data), logs.py (read-only tools over the game logs and the experiment reports: find a game,
+                           read one, a run's outcome, two runs compared, a report quoted; #141), hf_sources.json (the
+                           Hugging Face repo, revision and files the site reads), meaning.py (what a request means: an embedding model and example phrasings),
                            routes.py (plain requests answered without the model), guard.py (guardrails; keywords stop
                            malicious questions), chat.py (the guide: a local model behind them), mcp_server.py
 configs/                   batch configs: mock.json (smoke), main.json (phase one of the main batch on Qwen3-32B,
@@ -294,7 +297,8 @@ umbra/                     handoff context for Umbra's own repository, no code: 
                            (the plan and the reader-cost note in Russian, their scratch scripts, section 3 of the
                            project explanation)
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
-                           research), Umbra (the product) and one page per scene. Three areas with owners (#137,
+                           research: nine scenes, from the question to what the 32B study found so far, #141), Umbra
+                           (the product) and one page per scene. Three areas with owners (#137,
                            .github/CODEOWNERS; docs/site_design.md, "Areas and owners"): src/shared/ (shell, theme,
                            hooks, navbar, intro; both review), src/penumbra/ (DmytroYolkin: the research pages, the
                            guide's drawer; readings.json the counts read by hand) and src/umbra/ (MarkLenis: the
@@ -342,7 +346,7 @@ penumbra-table --mock                             # scripted players, http://127
 penumbra-batch configs/mock.json --dry-run        # what a batch would play, plays nothing
 penumbra-batch configs/channel_check.json --games 2 --log data/logs/smoke/channel_check.jsonl  # 2 games per run, scratch log
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
-python penumbra/analysis/site_data.py             # the explainer site's data: umbra-website/public/data/penumbra/*.json from the tracked logs (~40 s)
+python penumbra/analysis/site_data.py [--hf]      # the explainer site's data: umbra-website/public/data/penumbra/*.json (~40 s); --hf first pulls the Hugging Face logs (needs read access)
 cd umbra-website && npm install && npm run build  # the explainer site: type-check and build the static site into dist/ (npm run dev: local server)
 python -m penumbra.site.chat --server http://127.0.0.1:8080  # the site's guide on a local model in llama-server (--jinja); --mock: no model
 python -m penumbra.site.meaning --eval            # the guide's meaning check vs keywords (needs the embedding llama-server on :8081)
