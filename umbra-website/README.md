@@ -107,7 +107,7 @@ built from the tracked event logs, the generated reports in `experiments/*/logs/
 team's private Hugging Face repo (`penumbra/site/hf_sources.json` names the repo, the revision and the files):
 
 ```
-python penumbra/analysis/site_data.py --hf                # first download the Hugging Face files (HF_TOKEN or huggingface-cli login)
+python penumbra/analysis/site_data.py --hf                # first download the Hugging Face files (needs .[experiments]; HF_TOKEN or huggingface-cli login)
 python penumbra/analysis/site_data.py                     # all files, about 40 s; reads data/logs/hf/<revision>/
 python penumbra/analysis/site_data.py --only channels     # some of them
 python -m pytest tests/test_site_data.py                  # the numbers against the reports; the tracked copies are current
