@@ -4,7 +4,7 @@
 // (kv_relay.json) and the 32B pilot's L-16 soft cell (latent_16.json, copied by hand from Penumbra's reports).
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type Job, type RunInfo } from "../api";
+import { api, type Job, type RunInfo, type ServiceCheck } from "../api";
 import type { Audit, Certificate, Certificates, KvLine, KvRelay } from "../types";
 import { runFromAudit, runFromLatent, runFromRelay, scanFromKvLine, scanFromReport, type Latent16, type Run, type Source } from "./model";
 
@@ -82,7 +82,7 @@ export interface Workspace {
   /** Check the service again and reload its runs. */
   reload: () => void;
   /** Start a check on the service; resolves when the job is done (or failed). */
-  start: (run: string, check: "audit" | "scan" | "mask", args?: Record<string, string | number>) => Promise<Job | null>;
+  start: (run: string, check: ServiceCheck, args?: Record<string, string | number>) => Promise<Job | null>;
   running: (run: string, check: string) => Job | undefined;
 }
 
@@ -136,7 +136,7 @@ export function useWorkspace(base: string, want: "auto" | "record"): Workspace {
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
   const start = useCallback(
-    async (run: string, check: "audit" | "scan" | "mask", args: Record<string, string | number> = {}) => {
+    async (run: string, check: ServiceCheck, args: Record<string, string | number> = {}) => {
       setError(null);
       try {
         const j = await api.check(base, run, check, args);
@@ -174,7 +174,10 @@ export function useWorkspace(base: string, want: "auto" | "record"): Workspace {
   );
 
   const source: Source = want === "record" || conn !== "up" ? "record" : "live";
-  const runs = (source === "live" ? live : record) ?? [];
+  // The KV relay has no importer yet (its cells are not on this machine): live mode shows its recorded report next to
+  // the workspace's runs, marked as a record.
+  const relays = (record ?? []).filter((r) => r.kind === "relay" && !(live ?? []).some((l) => l.id === r.id));
+  const runs = (source === "live" ? (live ? [...live, ...relays] : null) : record) ?? [];
   const ready = source === "live" ? live !== null : record !== null;
   return { source, conn, base, version, runs, ready, error, jobs, reload, start, running };
 }

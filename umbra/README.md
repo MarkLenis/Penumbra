@@ -101,7 +101,8 @@ exists so far:
 | `words.py` | The words' row: 0.50 on twins by construction; TF-IDF on the same lines for the speaker task and for an unpaired set |
 | `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `report`, `serve`, `mcp` |
 | `service.py` | `Workspace`: a folder of runs, the checks run on them and their saved reports; background jobs. Shared by the MCP server and the HTTP service; run IDs and report names are checked against the disk |
-| `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
+| `seal.py` | `umbra seal` and `umbra verify`: an HMAC-SHA256 tag on every message (passport and arrays) with the workspace's key (`<workspace>/.umbra/seal.key`, made on first use, never sent); verify lists the messages that no longer match, and `--tamper <i>` changes one number of message i in memory first to show that it is found |
+| `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `seal`, `verify`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
 | `server.py` | `umbra serve`: the light local HTTP service (standard library only) behind the site's audit page and app (`umbra-website/umbra-app.html`); listens on 127.0.0.1, CORS only for pages on localhost |
 | `synthetic.py` | Synthetic twins: the mock data source for tests |
 | `bench/kv_line.py` | Recomputes the reader numbers of `sources/kv_reader/results.txt` and checks them |
@@ -127,12 +128,14 @@ umbra import-penumbra-latent --log ../data/pilot_32b/games.jsonl --latents <late
 umbra audit runs/kv_line                           # runs/kv_line/reports/audit.json and .html (about 40 s)
 umbra scan runs/kv_line                            # a status for every message
 umbra mask runs/kv_line --method erase --k 1       # residual-leak report (about 2 min); also reencode, cut
+umbra seal runs/kv_line                            # HMAC tag on every message -> reports/seal.json (seconds)
+umbra verify runs/kv_line [--tamper 3]             # every message against its seal; exit 1 when one differs
 umbra serve --runs runs                            # http://127.0.0.1:8765/api/health; the site's audit page and app talk to it
 umbra mcp --runs runs                              # MCP over stdio; Claude Code: claude mcp add umbra -- umbra mcp --runs <runs>
 ```
 
 The service's API: `GET /api/health`, `GET /api/runs`, `GET /api/runs/<run>/reports[/<name>]`,
-`POST /api/runs/<run>/<audit|scan|mask>` (body: the check's arguments; answers 202 with a job),
+`POST /api/runs/<run>/<audit|scan|mask|seal|verify>` (body: the check's arguments; answers 202 with a job),
 `GET /api/jobs/<id>`, `GET /reports/<run>/<name>.html`. It has no login: keep it on 127.0.0.1.
 
 Reports are JSON (the source) and one HTML page each; they hold message IDs, scores and summaries, never tensors.

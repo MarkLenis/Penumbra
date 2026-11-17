@@ -82,8 +82,11 @@ With the service, the app lists its runs and reports and starts audit, scan and 
 Scan the chain, Run mask, New check); the address is in Settings or the hash (`#api=<address>`). Without it, the app
 shows the recorded runs: `kv_line.json` and `certificates.json` (the KV-line pilot, written by `umbra demo` on branch
 `umbra-demo`), `kv_relay.json` (the KV relay's report) and `latent_16.json` (the 32B pilot's L-16 soft cell, copied by
-hand from Penumbra's reports, sources in the file). What version 0.1 does not do (decode on the service, compare,
-relay with a mask, seals, canaries, import from the page) shows as a switched-off button marked `0.2`. Code layout:
+hand from Penumbra's reports, sources in the file); with the service, the KV relay's record is listed next to the
+workspace's runs (it has no importer yet), and the Relay tab of another run links to it. Verify seals a run and checks
+every message against its seal (`umbra seal`, `umbra verify`), with a button that changes one number in memory first.
+What version 0.1 does not do (decode on the service, compare, relay with a mask, canaries, import from the page) shows
+as a switched-off button marked `0.2`. Code layout:
 `model.ts` (runs and places from the reports), `data.ts` (service or record), `context.ts` (state in the hash),
 `ui.tsx` and `chain.css` (the pieces and the tokens), `run/` (the chain and the tabs), `screens/`, `modals/`.
 

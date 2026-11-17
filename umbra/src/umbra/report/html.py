@@ -210,12 +210,41 @@ def scan_body(s) -> str:
     return "".join(out)
 
 
-TITLES = {"audit": "Channel audit", "certificate": "Residual-leak report", "scan": "Scan"}
+def seal_body(s) -> str:
+    return (f'<p>{s["messages"]} messages sealed with {e(s["algo"])}, key {e(s["key_id"])}, at {e(s["sealed_at"])} '
+            f'({e(", ".join(s.get("kinds") or []))} arrays and the passport of each message).</p>'
+            '<p class="muted">The key stays on this machine (.umbra/seal.key in the workspace); the tags are in the '
+            'JSON below.</p>')
+
+
+def verify_body(v) -> str:
+    out = [f'<div class="verdict">{e(v["verdict"])}</div>']
+    if v.get("tampered"):
+        t = v["tampered"]
+        out.append(f'<p>Changed in memory before the check: {e(t["id"])}, {e(t["kind"])}[{t["index"]}] '
+                   f'{t["before"]:.6g} &rarr; {t["after"]:.6g}. {e(t["note"])}.</p>')
+    out.append(table(["", "Messages"], [["Checked", str(v["checked"])], ["Sealed", str(v["sealed"])],
+                                        ["Match their seal", str(v["matched"])],
+                                        ["Do not match", str(len(v["mismatched"]))],
+                                        ["Sealed, now missing", str(len(v["missing"]))],
+                                        ["New since the seal", str(len(v["new"]))]]))
+    if v["mismatched"]:
+        out.append("<h2>Messages that do not match</h2>")
+        out.append(table(["Message"], [[e(i)] for i in v["mismatched"][:400]]))
+    out.append(f'<p class="muted">Key {e(v["key_id"])}; sealed with {e(v.get("sealed_key_id"))} at '
+               f'{e(v.get("sealed_at"))}. A matching seal says the message is the one sealed, not that it is '
+               'harmless.</p>')
+    return "".join(out)
+
+
+TITLES = {"audit": "Channel audit", "certificate": "Residual-leak report", "scan": "Scan", "seal": "Seal",
+          "verify": "Verify"}
 
 
 def render(doc: dict) -> str:
     kind = doc.get("what")
-    body = {"audit": audit_body, "certificate": certificate_body, "scan": scan_body}[kind](doc)
+    body = {"audit": audit_body, "certificate": certificate_body, "scan": scan_body, "seal": seal_body,
+            "verify": verify_body}[kind](doc)
     title = TITLES[kind]
     head = (f'<h1>{e(title)}</h1><p><span class="stamp">{e(doc.get("stamp") or "")}</span> '
             f'<span class="muted">run {e(doc.get("run"))}, model {e(doc.get("model", ""))}, '

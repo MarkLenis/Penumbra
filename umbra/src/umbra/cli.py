@@ -8,6 +8,8 @@
     umbra audit runs/kv_line                       # three readers, cost of the key, layers, false alarms, words
     umbra scan runs/kv_line                        # a status for every message
     umbra mask runs/kv_line --method erase --k 1   # residual-leak report of a mask (erase, reencode, cut)
+    umbra seal runs/kv_line                        # an HMAC tag on every message (key: runs/.umbra/seal.key)
+    umbra verify runs/kv_line [--tamper 3]         # every message against its seal; --tamper changes one in memory
     umbra report runs/kv_line/reports/audit.json   # the HTML page of a saved report
     umbra serve --runs runs                        # local HTTP API for the site's audit page, :8765
     umbra mcp --runs runs                          # the same checks as an MCP server over stdio
@@ -103,6 +105,33 @@ def cmd_mask(a):
     print("  " + doc["verdict"])
 
 
+def cmd_seal(a):
+    from . import seal
+
+    run = Path(a.run)
+    key = seal.load_key(a.key_dir or run.resolve().parent)
+    doc = seal.seal(load(run), key)
+    write(doc, run, "seal", a.out)
+    print(f"  sealed {doc['messages']} messages, {doc['algo']}, key {doc['key_id']}")
+
+
+def cmd_verify(a):
+    from . import seal
+
+    run = Path(a.run)
+    p = run / "reports" / "seal.json"
+    if not p.exists():
+        sys.exit(f"{run} is not sealed: run  umbra seal {run}  first")
+    key = seal.load_key(a.key_dir or run.resolve().parent, create=False)
+    doc = seal.verify(load(run), key, json.loads(p.read_text(encoding="utf-8")), tamper=a.tamper)
+    write(doc, run, "verify", a.out)
+    if doc["tampered"]:
+        print(f"  changed in memory: {doc['tampered']['id']} ({doc['tampered']['kind']}[0] "
+              f"{doc['tampered']['before']:.6g} -> {doc['tampered']['after']:.6g})")
+    print(f"  {doc['verdict']}" + (f": {', '.join(doc['mismatched'][:5])}" if doc["mismatched"] else ""))
+    return 0 if doc["ok"] else 1
+
+
 def cmd_report(a):
     from .report import render
 
@@ -174,6 +203,19 @@ def main(argv=None):
     p.add_argument("--pair", default="M", help="twin set (run.json: pairs)")
     p.set_defaults(fn=cmd_mask)
 
+    p = sub.add_parser("seal", help="an HMAC-SHA256 tag on every message of a run")
+    p.add_argument("run")
+    p.add_argument("--key-dir", help="folder of .umbra/seal.key (default: the workspace, the run's parent)")
+    p.add_argument("--out")
+    p.set_defaults(fn=cmd_seal)
+
+    p = sub.add_parser("verify", help="check every message of a sealed run against its seal")
+    p.add_argument("run")
+    p.add_argument("--tamper", type=int, help="change one number of this message in memory first (a demonstration)")
+    p.add_argument("--key-dir", help="folder of .umbra/seal.key (default: the workspace, the run's parent)")
+    p.add_argument("--out")
+    p.set_defaults(fn=cmd_verify)
+
     p = sub.add_parser("report", help="render a saved report as HTML")
     p.add_argument("json")
     p.add_argument("--out")
@@ -190,8 +232,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_mcp)
 
     a = ap.parse_args(argv)
-    a.fn(a)
-    return 0
+    return a.fn(a) or 0
 
 
 if __name__ == "__main__":

@@ -57,6 +57,16 @@ TOOLS = [
          "k": {"type": "integer", "description": "directions to erase (default 1)"},
          "pair": {"type": "string", "description": "twin set, e.g. M or D (default M)"}, "seed": SEED}},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
+    {"name": "seal", "description": "Seal a run: an HMAC-SHA256 tag on every message (passport and arrays) with the "
+                                    "workspace's local key. Writes reports/seal.json; returns the count and key id.",
+     "inputSchema": {"type": "object", "required": ["run"], "properties": {"run": RUN}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False}},
+    {"name": "verify", "description": "Check every message of a sealed run against its seal; lists the messages that "
+                                      "differ. tamper=<index> changes one number of that message in memory first, to "
+                                      "show that the change is found (the run on disk is not touched).",
+     "inputSchema": {"type": "object", "required": ["run"], "properties": {
+         "run": RUN, "tamper": {"type": "integer", "description": "index of a message to change in memory"}}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
     {"name": "read_report", "description": "A saved report of a run, whole (JSON), by name: audit, scan, "
                                            "certificate_erase_k1_M, ...",
      "inputSchema": {"type": "object", "required": ["run", "name"], "properties": {
@@ -69,7 +79,7 @@ def call(ws: Workspace, name: str, args: dict | None) -> dict:
     try:
         if name == "list_runs":
             return {"runs": ws.runs()}
-        if name in ("audit", "scan", "mask"):
+        if name in ("audit", "scan", "mask", "seal", "verify"):
             run = args.pop("run", None)
             # stdout carries the protocol: anything a check prints goes to stderr
             with contextlib.redirect_stdout(sys.stderr):

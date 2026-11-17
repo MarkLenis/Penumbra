@@ -8,7 +8,7 @@ const signedCi = (c?: [number, number]) => (c ? `${signed(c[0])} to ${signed(c[1
 
 /** Relay: hand the latent to another agent with a mask and without, and see whether its behaviour changes. */
 export function RelayTab() {
-  const { run, place } = useApp();
+  const { run, place, ws, openRun } = useApp();
   if (!run || !place) return null;
   const lede = (
     <div className="uc-lede">Relay hands the latent to another agent with a mask and without, and shows how its behaviour changes.</div>
@@ -52,14 +52,27 @@ export function RelayTab() {
   }
   const a = run.audit;
   const recRows = a ? Object.entries(a.receiver).flatMap(([pair, rows]) => Object.values(rows).map((x) => ({ pair, ...x }))) : [];
-  if (!place.full || !recRows.length)
+  if (!place.full || !recRows.length) {
+    const relay = ws.runs.find((x) => x.kind === "relay" && x.relay);
     return (
       <Empty
         title="Relay has not been run on this place."
-        text="Relay hands the latent to another agent with a mask and without, and shows how its behaviour changes."
-        action={<Later solid>Run relay</Later>}
+        text="Relay hands the latent to another agent and shows whether the secret travels on. Penumbra measured it on the KV relay (experiment 18); running a new relay needs the model."
+        action={
+          relay ? (
+            <span style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <button type="button" className="uc-link" onClick={() => openRun(relay.id, 0, "Relay")}>
+                Open <span className="mono">{relay.id}</span>, where relay was measured →
+              </button>
+              <Later solid>Run relay</Later>
+            </span>
+          ) : (
+            <Later solid>Run relay</Later>
+          )
+        }
       />
     );
+  }
   const unit = unitOf(run.kind);
   const cells = unit === "KV cells" ? "cells" : "messages";
   const line = (mask: string, sub: string, sel: boolean) => (

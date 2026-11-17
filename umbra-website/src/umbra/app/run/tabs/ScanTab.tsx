@@ -1,3 +1,4 @@
+import type { ServiceCheck } from "../../../api";
 import type { ReactNode } from "react";
 import { useApp } from "../../context";
 import { scanNumbers, statusOf, type S } from "../../model";
@@ -11,7 +12,7 @@ export function RunCheck({
   args,
   allowed = true,
 }: {
-  check: "audit" | "scan" | "mask";
+  check: ServiceCheck;
   label: string;
   args?: Record<string, string | number>;
   allowed?: boolean;

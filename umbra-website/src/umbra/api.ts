@@ -5,6 +5,9 @@ import type { Audit } from "./types";
 
 export const DEFAULT_API = "http://127.0.0.1:8765";
 
+/** The checks `umbra serve` runs as background jobs (umbra/src/umbra/service.py, CHECKS). */
+export type ServiceCheck = "audit" | "scan" | "mask" | "seal" | "verify";
+
 export interface RunInfo {
   id: string;
   messages: number | null;
@@ -57,8 +60,8 @@ export const api = {
   /** Any saved report of a run (audit, scan, certificate_<mask>...). */
   report: <T = unknown>(base: string, run: string, name: string) =>
     call<T>(base, `/api/runs/${encodeURIComponent(run)}/reports/${encodeURIComponent(name)}`, undefined, 20000),
-  /** Start audit, scan or mask on a run: a background job on the service. */
-  check: (base: string, run: string, check: "audit" | "scan" | "mask", args: Record<string, string | number> = {}) =>
+  /** Start a check on a run: a background job on the service. */
+  check: (base: string, run: string, check: ServiceCheck, args: Record<string, string | number> = {}) =>
     call<Job>(base, `/api/runs/${encodeURIComponent(run)}/${check}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

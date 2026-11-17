@@ -22,7 +22,7 @@ from pathlib import Path
 from . import __version__
 
 NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
-CHECKS = ("audit", "scan", "mask")
+CHECKS = ("audit", "scan", "mask", "seal", "verify")
 PRIVATE_INFO = ("kv_dir", "latents")  # local paths stay on the machine
 
 
@@ -57,6 +57,10 @@ def summary(doc: dict) -> dict:
         out["false_alarms"] = {k: f.get("flagged") for k, f in doc.get("false_alarms", {}).items()}
     elif what == "scan":
         out["counts"] = doc.get("counts")
+    elif what == "seal":
+        out.update({k: doc.get(k) for k in ("messages", "key_id", "sealed_at")})
+    elif what == "verify":
+        out.update({k: doc.get(k) for k in ("ok", "verdict", "checked", "matched", "mismatched", "tampered")})
     elif what == "certificate":
         out["verdict"] = doc.get("verdict")
         out["mask"] = (doc.get("mask") or {}).get("mask")
@@ -133,6 +137,18 @@ class Workspace:
             from .checks import scan
 
             doc = scan(S, **{k: v for k, v in common.items() if k != "reps"})
+        elif check in ("seal", "verify"):
+            from . import seal as sealing
+
+            if check == "seal":
+                doc = sealing.seal(S, sealing.load_key(self.root))
+            else:
+                p = d / "reports" / "seal.json"
+                if not p.exists():
+                    raise BadRequest(f"run '{run}' is not sealed: run seal first")
+                tamper = args.get("tamper")
+                doc = sealing.verify(S, sealing.load_key(self.root), json.loads(p.read_text(encoding="utf-8")),
+                                     tamper=None if tamper in (None, "") else int(tamper))
         else:
             from .report import certificate
 
