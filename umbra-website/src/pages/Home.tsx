@@ -45,9 +45,7 @@ export function Home() {
   const dark = ALL_SCENES.filter((s) => s.zone === "zone-dark");
   return (
     <main>
-      <div className="zone-light">
-        <Navbar page="penumbra" />
-      </div>
+      <Navbar page="penumbra" />
       <Hero />
       <section className="block zone-light" data-dusk="0.12" id="programme">
         <div className="wide">

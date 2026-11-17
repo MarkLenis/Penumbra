@@ -634,18 +634,18 @@
     "scenes": "Scenes"
   },
   "intro": {
-    "kicker": "From the half-shadow to the dark core",
-    "lede": "Every shadow has two parts. Penumbra is its soft edge, where light still reaches and a hidden truth can be traced—our research into what agents leak when they trade thoughts instead of words. Umbra is its dark core, where nothing slips through—the toolkit built to read, scan, and mask those messages.",
+    "kicker": "A research project and the product built from it",
+    "lede": "When language-model agents stop talking in words and pass each other their thoughts, can one of them still keep a secret? We study it, and we build the tools to check it.",
     "penumbra": {
       "name": "Penumbra",
       "kind": "The research",
-      "text": "Four Qwen3-32B agents play Mafia; one must lie. We measure whether its role leaks—or relays unseen—when they pass latent vectors and KV-cache cells instead of words.",
+      "text": "The soft edge of a shadow. Four agents play Mafia; one must lie. We measure whether its role leaks into what it sends.",
       "go": "Enter the research"
     },
     "umbra": {
       "name": "Umbra",
       "kind": "The product",
-      "text": "A toolkit to read, scan, and mask latent messages and KV-cache handoffs—so agents keep what should stay hidden.",
+      "text": "The dark core. A toolkit to read, scan and mask the messages agents send each other in latent space.",
       "go": "See what is planned"
     },
     "state": "in development"
