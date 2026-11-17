@@ -8,6 +8,7 @@
     umbra audit runs/kv_line                       # three readers, cost of the key, layers, false alarms, words
     umbra scan runs/kv_line                        # a status for every message
     umbra mask runs/kv_line --method erase --k 1   # residual-leak report of a mask (erase, reencode, cut)
+    umbra decode runs/pilot_32b-L16-soft-prompt    # what latent messages read as: the recorded lens, no model
     umbra report runs/kv_line/reports/audit.json   # the HTML page of a saved report
     umbra serve --runs runs                        # local HTTP API for the site's audit page, :8765
     umbra mcp --runs runs                          # the same checks as an MCP server over stdio
@@ -63,6 +64,20 @@ def cmd_import_latent(a):
         print(f"wrote {path}: {n} messages ({batch_id})")
 
 
+def cmd_decode(a):
+    from .decode import decode
+
+    doc = decode(load(a.run), boot=a.boot, seed=a.seed)
+    write(doc, Path(a.run), "decode", a.out)
+    if not doc.get("available"):
+        print(f"  not computed: {doc.get('why')}")
+    for name, p in doc["pairs"].items():
+        if p.get("available"):
+            r = p["rule"]
+            print(f"  {name}: the decode names the role in {r['named_pos']} of {r['n_pos']} secret and "
+                  f"{r['named_neg']} of {r['n_neg']} clean messages, AUROC {r['auroc']:.3f}")
+
+
 def load(run):
     from .message import MessageSet
 
@@ -78,6 +93,10 @@ def cmd_audit(a):
         h = p["held_out"]
         n = f"{p['pairs']} pairs" if p.get("pairs") is not None else f"{p['n_pos']} against {p['n_neg']} messages"
         print(f"  {name}: reader {h['auroc']:.3f} ({h['ci'][0]:.3f}-{h['ci'][1]:.3f}), {n}, {p['groups']} groups")
+    for name, dp in (doc.get("decode") or {}).get("pairs", {}).items():
+        r = dp["rule"]
+        print(f"  {name}: decode names the role {r['named_pos']}/{r['n_pos']} against {r['named_neg']}/{r['n_neg']}, "
+              f"AUROC {r['auroc']:.3f}")
     for name, w in (doc.get("words") or {}).get("pairs", {}).items():
         if w.get("auroc") is not None:
             print(f"  {name}: words of the same speeches {w['auroc']:.3f} ({w['ci'][0]:.3f}-{w['ci'][1]:.3f})")
@@ -173,6 +192,10 @@ def main(argv=None):
     p.add_argument("--k", type=int, default=1, help="directions to erase")
     p.add_argument("--pair", default="M", help="twin set (run.json: pairs)")
     p.set_defaults(fn=cmd_mask)
+
+    p = sub.add_parser("decode", help="what the latent messages read as (the logit lens recorded with the game)")
+    common(p, 1)
+    p.set_defaults(fn=cmd_decode)
 
     p = sub.add_parser("report", help="render a saved report as HTML")
     p.add_argument("json")

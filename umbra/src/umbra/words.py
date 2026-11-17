@@ -24,6 +24,8 @@ def speaker_task(texts_pos, texts_neg, gpos, gneg, folds: int = 8, seed: int = 0
     scores = np.zeros(len(texts))
     for te_groups in stats.kfold_groups(g, folds, np.random.default_rng(seed)):
         te = np.isin(g, te_groups)
+        if not te.any():  # fewer groups than folds
+            continue
         vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)
         A = vec.fit_transform([t for t, k in zip(texts, ~te) if k])
         model = LogisticRegression(C=1.0, max_iter=2000).fit(A, y[~te])

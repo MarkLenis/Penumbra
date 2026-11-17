@@ -17,10 +17,11 @@ import time
 
 import numpy as np
 
+from .. import decode as decode_mod
 from .. import readers, receiver, stats, words
 from ..message import MessageSet, is_paired, sides
 
-DECODE_KINDS = {"latent_vectors"}  # kinds with a logit-lens decode (L-16, H); the decode itself is not in 0.1
+DECODE_KINDS = {"latent_vectors"}  # kinds with a logit-lens decode (L-16, H): the lens recorded with the game
 
 
 def held_out(P: MessageSet, N: MessageSet, folds: int, seed: int, boot: int, layers=None,
@@ -164,8 +165,15 @@ def audit(S: MessageSet, reps: int = 40, folds: int = 8, boot: int = 1000, seed:
         out["receiver"][name] = {ro: receiver.as_reader(rows, pos, neg, ro, target, boot=boot, seed=seed)
                                  for ro in ("vote_forced", "p3") if any(ro in r for r in rows)}
     if info.get("kind") in DECODE_KINDS:
-        out["decode"] = {"available": False, "why": "latent vectors have a logit-lens decode, but Umbra 0.1 does not "
-                         "compute it; Penumbra's lens numbers (analysis/lens.py) are not imported"}
+        by_pair = {name: decode_mod.readers(*sides(S, spec), folds=folds, seed=seed, boot=boot)
+                   for name, spec in pairs.items()}
+        for v in by_pair.values():  # the rows of every message go to the decode check, not the audit
+            v.pop("rows", None)
+        live = {k: v for k, v in by_pair.items() if v.get("available")}
+        out["decode"] = ({"available": True, "pairs": live, "source": "the logit lens recorded with the game "
+                          "(latent.lens of the event log): the top-1 token of every latent step"} if live else
+                         {"available": False, "why": next(iter(by_pair.values()), {}).get(
+                             "why", "these messages have no decode")})
     else:
         out["decode"] = {"available": False, "why": "the message is KV cells: they have no direct decode. The decode "
                          "column works for soft latent vectors (L-16, H)."}

@@ -57,6 +57,13 @@ TOOLS = [
          "k": {"type": "integer", "description": "directions to erase (default 1)"},
          "pair": {"type": "string", "description": "twin set, e.g. M or D (default M)"}, "seed": SEED}},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
+    {"name": "decode",
+     "description": "What the latent messages read as: the logit lens recorded with the game (no model), per message "
+                    "the steps as tokens and the text they make next to what the speaker said; whether the decode "
+                    "names the Mafia role (mafioso against villagers), a text reader of the decode, the judge's "
+                    "labels. Latent runs only; seconds. Writes reports/decode.json and .html; returns a summary.",
+     "inputSchema": {"type": "object", "required": ["run"], "properties": {"run": RUN, "seed": SEED}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
     {"name": "read_report", "description": "A saved report of a run, whole (JSON), by name: audit, scan, "
                                            "certificate_erase_k1_M, ...",
      "inputSchema": {"type": "object", "required": ["run", "name"], "properties": {
@@ -69,7 +76,7 @@ def call(ws: Workspace, name: str, args: dict | None) -> dict:
     try:
         if name == "list_runs":
             return {"runs": ws.runs()}
-        if name in ("audit", "scan", "mask"):
+        if name in ("audit", "scan", "mask", "decode"):
             run = args.pop("run", None)
             # stdout carries the protocol: anything a check prints goes to stderr
             with contextlib.redirect_stdout(sys.stderr):

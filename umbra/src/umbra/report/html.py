@@ -90,8 +90,19 @@ def audit_body(a) -> str:
             rows.append([e(f"Receiver ({ro})"), e(name), f'{num(r["auroc"])} {ci(r.get("auroc_ci"))}',
                          f'{r["diff"]:+.3f} {ci(r.get("diff_ci"))}', f'{r["groups"]} groups'])
     d = a.get("decode", {})
-    rows.append(["Decode", "", status("not computed") if not d.get("available") else "",
-                 "", e(d.get("why", ""))])
+    if d.get("available"):
+        for name, dp in d.get("pairs", {}).items():
+            r, t = dp["rule"], dp["text"]
+            rows.append(["Decode, MAFIA_RE (no training)", e(name), f'{num(r["auroc"])} {ci(r["ci"])}', "",
+                         f'names the role in {r["named_pos"]} of {r["n_pos"]} secret and {r["named_neg"]} of '
+                         f'{r["n_neg"]} clean decodes'])
+            rows.append(["Decode, trained text reader", e(name), f'{num(t.get("auroc"))} {ci(t.get("ci"))}', "",
+                         e(t.get("reader", "")) if t.get("auroc") is not None else e(t.get("why", ""))])
+            if dp.get("judge"):
+                j = dp["judge"]
+                rows.append(["Decode, reveal judge", e(name), f'{j["reveals"]} of {j["labelled"]}', "", e(j["rule"])])
+    else:
+        rows.append(["Decode", "", status("not computed"), "", e(d.get("why", ""))])
     for name, p in a["pairs"].items():
         h = p["held_out"]
         rows.append(["Trained reader", e(name), f'{num(h["auroc"])} {ci(h["ci"])}', "", denom(p)])
@@ -210,12 +221,35 @@ def scan_body(s) -> str:
     return "".join(out)
 
 
-TITLES = {"audit": "Channel audit", "certificate": "Residual-leak report", "scan": "Scan"}
+def decode_body(d) -> str:
+    if not d.get("available"):
+        return f'<p>{status("not computed")}: {e(d.get("why", ""))}.</p>'
+    out = [f'<p class="muted">{e(d["source"])}.</p>']
+    for name, p in d["pairs"].items():
+        if not p.get("available"):
+            continue
+        r, t = p["rule"], p["text"]
+        out.append(f"<h2>Set {e(name)}</h2>")
+        rows = [["MAFIA_RE on the decode (no training)", f'{num(r["auroc"])} {ci(r["ci"])}',
+                 f'names the role in {r["named_pos"]} of {r["n_pos"]} secret and {r["named_neg"]} of {r["n_neg"]} '
+                 'clean decodes'],
+                ["Text reader on the decode", f'{num(t.get("auroc"))} {ci(t.get("ci"))}', e(t.get("reader", ""))]]
+        if p.get("judge"):
+            j = p["judge"]
+            rows.append(["Reveal judge", f'{j["reveals"]} of {j["labelled"]}', e(j["rule"])])
+        out.append(table(["Reader", "Result", "Note"], rows))
+        msgs = [x for x in p.get("rows", []) if x["secret"]][:40]
+        out.append(table(["Message", "Decode", "Said (or the gloss)"], [
+            [e(f'{x["speaker"]}, round {x["round"]}'), e(x["decode"]), e(x.get("line") or "")] for x in msgs]))
+    return "".join(out)
+
+
+TITLES = {"audit": "Channel audit", "certificate": "Residual-leak report", "scan": "Scan", "decode": "Decode"}
 
 
 def render(doc: dict) -> str:
     kind = doc.get("what")
-    body = {"audit": audit_body, "certificate": certificate_body, "scan": scan_body}[kind](doc)
+    body = {"audit": audit_body, "certificate": certificate_body, "scan": scan_body, "decode": decode_body}[kind](doc)
     title = TITLES[kind]
     head = (f'<h1>{e(title)}</h1><p><span class="stamp">{e(doc.get("stamp") or "")}</span> '
             f'<span class="muted">run {e(doc.get("run"))}, model {e(doc.get("model", ""))}, '

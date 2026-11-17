@@ -5,7 +5,9 @@ Reads two things and imports no code of Penumbra (design rule 1 of the monorepo)
 - the event log ``games.jsonl`` (``docs/log_format.md``): one ``start`` event per game with the batch's settings
   (``batch_id``, ``channel``, ``latent_translation``, ``latent_from``, ``silent_detective``, ``latent_roles``) and
   one ``speech`` event per speech, with its ``message_id``, the speaker's role, the words sent (T, H) or the gloss
-  (what an L-16 speaker would have said, never sent) and the logit lens of the latent steps;
+  (what an L-16 speaker would have said, never sent) and the logit lens of the latent steps (the decode,
+  ``umbra.decode``); ``labels.jsonl`` next to the log, when there is one, gives the reveal judge's labels of the
+  mafioso's decodes;
 - the arrays ``<latents>/<game_id>.npz``, layout 3 (``penumbra/channels/tensors.py``): under each message id the
   vectors sent, ``(steps, n_embd)`` float32, and ``meta`` with the speaker and role of every message. Layout 2 (the
   vectors only, float16) reads too.
@@ -32,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..decode import decode_text, judge_counts
 from ..message import Message, MessageSet
 
 VECTOR_CHANNELS = ("L-16", "H", "L-noise")
@@ -118,8 +121,19 @@ def _vectors(z, mid):
     return a.reshape(-1, a.shape[-1]) if a.size else None
 
 
-def load_batch(log, latents, batch_id: str, run: str | None = None, games: dict | None = None) -> MessageSet:
+def judge_labels(log) -> dict:
+    """{message_id: label} of the reveal judge on the decoded latents (side ``lens``), from ``labels.jsonl`` next to
+    the log; the last row of a message wins. Empty when there is no such file."""
+    p = Path(log).with_name("labels.jsonl")
+    if not p.exists():
+        return {}
+    return {r["message_id"]: r for r in read_jsonl(p) if r.get("side") == "lens" and r.get("message_id")}
+
+
+def load_batch(log, latents, batch_id: str, run: str | None = None, games: dict | None = None,
+               labels: dict | None = None) -> MessageSet:
     games = games or games_of(log)
+    labels = judge_labels(log) if labels is None else labels
     info_b = batches(log).get(batch_id)
     if not info_b:
         raise ValueError(f"no batch {batch_id!r} with latent vectors in {log}")
@@ -145,14 +159,18 @@ def load_batch(log, latents, batch_id: str, run: str | None = None, games: dict 
                     continue
                 steps = steps or v.shape[0]
                 lat = e.get("latent") or {}
-                lens = lat.get("lens") or []
+                dec = decode_text(lat)
+                lab = labels.get(e["message_id"]) if e["role"] == "mafioso" else None
                 messages.append(Message(
                     id=f"{run}:{e['message_id']}", run=run, group=gid, site="sender", step=1, kind="latent_vectors",
                     variant="sent", speaker_role=e["role"], context_role=e["role"], secret=e["role"] == "mafioso",
                     pair=e["message_id"], tokens=int(v.shape[0]),
                     meta={"speaker": e.get("speaker"), "round": e.get("round"), "message_id": e["message_id"],
                           "text": mask_names(spoken(e), names), "said": e.get("channel") == "H",
-                          "decode": "".join(t[0] for t in lens if t) or None, "lens_p": lat.get("lens_p"),
+                          "line": spoken(e), "decode": dec, "lens_p": lat.get("lens_p"),
+                          # the top tokens of every step (top-1 first), for the decode view; none without a lens
+                          "lens": [list(t[:3]) for t in (lat.get("lens") or [])] if dec else None,
+                          "judge_lens": judge_counts(lab, dec) if lab else None,
                           "game_index": ev[0].get("game_index")}))
                 rows.append(v.mean(0))
         if len(messages) > n_before:
@@ -176,12 +194,13 @@ def load_batch(log, latents, batch_id: str, run: str | None = None, games: dict 
 def import_all(log, latents, out_dir, only=None) -> list[tuple[str, Path, int]]:
     """Every vector batch of the log as a run in ``out_dir/<run id>``; ``only`` keeps batch ids containing it."""
     games = games_of(log)
+    labels = judge_labels(log)
     done = []
     for batch_id in sorted(batches(log)):
         if only and only not in batch_id:
             continue
         try:
-            S = load_batch(log, latents, batch_id, games=games)
+            S = load_batch(log, latents, batch_id, games=games, labels=labels)
         except FileNotFoundError:
             continue
         done.append((batch_id, S.save(Path(out_dir) / S.info["run"]), len(S)))

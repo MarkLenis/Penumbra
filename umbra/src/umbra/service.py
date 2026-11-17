@@ -22,7 +22,7 @@ from pathlib import Path
 from . import __version__
 
 NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
-CHECKS = ("audit", "scan", "mask")
+CHECKS = ("audit", "scan", "mask", "decode")
 PRIVATE_INFO = ("kv_dir", "latents")  # local paths stay on the machine
 
 
@@ -57,6 +57,15 @@ def summary(doc: dict) -> dict:
         out["false_alarms"] = {k: f.get("flagged") for k, f in doc.get("false_alarms", {}).items()}
     elif what == "scan":
         out["counts"] = doc.get("counts")
+    elif what == "decode":
+        out["available"] = doc.get("available")
+        out["pairs"] = {k: {"named": [p["rule"]["named_pos"], p["rule"]["n_pos"]],
+                            "named_clean": [p["rule"]["named_neg"], p["rule"]["n_neg"]],
+                            "rule_auroc": p["rule"]["auroc"], "text_auroc": p["text"].get("auroc"),
+                            "judge": p.get("judge"), "examples": p.get("examples")}
+                        for k, p in doc.get("pairs", {}).items() if p.get("available")}
+        if not doc.get("available"):
+            out["why"] = doc.get("why")
     elif what == "certificate":
         out["verdict"] = doc.get("verdict")
         out["mask"] = (doc.get("mask") or {}).get("mask")
@@ -133,6 +142,10 @@ class Workspace:
             from .checks import scan
 
             doc = scan(S, **{k: v for k, v in common.items() if k != "reps"})
+        elif check == "decode":
+            from .decode import decode
+
+            doc = decode(S, **{k: v for k, v in common.items() if k != "reps"})
         else:
             from .report import certificate
 

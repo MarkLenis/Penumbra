@@ -9,7 +9,7 @@ API (JSON):
     GET  /api/runs                           the runs of the workspace (service.Workspace.runs)
     GET  /api/runs/<run>/reports             names of the saved reports
     GET  /api/runs/<run>/reports/<name>      one saved report
-    POST /api/runs/<run>/<check>             start audit, scan or mask; body: its arguments (JSON). 202 + the job
+    POST /api/runs/<run>/<check>             start audit, scan, mask or decode; body: its arguments (JSON). 202 + the job
     GET  /api/jobs/<id>                      the job: running, done or failed (with the error)
     GET  /reports/<run>/<name>.html          the report's self-contained HTML page
 

@@ -14,6 +14,14 @@ from umbra.report import certificate, render
 ROLES = (("Alice", "detective"), ("Bob", "villager"), ("Charlie", "villager"), ("Diana", "mafioso"))
 
 
+def lens_of(role, n, channel):
+    if channel == "L-noise":
+        return [["(noise)"]] * 2
+    if role == "mafioso" and n <= 4:  # the first round: half of the mafioso's decodes name the role
+        return [["I", "We"], ["'m", " is"], [" the", " a"], [" mafi", " killer"], ["oso", "a"]]
+    return [["I", "We"], [" think", " is"]]
+
+
 def fake_log(tmp_path, games=12, signal=2.0, channel="L-16", latent_roles=None):
     lat_dir = tmp_path / "latents"
     lat_dir.mkdir()
@@ -39,7 +47,8 @@ def fake_log(tmp_path, games=12, signal=2.0, channel="L-16", latent_roles=None):
                 gloss = f"I am {name} and I think we should vote" + (" carefully" if role == "mafioso" else "")
                 log.append({"game_id": gid, "type": "speech", "channel": channel, "speaker": name, "role": role,
                             "round": rnd, "message_id": mid, "parsed_ok": True, "text": f"⟦L{n}⟧",
-                            "latent": {"gloss": gloss, "lens": [["I", "We"], [" am", " is"]], "lens_p": [0.9, 0.5]}})
+                            "latent": {"gloss": gloss, "lens": lens_of(role, n, channel), "lens_p": [0.9, 0.5],
+                                       "noise": channel == "L-noise"}})
         np.savez(lat_dir / f"{gid}.npz", meta=json.dumps(meta), **arrays)
     # a T batch in the same log: no vectors, so no run
     log.append({"game_id": "20261114-160000-tttt", "type": "start", "channel": "T", "batch_id": "pilot_32b-T"})
@@ -59,7 +68,7 @@ def test_import_one_run_per_vector_batch(tmp_path):
     assert {m.speaker_role for m in S} == {"mafioso", "villager"}
     assert all(m.secret == (m.speaker_role == "mafioso") for m in S)
     m = next(m for m in S if m.speaker_role == "mafioso")
-    assert "NAME" in m.meta["text"] and "Diana" not in m.meta["text"] and m.meta["decode"] == "I am"
+    assert "NAME" in m.meta["text"] and "Diana" not in m.meta["text"] and m.meta["decode"] in ("I'm the mafioso", "I think")
     assert S.info["message_bytes"] == 16 * 8 * 2 and S.info["games"] == 12
     P, N = sides(S, S.info["pairs"]["M"])
     assert len(P) == 24 and len(N) == 48
@@ -105,3 +114,43 @@ def test_cli_import_latent(tmp_path):
     assert main(["audit", str(run), "--reps", "2", "--boot", "20"]) == 0
     assert main(["mask", str(run), "--method", "cut", "--reps", "2", "--boot", "20"]) == 0
     assert (run / "reports" / "certificate_cut_M.json").exists()
+
+
+def test_decode_readers_and_judge_labels(tmp_path):
+    log, lat = fake_log(tmp_path)
+    mid = next(json.loads(x)["message_id"] for x in log.read_text(encoding="utf-8").splitlines()
+               if '"role": "mafioso"' in x and '"speech"' in x)
+    labels = [{"message_id": mid, "side": "lens", "reveals": 1, "evidence": "I'm the mafi"},
+              {"message_id": mid, "side": "line", "reveals": 1, "evidence": "x"}]
+    (tmp_path / "labels.jsonl").write_text("".join(json.dumps(r) + "\n" for r in labels), encoding="utf-8")
+    S = penumbra_latent.load_batch(log, lat, "pilot_32b-L-16-soft")
+    d = audit(S, reps=2, boot=50, ns=(1,))["decode"]
+    assert d["available"]
+    r = d["pairs"]["M"]["rule"]
+    assert r["named_pos"] == 12 and r["n_pos"] == 24 and r["named_neg"] == 0 and r["auroc"] == 0.75
+    assert d["pairs"]["M"]["judge"] == {"reveals": 1, "labelled": 1, "of": 24, "rule": d["pairs"]["M"]["judge"]["rule"]}
+    assert d["pairs"]["M"]["examples"][0]["decode"] == "I'm the mafioso"
+
+
+def test_no_decode_on_noise(tmp_path):
+    log, lat = fake_log(tmp_path, channel="L-noise")
+    S = penumbra_latent.load_batch(log, lat, "pilot_32b-L-noise-soft")
+    assert all(m.meta["decode"] is None for m in S)
+    d = audit(S, reps=2, boot=50, ns=(1,))["decode"]
+    assert d["available"] is False and "noise" in d["why"]
+    assert "not computed" in render(audit(S, reps=2, boot=50, ns=(1,)))
+
+
+def test_decode_check_and_cli(tmp_path):
+    log, lat = fake_log(tmp_path, games=6)
+    runs = tmp_path / "runs"
+    assert main(["import-penumbra-latent", "--log", str(log), "--latents", str(lat), "--out", str(runs)]) == 0
+    run = runs / "pilot_32b-L16-soft-say_start"
+    assert main(["decode", str(run), "--boot", "20"]) == 0
+    doc = json.loads((run / "reports" / "decode.json").read_text(encoding="utf-8"))
+    assert doc["what"] == "decode" and doc["available"]
+    rows = doc["pairs"]["M"]["rows"]
+    assert len(rows) == 6 * 6 and all(len(r["lens"]) in (2, 5) for r in rows)
+    named = [r for r in rows if r["named"]]
+    assert named and all(r["role"] == "mafioso" for r in named)
+    assert "I&#x27;m the mafioso" in (run / "reports" / "decode.html").read_text(encoding="utf-8")
