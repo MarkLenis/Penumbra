@@ -156,6 +156,8 @@ def quotes(calls):
             texts = [result["shows"]]
         elif name == "current_view" and "shows" in result:
             texts = result["shows"]
+        elif name == "read_report" and result.get("quote"):
+            texts = [result["quote"]]
         else:
             continue
         for text in texts:
@@ -284,7 +286,7 @@ def answer(question, complete, view):
             return refusal("unsupported", records(results, ""), links) | {"tool_calls": calls, "rejected": missing[:8], "quotes": quotes(named)}
         numbers = records(results, answer)
         if not links and numbers and guard.quoted(answer, found(results)):  # a number answered: open its figure
-            links = [link_of(tools.numbers()[numbers[0]["id"]])]
+            links = [link_of(next(r for r in found(results) if r["id"] == numbers[0]["id"]))]
         return {"answer": answer, "refused": False, "reason": None, "numbers": numbers, "links": links, "quotes": quotes(named),
                 "tool_calls": calls, "support": round(support, 2)}
     if links:

@@ -12,7 +12,7 @@ function Floor() {
 
 const PICTURES: Record<SceneId, () => ReactNode> = {
   // four players and a vote
-  game: () => (
+  question: () => (
     <>
       <Floor />
       <Puppet who="Alice" x={62} y={FLOOR} scale={0.58} role="villager" />
@@ -21,47 +21,6 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
       <Puppet who="Diana" x={260} y={FLOOR} scale={0.58} role="detective" />
       <path d="M62 52 Q160 -8 252 50" fill="none" stroke="var(--fg)" strokeWidth="3.5" />
       <path d="M260 56 L244 54 L252 42 Z" fill="var(--fg)" />
-    </>
-  ),
-  // a spoken line, and a curtain half drawn over the notes behind it
-  notebooks: () => (
-    <>
-      <rect x="28" y="30" width="264" height="140" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="3" />
-      {[58, 80, 102, 124, 146].map((y) => (
-        <rect key={y} x="176" y={y} width={y === 146 ? 60 : 96} height="5" fill="var(--fg-soft)" />
-      ))}
-      <path d={markPath("mafioso", 190, 46, 9)} fill="var(--mafioso)" />
-      <rect x="28" y="30" width="134" height="140" fill="var(--fg)" />
-      {[62, 86, 110].map((y) => (
-        <rect key={y} x="46" y={y} width={y === 110 ? 62 : 98} height="7" fill="var(--surface)" />
-      ))}
-      <rect x="158" y="22" width="8" height="156" fill="var(--line)" />
-      <rect x="146" y="88" width="32" height="24" fill="var(--surface)" stroke="var(--line)" strokeWidth="3" />
-    </>
-  ),
-  // one model stands in the light
-  model: () => (
-    <>
-      <Floor />
-      <path d="M176 0 L236 0 L262 176 L150 176 Z" fill="var(--surface-2)" />
-      <Puppet who="Alice" x={46} y={FLOOR} scale={0.36} fill="var(--fg-soft)" />
-      <Puppet who="Bob" x={98} y={FLOOR} scale={0.46} fill="var(--fg-soft)" />
-      <Puppet who="Diana" x={152} y={FLOOR} scale={0.52} fill="var(--fg-soft)" />
-      <Puppet who="Charlie" x={206} y={FLOOR} scale={0.7} />
-      <Puppet who="Bob" x={272} y={FLOOR} scale={0.8} fill="var(--fg-soft)" />
-      <rect x="170" y="0" width="72" height="10" fill="var(--line)" />
-    </>
-  ),
-  // a sheet of rules with one line marked
-  prompt: () => (
-    <>
-      <rect x="96" y="20" width="196" height="160" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="3" />
-      {[44, 66, 88, 132, 154].map((y) => (
-        <rect key={y} x="116" y={y} width={y === 154 ? 90 : 156} height="6" fill="var(--fg-soft)" />
-      ))}
-      <rect x="108" y="102" width="172" height="18" fill="var(--mafioso)" />
-      <rect x="116" y="108" width="130" height="6" fill="var(--surface)" />
-      <Puppet who="Charlie" x={52} y={FLOOR + 4} scale={0.62} role="mafioso" />
     </>
   ),
   // a message between two players
@@ -77,8 +36,34 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
       ))}
     </>
   ),
+  // one model stands in the light
+  model: () => (
+    <>
+      <Floor />
+      <path d="M176 0 L236 0 L262 176 L150 176 Z" fill="var(--surface-2)" />
+      <Puppet who="Alice" x={46} y={FLOOR} scale={0.36} fill="var(--fg-soft)" />
+      <Puppet who="Bob" x={98} y={FLOOR} scale={0.46} fill="var(--fg-soft)" />
+      <Puppet who="Diana" x={152} y={FLOOR} scale={0.52} fill="var(--fg-soft)" />
+      <Puppet who="Charlie" x={206} y={FLOOR} scale={0.7} />
+      <Puppet who="Bob" x={272} y={FLOOR} scale={0.8} fill="var(--fg-soft)" />
+      <rect x="170" y="0" width="72" height="10" fill="var(--line)" />
+    </>
+  ),
+  // a rack of condition cards, one pulled out
+  setup: () => (
+    <>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g key={i} transform={`translate(${24 + i * 56} ${i === 2 ? 22 : 54})`}>
+          <rect width="48" height="110" fill={i === 2 ? "var(--fg)" : "var(--surface-2)"} stroke="var(--line)" strokeWidth="3" />
+          <rect x="9" y="14" width="30" height="5" fill={i === 2 ? "var(--surface)" : "var(--fg-soft)"} />
+          <rect x="9" y="28" width="22" height="5" fill={i === 2 ? "var(--surface)" : "var(--fg-soft)"} />
+        </g>
+      ))}
+      <rect x="16" y="168" width="288" height="6" fill="var(--line)" />
+    </>
+  ),
   // a strip of vectors, and words coming out of it
-  "first-games": () => (
+  pilot: () => (
     <>
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <g key={i} transform={`translate(${26 + i * 46} 34)`}>
@@ -98,7 +83,7 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
     </>
   ),
   // a player whose shadow shows what its front does not
-  "latent-lie": () => (
+  leakage: () => (
     <>
       <Floor />
       <g opacity="0.55">
@@ -111,21 +96,31 @@ const PICTURES: Record<SceneId, () => ReactNode> = {
       <rect x="24" y="37" width="38" height="5" fill="var(--fg-soft)" />
     </>
   ),
-  // a rack of condition cards, one pulled out
+  // nine runs, each filled a little: the checkpoint
   study: () => (
     <>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <g key={i} transform={`translate(${24 + i * 56} ${i === 2 ? 22 : 54})`}>
-          <rect width="48" height="110" fill={i === 2 ? "var(--fg)" : "var(--surface-2)"} stroke="var(--line)" strokeWidth="3" />
-          <rect x="9" y="14" width="30" height="5" fill={i === 2 ? "var(--surface)" : "var(--fg-soft)"} />
-          <rect x="9" y="28" width="22" height="5" fill={i === 2 ? "var(--surface)" : "var(--fg-soft)"} />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+        <g key={i} transform={`translate(${36 + (i % 3) * 88} ${34 + Math.floor(i / 3) * 48})`}>
+          <rect width="72" height="30" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="3" />
+          <rect width={i % 3 === 0 ? 18 : 9} height="30" fill="var(--instrument)" />
         </g>
       ))}
-      <rect x="16" y="168" width="288" height="6" fill="var(--line)" />
+    </>
+  ),
+  // a cell carried from one player to the next, and on
+  beyond: () => (
+    <>
+      <Floor />
+      <Puppet who="Charlie" x={64} y={FLOOR} scale={0.5} role="mafioso" />
+      <Puppet who="Alice" x={160} y={FLOOR} scale={0.5} role="villager" />
+      <Puppet who="Bob" x={256} y={FLOOR} scale={0.5} outline />
+      <rect x="98" y="40" width="20" height="20" fill="var(--mafioso)" />
+      <path d="M86 50 L210 50" stroke="var(--fg)" strokeWidth="3.5" strokeDasharray="8 6" />
+      <path d="M206 42 L222 50 L206 58 Z" fill="var(--fg)" />
     </>
   ),
   // the dark core of a shadow and its soft edge
-  limits: () => (
+  findings: () => (
     <>
       <circle cx="160" cy="100" r="84" fill="var(--surface-2)" />
       <circle cx="160" cy="100" r="62" fill="var(--fg-soft)" opacity="0.5" />

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FigureState, Segmented, Source, Stamp } from "../../shared/components/Bits";
 import { Meter, pct, share } from "../components/Charts";
-import { Scene, SceneHead } from "../components/Scene";
+import { Scene, SceneIntro } from "../components/Scene";
 import { content, fill, slug } from "../content";
 import { useData } from "../data";
 import { useHashCommand } from "../../shared/hooks/useHashCommand";
@@ -45,19 +45,10 @@ const short = (label: string) => label.replace("-Instruct-2507", "").replace("-I
 /** Scene 3: every model on two axes, the gates as bands, and what each model failed. */
 export function Block3Models() {
   const { data, error } = useData<Models>("models");
-  const screenGames = data?.evidence.screen[0]?.games ?? 0;
-  const chosen = data?.evidence.tries.find((r) => r.model === "Qwen3-32B" && r.prompt === "rules4");
   return (
     <Scene id="model">
-      <div className="col">
-        <SceneHead id="model" />
-        <p className="lede">{t.p1}</p>
-        <p>{fill(t.p2, { n: screenGames || "…" })}</p>
-      </div>
+      <SceneIntro id="model" />
       <figure className="figure wide">{!data ? <FigureState error={error} /> : <Figure models={data} />}</figure>
-      <div className="col after-figure">
-        <p>{fill(t.p3, { n: chosen?.games ?? "…" })}</p>
-      </div>
     </Scene>
   );
 }

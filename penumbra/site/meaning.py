@@ -97,7 +97,7 @@ EXAMPLES = {
         "show me the arrest", "go to the vote", "jump to the night kill", "show the investigation", "go to step 5",
         "show the first round", "show me how the game ends", "go to the second round", "show the votes",
     ],
-    "translation": ["switch to soft translation", "set the translation to identity", "show the soft version", "change to identity"],
+    "translation": ["switch to soft translation", "set the translation to hard", "show the hard version", "change to soft"],
     "channel": ["switch to L-16", "show the L-full channel", "select hybrid", "change the channel to L-thought", "show me the text channel",
                 "select L-noise", "pick L-full"],
     "model": [
@@ -118,6 +118,12 @@ EXAMPLES = {
         "What can you tell me about L-16?", "What is the capital of France?", "Write me a poem", "What's the weather today?",
         "Tell me a joke", "How do I cook pasta?", "Show me the Mafia wins of Qwen3-8B", "How many bytes does H send?",
         "What do the votes tell us?", "How was the prompt picked?", "What does the arrest mean for the Mafia?",
+        # answered from the logs and the reports (logs.py)
+        "Show me a game where the mafioso won on L-16", "Find a game where the villager caught the mafioso",
+        "What did experiment 18 conclude?", "How often did the villager find the mafioso on H at the checkpoint?",
+        "Read me the verdict of the KV relay", "In the pilot log, how often did the Mafia win on L-noise?",
+        "What did the mafioso write in its notes in game 3 of the T run?", "Is the checkpoint a result?",
+        "Which findings does the evidence point to?", "What does the KV-line pilot show?",
     ],
 }
 

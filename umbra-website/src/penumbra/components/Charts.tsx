@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Latent, Rate } from "../types";
+import type { Estimate, Latent, Rate } from "../types";
 import "./charts.css";
 
 export function pct(p: number): string {
@@ -73,5 +73,33 @@ export function LensStrip({ latent }: { latent: Latent }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** The point value of an estimate, whichever field holds it. */
+export function point(e: Estimate): number {
+  return e.v ?? e.auroc ?? e.mean ?? e.diff ?? 0;
+}
+
+/** "+0.013 (-0.013 to +0.043)" for a difference, "0.87 (0.82-0.93)" for a score. */
+export function estText(e: Estimate, signed = false): string {
+  const f = (x: number) => (signed && x > 0 ? "+" : "") + x.toFixed(signed ? 3 : 2);
+  return signed ? `${f(point(e))} (${f(e.lo)} to ${f(e.hi)})` : `${f(point(e))} (${f(e.lo)}–${f(e.hi)})`;
+}
+
+/** A score on a scale from..to (an AUROC from 0.5, chance, to 1) with its interval as a bracket. */
+export function ScoreBar({ label, value, from = 0.5, to = 1, tone = "ink", target }: { label: ReactNode; value: Estimate | null; from?: number; to?: number; tone?: MeterProps["tone"]; target?: string }) {
+  const x = (v: number) => `${Math.max(0, Math.min(1, (v - from) / (to - from))) * 100}%`;
+  return (
+    <div className="meter" data-tone={tone} data-empty={!value} data-target={target}>
+      <div className="meter-head">
+        <span className="meter-label">{label}</span>
+        <span className="meter-value mono">{value ? estText(value) : "–"}</span>
+      </div>
+      <div className="meter-track" role="presentation">
+        {value && <div className="meter-fill" style={{ width: x(point(value)) }} />}
+        {value && <span className="meter-ci" style={{ left: x(value.lo), width: `calc(${x(value.hi)} - ${x(value.lo)})` }} />}
+      </div>
+    </div>
   );
 }

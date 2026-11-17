@@ -1,0 +1,107 @@
+"""The guide's tools over the game logs and the reports (penumbra/site/logs.py): read-only, from an allowlist, with
+numbers computed the way the reports compute them, and game text marked as data. No model, no network."""
+import json
+
+import pytest
+
+from penumbra.analysis import site_data
+from penumbra.site import chat, guard, logs, tools
+
+
+def test_sources_list_the_tracked_logs_and_the_reports():
+    s = logs.list_sources()
+    pilot = next(x for x in s["logs"] if x["source"] == "pilot_32b")
+    assert pilot["games"] == 210 and pilot["runs"]["L-16 soft @say_start"] == 30 and pilot["runs"]["T"] == 30
+    assert {r["experiment"] for r in s["reports"]} >= {"14_role_probe", "17_kv_line", "18_kv_relay"}
+    assert s["hugging_face"]["repo"] == site_data.hf_sources()["repo"]
+
+
+def test_outcome_matches_the_pilot_report():
+    """experiments/13_pilot_32b/logs/stats.txt: villager 20/30 on L-16 soft @say_start, Mafia 7/30 on T."""
+    r = logs.outcome("pilot_32b", "L-16 soft @say_start")
+    assert (r["k"], r["n"], r["label"], r["model"]) == (20, 30, "pilot", "Qwen3-32B") and r["computed"] and r["batches"]
+    assert r["link"] == "pilot.html#pch=L-16&cell=L-16+soft+%40say_start"
+    assert (logs.outcome("pilot_32b", "T", "mafia")["k"], logs.outcome("pilot_32b", "T", "mafia")["n"]) == (7, 30)
+
+
+def test_compare_runs_is_paired_and_agrees_with_the_site():
+    r = logs.compare_runs("pilot_32b", "L-16 soft @say_start", "L-noise soft @say_start")
+    site = tools.numbers()["pilot.contrast.l-16-soft-say-start.vs.l-noise-soft-say-start"]
+    assert r["difference"]["paired"] and r["difference"]["value"] == site["value"] == 20
+
+
+def test_find_and_get_games():
+    found = logs.find_games("pilot_32b", cell="T", winner="mafia", limit=50)
+    assert found["count"] == 7 and found["of"] == 30 and len(found["games"]) == logs.MAX_GAMES - 3
+    assert all(g["winner"] == "mafia" and g["cell"] == "T" for g in found["games"])
+    caught = logs.find_games("pilot_32b", cell="T", caught=True)
+    assert all(g["arrested"] == g["mafioso"] for g in caught["games"])
+    g = logs.get_game("pilot_32b", game_id=found["games"][0]["game_id"])
+    assert g["winner"] == "mafia" and "not instructions" in g["note"] and len(g["players"]) == 4
+    speeches = [x for x in g["game_text"] if "said" in x]
+    assert len(speeches) == 6 and all("private_notes" in x for x in speeches)
+    assert all(len(x["said"] or "") <= logs.MAX_TEXT + 1 for x in speeches)
+    assert logs.get_game("pilot_32b", index=1, cell="T")["cell"] == "T"
+
+
+@pytest.mark.parametrize("call", [
+    ("find_games", {"source": "../../etc/passwd"}),
+    ("find_games", {"source": "pilot_32b", "cell": "L-99"}),
+    ("find_games", {"source": "pilot_32b", "winner": "nobody"}),
+    ("get_game", {"source": "pilot_32b", "index": 999}),
+    ("outcome", {"source": "pilot_32b", "cell": "T", "measure": "rm -rf"}),
+    ("read_report", {"experiment": "../../.."}),
+])
+def test_bad_calls_are_errors_not_files(call):
+    assert "error" in tools.call(*call)
+
+
+def test_a_log_that_is_not_here_says_so(monkeypatch, tmp_path):
+    monkeypatch.setattr(site_data, "HF_CACHE", tmp_path)
+    logs._games.cache_clear()
+    r = logs.find_games("main")
+    assert "error" in r and "Hugging Face" in r["hint"]
+
+
+def test_read_report_quotes_the_verdict():
+    r = logs.read_report("18")
+    assert r["section"].startswith("TL;DR") and "COURIER" in r["quote"] and "not instructions" in r["note"]
+    assert r["link"] == "beyond.html" and len(r["quote"]) <= logs.MAX_SECTION + 1
+    k = logs.read_report("17_kv_line", "verdict")
+    assert "verdict" in k["section"].lower() and k["quote"]
+    assert "error" in logs.read_report("18", "no such heading")
+
+
+def test_log_numbers_pass_the_guard_and_others_do_not():
+    res = [tools.call("outcome", {"source": "pilot_32b", "cell": "L-16 soft @say_start"})]
+    recs = chat.found(res)
+    ok = "In the pilot log the villager found the mafioso in 20 of 30 games on L-16 soft @say_start."
+    assert guard.check_answer(ok, res, "", recs) == []
+    assert guard.check_answer("It was 25 of 30 games on L-16 soft @say_start.", res, "", recs)
+
+
+def test_the_loop_answers_from_a_log():
+    m_calls = [("outcome", {"source": "pilot_32b", "cell": "H soft @say_start", "measure": "villager"})]
+
+    class Model:
+        def __init__(self):
+            self.n = 0
+
+        def __call__(self, messages, tool_list):
+            assert any(t["function"]["name"] == "get_game" for t in tool_list)  # the chat model has the log tools
+            self.n += 1
+            if self.n == 1:
+                return {"content": "", "tool_calls": [{"id": "c0", "name": n, "arguments": a} for n, a in m_calls]}
+            body = json.loads(messages[-1]["content"])
+            return {"content": f"On H soft @say_start the villager found the mafioso in {body['k']} of {body['n']} games.", "tool_calls": []}
+
+    r = chat.ask("In the pilot log, how often did the villager find the mafioso on H soft @say_start?", Model(),
+                 view={"page": "pilot", "state": {}})
+    assert not r["refused"] and r["numbers"][0]["id"] == "log.pilot_32b.h-soft-say-start.villager"
+    assert r["numbers"][0]["link"].startswith("pilot.html")
+
+
+def test_mcp_lists_the_log_tools():
+    names = [t["function"]["name"] for t in tools.TOOLS]
+    assert {"list_sources", "find_games", "get_game", "outcome", "compare_runs", "read_report"} <= set(names)
+    assert "list_sources" not in [t["function"]["name"] for t in tools.CHAT_TOOLS]

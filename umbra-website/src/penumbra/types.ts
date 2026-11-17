@@ -254,3 +254,73 @@ export interface Meta {
   files: Record<string, { label: unknown; batches: string[]; bytes: number }>;
   sources: Record<string, string>;
 }
+
+/** An estimate with its 95% interval: a mean difference (mean) or a score such as an AUROC (v). */
+export interface Estimate {
+  mean?: number;
+  v?: number;
+  auroc?: number;
+  diff?: number;
+  lo: number;
+  hi: number;
+  n?: number | null;
+}
+
+export interface Pilot32 extends Outcomes {
+  cells: (OutcomeCell & { latent_from: string | null })[];
+}
+
+export interface ProbeRow {
+  cell: string;
+  games: number;
+  words: Estimate | null;
+  vectors: Estimate | null;
+}
+
+export interface Leakage {
+  lens: (LensCell & { latent_from: string })[];
+  probes: ProbeRow[];
+  judge: { rule: string; reading: string; precision: Estimate; precision_count: Rate; recall: Estimate }[];
+  sources: SourceFile[];
+  batches: string[];
+}
+
+export interface CheckpointRun {
+  cell: string;
+  silent: boolean;
+  games: number;
+  planned: number | null;
+  villager: Rate;
+  mafia: Rate;
+  game: Game | null;
+  batches: string[];
+}
+
+export interface MainCheckpoint {
+  plan: DesignPlan;
+  runs: CheckpointRun[] | null;
+  /** null when the checkpoint's log was not pulled from Hugging Face: the file has the plan only */
+  played: number | null;
+  sources: SourceFile[];
+  batches: string[];
+}
+
+export interface Kv {
+  kv_line: { verdict: string; games: number; primary: Estimate; control: Estimate; mirror: Estimate; placebo: Estimate };
+  kv_relay: { verdict: string; readers: { site: string; pair: string; games: number; auroc: number; lo: number; hi: number }[]; vote: Estimate };
+  notes: { prompt: string; cell: string; games: number; notes_show: Rate | null; line_gives: Rate | null; decode_shows: Rate | null }[];
+  sources: SourceFile[];
+  batches: string[];
+}
+
+export interface Finding {
+  id: "leaks" | "ignored" | "hidden";
+  decided_by: string;
+  evidence: { id: string; dir: "for" | "against" | "context"; value: (Rate & Estimate) | null; file: string }[];
+}
+
+export interface Findings {
+  status: string;
+  findings: Finding[];
+  batches: string[];
+}

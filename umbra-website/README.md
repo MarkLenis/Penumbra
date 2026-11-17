@@ -40,15 +40,16 @@ owner of each part for a review.
 | `index.html` | shared | the intro: what the project is; the doors to Penumbra and Umbra |
 | `penumbra.html` | Penumbra | the research: the opening, the four tours, and the nine scenes as blocks |
 | `umbra.html` | Umbra | the product: what it will be (to be done) |
-| `game.html` | Penumbra | 1. The game |
-| `notebooks.html` | Penumbra | 2. Two notebooks |
-| `model.html` | Penumbra | 3. Choosing the model |
-| `prompt.html` | Penumbra | 4. Choosing the prompt |
-| `channels.html` | Penumbra | 5. Words vs. thoughts |
-| `first-games.html` | Penumbra | 6. The first latent games |
-| `latent-lie.html` | Penumbra | 7. Does the latent lie? |
-| `study.html` | Penumbra | 8. How the study is built |
-| `limits.html` | Penumbra | 9. Limits, ethics, Umbra |
+| `question.html` | Penumbra | 1. The question (the game and the private notes) |
+| `channels.html` | Penumbra | 2. Words or thoughts |
+| `model.html` | Penumbra | 3. Model and prompt |
+| `setup.html` | Penumbra | 4. A fair comparison |
+| `pilot.html` | Penumbra | 5. Checks before the study (the 32B pilot) |
+| `leakage.html` | Penumbra | 6. Measuring leakage (lens, probe, judge) |
+| `study.html` | Penumbra | 7. The main batch |
+| `beyond.html` | Penumbra | 8. Beyond the message (KV-line, KV relay, monitored notes) |
+| `findings.html` | Penumbra | 9. What we found (and the limits) |
+| `game.html`, `notebooks.html`, `prompt.html`, `first-games.html`, `latent-lie.html`, `limits.html` | Penumbra | redirects from the first version's scenes |
 
 The html files differ only in `data-page` (which page `src/main.tsx` renders) and in the starting background;
 `vite.config.ts` builds every html file in this folder.
@@ -59,20 +60,21 @@ The html files differ only in `data-page` (which page `src/main.tsx` renders) an
   `src/penumbra/content/en.json` (`PAGES` in `src/penumbra/index.tsx` follows `SCENES`), and add it to `SCENES`,
   `states()` and `targets()` in `penumbra/site/tools.py`.
 
-Figure state is kept in the URL hash, so a state has a link: `game.html#step=5` (the game at its sixth event),
+Figure state is kept in the URL hash, so a state has a link: `question.html#step=5` (the game at its sixth event),
 `channels.html#ch=L-full&size=32b`, `model.html#ev=tries`.
 
 ## The guide and the MCP server
 
-The guide is a drawer at the bottom right of every page. It answers from the site's own data and lights up what
+The guide is a drawer at the bottom right of the Penumbra pages (not the intro, not Umbra). It answers from the
+site's own data, and from the game logs and reports when the pages do not have the number (`penumbra/site/logs.py`:
+find a game, show what each player said and wrote, count a run's outcomes, quote a report), and lights up what
 it talks about; it presses the pages' controls ("open the curtain", "send the message on L-full"), moves the reader
 ("open the study page"), compares ("compare L-16 soft and L-noise soft"), describes what is on screen ("what am I
 looking at?"), leads the four tours ("walk me through the game"), and suggests what to ask when it cannot answer.
 It runs on a local model, Qwen3-8B; plain requests are answered by code without it. The drawer appears only when
 the guide is running. What it may say: `docs/site_design.md`, section 9.
 
-Pointing works from any link: `first-games.html#tr=soft&lch=L-16&hl=bar:latent` opens the figure and lights the
-bar. The elements each page can light are listed by `targets()` in `penumbra/site/tools.py` and carry
+Pointing works from any link: `pilot.html#cell=L-16+soft&hl=bar:cell` opens the figure and lights the bar. The elements each page can light are listed by `targets()` in `penumbra/site/tools.py` and carry
 `data-target` in the page.
 
 ```
@@ -101,10 +103,12 @@ python -m penumbra.site.mcp_server --base https://example.org/penumbra/       # 
 ## Rebuild the data
 
 Every number on the Penumbra pages comes from `public/data/penumbra/*.json`. These files are tracked, and they are
-built from the tracked event logs:
+built from the tracked event logs, the generated reports in `experiments/*/logs/`, and the main batch's log on the
+team's private Hugging Face repo (`penumbra/site/hf_sources.json` names the repo, the revision and the files):
 
 ```
-python penumbra/analysis/site_data.py                     # all files, about 40 s
+python penumbra/analysis/site_data.py --hf                # first download the Hugging Face files (HF_TOKEN or huggingface-cli login)
+python penumbra/analysis/site_data.py                     # all files, about 40 s; reads data/logs/hf/<revision>/
 python penumbra/analysis/site_data.py --only channels     # some of them
 python -m pytest tests/test_site_data.py                  # the numbers against the reports; the tracked copies are current
 ```
@@ -128,9 +132,9 @@ reads no tensors and writes the same bytes on every run.
 | `src/shared/pages/Intro.tsx` | the intro |
 | `src/penumbra/scenes.ts` | the nine scenes: id, order, light or dark |
 | `src/penumbra/components/` | `Thumbs` (the pictures on the main page), `Charts` (meters, the lens strip), `SceneNav`, `Ask` (the guide's drawer), `Spotlight` (the pointer), `Tour` (the tours) |
-| `src/penumbra/pages/`, `src/penumbra/blocks/` | `Home` (Penumbra), `ScenePage`; one file per scene |
+| `src/penumbra/pages/`, `src/penumbra/blocks/` | `Home` (Penumbra), `ScenePage`; the scenes' figures (`ScenePage` lists which blocks make each scene) |
 | `src/umbra/pages/` | `Umbra` |
-| `penumbra/site/` | `tools.py` (the read-only tools), `routes.py` (plain requests, no model), `guard.py` (the guardrails), `chat.py` (the guide's server), `mcp_server.py` |
+| `penumbra/site/` | `tools.py` (the read-only tools over the site's data), `logs.py` (the tools over the logs and reports), `hf_sources.json` (the Hugging Face files), `routes.py` (plain requests, no model), `guard.py` (the guardrails), `chat.py` (the guide's server), `mcp_server.py` |
 
 ## Not done
 

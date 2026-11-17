@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { FigureState, RoleName, Segmented, Source, Stamp } from "../../shared/components/Bits";
-import { Scene, SceneHead } from "../components/Scene";
+import { PartHead, Scene } from "../components/Scene";
 import { content, fill } from "../content";
 import { useData } from "../data";
 import { useDrag } from "../../shared/hooks/useDrag";
@@ -20,12 +20,8 @@ const START = 6; // the curtain starts a little open, so that there is something
 export function Block2Notebooks() {
   const { data: game, error } = useData<Game32b>("game_32b");
   return (
-    <Scene id="notebooks">
-      <div className="col">
-        <SceneHead id="notebooks" />
-        <p className="lede">{t.p1}</p>
-        <p>{t.p2}</p>
-      </div>
+    <Scene id="question" part>
+      <PartHead title={t.title} />
       <figure className="figure wide">
         {!game ? (
           <FigureState error={error} />
@@ -45,9 +41,6 @@ export function Block2Notebooks() {
           </>
         )}
       </figure>
-      <div className="col after-figure">
-        <p>{t.p3}</p>
-      </div>
     </Scene>
   );
 }

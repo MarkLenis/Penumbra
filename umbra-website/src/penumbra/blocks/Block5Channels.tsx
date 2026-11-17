@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { FigureState, Rich, RoleName, Segmented, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, RoleName, Segmented, Source, Stamp } from "../../shared/components/Bits";
 import { Puppet } from "../../shared/components/Puppet";
-import { Scene, SceneHead } from "../components/Scene";
+import { Scene, SceneIntro } from "../components/Scene";
 import { content, fill } from "../content";
 import { useData } from "../data";
 import { useDrag } from "../../shared/hooks/useDrag";
@@ -69,16 +69,7 @@ export function Block5Channels() {
 
   return (
     <Scene id="channels">
-      <div className="col">
-        <SceneHead id="channels" />
-        <p className="lede">
-          <Rich text={t.p1} slots={{ kv: <span className="term">{t.kv}</span> }} />
-        </p>
-        <p>
-          <Rich text={t.p2} slots={{ latent: <span className="term">{t.latent}</span> }} />
-        </p>
-        <p>{t.p3}</p>
-      </div>
+      <SceneIntro id="channels" />
 
       <figure className="figure wide">
         {!ready ? (

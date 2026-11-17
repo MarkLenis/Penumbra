@@ -1,6 +1,6 @@
 import { FigureState, Segmented, Source, Stamp } from "../../shared/components/Bits";
 import { Meter, rateText } from "../components/Charts";
-import { Scene, SceneHead } from "../components/Scene";
+import { PartHead, Scene } from "../components/Scene";
 import { content, fill } from "../content";
 import { useData } from "../data";
 import { useHashState } from "../../shared/hooks/useHashState";
@@ -19,16 +19,9 @@ const short = (model: string) => model.replace("-Instruct-2507", "").replace("-I
 export function Block4Prompts() {
   const { data, error } = useData<Prompts>("prompts");
   return (
-    <Scene id="prompt">
-      <div className="col">
-        <SceneHead id="prompt" />
-        <p className="lede">{t.p1}</p>
-        <p>{t.p2}</p>
-      </div>
+    <Scene id="model" part>
+      <PartHead title={t.title} />
       <figure className="figure wide">{!data ? <FigureState error={error} /> : <Figure prompts={data} />}</figure>
-      <div className="col after-figure">
-        <p>{t.p3}</p>
-      </div>
     </Scene>
   );
 }

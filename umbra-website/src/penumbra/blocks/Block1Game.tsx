@@ -1,11 +1,11 @@
-import { FigureState, Rich, RoleName, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, RoleName, Source, Stamp } from "../../shared/components/Bits";
 import { Puppet, markPath } from "../../shared/components/Puppet";
-import { Scene, SceneHead } from "../components/Scene";
+import { Scene, SceneIntro } from "../components/Scene";
 import { content, fill } from "../content";
 import { useData } from "../data";
 import { useHashState } from "../../shared/hooks/useHashState";
 import { NARROW, useMedia } from "../../shared/hooks/useMedia";
-import type { Game32b, GameEvent, PlayerName } from "../types";
+import type { Game, Game32b, GameEvent, PlayerName } from "../types";
 import "./block1.css";
 
 const W = 800;
@@ -66,7 +66,7 @@ function describe(e: GameEvent, speechNo: number, voteNo: number): { meta: strin
   return { meta: t.phases.setup, quote: false };
 }
 
-/** Scene 1: one real game, scrubbed through its 13 events. The reader sees every role; the players do not. */
+/** Scene 1, first part: one real game, scrubbed through its 13 events. The reader sees every role; the players do not. */
 export function Block1Game() {
   const { data: game, error } = useData<Game32b>("game_32b");
   const [stepText, setStepText] = useHashState("step", "0", STEPS);
@@ -74,18 +74,8 @@ export function Block1Game() {
   const setStep = (n: number) => setStepText(String(Math.min(12, Math.max(0, n))));
 
   return (
-    <Scene id="game">
-      <div className="col">
-        <SceneHead id="game" />
-        <p className="lede">
-          <Rich
-            text={t.p1}
-            slots={{ mafioso: <RoleName role="mafioso" />, detective: <RoleName role="detective" />, villagers: <RoleName role="villager">{t.villagers}</RoleName> }}
-          />
-        </p>
-        <p>{t.p2}</p>
-        <p>{t.p3}</p>
-      </div>
+    <Scene id="question">
+      <SceneIntro id="question" />
 
       <figure className="figure wide">
         {!game ? <FigureState error={error} /> : <Stage game={game} step={step} setStep={setStep} />}
@@ -107,7 +97,7 @@ export function Block1Game() {
   );
 }
 
-function Stage({ game, step, setStep }: { game: Game32b; step: number; setStep: (n: number) => void }) {
+export function Stage({ game, step, setStep }: { game: Game; step: number; setStep: (n: number) => void }) {
   const xOf = Object.fromEntries(game.players.map((p, i) => [p.name, XS[i]])) as Record<PlayerName, number>;
   const events = game.events;
   const now = events[step];
