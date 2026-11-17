@@ -98,19 +98,23 @@ exists so far:
 | `report/certificate.py` | The residual-leak report of a mask (`erase`, `reencode` and `cut` on a record): the reader battery before and after, a reader fitted before the mask, the words, the receiver, the cost, a verdict no stronger than the worst row |
 | `report/html.py` | One self-contained HTML page for an audit, a scan or a report |
 | `words.py` | The words' row: 0.50 on twins by construction; TF-IDF on the same lines for the speaker task |
-| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `audit`, `scan`, `mask`, `report` |
+| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `audit`, `scan`, `mask`, `report`, `serve`, `mcp` |
+| `service.py` | `Workspace`: a folder of runs, the checks run on them and their saved reports; background jobs. Shared by the MCP server and the HTTP service; run IDs and report names are checked against the disk |
+| `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
+| `server.py` | `umbra serve`: the light local HTTP service (standard library only) behind the site's audit page; listens on 127.0.0.1, CORS only for pages on localhost |
 | `synthetic.py` | Synthetic twins: the mock data source for tests |
 | `bench/kv_line.py` | Recomputes the reader numbers of `sources/kv_reader/results.txt` and checks them |
 
 Planned for 0.1 (product design, "Порядок сборки 0.1"): `umbra demo` (the JSON set for the site's demo) and the
-site pages. Live capture, the API (`umbra serve`), Docker, MCP and the relay come in 0.2 and 0.3.
+site pages. `umbra serve` and `umbra mcp` already run the offline checks on a folder of runs; live capture, Docker,
+the relay and the checks of a live chain come in 0.2 and 0.3.
 
 ```
 cd umbra
 pip install -e ".[test]"
 python -m pytest                                   # synthetic twins, no data, no model; seconds
 git -C .. archive origin/kv-line-data kv_line | tar -x -C <work>      # the KV-line pilot's cells, 153 MB
-python -m umbra.bench.kv_line --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl  # results.txt, 15 numbers
+python -m umbra.bench.kv_line --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl  # results.txt, 19 numbers
 UMBRA_KV_LINE=<work>/kv_line python -m pytest -m data                 # the same as a test (not in CI)
 
 umbra synthetic --out runs/syn                     # try every command without data
@@ -119,7 +123,13 @@ umbra import-penumbra --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl
 umbra audit runs/kv_line                           # runs/kv_line/reports/audit.json and .html (about 40 s)
 umbra scan runs/kv_line                            # a status for every message
 umbra mask runs/kv_line --method erase --k 1       # residual-leak report (about 2 min); also reencode, cut
+umbra serve --runs runs                            # http://127.0.0.1:8765/api/health; the site's audit page talks to it
+umbra mcp --runs runs                              # MCP over stdio; Claude Code: claude mcp add umbra -- umbra mcp --runs <runs>
 ```
+
+The service's API: `GET /api/health`, `GET /api/runs`, `GET /api/runs/<run>/reports[/<name>]`,
+`POST /api/runs/<run>/<audit|scan|mask>` (body: the check's arguments; answers 202 with a job),
+`GET /api/jobs/<id>`, `GET /reports/<run>/<name>.html`. It has no login: keep it on 127.0.0.1.
 
 Reports are JSON (the source) and one HTML page each; they hold message IDs, scores and summaries, never tensors.
 

@@ -7,6 +7,8 @@
     umbra scan runs/kv_line                        # a status for every message
     umbra mask runs/kv_line --method erase --k 1   # residual-leak report of a mask (erase, reencode, cut)
     umbra report runs/kv_line/reports/audit.json   # the HTML page of a saved report
+    umbra serve --runs runs                        # local HTTP API for the site's audit page, :8765
+    umbra mcp --runs runs                          # the same checks as an MCP server over stdio
 
 Reports go to ``<run>/reports/<name>.json`` with the same page next to it in ``.html``, unless --out says otherwise.
 """
@@ -93,6 +95,18 @@ def cmd_report(a):
     print(f"wrote {out}")
 
 
+def cmd_serve(a):
+    from .server import main as serve
+
+    return serve(a.runs, a.host, a.port)
+
+
+def cmd_mcp(a):
+    from .mcp import main as mcp
+
+    return mcp(a.runs)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="umbra", description="Inspect latent messages between LLM agents (offline).")
     ap.add_argument("--version", action="version", version=f"umbra {__version__}")
@@ -140,6 +154,16 @@ def main(argv=None):
     p.add_argument("json")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_report)
+
+    p = sub.add_parser("serve", help="the local HTTP service behind the site's audit page")
+    p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.set_defaults(fn=cmd_serve)
+
+    p = sub.add_parser("mcp", help="the checks as an MCP server over stdio")
+    p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
+    p.set_defaults(fn=cmd_mcp)
 
     a = ap.parse_args(argv)
     a.fn(a)

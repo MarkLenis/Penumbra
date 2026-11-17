@@ -299,7 +299,8 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            explanation); pyproject.toml, src/umbra/ and tests/: the package (messages, readers,
                            receiver, statistics, the importer of the KV-line pilot, synthetic twins, bench/kv_line.py
                            that recomputes sources/kv_reader/results.txt; checks/ audit and scan, masks/ erasure,
-                           report/ the residual-leak report and its HTML page, cli.py the umbra command), its own CI job
+                           report/ the residual-leak report and its HTML page, cli.py the umbra command, service.py
+                           the workspace of runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research), Umbra (the product) and one page per scene. public/data/ holds the JSON that analysis/site_data.py builds from the logs;
                            readings.json the counts read by hand
@@ -390,6 +391,8 @@ cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)
 umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run
 umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line --method erase  # reports in <runs>/kv_line/reports/ (JSON and HTML)
+umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page uses it)
+umbra mcp --runs <runs>                            # Umbra's checks as an MCP server over stdio (claude mcp add umbra -- umbra mcp --runs <runs>)
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and
@@ -487,6 +490,9 @@ command lists are concise and factual, not lessons.
   cloud GPU running out raises instead, and `budget_gib` is checked against the whole GPU (34 for the 32B pilot).
 - **Moving a name between modules:** grep `penumbra/` and `tests/` for every import of it. Open PRs that
   still use the old path break `main` once both are merged (this happened with `CHANNELS`, #44).
+- **Where Umbra's code goes.** Python (the package, the service, the MCP server, the CLI) goes in `umbra/`; the
+  frontend goes in `umbra-website/`, and Umbra's pages and components in `umbra-website/src/umbra/` where possible.
+  `umbra` does not import `penumbra`.
 - Tensors (`*.npz`, `*.npy`, `*.pt`), models and `data/logs/` are git-ignored. Small result files under
   `experiments/*/logs/` are tracked.
 

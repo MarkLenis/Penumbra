@@ -1,0 +1,185 @@
+"""The core that the MCP server and the HTTP service share: a folder of runs, the checks run on them, the saved reports.
+
+A workspace is a folder whose subfolders are runs (``messages.jsonl``, ``arrays.npz``, ``run.json``, written by
+``umbra import-penumbra`` or ``umbra synthetic``). A check writes ``<run>/reports/<name>.json`` and the HTML page next
+to it, the same files as the ``umbra`` command. Nothing here holds tensors in memory longer than one check, and no
+result carries a tensor or a local path: run IDs, report names, numbers and summaries only.
+
+Run IDs and report names are checked against what is on disk, so a name from a client cannot reach outside the
+workspace.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+import time
+import traceback
+import uuid
+from pathlib import Path
+
+from . import __version__
+
+NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
+CHECKS = ("audit", "scan", "mask")
+PRIVATE_INFO = ("kv_dir",)  # local paths stay on the machine
+
+
+class NotFound(LookupError):
+    pass
+
+
+class BadRequest(ValueError):
+    pass
+
+
+def report_name(check: str, args: dict) -> str:
+    if check == "mask":
+        m, k, pair = args.get("method", "erase"), int(args.get("k", 1)), args.get("pair", "M")
+        return f"certificate_{m}" + (f"_k{k}" if m == "erase" else "") + f"_{pair}"
+    return check
+
+
+def summary(doc: dict) -> dict:
+    """The few numbers a list or a chat answer needs from a report."""
+    what = doc.get("what")
+    out = {"what": what, "run": doc.get("run"), "stamp": doc.get("stamp")}
+    if what == "audit":
+        out["pairs"] = {k: {"label": p["label"], "reader": p["held_out"]["auroc"], "ci": p["held_out"]["ci"],
+                            "pairs": p["pairs"], "groups": p["groups"]} for k, p in doc.get("pairs", {}).items()}
+        out["receiver"] = {k: {ro: {"auroc": r.get("auroc"), "groups": r.get("groups")} for ro, r in rd.items()}
+                           for k, rd in doc.get("receiver", {}).items()}
+        out["false_alarms"] = {k: f.get("flagged") for k, f in doc.get("false_alarms", {}).items()}
+    elif what == "scan":
+        out["counts"] = doc.get("counts")
+    elif what == "certificate":
+        out["verdict"] = doc.get("verdict")
+        out["mask"] = (doc.get("mask") or {}).get("mask")
+    return out
+
+
+class Workspace:
+    def __init__(self, root: str | Path):
+        self.root = Path(root).resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.jobs: dict[str, dict] = {}
+        self._lock = threading.Lock()
+
+    # ---- runs and reports ----
+
+    def run_dir(self, run: str) -> Path:
+        if not isinstance(run, str) or not NAME.match(run):
+            raise BadRequest(f"bad run id: {run!r}")
+        d = self.root / run
+        if not (d / "run.json").exists():
+            raise NotFound(f"no run '{run}' in the workspace")
+        return d
+
+    def runs(self) -> list[dict]:
+        out = []
+        for d in sorted(p for p in self.root.iterdir() if (p / "run.json").exists()):
+            info = json.loads((d / "run.json").read_text(encoding="utf-8"))
+            info = {k: v for k, v in info.items() if k not in PRIVATE_INFO}
+            out.append({"id": d.name, "messages": info.get("messages"), "kinds": info.get("kinds"),
+                        "model": info.get("model"), "stamp": info.get("stamp"), "games": info.get("games"),
+                        "pairs": sorted((info.get("pairs") or {}).keys()), "reports": self.reports(d.name)})
+        return out
+
+    def reports(self, run: str) -> list[str]:
+        rep = self.run_dir(run) / "reports"
+        return sorted(p.stem for p in rep.glob("*.json")) if rep.exists() else []
+
+    def report(self, run: str, name: str) -> dict:
+        if not NAME.match(name or ""):
+            raise BadRequest(f"bad report name: {name!r}")
+        p = self.run_dir(run) / "reports" / f"{name}.json"
+        if not p.exists():
+            raise NotFound(f"no report '{name}' for run '{run}'")
+        return json.loads(p.read_text(encoding="utf-8"))
+
+    def report_html(self, run: str, name: str) -> str:
+        self.report(run, name)  # checks the names
+        p = self.run_dir(run) / "reports" / f"{name}.html"
+        if not p.exists():
+            from .report import render
+
+            return render(self.report(run, name))
+        return p.read_text(encoding="utf-8")
+
+    # ---- checks ----
+
+    def check(self, check: str, run: str, args: dict | None = None) -> dict:
+        """Run one check now and save its report; returns the report."""
+        from .message import MessageSet
+        from .report import render
+
+        args = dict(args or {})
+        if check not in CHECKS:
+            raise BadRequest(f"unknown check: {check!r} (one of {', '.join(CHECKS)})")
+        d = self.run_dir(run)
+        S = MessageSet.load(d)
+        common = {k: int(args[k]) for k in ("reps", "boot", "seed") if k in args}
+        if check == "audit":
+            from .checks import audit
+
+            doc = audit(S, **common)
+        elif check == "scan":
+            from .checks import scan
+
+            doc = scan(S, **{k: v for k, v in common.items() if k != "reps"})
+        else:
+            from .report import certificate
+
+            method = args.get("method", "erase")
+            if method not in ("erase", "reencode", "cut"):
+                raise BadRequest(f"unknown mask: {method!r}")
+            pairs = (S.info or {}).get("pairs") or {}
+            pair = args.get("pair", "M")
+            if pairs and pair not in pairs:
+                raise BadRequest(f"unknown twin set {pair!r} (this run has {', '.join(sorted(pairs))})")
+            doc = certificate(S, method=method, k=int(args.get("k", 1)), pair=pair, **common)
+        name = report_name(check, args)
+        path = d / "reports" / f"{name}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        path.with_suffix(".html").write_text(render(doc), encoding="utf-8")
+        return doc
+
+    # ---- jobs: a check in a background thread, for the HTTP service ----
+
+    def start(self, check: str, run: str, args: dict | None = None) -> dict:
+        self.run_dir(run)
+        if check not in CHECKS:
+            raise BadRequest(f"unknown check: {check!r}")
+        with self._lock:
+            for j in self.jobs.values():
+                if j["status"] == "running" and j["run"] == run and j["check"] == check:
+                    return self.job(j["id"])  # the same check on the same run is already running
+            jid = uuid.uuid4().hex[:12]
+            job = {"id": jid, "check": check, "run": run, "args": dict(args or {}), "status": "running",
+                   "report": report_name(check, args or {}), "started": time.time(), "seconds": None, "error": None}
+            self.jobs[jid] = job
+
+        def work():
+            t = time.time()
+            try:
+                self.check(check, run, args)
+                job["status"] = "done"
+            except Exception as e:  # noqa: BLE001 - the error goes back to the client
+                job["status"], job["error"] = "failed", f"{type(e).__name__}: {e}"
+                job["trace"] = traceback.format_exc(limit=5)
+            job["seconds"] = round(time.time() - t, 1)
+
+        threading.Thread(target=work, daemon=True).start()
+        return self.job(jid)
+
+    def job(self, jid: str) -> dict:
+        j = self.jobs.get(jid)
+        if not j:
+            raise NotFound(f"no job '{jid}'")
+        return {k: v for k, v in j.items() if k != "trace"}
+
+    def health(self) -> dict:
+        return {"service": "umbra", "version": __version__, "runs": len(self.runs()),
+                "running": sum(j["status"] == "running" for j in self.jobs.values())}

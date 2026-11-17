@@ -48,6 +48,7 @@ file is meant to become that repository's `CLAUDE.md` (or the file it loads). Up
 | Umbra must not help a model hide from probes; dual use is named in the paper | `PLAN.md` |
 | Umbra lives in the Penumbra repository as the folder `umbra/` with its own package, tests and CI job; `umbra` does not import `penumbra`; Penumbra itself does not move into a subfolder | Team, 16 November 2026 (product design, decision 1) |
 | The backend is one light service (`umbra serve`: API and runtime with one job queue), not Django | Team, 16 November 2026 (product design, decision 2) |
+| Python (package, service, MCP server, CLI) goes in `umbra/`; the frontend goes in `umbra-website/`, Umbra's pages in `umbra-website/src/umbra/` where possible | Team, 17 November 2026 |
 
 ## Rules carried over from Penumbra
 
