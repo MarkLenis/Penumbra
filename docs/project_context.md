@@ -303,7 +303,8 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            the workspace of runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research), Umbra (the product) and one page per scene. public/data/ holds the JSON that analysis/site_data.py builds from the logs;
-                           readings.json the counts read by hand
+                           readings.json the counts read by hand; src/umbra/ and umbra-audit.html: Umbra's audit page
+                           (talks to umbra serve, else shows public/data/umbra/audit_kv_line.json)
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
 CLAUDE.md                  what Claude Code loads at the start of a session; points here

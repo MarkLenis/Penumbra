@@ -674,6 +674,7 @@
         "text": "Lets other agents call these checks."
       }
     ],
+    "audit": "Open the audit (version 0.1)",
     "back": "Read the research behind it"
   },
   "tour": {

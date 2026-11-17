@@ -27,6 +27,7 @@ Needs Node 20 or newer. The built site works from any folder (`base: "./"`), so 
 | `index.html` | the intro: what the project is; the doors to Penumbra and Umbra |
 | `penumbra.html` | the research: the opening, the four tours, and the nine scenes as blocks |
 | `umbra.html` | the product: what it will be (to be done) |
+| `umbra-audit.html` | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
 | `game.html` | 1. The game |
 | `notebooks.html` | 2. Two notebooks |
 | `model.html` | 3. Choosing the model |
@@ -43,6 +44,21 @@ copy an html file, and add the scene to `SCENES`, `states()` and `targets()` in 
 
 Figure state is kept in the URL hash, so a state has a link: `game.html#step=5` (the game at its sixth event),
 `channels.html#ch=L-full&size=32b`, `model.html#ev=tries`.
+
+## Umbra's audit page
+
+`umbra-audit.html` is the web face of `umbra audit` (code in `src/umbra/`). Start the service, then open the page
+from the dev server:
+
+```
+cd umbra && pip install -e . && umbra synthetic --out runs/syn && umbra serve --runs runs   # http://127.0.0.1:8765
+cd umbra-website && npm run dev                                                           # http://localhost:5173/umbra-audit.html
+```
+
+The page lists the runs of the workspace, starts an audit (a background job on the service) and shows the report;
+`#api=<address>` points it at another port. Without the service it shows `public/data/umbra/audit_kv_line.json`,
+the audit of the KV-line pilot that `umbra audit` wrote (stamped as a record). The service answers pages on localhost
+and 127.0.0.1 only, so the built site on another host shows the record.
 
 ## The guide and the MCP server
 

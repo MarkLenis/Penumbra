@@ -62,7 +62,8 @@ channel sends → what the first latent games showed → how the main study will
 one figure and one interaction that teaches its point within five seconds.
 
 **Pages** (decided 2026-11-15). The site starts at the intro (`index.html`): what the project is, and two doors,
-Penumbra (the research) and Umbra (the product, "to be done", `umbra.html`). A navbar on every page leads to the
+Penumbra (the research) and Umbra (the product, "to be done", `umbra.html`, which links to Umbra's audit page
+`umbra-audit.html`: the web face of `umbra audit`, see `umbra-website/README.md`). A navbar on every page leads to the
 intro, Penumbra and Umbra, and on the research's pages to the nine scenes. Penumbra (`penumbra.html`) is the
 opening, the four guided tours, and then the nine scenes as blocks: a picture, a title, a description, the scene's
 labels, and a link. Each scene has its own page (`game.html`, `notebooks.html`,

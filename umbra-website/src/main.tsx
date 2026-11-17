@@ -10,6 +10,7 @@ import { Home } from "./pages/Home";
 import { Intro } from "./pages/Intro";
 import { ScenePage } from "./pages/ScenePage";
 import { Umbra } from "./pages/Umbra";
+import { AuditPage } from "./umbra/AuditPage";
 import { SCENES } from "./scenes";
 import type { SceneId } from "./scenes";
 import "./theme/tokens.css";
@@ -23,6 +24,7 @@ function Page() {
   if (scene) return <ScenePage id={scene} />;
   if (page === "penumbra") return <Home />;
   if (page === "umbra") return <Umbra />;
+  if (page === "umbra-audit") return <AuditPage />;
   return <Intro />;
 }
 
