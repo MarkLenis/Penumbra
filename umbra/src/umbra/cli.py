@@ -161,6 +161,13 @@ def cmd_mask(a):
     doc = certificate(load(a.run), method=a.method, k=a.k, pair=a.pair, reps=a.reps, boot=a.boot, seed=a.seed)
     name = f"certificate_{a.method}" + (f"_k{a.k}" if a.method == "erase" else "") + f"_{a.pair}"
     write(doc, Path(a.run), name, a.out)
+    f = lambda v: "  -  " if v is None else f"{v:.2f}"  # noqa: E731
+    print(f"  {'reader':28s} {'before':>6s}    {'after':>5s}")
+    for r in doc["rows"]:
+        print(f"  {r['reader']:28s} {f((r.get('before') or {}).get('auroc')):>6s} -> {f(r['after']['auroc']):>5s}")
+    w = (doc.get("words") or {}).get("speaker_task") or {}
+    if w.get("auroc") is not None:
+        print(f"  {'words of the line':28s} {f(w['auroc']):>6s} -> {f(w['auroc']):>5s}  (the mask does not touch them)")
     print("  " + doc["verdict"])
 
 
