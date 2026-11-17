@@ -1,8 +1,8 @@
 import { setSize, type Certificate } from "../../../types";
 import { useApp } from "../../context";
 import { MASKS, certName, statusOf, type MaskMethod, type S } from "../../model";
-import { Box, Empty, Flow, Seg, f3 } from "../../ui";
-import { NumRow, RunCheck, unitOf } from "./ScanTab";
+import { Bar, Box, Empty, Flow, Glyph, Seg, f3 } from "../../ui";
+import { RunCheck, unitOf } from "./ScanTab";
 import "./tabs.css";
 
 const NAMES: Record<string, string> = {
@@ -16,41 +16,68 @@ const NAMES: Record<string, string> = {
 
 interface Row {
   n: string;
+  /** AUROC before the mask, as text ("—" when the reader has no before). */
+  b: string;
   v: number | null;
   vs: string;
   s: S;
+}
+
+const COLS = "minmax(0,1fr) 110px 160px 110px 190px";
+
+/** One reader: AUROC before the mask, then after it with its bar and status. */
+function MaskRow({ r }: { r: Row }) {
+  return (
+    <div className="uc-row" style={{ gridTemplateColumns: COLS }}>
+      <span className="big">{r.n}</span>
+      <span className="mono muted">{r.b}</span>
+      <Bar v={r.v} />
+      <span className="mono">{r.vs}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <Glyph s={r.s} />
+        <span style={{ color: r.s === "reads" ? "#8F5B00" : "#5F6272" }}>
+          {r.s === "reads" ? "reads" : r.s === "not_read" ? "not read by this reader" : "not checked"}
+        </span>
+      </span>
+    </div>
+  );
 }
 
 const range = (lo: number, hi: number) => (Math.abs(hi - lo) < 0.005 ? f3(hi, 2) : `${lo.toFixed(2)}–${hi.toFixed(2)}`);
 
 function rows(c: Certificate): Row[] {
   const out: Row[] = [];
-  const lin = c.rows.filter((r) => r.linear).map((r) => r.after.auroc);
+  const linRows = c.rows.filter((r) => r.linear);
+  const lin = linRows.map((r) => r.after.auroc);
   if (lin.length) {
     const lo = Math.min(...lin);
     const hi = Math.max(...lin);
-    out.push({ n: "Linear readers", v: hi, vs: range(lo, hi), s: statusOf(hi) });
+    const bef = linRows.map((r) => r.before?.auroc).filter((x): x is number => typeof x === "number");
+    const b = bef.length ? range(Math.min(...bef), Math.max(...bef)) : "—";
+    out.push({ n: "Linear readers", b, v: hi, vs: range(lo, hi), s: statusOf(hi) });
   }
   for (const r of c.rows.filter((r) => !r.linear)) {
     const a = r.after;
     out.push({
       n: NAMES[r.reader] ?? r.reader,
+      b: r.before ? f3(r.before.auroc) : "—",
       v: a.auroc,
       vs: a.min !== undefined && a.max !== undefined ? range(a.min, a.max) : f3(a.auroc),
       s: statusOf(a.auroc),
     });
   }
-  if (c.static) out.push({ n: "Reader fitted before the mask", v: c.static.after.auroc, vs: f3(c.static.after.auroc), s: statusOf(c.static.after.auroc) });
+  if (c.static) out.push({ n: "Reader fitted before the mask", b: "—", v: c.static.after.auroc, vs: f3(c.static.after.auroc), s: statusOf(c.static.after.auroc) });
   if (c.cross)
     out.push({
       n: `Mask learned on set ${c.cross.mask_fitted_on}, applied to set ${c.pair.name}`,
+      b: "—",
       v: c.cross.after.auroc,
       vs: f3(c.cross.after.auroc),
       s: statusOf(c.cross.after.auroc),
     });
   const st = c.words.speaker_task;
   const w = st && st.auroc !== null && st.auroc !== undefined ? st.auroc : (c.words.twins?.auroc ?? null);
-  out.push({ n: "Words of the line", v: w, vs: f3(w), s: statusOf(w) });
+  out.push({ n: "Words of the line (not masked)", b: f3(w), v: w, vs: f3(w), s: statusOf(w) });
   return out;
 }
 
@@ -93,14 +120,15 @@ export function MaskTab() {
       {cert ? (
         <>
           <div className="uc-card" style={{ marginTop: 16 }}>
-            <div className="uc-row head" style={{ gridTemplateColumns: "minmax(0,1fr) 160px 100px 180px" }}>
-              <div>Residual reader, after the mask</div>
+            <div className="uc-row head" style={{ gridTemplateColumns: COLS }}>
+              <div>Reader</div>
+              <div>Before the mask</div>
               <div />
-              <div>AUROC</div>
-              <div>Status</div>
+              <div>After the mask</div>
+              <div>Status after</div>
             </div>
             {rs.map((r) => (
-              <NumRow key={r.n} n={r.n} v={r.v} vs={r.vs} s={r.s} cols="minmax(0,1fr) 160px 100px 180px" />
+              <MaskRow key={r.n} r={r} />
             ))}
           </div>
           <div className="uc-note">{cert.verdict}</div>
