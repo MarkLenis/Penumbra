@@ -27,13 +27,6 @@
   color: var(--fg-soft);
 }
 
-.scene-stamps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.75rem 0 0;
-}
-
 .part-title {
   margin-top: 0;
 }
@@ -323,4 +316,35 @@
 
 .sc-evidence li[data-dir="context"] .sc-dir {
   color: var(--fg-soft);
+}
+
+.sc-read {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+}
+
+.sc-read caption {
+  text-align: left;
+  margin-bottom: 0.35rem;
+}
+
+.sc-read th,
+.sc-read td {
+  padding: 0.4rem 0.6rem 0.4rem 0;
+  border-bottom: 2px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sc-read th {
+  width: 40%;
+  font-weight: 700;
+}
+
+.sc-warn {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 5px solid var(--mafioso);
+  background: var(--surface-2);
 }

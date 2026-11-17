@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { RoleName, Stamp } from "../../shared/components/Bits";
+import { RoleName } from "../../shared/components/Bits";
 import { Puppet } from "../../shared/components/Puppet";
 import { content } from "../content";
 import { useData } from "../data";
@@ -196,7 +196,6 @@ export function Hero() {
           </p>
 
           <figcaption>
-            <Stamp kind="illustration" />
             <span>{t.caption}</span>
           </figcaption>
         </figure>

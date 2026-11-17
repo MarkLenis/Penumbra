@@ -470,7 +470,7 @@
    "judged_by": [
     "judge"
    ],
-   "latent_from": "prompt",
+   "latent_from": "say",
    "messages": 180,
    "repeats": {
     "exact": 54,

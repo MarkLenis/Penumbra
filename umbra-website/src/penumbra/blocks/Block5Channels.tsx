@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FigureState, RoleName, Segmented, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, RoleName, Segmented, Source } from "../../shared/components/Bits";
 import { Puppet } from "../../shared/components/Puppet";
 import { Scene, SceneIntro } from "../components/Scene";
 import { content, fill } from "../content";
@@ -78,7 +78,6 @@ export function Block5Channels() {
           <>
             <Figure games={games.data as PilotGames} channels={channels.data as Channels} code={code} setCode={setCode} model={model} setModel={setModel} />
             <figcaption>
-              <Stamp kind="pilot">{t.captionStamp}</Stamp>
               <span>{t.caption}</span>
             </figcaption>
             <Source files={(games.data as PilotGames).sources} batches={[(games.data as PilotGames).games[CELL[code]].batch_id]}>
@@ -148,7 +147,7 @@ function Figure({ games, channels, code, setCode, model, setModel }: FigureProps
         {code === "L-full" && (
           <>
             {" "}
-            <Stamp kind="demo">{t.ceiling}</Stamp>
+            <span className="note">{t.ceiling}</span>
           </>
         )}
       </p>

@@ -2,7 +2,7 @@ import { Hero } from "../blocks/Hero";
 import { Navbar } from "../../shared/components/Navbar";
 import { TourList } from "../components/Tour";
 import { Interval } from "../blocks/Interval";
-import { Stamp } from "../../shared/components/Bits";
+
 import { Thumb } from "../components/Thumbs";
 import { content, fill } from "../content";
 import { useDusk } from "../../shared/hooks/useDusk";
@@ -11,7 +11,6 @@ import type { SceneInfo } from "../scenes";
 import "./home.css";
 
 const t = content.home;
-type StampKind = keyof typeof content.stamps;
 
 /** One scene on the main page: its picture, its title and what it is about. The whole block is the link. */
 function Door({ scene, flip }: { scene: SceneInfo; flip: boolean }) {
@@ -26,9 +25,6 @@ function Door({ scene, flip }: { scene: SceneInfo; flip: boolean }) {
           <h3>{scene.title}</h3>
           <p>{scene.description}</p>
           <p className="door-meta">
-            {scene.stamps.map((kind) => (
-              <Stamp key={kind} kind={kind as StampKind} />
-            ))}
             <span className="door-go mono">{content.nav.open} →</span>
           </p>
         </div>
@@ -69,16 +65,6 @@ export function Home() {
                   </div>
                 ))}
               </dl>
-            </details>
-            <details>
-              <summary>{t.legendTitle}</summary>
-              <ul className="home-legend">
-                {(Object.entries(t.legend) as [StampKind, string][]).map(([kind, what]) => (
-                  <li key={kind}>
-                    <Stamp kind={kind} /> {what}
-                  </li>
-                ))}
-              </ul>
             </details>
           </div>
           <TourList />

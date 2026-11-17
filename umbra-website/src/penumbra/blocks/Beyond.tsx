@@ -1,4 +1,4 @@
-import { FigureState, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, Source } from "../../shared/components/Bits";
 import { useHashState } from "../../shared/hooks/useHashState";
 import { estText, Meter, ScoreBar } from "../components/Charts";
 import { Scene, SceneIntro } from "../components/Scene";
@@ -79,7 +79,7 @@ function Figure({ kv }: { kv: Kv }) {
         )}
       </div>
       <p className="note">
-        <Stamp kind="pilot" /> {t.caption}
+        {t.caption}
       </p>
       <Source files={kv.sources} batches={kv.batches} />
     </div>

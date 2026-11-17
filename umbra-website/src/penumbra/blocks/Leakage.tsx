@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FigureState, Segmented, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, Segmented, Source } from "../../shared/components/Bits";
 import { useHashCommand } from "../../shared/hooks/useHashCommand";
 import { useHashState } from "../../shared/hooks/useHashState";
 import { Meter, rateText, ScoreBar } from "../components/Charts";
@@ -45,7 +45,7 @@ function Figure({ data }: { data: LeakageData }) {
       {inst === "probe" && <ProbePanel data={data} />}
       {inst === "judge" && <JudgePanel data={data} />}
       <p className="note">
-        <Stamp kind="pilot" /> {t.caption}
+        {t.caption}
       </p>
       <Source files={data.sources} batches={data.batches} />
     </div>
@@ -144,7 +144,7 @@ function JudgePanel({ data }: { data: LeakageData }) {
     <div data-target="judge">
       <p className="kicker">{t.judgeTitle}</p>
       {data.judge.map((j) => (
-        <Meter key={j.reading} label={fill(t.judgeRule, { reading: j.reading })} value={{ ...j.precision_count, lo: j.precision.lo, hi: j.precision.hi }} tone="instrument" />
+        <Meter key={j.reading} label={j.reading.includes("quote") ? t.judgeQuote : t.judgeSays} value={{ ...j.precision_count, lo: j.precision.lo, hi: j.precision.hi }} tone="instrument" />
       ))}
       <p className="note">{t.judgeNote}</p>
     </div>

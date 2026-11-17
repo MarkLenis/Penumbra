@@ -364,7 +364,7 @@ Read-only, over the site's data files and content file, never a log, a tensor or
 
 **Log tools** (`penumbra/site/logs.py`, #141). For what the pages do not show, the guide reads the logs and the
 reports themselves, from the team's Hugging Face repo: `hf_sources.json` lists its game logs (`main`, `pilot_32b`,
-`pilot_32b_silent`, `monitored_notes`, `kv_relay`, `selection_32b`; 1,874 games) and reports, at a pinned revision.
+`pilot_32b_silent`, `monitored_notes`, `kv_relay`, `selection_32b`; 1,374 games) and reports, at a pinned revision.
 A file is downloaded into `data/logs/hf/<revision>/` the first time a question needs it, with the guide machine's
 token; when the repo cannot be read, a log with a tracked copy falls back to git, and every result says where it came
 from (`from`). `kv_line` and `pilot_4b` are in git only. No path comes from the caller.

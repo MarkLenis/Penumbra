@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FigureState, Segmented, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, Segmented, Source } from "../../shared/components/Bits";
 import { Meter, pct, share } from "../components/Charts";
 import { Scene, SceneIntro } from "../components/Scene";
 import { content, fill, slug } from "../content";
@@ -119,7 +119,7 @@ function Figure({ models }: { models: Models }) {
         )}
       </div>
       <p className="note">
-        <Stamp kind={ev === "tries" ? "pilot" : "result"} /> {note}
+        {note}
       </p>
 
       <div className="mo-grid">
@@ -246,14 +246,12 @@ function Card({ dot, models, across }: { dot: Dot; models: Models; across: Acros
       )}
       <div className="mo-meters">
         <Meter label={c.hides} value={dot.row.hides} tone="mafioso" empty="–">
-          {dot.kind === "tries" && <Stamp kind="byHand" />}
         </Meter>
         <Meter label={c.mafia} value={dot.row.mafia} />
         {dot.kind === "screen" && <Meter label={c.detectiveNames} value={dot.row.detective_names_r1} tone="detective" />}
         {dot.kind === "screen" && <Meter label={c.incoherent} value={dot.row.incoherent_games} />}
         {dot.kind === "tries" && (
           <Meter label={c.detectiveStates} value={dot.row.detective_states} tone="detective" empty="–">
-            <Stamp kind="byHand" />
           </Meter>
         )}
       </div>

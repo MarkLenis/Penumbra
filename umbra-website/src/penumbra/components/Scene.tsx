@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { Stamp } from "../../shared/components/Bits";
+
 import { content, fill } from "../content";
 import { sceneOf } from "../scenes";
 import type { SceneId } from "../scenes";
 
-type StampKind = keyof typeof content.stamps;
 
 /** The section of one scene: its place between paper and ink, and the token set that reads there. A second
  *  section of the same scene (part) carries no id, so the page keeps one anchor per scene. */
@@ -31,12 +30,11 @@ export function SceneHead({ id }: { id: SceneId }) {
 /** The words of a scene before its figure: the claim, at most three beats, and the one thing to take away.
  *  slots fill {name} in the key line with numbers from the scene's data. */
 export function SceneIntro({ id, slots }: { id: SceneId; slots?: Record<string, string | number> }) {
-  const s = sceneOf(id);
   const words = content.scenes[id] as { claim: string; beats: string[]; key: string };
   return (
     <div className="col scene-intro">
       <SceneHead id={id} />
-      <p className="lede">{words.claim}</p>
+      <p className="lede">{slots ? fill(words.claim, slots) : words.claim}</p>
       {words.beats.length > 0 && (
         <ul className="beats">
           {words.beats.map((b) => (
@@ -46,11 +44,6 @@ export function SceneIntro({ id, slots }: { id: SceneId; slots?: Record<string, 
       )}
       <p className="key" data-target="key">
         <span className="key-mark mono">{content.frame.key}</span> {slots ? fill(words.key, slots) : words.key}
-      </p>
-      <p className="scene-stamps">
-        {s.stamps.map((k) => (
-          <Stamp key={k} kind={k as StampKind} />
-        ))}
       </p>
     </div>
   );

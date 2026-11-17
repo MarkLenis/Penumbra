@@ -1,4 +1,4 @@
-import { FigureState, RoleName, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, RoleName, Source } from "../../shared/components/Bits";
 import { useHashState } from "../../shared/hooks/useHashState";
 import { Scene, SceneIntro } from "../components/Scene";
 import { content, fill } from "../content";
@@ -66,7 +66,7 @@ function Figure({ design }: { design: Design }) {
       </ol>
       {quiet && <p className="note">{t.silentNote}</p>}
       <p className="note">
-        <Stamp kind="setup" /> {t.caption}
+        {t.caption}
       </p>
       <Source files={design.sources} />
     </div>

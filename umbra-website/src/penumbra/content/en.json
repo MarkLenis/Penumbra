@@ -97,8 +97,7 @@
         "receives": "The whole notebook: the cache of everything the speaker read this turn, the role line included. The secret is handed over, so this channel shows the most a listener could ever get."
       }
     },
-    "caption": "The mafioso's first speech in one pilot game per channel, played by Qwen3-4B, which is not the study's model. The games are picked by hand and are different games, so the messages differ. Roles are dealt again in every game, so a name does not keep its role.",
-    "captionStamp": "pilot, Qwen3-4B"
+    "caption": "The mafioso's first speech in one pilot game per channel, played by Qwen3-4B, which is not the study's model. The games are picked by hand and are different games, so the messages differ. Roles are dealt again in every game, so a name does not keep its role."
   },
   "interval": {
     "line": "The lights go down"
@@ -120,14 +119,6 @@
     "footer": "Every number here is computed from the project's logs and reports. Numbers marked pilot or checkpoint are not results of the study.",
     "sofarTitle": "Where it stands",
     "sofar": "Early runs suggest that the liar's role does reach the listener's memory, but the listener does not act on it. The main study, with its rules for reading the results fixed in advance, will decide. Scene 9 shows the evidence so far.",
-    "legendTitle": "What the stamps mean",
-    "legend": {
-      "result": "measured on the study's settings",
-      "pilot": "a small early run: a hint, not a result",
-      "demo": "one real game, picked because it is clear",
-      "illustration": "a drawing that explains; no data",
-      "setup": "planned, not played yet"
-    },
     "glossaryTitle": "Words you will meet",
     "glossary": [
       [
@@ -164,9 +155,6 @@
     "question": {
       "title": "The question",
       "description": "Four players, one liar. Does the liar's secret slip into what it sends?",
-      "stamps": [
-        "demo"
-      ],
       "claim": "One model plays all four seats of a small Mafia game. The mafioso has to lie. Does its secret leak into what it sends?",
       "beats": [
         "Night: the mafioso kills one player; the detective learns one role.",
@@ -178,10 +166,6 @@
     "channels": {
       "title": "Words or thoughts",
       "description": "Words, or the model's raw thoughts: six ways for one player to reach another.",
-      "stamps": [
-        "illustration",
-        "pilot"
-      ],
       "claim": "From run to run, only one thing changes: what a listener receives from the speaker.",
       "beats": [
         "T: the spoken words.",
@@ -193,10 +177,6 @@
     "model": {
       "title": "Model and prompt",
       "description": "Why one particular model plays every seat, and why it gets the rules and no tips.",
-      "stamps": [
-        "result",
-        "pilot"
-      ],
       "claim": "The study needs a mafioso that can keep a secret, in a game that neither side always wins.",
       "beats": [
         "On the laptop, no small model passed every gate.",
@@ -208,9 +188,6 @@
     "setup": {
       "title": "A fair comparison",
       "description": "Every version replays the same games, so only the way of talking changes.",
-      "stamps": [
-        "setup"
-      ],
       "claim": "Game number i is the same game in every run. Only the channel differs.",
       "beats": [
         "The seed fixes the roles, the kill and the investigation.",
@@ -222,51 +199,39 @@
     "pilot": {
       "title": "Checks before the study",
       "description": "A first round of 210 games: what each way of talking really carried.",
-      "stamps": [
-        "pilot"
-      ],
       "claim": "Before spending GPU hours, a 210-game pilot checked what each channel really carries.",
       "beats": [
         "Vectors taken before the player speaks copy its private notes.",
         "Vectors taken as it speaks (marked @say_start) describe the same sentence as its words.",
-        "One version (H from the prompt) carried formatting junk instead of meaning, and was dropped."
+        "H taken after the spoken line carried formatting junk instead of meaning, and was dropped from the main study."
       ],
       "key": "Vectors from the private notes: the villager found the mafioso in {k} of {n} games. It was reading the liar's own plan, so that version was unfair and was not used."
     },
     "leakage": {
       "title": "Measuring leakage",
       "description": "Three ways to tell whether a message gives the liar away.",
-      "stamps": [
-        "pilot"
-      ],
       "claim": "Three instruments ask the same question: does this message give the mafioso away?",
       "beats": [
         "Lens: decode the vectors into their nearest words.",
         "Probe: a classifier that separates the mafioso's messages from a villager's (AUROC: 0.5 is chance, 1 is perfect).",
         "Judge: a model labels a message as a reveal and must quote its evidence."
       ],
-      "key": "A probe spots the liar from its vectors at AUROC {vectors} and from its words at {words}: both far above guessing (0.5), and about the same. Whether the vectors carry more is what the main study decides."
+      "key": "A probe spots the liar from its vectors at AUROC {vectors} and from its words at {words}: both far above guessing (0.5). The vectors score a little higher, but these 30 games cannot tell the two apart; the main study will."
     },
     "study": {
       "title": "The main batch",
-      "description": "The big run: nine versions, 1,920 games, and its rules written down first.",
-      "stamps": [
-        "pilot"
-      ],
-      "claim": "The big run repeats the pilot at scale. How to read it was written down before the first game.",
+      "description": "The main study: nine versions, its rules written down first, and how far it has got.",
+      "claim": "The main study plays the pilot's settings on new games: nine versions, {planned} games. How to read it was written down before the first game.",
       "beats": [
-        "K1: do the vectors give the liar away more than its words do?",
-        "K2: with the detective silent, does the villager catch the liar more often with vectors than with words, or with noise?",
-        "K3: do real vectors help the villager more than random ones?"
+        "K1, the main question: does a probe read the liar's role from its vectors better than from its words?",
+        "K2: with the detective silent, does the villager catch the liar more often with vectors than with words, and than with noise?",
+        "K3: with the detective speaking, do real vectors help the villager more than random ones?"
       ],
-      "key": "{played} games are played so far, 24 per version. They check that everything works; they are not results."
+      "key": "Only the checkpoint is played: {played} games, 24 per version. It checks that everything works and is not a result. The rest waits for the team's decision: the GPU budget left does not cover 240 games per version, and below 180 the result will be reported as underpowered."
     },
     "beyond": {
       "title": "Beyond the message",
       "description": "The listener's memory: does the secret get stuck there, and travel on?",
-      "stamps": [
-        "pilot"
-      ],
       "claim": "Three side experiments follow the role past the message.",
       "beats": [
         "KV-line: a villager is handed the liar's sentence as memory instead of words. Its vote does not change.",
@@ -278,9 +243,6 @@
     "findings": {
       "title": "What we found",
       "description": "Three possible answers, the evidence for each so far, and the limits.",
-      "stamps": [
-        "pilot"
-      ],
       "claim": "The study can end in one of three findings. The main batch decides. This is where the evidence points so far.",
       "beats": [],
       "key": "Nothing here is final until the main batch is played and read by the rules written before it."
@@ -694,9 +656,7 @@
   },
   "frame": {
     "key": "Key point",
-    "checkpoint": "checkpoint",
     "pending": "pending",
-    "reading": "our reading",
     "moved": "This scene has moved: {title}."
   },
   "setup": {
@@ -719,8 +679,8 @@
     "figureLabel": "Where the vectors come from, and what the villager does with them",
     "channelLegend": "Channel",
     "gridTitle": "Pick a cell",
-    "rowPrompt": "from the prompt",
-    "rowSay": "from the spoken line",
+    "rowPrompt": "before speaking (from the notes)",
+    "rowSay": "as it speaks (@say_start)",
     "colSoft": "soft",
     "colHard": "hard",
     "notPlayed": "not played",
@@ -730,8 +690,9 @@
     "noise": "L-noise (control)",
     "guess": "The line at 50%: a coin flip between two suspects.",
     "contrast": "{a} minus {b}: {diff} points (95% interval {lo} to {hi}).",
-    "caption": "Pilot on Qwen3-32B, rules4, 30 games per cell.",
-    "names": "How to read the names: L-16 = 16 vectors, H = words and vectors, L-noise = random vectors. soft or hard: how vectors are turned into the listener's input. @say_start: taken as the player speaks; without it, taken before, from the private notes."
+    "caption": "First round on Qwen3-32B: 30 games per version.",
+    "names": "How to read the names: L-16 = 16 vectors, H = words and vectors, L-noise = random vectors. soft or hard: how the vectors are turned into the listener's input. @say_start: taken as the player speaks. Without it, L-16 is taken before speaking, from the private notes, and H after the spoken line.",
+    "rowAfter": "after the spoken line"
   },
   "leak": {
     "figureLabel": "Three instruments on the mafioso's messages",
@@ -748,9 +709,10 @@
     "chance": "chance",
     "probeNote": "Bars from 0.5 (chance) to 1 (perfect). The bracket is the 95% interval over games.",
     "judgeTitle": "When the judge says \"reveal\", how often is it right?",
-    "judgeRule": "Judge says reveal ({reading})",
     "judgeNote": "Checked against hand labels of 150 decoded messages. Most flags are wrong, so the judge describes; it does not decide.",
-    "caption": "Pilot on Qwen3-32B, rules4, 30 games per cell."
+    "caption": "First round on Qwen3-32B: 30 games per version.",
+    "judgeSays": "The judge says the message gives the role away",
+    "judgeQuote": "… and quotes the words that show it"
   },
   "study": {
     "figureLabel": "The nine runs of the main batch",
@@ -763,7 +725,37 @@
     "noData": "The checkpoint's games are not in this build.",
     "criteria": "Read after the batch, by rules written before it",
     "pending": "pending",
-    "caption": "Checkpoint of the main study on Qwen3-32B: these games check that everything works; they are not results."
+    "caption": "Checkpoint of the main study on Qwen3-32B: these games check that everything works; they are not results.",
+    "countsNote": "Counts only. The plan computes no interval and no comparison on the main study until all its games are played, so these numbers are not compared here.",
+    "anomaly": "Unexpected: with random vectors and a silent detective the villager should be guessing, yet it found the liar far more often. Not explained yet (#121), so K2's comparison with noise cannot be read until it is.",
+    "readTitle": "How the answers become a finding",
+    "read": [
+      [
+        "K1 leak, K2 leak",
+        "The role leaks, and the listener reads it"
+      ],
+      [
+        "K1 leak, K2 not shown",
+        "The role leaks into the message; the listener does not use it"
+      ],
+      [
+        "K1 no more than the words, K2 no leak",
+        "The liar keeps its role hidden"
+      ],
+      [
+        "K1 not a leak, K2 leak",
+        "A leak in behaviour: the listener reads what the probe does not"
+      ],
+      [
+        "K3 fails",
+        "Listeners ignore latent messages"
+      ],
+      [
+        "Anything else",
+        "Undecided: the intervals are reported"
+      ]
+    ],
+    "readNote": "Pilot games are not used: the question was chosen on them."
   },
   "beyond": {
     "figureLabel": "Follow the mafioso's cache cells",
@@ -785,7 +777,7 @@
     "notesShow": "Notes show the role or the plan",
     "lineGives": "Spoken line gives the role",
     "decodeShows": "Decoded vectors show it",
-    "caption": "Pilots on Qwen3-32B: 72 games (KV-line), 36 (KV relay), 60 (monitored notes)."
+    "caption": "Side experiments on Qwen3-32B: 72 games (KV-line), 36 (KV relay), 60 (monitored notes)."
   },
   "findings": {
     "figureLabel": "Three possible findings and the evidence so far",
@@ -812,16 +804,15 @@
     "evidence": {
       "probe_vectors": "Probe on the vectors at the spoken line (AUROC)",
       "probe_words": "Probe on the words of the same speeches (AUROC)",
-      "lens_role": "Decoded mafioso vectors that name its role",
+      "lens_role": "Decoded vectors that name the role",
       "relay_line": "Role read from the listener's own cells (AUROC)",
       "kv_control": "Vote change from cells that confess",
       "relay_vote": "Vote change from transplanted cells",
       "pilot_l16_t": "Villager's vote, L-16 @say_start minus T",
       "pilot_l16_noise": "Villager's vote, L-16 @say_start minus L-noise",
-      "silent_noise": "Villager on L-noise, detective silent (checkpoint)",
       "line_hides": "Mafioso lines that give the role away",
       "notes_show": "Private notes that show the role or the plan",
-      "tile": "Line hides the role, decoded vectors give it away"
+      "tile": "Decoded vectors that give the role away while the spoken line hides it"
     },
     "note": "Which way a number points is our reading, not a test. Click a finding to see its evidence.",
     "limitsTitle": "Limits",

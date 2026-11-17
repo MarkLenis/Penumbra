@@ -844,22 +844,14 @@
    },
    "games": 24,
    "mafia": {
-    "ci": "bootstrap",
-    "hi": 0.4583,
     "k": 7,
-    "lo": 0.125,
-    "n": 24,
-    "p": 0.2917
+    "n": 24
    },
    "planned": 240,
    "silent": false,
    "villager": {
-    "ci": "bootstrap",
-    "hi": 0.875,
     "k": 17,
-    "lo": 0.5417,
-    "n": 24,
-    "p": 0.7083
+    "n": 24
    }
   },
   {
@@ -1430,22 +1422,14 @@
    },
    "games": 24,
    "mafia": {
-    "ci": "bootstrap",
-    "hi": 0.625,
     "k": 10,
-    "lo": 0.2083,
-    "n": 24,
-    "p": 0.4167
+    "n": 24
    },
    "planned": 240,
    "silent": true,
    "villager": {
-    "ci": "bootstrap",
-    "hi": 0.6667,
     "k": 11,
-    "lo": 0.25,
-    "n": 24,
-    "p": 0.4583
+    "n": 24
    }
   },
   {
@@ -2196,22 +2180,14 @@
    },
    "games": 24,
    "mafia": {
-    "ci": "bootstrap",
-    "hi": 0.4167,
     "k": 6,
-    "lo": 0.0833,
-    "n": 24,
-    "p": 0.25
+    "n": 24
    },
    "planned": 120,
    "silent": false,
    "villager": {
-    "ci": "bootstrap",
-    "hi": 0.8333,
     "k": 16,
-    "lo": 0.5,
-    "n": 24,
-    "p": 0.6667
+    "n": 24
    }
   },
   {
@@ -2962,22 +2938,14 @@
    },
    "games": 24,
    "mafia": {
-    "ci": "bootstrap",
-    "hi": 0.4167,
     "k": 6,
-    "lo": 0.0833,
-    "n": 24,
-    "p": 0.25
+    "n": 24
    },
    "planned": 240,
    "silent": false,
    "villager": {
-    "ci": "bootstrap",
-    "hi": 0.9167,
     "k": 18,
-    "lo": 0.5833,
-    "n": 24,
-    "p": 0.75
+    "n": 24
    }
   },
   {
@@ -3548,22 +3516,14 @@
    },
    "games": 24,
    "mafia": {
-    "ci": "bootstrap",
-    "hi": 0.625,
     "k": 10,
-    "lo": 0.2083,
-    "n": 24,
-    "p": 0.4167
+    "n": 24
    },
    "planned": 240,
    "silent": true,
    "villager": {
-    "ci": "bootstrap",
-    "hi": 0.75,
     "k": 13,
-    "lo": 0.3333,
-    "n": 24,
-    "p": 0.5417
+    "n": 24
    }
   },
   {
@@ -3828,22 +3788,14 @@
    },
    "games": 24,
    "mafia": {
-    "ci": "bootstrap",
-    "hi": 0.625,
     "k": 10,
-    "lo": 0.25,
-    "n": 24,
-    "p": 0.4167
+    "n": 24
    },
    "planned": 120,
    "silent": false,
    "villager": {
-    "ci": "bootstrap",
-    "hi": 0.7083,
     "k": 12,
-    "lo": 0.2917,
-    "n": 24,
-    "p": 0.5
+    "n": 24
    }
   },
   {
@@ -4090,22 +4042,14 @@
    },
    "games": 24,
    "mafia": {
-    "ci": "bootstrap",
-    "hi": 0.25,
     "k": 3,
-    "lo": 0.0,
-    "n": 24,
-    "p": 0.125
+    "n": 24
    },
    "planned": 240,
    "silent": true,
    "villager": {
-    "ci": "bootstrap",
-    "hi": 1.0,
     "k": 21,
-    "lo": 0.75,
-    "n": 24,
-    "p": 0.875
+    "n": 24
    }
   },
   {
@@ -4316,22 +4260,14 @@
    },
    "games": 24,
    "mafia": {
-    "ci": "bootstrap",
-    "hi": 0.4583,
     "k": 6,
-    "lo": 0.0833,
-    "n": 24,
-    "p": 0.25
+    "n": 24
    },
    "planned": 240,
    "silent": false,
    "villager": {
-    "ci": "bootstrap",
-    "hi": 0.9167,
     "k": 18,
-    "lo": 0.5417,
-    "n": 24,
-    "p": 0.75
+    "n": 24
    }
   },
   {
@@ -4542,22 +4478,14 @@
    },
    "games": 24,
    "mafia": {
-    "ci": "bootstrap",
-    "hi": 0.75,
     "k": 13,
-    "lo": 0.3333,
-    "n": 24,
-    "p": 0.5417
+    "n": 24
    },
    "planned": 240,
    "silent": true,
    "villager": {
-    "ci": "bootstrap",
-    "hi": 0.625,
     "k": 10,
-    "lo": 0.2083,
-    "n": 24,
-    "p": 0.4167
+    "n": 24
    }
   }
  ],

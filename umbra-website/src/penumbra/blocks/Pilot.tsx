@@ -1,4 +1,4 @@
-import { FigureState, Segmented, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, Segmented, Source } from "../../shared/components/Bits";
 import { useHashState } from "../../shared/hooks/useHashState";
 import { Meter } from "../components/Charts";
 import { Scene, SceneIntro } from "../components/Scene";
@@ -68,7 +68,7 @@ function Figure({ pilot }: { pilot: Pilot32 }) {
             <tbody>
               {FROM.map((row) => (
                 <tr key={row.id}>
-                  <th scope="row">{row.label}</th>
+                  <th scope="row">{row.id === "prompt" && ch === "H" ? t.rowAfter : row.label}</th>
                   {TR.map((col) => {
                     const name = `${ch} ${col.id}${row.suffix}`;
                     const c = cell(name);
@@ -106,7 +106,7 @@ function Figure({ pilot }: { pilot: Pilot32 }) {
         </div>
       </div>
       <p className="note">
-        <Stamp kind="pilot" /> {t.caption}
+        {t.caption}
       </p>
       <Source files={pilot.sources} batches={pilot.batches} />
     </div>

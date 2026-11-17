@@ -98,7 +98,7 @@
   padding-bottom: clamp(4rem, 12vw, 8rem);
 }
 
-/* the bottom line, the glossary and the stamps' legend: what a first-time reader needs before the scenes */
+/* the bottom line and the glossary: what a first-time reader needs before the scenes */
 .home-sofar {
   max-width: 44rem;
   margin: 1rem 0 1.5rem;

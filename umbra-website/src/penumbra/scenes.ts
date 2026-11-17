@@ -25,7 +25,6 @@ export interface SceneInfo {
   href: string;
   title: string;
   description: string;
-  stamps: string[];
 }
 
 export function sceneOf(id: SceneId): SceneInfo {
@@ -40,7 +39,6 @@ export function sceneOf(id: SceneId): SceneInfo {
     href: `./${id}.html`,
     title: words.title,
     description: words.description,
-    stamps: words.stamps,
   };
 }
 

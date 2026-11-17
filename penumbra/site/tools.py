@@ -405,7 +405,7 @@ def scene_map():
 def list_scenes():
     c = content()
     return {"scenes": [{"scene": s, "number": i + 1, "title": c["scenes"][s]["title"], "about": c["scenes"][s]["description"],
-                        "labels": c["scenes"][s]["stamps"], "link": link(s)} for i, s in enumerate(SCENES)]}
+                        "link": link(s)} for i, s in enumerate(SCENES)]}
 
 
 def find_numbers(query, scene=None):
@@ -457,7 +457,8 @@ def scene_slots(scene):
         return {"vectors": f"{p['vectors']['v']:.2f}", "words": f"{p['words']['v']:.2f}"}
     if scene == "study":
         main = optional("main_checkpoint")
-        return {"played": main["played"] if main and main.get("played") is not None else "…"}
+        return {"played": main["played"] if main and main.get("played") is not None else "…",
+                "planned": f"{main['plan']['games']:,}" if main else "…"}
     return {}
 
 
@@ -477,8 +478,9 @@ def read_scene(scene):
     if scene not in SCENES:
         return {"error": f"unknown scene {scene!r}", "scenes": list(SCENES)}
     w = c["scenes"][scene]
-    key = fill_slots(w["key"], scene_slots(scene))
-    out = {"scene": scene, "title": w["title"], "text": [w["claim"], *w["beats"], key], "link": link(scene)}
+    slots = scene_slots(scene)
+    out = {"scene": scene, "title": w["title"], "text": [fill_slots(w["claim"], slots), *w["beats"], fill_slots(w["key"], slots)],
+           "link": link(scene)}
     if scene == "model":
         reg = {r["key"]: f"{short(r['model'])} {r['quant']}" for r in data("models")["evidence"]["screen"]}
         out["about_each_model"] = {reg.get(k, k): v for k, v in c["b3"]["notes"].items()}
@@ -809,11 +811,10 @@ def compare(a, b, measure=None):
                 out["difference"] = brief(diff)
                 out["link"] = diff["link"]
                 break
-    if out["difference"] is None and ra["scene"] == "study" and ra.get("cell") and rb.get("cell"):
-        measure_ = ra["id"].rsplit(".", 1)[-1]
-        d = logs.compare_runs("main", ra["cell"], rb["cell"], measure_)  # paired by game index, computed from the log
-        if "difference" in d:
-            out["difference"] = {k: d["difference"].get(k) for k in ("id", "what", "text", "label", "link")}
+    if ra["scene"] == "study":  # the main batch: counts only, its comparisons are computed once, on all games
+        out["note"] = ("These are checkpoint counts. The plan computes no comparison on the main batch before all its "
+                       "games are played, so there is no difference to give.")
+        return out
     if out["difference"] is None:
         out["note"] = "The site gives no interval for this difference: compare the two numbers and their intervals."
     return out

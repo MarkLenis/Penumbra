@@ -47,7 +47,7 @@
      }
     },
     {
-     "dir": "for",
+     "dir": "against",
      "file": "leakage",
      "id": "lens_role",
      "value": {
@@ -127,19 +127,6 @@
       "p_fisher": 0.1923,
       "paired": true
      }
-    },
-    {
-     "dir": "against",
-     "file": "main_checkpoint",
-     "id": "silent_noise",
-     "value": {
-      "ci": "bootstrap",
-      "hi": 1.0,
-      "k": 21,
-      "lo": 0.75,
-      "n": 24,
-      "p": 0.875
-     }
     }
    ],
    "id": "ignored"
@@ -157,16 +144,7 @@
      }
     },
     {
-     "dir": "against",
-     "file": "kv",
-     "id": "notes_show",
-     "value": {
-      "k": 58,
-      "n": 60
-     }
-    },
-    {
-     "dir": "against",
+     "dir": "for",
      "file": "leakage",
      "id": "tile",
      "value": {
@@ -176,6 +154,26 @@
       "lo": 0.0092,
       "n": 60,
       "p": 0.0333
+     }
+    },
+    {
+     "dir": "against",
+     "file": "leakage",
+     "id": "probe_vectors",
+     "value": {
+      "hi": 0.93,
+      "lo": 0.82,
+      "n": 120,
+      "v": 0.87
+     }
+    },
+    {
+     "dir": "context",
+     "file": "kv",
+     "id": "notes_show",
+     "value": {
+      "k": 58,
+      "n": 60
      }
     }
    ],

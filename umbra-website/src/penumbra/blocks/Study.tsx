@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FigureState, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, Source } from "../../shared/components/Bits";
 import { useHashState } from "../../shared/hooks/useHashState";
 import { Meter } from "../components/Charts";
 import { Scene, SceneIntro } from "../components/Scene";
@@ -24,7 +24,7 @@ export function Study() {
   const { data, error } = useData<MainCheckpoint>("main_checkpoint");
   return (
     <Scene id="study">
-      <SceneIntro id="study" slots={{ played: data?.played ?? "…" }} />
+      <SceneIntro id="study" slots={{ played: data?.played ?? "…", planned: data ? data.plan.games.toLocaleString("en") : "…" }} />
       <figure className="figure wide">{!data ? <FigureState error={error} /> : <Figure main={data} />}</figure>
     </Scene>
   );
@@ -62,13 +62,25 @@ function Figure({ main }: { main: MainCheckpoint }) {
         <ul>
           {CRITERIA.map((c) => (
             <li key={c}>
-              {c} <span className="sc-tag">{t.pending}</span>
+              {c}
             </li>
           ))}
         </ul>
+        <table className="sc-read" data-target="read">
+          <caption className="kicker">{t.readTitle}</caption>
+          <tbody>
+            {t.read.map(([when, finding]) => (
+              <tr key={when}>
+                <th scope="row">{when}</th>
+                <td>{finding}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="note">{t.readNote}</p>
       </div>
       <p className="note">
-        <Stamp kind="pilot">{content.frame.checkpoint}</Stamp> {t.caption}
+        {t.caption}
       </p>
       <Source files={main.sources} batches={main.batches} />
     </div>
@@ -83,6 +95,12 @@ function RunPanel({ run }: { run: CheckpointRun }) {
         <Meter label={t.villager} value={run.villager} mark={0.5} tone="instrument" target="bar:villager" />
         <Meter label={t.mafia} value={run.mafia} target="bar:mafia" />
       </div>
+      <p className="note">{t.countsNote}</p>
+      {run.cell === "L-noise soft @say_start silent" && (
+        <p className="sc-warn" data-target="anomaly">
+          {t.anomaly}
+        </p>
+      )}
       {run.game && (
         <div data-target="game">
           <p className="kicker">

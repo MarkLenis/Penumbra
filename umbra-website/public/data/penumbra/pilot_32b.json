@@ -140,7 +140,7 @@
    "cell": "H soft",
    "channel": "H",
    "games": 30,
-   "latent_from": "prompt",
+   "latent_from": "say",
    "mafia": {
     "ci": "bootstrap",
     "hi": 0.7,

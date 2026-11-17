@@ -1,4 +1,4 @@
-import { FigureState, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, Source } from "../../shared/components/Bits";
 import { useHashState } from "../../shared/hooks/useHashState";
 import { estText, rateText } from "../components/Charts";
 import { Scene, SceneIntro } from "../components/Scene";
@@ -78,7 +78,7 @@ function Figure({ data }: { data: FindingsData }) {
         </ul>
       </div>
       <p className="note">
-        <Stamp kind="pilot">{content.frame.reading}</Stamp> {t.note}
+        {t.note}
       </p>
       <Source batches={data.batches} />
     </div>

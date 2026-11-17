@@ -1,4 +1,4 @@
-import { FigureState, RoleName, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, RoleName, Source } from "../../shared/components/Bits";
 import { Puppet, markPath } from "../../shared/components/Puppet";
 import { Scene, SceneIntro } from "../components/Scene";
 import { content, fill } from "../content";
@@ -82,7 +82,6 @@ export function Block1Game() {
         {game && (
           <>
             <figcaption>
-              <Stamp kind="demo" />
               <span>{fill(t.caption, { games: game.pool.games, wins: game.pool.mafia_wins })}</span>
             </figcaption>
             <Source files={game.sources.slice(0, 1)} batches={game.pool.batches}>

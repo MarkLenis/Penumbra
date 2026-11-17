@@ -1,4 +1,4 @@
-import { FigureState, Segmented, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, Segmented, Source } from "../../shared/components/Bits";
 import { Meter, rateText } from "../components/Charts";
 import { PartHead, Scene } from "../components/Scene";
 import { content, fill } from "../content";
@@ -55,8 +55,7 @@ function Figure({ prompts }: { prompts: Prompts }) {
           ) : (
             <>
               <p className="pr-meta">
-                <Stamp kind={row.label} /> <span className="mono">{fill(content.common.games, { n: row.games })}</span>
-                {row.read_by_hand && <Stamp kind="byHand" />}
+                <span className="mono">{fill(content.common.games, { n: row.games })}</span>
               </p>
               <Meter label={t.meters.hides} value={row.hides} empty={t.notCounted} tone="mafioso" target="meter:hides" />
               <Meter label={names ? t.meters.names : t.meters.states} value={row.detective} empty={t.notCounted} tone="detective" target="meter:detective" />
@@ -98,7 +97,7 @@ function Figure({ prompts }: { prompts: Prompts }) {
             {mine.map((r: PromptRow, i) => (
               <tr key={i} data-on={r === row}>
                 <th scope="row">
-                  {r.prompt} <span className="pr-kind">{content.stamps[r.label]}</span>
+                  {r.prompt}
                 </th>
                 <td>{r.games}</td>
                 <td>{r.hides ? rateText(r.hides) : "–"}</td>

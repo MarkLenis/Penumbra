@@ -416,7 +416,7 @@ def build_outcomes(cells=None, log=PILOT, order=PILOT_CELLS, contrasts=CONTRASTS
         tr, _, frm = rest.partition(" @")
         tr = None if tr == "engine" else tr
         rows.append({"cell": cell, "channel": ch, "translation": tr or ("identity" if ch != "T" else None),
-                     "latent_from": frm or ("prompt" if ch != "T" else None),
+                     "latent_from": gs[0][0].get("latent_from") or ("prompt" if ch != "T" else None),  # H soft: "say"
                      "games": len(gs), "villager": boot_rate(sum(vil), len(vil), gs, villager_accuracy),
                      "mafia": boot_rate(maf, len(gs), gs, mafia_rate),
                      "unparsed": {"k": sum(e.get("parsed_ok") is False for e in replies), "n": len(replies)},
@@ -468,7 +468,8 @@ def build_lens(cells=None, log=PILOT, examples=3, order=PILOT_CELLS, model="Qwen
                                         "line": lens.spoken(r["event"]), "decoded": r["decode"]})
         ch, _, rest = cell.partition(" ")
         tr, _, frm = rest.partition(" @")
-        rows.append({"cell": cell, "channel": ch, "translation": tr or "identity", "latent_from": frm or "prompt",
+        rows.append({"cell": cell, "channel": ch, "translation": tr or "identity",
+                     "latent_from": gs[0][0].get("latent_from") or "prompt",
                      "messages": s["messages"],
                      "service_steps": {"k": s["service"][0], "n": s["service"][1]},
                      "repeats": {"exact": s["repeat_exact"][0], "near": s["repeat"][0], "n": s["repeat"][1]},
@@ -679,7 +680,8 @@ def checkpoint_cell(start):
 def build_main(src=None):
     """Scene 7: the main batch's plan (configs/main.json) and, when the Hugging Face log is in the cache, its
     checkpoint: games played per run, the villager's vote and the Mafia's wins (a checkpoint, not the result), and
-    one game per run to step through. Without the cache: the plan alone (runs None), and build_all keeps a committed
+    one game per run to step through. Counts only, with no interval: the plan (experiments/15_main_plan, "Fixed
+    before the run") computes its comparisons once, on all games. Without the cache: the plan alone (runs None), and build_all keeps a committed
     file that has the checkpoint."""
     plan = config_runs(MAIN_CONFIG)
     log = hf_file("main/games.jsonl", src)
@@ -701,8 +703,9 @@ def build_main(src=None):
                      "planned": next((r["n"] for r in plan["runs"] if checkpoint_cell(
                          {"channel": r["channel"], "latent_translation": r["latent_translation"],
                           "latent_from": r["latent_from"], "silent_detective": r["silent_detective"]}) == cell), None),
-                     "villager": boot_rate(sum(vil), len(vil), gs, villager_accuracy),
-                     "mafia": boot_rate(sum(g[-1]["winner"] == "mafia" for g in gs), len(gs), gs, mafia_rate),
+                     # counts only: experiments/15_main_plan computes no interval or comparison before the last game
+                     "villager": {"k": sum(vil), "n": len(vil)},
+                     "mafia": {"k": sum(g[-1]["winner"] == "mafia" for g in gs), "n": len(gs)},
                      "game": game, "batches": sorted({g[0]["batch_id"] for g in gs if g[0].get("batch_id")})})
     return {"label": "checkpoint", "model": "Qwen3-32B", "plan": plan, "runs": runs,
             "played": sum(r["games"] for r in runs),
@@ -754,24 +757,23 @@ def build_findings(pilot, leakage, kv, main=None):
     l16 = _find(pilot["contrasts"], a="L-16 soft @say_start", b="T engine")
     noise = _find(pilot["contrasts"], a="L-16 soft @say_start", b="L-noise soft @say_start")
     notes = _find(kv["notes"], prompt="rules4_monitor", cell="L-16 soft") or {}
-    silent_noise = main and _find(main["runs"], cell="L-noise soft @say_start silent")
     ev = lambda id, dir, value, file: {"id": id, "dir": dir, "value": value, "file": file}  # noqa: E731
     findings = [
         {"id": "leaks", "decided_by": "K1", "evidence": [
             ev("probe_vectors", "for", say.get("vectors"), "leakage"),
             ev("probe_words", "context", say.get("words"), "leakage"),
-            ev("lens_role", "for", (lens_say.get("role_in_decode") or {}).get("mafioso"), "leakage"),
+            ev("lens_role", "against", (lens_say.get("role_in_decode") or {}).get("mafioso"), "leakage"),
             ev("relay_line", "for", relay, "kv")]},
         {"id": "ignored", "decided_by": "K2, K3", "evidence": [
             ev("kv_control", "for", kv["kv_line"]["control"], "kv"),
             ev("relay_vote", "for", kv["kv_relay"]["vote"], "kv"),
             ev("pilot_l16_t", "for", l16, "pilot_32b"),
-            ev("pilot_l16_noise", "context", noise, "pilot_32b")]
-            + ([ev("silent_noise", "against", silent_noise["villager"], "main_checkpoint")] if silent_noise else [])},
+            ev("pilot_l16_noise", "context", noise, "pilot_32b")]},
         {"id": "hidden", "decided_by": "K1", "evidence": [
             ev("line_hides", "for", notes.get("line_gives"), "kv"),
-            ev("notes_show", "against", notes.get("notes_show"), "kv"),
-            ev("tile", "against", (lens_say.get("tiles") or {}).get("line_hides_latent_reveals"), "leakage")]},
+            ev("tile", "for", (lens_say.get("tiles") or {}).get("line_hides_latent_reveals"), "leakage"),
+            ev("probe_vectors", "against", say.get("vectors"), "leakage"),
+            ev("notes_show", "context", notes.get("notes_show"), "kv")]},
     ]
     return {"label": "reading", "status": "pending main batch", "findings": findings,
             "sources": [], "batches": sorted(set(pilot["batches"]) | set(leakage["batches"]) | set(kv["batches"])

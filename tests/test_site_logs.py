@@ -153,3 +153,29 @@ def test_log_requests_are_answered_by_code(question, source):
 
 def test_a_game_step_is_still_a_page_action():
     assert chat.routes.route("Show me the arrest.", {"page": "question", "state": {}})["reason"] == "shown"
+
+
+def test_the_main_batch_gives_counts_and_no_comparison(monkeypatch, tmp_path, mock_game):
+    """experiments/15_main_plan, "Fixed before the run": its comparisons are computed once, on all games. Until then the
+    checkpoint is counts only: no interval, no difference, from the log tools or from the site's compare."""
+    log = tmp_path / site_data.hf_sources()["revision"] / "main" / "games.jsonl"
+    log.parent.mkdir(parents=True)
+    with log.open("w", encoding="utf-8") as f:
+        for seed in (1, 2):
+            for e in mock_game(seed=seed)[1]:
+                f.write(json.dumps({**e, "game_id": f"game-{seed}"}) + "\n")
+    monkeypatch.setattr(site_data, "HF_CACHE", tmp_path)
+    logs._located.cache_clear()
+    logs._games.cache_clear()
+    r = logs.outcome("main", "T")
+    assert r["n"] == 2 and r["lo"] is None and "interval" not in r["text"]
+    assert "error" in logs.compare_runs("main", "T", "T") and "Fixed before the run" in logs.compare_runs("main", "T", "T")["error"]
+
+
+def test_the_sites_compare_gives_no_difference_on_the_checkpoint():
+    runs = [r for r in tools.numbers().values() if r["scene"] == "study" and r["id"].endswith(".villager") and "silent" in r["cell"]]
+    if len(runs) < 2:
+        pytest.skip("the checkpoint is not in this build")
+    r = tools.compare(runs[0]["cell"], runs[1]["cell"], "villager")
+    assert r.get("difference") is None and "no comparison" in r.get("note", "")
+    assert all(rec.get("lo") is None for rec in runs)

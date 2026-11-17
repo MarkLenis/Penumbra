@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FigureState, RoleName, Segmented, Source, Stamp } from "../../shared/components/Bits";
+import { FigureState, RoleName, Segmented, Source } from "../../shared/components/Bits";
 import { PartHead, Scene } from "../components/Scene";
 import { content, fill } from "../content";
 import { useData } from "../data";
@@ -29,7 +29,6 @@ export function Block2Notebooks() {
           <>
             <Curtain game={game} />
             <figcaption>
-              <Stamp kind="demo" />
               <span>{t.caption}</span>
             </figcaption>
             <Source files={game.sources} batches={game.batches}>
@@ -106,7 +105,7 @@ function Curtain({ game }: { game: Game32b }) {
 
       {hid && (
         <p className="nb-count" data-target="count">
-          {fill(t.count, { k: hid.k, n: hid.n })} {hid.read_by_hand && <Stamp kind="byHand" />}
+          {fill(t.count, { k: hid.k, n: hid.n })}
         </p>
       )}
     </div>

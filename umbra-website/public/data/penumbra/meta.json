@@ -44,7 +44,7 @@
     "pilot_32b-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
     "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
    ],
-   "bytes": 3990,
+   "bytes": 3944,
    "label": "reading"
   },
   "game_32b": {
@@ -84,7 +84,7 @@
     "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced",
     "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced"
    ],
-   "bytes": 22101,
+   "bytes": 22098,
    "label": "pilot"
   },
   "main_checkpoint": {
@@ -99,7 +99,7 @@
     "main-T-rules4-nothink-qwen-rtlatent-balanced",
     "main-T-rules4-nothink-qwen-rtlatent-silentdet-balanced"
    ],
-   "bytes": 103678,
+   "bytes": 102352,
    "label": "checkpoint"
   },
   "models": {
@@ -183,7 +183,7 @@
     "pilot_32b-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
     "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
    ],
-   "bytes": 5466,
+   "bytes": 5463,
    "label": "pilot"
   },
   "prompts": {

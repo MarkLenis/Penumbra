@@ -243,6 +243,11 @@ def get_game(source, game_id=None, index=None, cell=None):
             "note": NOTE, "from": _from(source), "link": link(source, cell_of(start))}
 
 
+# Logs whose analysis was fixed before the run and is computed once, on all games: counts only, no interval and no
+# comparison until then (experiments/15_main_plan, "Fixed before the run").
+PREREGISTERED = {"main": "experiments/15_main_plan/README.md, \"Fixed before the run\": the comparisons are computed once, on all games"}
+
+
 def _rate_record(source, cell, measure, gs):
     stat = villager_accuracy if measure == "villager" else mafia_rate
     if measure == "villager":
@@ -250,7 +255,7 @@ def _rate_record(source, cell, measure, gs):
         n = sum(1 for g in gs for e in g if e["type"] == "vote" and e["role"] == "villager")
     else:
         k, n = sum(g[-1]["winner"] == "mafia" for g in gs), len(gs)
-    r = site_data.boot_rate(k, n, gs, stat)
+    r = site_data.boot_rate(k, n, gs, stat) if source not in PREREGISTERED else {"k": k, "n": n, "lo": None, "hi": None}
     s = SOURCES[source]
     return {"id": f"log.{source}.{site_data_slug(cell)}.{measure}", "what": f"{MEASURES[measure]} on {cell} ({s['what']}; computed from the log)",
             "text": _rate_text(r), "k": r["k"], "n": r["n"], "lo": r["lo"], "hi": r["hi"], "label": s["label"], "model": s["model"],
@@ -299,6 +304,9 @@ def compare_runs(source, a, b, measure="villager"):
         return bad
     if measure not in MEASURES:
         return {"error": f"measure must be one of {list(MEASURES)}"}
+    if source in PREREGISTERED:
+        return {"error": f"no comparison is computed on {source!r} before all its games are played ({PREREGISTERED[source]}); "
+                         "outcome gives each run's counts"}
     ga, gb = _pick(source, a), _pick(source, b)
     if not ga or not gb:
         return {"error": f"both runs must be in {source!r}", "cells": _cells(source)}
