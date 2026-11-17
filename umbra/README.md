@@ -101,7 +101,7 @@ exists so far:
 | `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `audit`, `scan`, `mask`, `report`, `serve`, `mcp` |
 | `service.py` | `Workspace`: a folder of runs, the checks run on them and their saved reports; background jobs. Shared by the MCP server and the HTTP service; run IDs and report names are checked against the disk |
 | `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
-| `server.py` | `umbra serve`: the light local HTTP service (standard library only) behind the site's audit page; listens on 127.0.0.1, CORS only for pages on localhost |
+| `server.py` | `umbra serve`: the light local HTTP service (standard library only) behind the site's audit page and app (`umbra-website/umbra-app.html`); listens on 127.0.0.1, CORS only for pages on localhost |
 | `synthetic.py` | Synthetic twins: the mock data source for tests |
 | `bench/kv_line.py` | Recomputes the reader numbers of `sources/kv_reader/results.txt` and checks them |
 
@@ -123,7 +123,7 @@ umbra import-penumbra --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl
 umbra audit runs/kv_line                           # runs/kv_line/reports/audit.json and .html (about 40 s)
 umbra scan runs/kv_line                            # a status for every message
 umbra mask runs/kv_line --method erase --k 1       # residual-leak report (about 2 min); also reencode, cut
-umbra serve --runs runs                            # http://127.0.0.1:8765/api/health; the site's audit page talks to it
+umbra serve --runs runs                            # http://127.0.0.1:8765/api/health; the site's audit page and app talk to it
 umbra mcp --runs runs                              # MCP over stdio; Claude Code: claude mcp add umbra -- umbra mcp --runs <runs>
 ```
 

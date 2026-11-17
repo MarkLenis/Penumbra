@@ -11,6 +11,7 @@ import { Intro } from "./pages/Intro";
 import { ScenePage } from "./pages/ScenePage";
 import { Umbra } from "./pages/Umbra";
 import { AuditPage } from "./umbra/AuditPage";
+import { UmbraApp } from "./umbra/app/App";
 import { SCENES } from "./scenes";
 import type { SceneId } from "./scenes";
 import "./theme/tokens.css";
@@ -25,6 +26,7 @@ function Page() {
   if (page === "penumbra") return <Home />;
   if (page === "umbra") return <Umbra />;
   if (page === "umbra-audit") return <AuditPage />;
+  if (page === "umbra-app") return <UmbraApp />;
   return <Intro />;
 }
 
@@ -32,8 +34,12 @@ function Page() {
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <Page />
-    <Spotlight />
-    <TourBar page={page} />
-    <Ask page={page} />
+    {page !== "umbra-app" && (
+      <>
+        <Spotlight />
+        <TourBar page={page} />
+        <Ask page={page} />
+      </>
+    )}
   </StrictMode>,
 );

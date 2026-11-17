@@ -304,7 +304,10 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research), Umbra (the product) and one page per scene. public/data/ holds the JSON that analysis/site_data.py builds from the logs;
                            readings.json the counts read by hand; src/umbra/ and umbra-audit.html: Umbra's audit page
-                           (talks to umbra serve, else shows public/data/umbra/audit_kv_line.json)
+                           (talks to umbra serve, else shows public/data/umbra/audit_kv_line.json); src/umbra/app/
+                           and umbra-app.html: Umbra's app, the "Umbra Chain v2" design (a run as a chain of places,
+                           the checks of a place, readers, reports; umbra serve, else the recorded runs in
+                           public/data/umbra/: kv_line, certificates, kv_relay, latent_16)
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
 CLAUDE.md                  what Claude Code loads at the start of a session; points here
@@ -392,7 +395,7 @@ cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)
 umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run
 umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line --method erase  # reports in <runs>/kv_line/reports/ (JSON and HTML)
-umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page uses it)
+umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page and app use it)
 umbra mcp --runs <runs>                            # Umbra's checks as an MCP server over stdio (claude mcp add umbra -- umbra mcp --runs <runs>)
 ```
 

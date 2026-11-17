@@ -675,6 +675,7 @@
       }
     ],
     "audit": "Open the audit (version 0.1)",
+    "app": "Open the app (version 0.1)",
     "back": "Read the research behind it"
   },
   "tour": {

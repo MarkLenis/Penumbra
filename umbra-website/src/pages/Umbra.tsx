@@ -29,6 +29,9 @@ export function Umbra() {
             ))}
           </ul>
           <p>
+            <a className="btn umbra-back" href="./umbra-app.html">
+              {t.app} →
+            </a>{" "}
             <a className="btn umbra-back" href="./umbra-audit.html">
               {t.audit} →
             </a>

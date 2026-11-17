@@ -28,6 +28,7 @@ Needs Node 20 or newer. The built site works from any folder (`base: "./"`), so 
 | `penumbra.html` | the research: the opening, the four tours, and the nine scenes as blocks |
 | `umbra.html` | the product: what it will be (to be done) |
 | `umbra-audit.html` | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
+| `umbra-app.html` | Umbra's app (version 0.1), the "Umbra Chain v2" design: runs as chains of places, the checks of each place, readers, reports; `umbra serve` or the recorded runs |
 | `game.html` | 1. The game |
 | `notebooks.html` | 2. Two notebooks |
 | `model.html` | 3. Choosing the model |
@@ -59,6 +60,28 @@ The page lists the runs of the workspace, starts an audit (a background job on t
 `#api=<address>` points it at another port. Without the service it shows `public/data/umbra/audit_kv_line.json`,
 the audit of the KV-line pilot that `umbra audit` wrote (stamped as a record). The service answers pages on localhost
 and 127.0.0.1 only, so the built site on another host shows the record.
+
+## Umbra's app
+
+`umbra-app.html` is Umbra's app, built from the "Umbra Chain v2" design of Claude Design (code in `src/umbra/app/`).
+A run is a chain of places (sender, receiver, next message); a place has a status (reads, not read by this reader,
+not checked; never "safe") and the strongest reader there. Under the chain are the checks of the picked place: Audit,
+Scan, Decode, Compare, Lie (locked), and to protect it Mask, Relay, Verify. Beside the runs: Overview, Readers,
+Reports, Connect, Settings, the message screen of an edge, and the ⌘K palette.
+
+```
+cd umbra && pip install -e . && umbra synthetic --out runs/syn && umbra serve --runs runs   # http://127.0.0.1:8765
+cd umbra-website && npm run dev                                                           # http://localhost:5173/umbra-app.html
+```
+
+With the service, the app lists its runs and reports and starts audit, scan and mask as background jobs (Run again,
+Scan the chain, Run mask, New check); the address is in Settings or the hash (`#api=<address>`). Without it, the app
+shows the recorded runs: `kv_line.json` and `certificates.json` (the KV-line pilot, written by `umbra demo` on branch
+`umbra-demo`), `kv_relay.json` (the KV relay's report) and `latent_16.json` (the 32B pilot's L-16 soft cell, copied by
+hand from Penumbra's reports, sources in the file). What version 0.1 does not do (decode on the service, compare,
+relay with a mask, seals, canaries, import from the page) shows as a switched-off button marked `0.2`. Code layout:
+`model.ts` (runs and places from the reports), `data.ts` (service or record), `context.ts` (state in the hash),
+`ui.tsx` and `chain.css` (the pieces and the tokens), `run/` (the chain and the tabs), `screens/`, `modals/`.
 
 ## The guide and the MCP server
 

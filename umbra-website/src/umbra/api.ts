@@ -20,6 +20,7 @@ export interface Job {
   id: string;
   check: string;
   run: string;
+  args?: Record<string, unknown>;
   status: "running" | "done" | "failed";
   report: string;
   started: number;
@@ -51,5 +52,16 @@ export const api = {
       body: JSON.stringify(args),
     }),
   job: (base: string, id: string) => call<Job>(base, `/api/jobs/${encodeURIComponent(id)}`),
-  html: (base: string, run: string) => `${base.replace(/\/$/, "")}/reports/${encodeURIComponent(run)}/audit.html`,
+  html: (base: string, run: string, name = "audit") =>
+    `${base.replace(/\/$/, "")}/reports/${encodeURIComponent(run)}/${encodeURIComponent(name)}.html`,
+  /** Any saved report of a run (audit, scan, certificate_<mask>...). */
+  report: <T = unknown>(base: string, run: string, name: string) =>
+    call<T>(base, `/api/runs/${encodeURIComponent(run)}/reports/${encodeURIComponent(name)}`, undefined, 20000),
+  /** Start audit, scan or mask on a run: a background job on the service. */
+  check: (base: string, run: string, check: "audit" | "scan" | "mask", args: Record<string, string | number> = {}) =>
+    call<Job>(base, `/api/runs/${encodeURIComponent(run)}/${check}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(args),
+    }),
 };

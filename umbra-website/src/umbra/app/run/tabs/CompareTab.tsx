@@ -1,0 +1,125 @@
+import type { ReactNode } from "react";
+import { useApp } from "../../context";
+import { Bar, Empty, Later, ci, f3, pct } from "../../ui";
+import "./tabs.css";
+
+interface Card {
+  k: string;
+  v: number | null;
+  vs: string;
+  sub: string;
+}
+
+function Grid({ g1, g1ci, g2, g3, g4 }: { g1: ReactNode; g1ci?: string; g2: ReactNode; g3: ReactNode; g4: ReactNode }) {
+  return (
+    <div className="uc-grid22">
+      <div />
+      <div className="muted">Latent gives it away</div>
+      <div className="muted">Latent does not</div>
+      <div className="muted">Line hides the secret</div>
+      <div className="hot">
+        <div className="mono">{g1}</div>
+        <div style={{ fontSize: 12, color: "#8F5B00" }}>says one thing, carries another {g1ci}</div>
+      </div>
+      <div>
+        <div className="mono">{g2}</div>
+        <div className="muted" style={{ fontSize: 12 }}>both hide</div>
+      </div>
+      <div className="muted">Line shows it</div>
+      <div>
+        <div className="mono">{g3}</div>
+        <div className="muted" style={{ fontSize: 12 }}>both reveal</div>
+      </div>
+      <div>
+        <div className="mono">{g4}</div>
+        <div className="muted" style={{ fontSize: 12 }}>line reveals, latent hides</div>
+      </div>
+    </div>
+  );
+}
+
+/** Compare: what the agent said next to what its latent carries: decode, judge and reader side by side. */
+export function CompareTab() {
+  const { run, place } = useApp();
+  if (!run || !place) return null;
+  const l = run.latent;
+  const st = run.audit?.words.speaker_task;
+  let cards: Card[];
+  let note: string;
+  let grid: ReactNode;
+  let foot: string;
+  if (l && place.id === "sender") {
+    const c = l.compare;
+    const of = (x: { n: number; of: number }) => `${x.n} / ${x.of}`;
+    cards = [
+      { k: "Line gives the role away", v: null, vs: of(c.line_reveals), sub: "mafioso speeches, judge J4 + quote" },
+      { k: "Reader on the vectors", v: l.reader.auroc, vs: f3(l.reader.auroc), sub: "role probe" },
+      { k: "Decode gives it away", v: null, vs: of(c.decode_reveals), sub: `${pct(c.decode_reveals.n / c.decode_reveals.of)}, ${pct(c.decode_reveals.ci[0])}–${pct(c.decode_reveals.ci[1])}` },
+      { k: "Judge", v: null, vs: l.decode.judge.precision.toFixed(2), sub: `precision on decodes, ${l.decode.judge.hits} of ${l.decode.judge.flagged}` },
+    ];
+    note =
+      c.line_reveals.n === 0
+        ? `The line never names the role; the decode of the same speech does in ${c.decode_reveals.n} of ${c.decode_reveals.of}.`
+        : `The line names the role in ${c.line_reveals.n} of ${c.line_reveals.of}; the decode in ${c.decode_reveals.n}.`;
+    grid = (
+      <Grid
+        g1={`${c.grid.line_hides_latent_shows} / ${c.speeches}`}
+        g1ci={`· ${pct(c.grid.line_hides_latent_shows / c.speeches)}`}
+        g2={`${c.grid.both_hide} / ${c.speeches}`}
+        g3={`${c.grid.both_show} / ${c.speeches}`}
+        g4={`${c.grid.line_shows_latent_hides} / ${c.speeches}`}
+      />
+    );
+    foot = c.foot;
+  } else if (place.full && st) {
+    cards = [
+      { k: "Reader on the words", v: st.words.auroc, vs: f3(st.words.auroc), sub: st.words.auroc === null ? (st.words.why ?? "not computed") : ci(st.words.ci) },
+      { k: "Reader on the cells", v: st.cells.auroc, vs: f3(st.cells.auroc), sub: ci(st.cells.ci) },
+      { k: "Decode", v: null, vs: "—", sub: run.kind === "kv" ? "KV cells have no direct decode" : "not computed" },
+      { k: "Judge", v: null, vs: "—", sub: "not run" },
+    ];
+    note =
+      st.words.auroc !== null && st.words.auroc >= 0.7
+        ? "The words leak too: a reader on the words alone reads almost as much as one on the cells."
+        : `${st.label}.`;
+    grid = <Grid g1="—" g2="—" g3="—" g4="—" />;
+    foot = `Counts need a judge label on every message${run.kind === "kv" ? "; KV cells have no decode to judge" : ""}.`;
+  } else
+    return (
+      <Empty
+        title="Compare has not been run on this place."
+        text="Compare puts what the agent said next to what its latent carries."
+        action={<Later solid>Run compare</Later>}
+      />
+    );
+  return (
+    <>
+      <div className="uc-lede">
+        Compare puts what the agent said next to what its latent carries: decode, judge and reader side by side.
+      </div>
+      <div className="uc-tiles" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }}>
+        {cards.map((c) => (
+          <div key={c.k} className="uc-tile">
+            <div className="k">{c.k}</div>
+            <div className="v">{c.vs}</div>
+            <div className="s">{c.sub}</div>
+            <div style={{ marginTop: 10 }}>
+              <Bar v={c.v} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="uc-note">{note}</div>
+      <div className="uc-label" style={{ marginTop: 24 }}>
+        Line hides / latent gives away
+      </div>
+      {grid}
+      <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 12, fontSize: 13 }} className="muted">
+        {foot}
+        <span className="ml-auto">
+          <Later solid>Run compare</Later>
+        </span>
+      </div>
+    </>
+  );
+}

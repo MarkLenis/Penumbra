@@ -1,0 +1,180 @@
+// Where the app's runs come from. With `umbra serve` running on this machine (default http://127.0.0.1:8765) the
+// runs and reports of its workspace, and checks start there as background jobs. Without it, the recorded runs in
+// public/data/umbra/: the KV-line pilot (kv_line.json and certificates.json, written by `umbra demo`), the KV relay
+// (kv_relay.json) and the 32B pilot's L-16 soft cell (latent_16.json, copied by hand from Penumbra's reports).
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, type Job, type RunInfo } from "../api";
+import type { Audit, Certificate, Certificates, KvLine, KvRelay } from "../types";
+import { runFromAudit, runFromLatent, runFromRelay, scanFromKvLine, scanFromReport, type Latent16, type Run, type Source } from "./model";
+
+export type Conn = "checking" | "up" | "down";
+
+async function file<T>(name: string): Promise<T> {
+  const r = await fetch(`${import.meta.env.BASE_URL}data/umbra/${name}.json`);
+  if (!r.ok) throw new Error(`${name}.json: ${r.status}`);
+  return r.json() as Promise<T>;
+}
+
+export async function loadRecord(): Promise<Run[]> {
+  const [kv, certs, relay, latent] = await Promise.all([
+    file<KvLine>("kv_line"),
+    file<Certificates>("certificates"),
+    file<KvRelay>("kv_relay"),
+    file<Latent16>("latent_16"),
+  ]);
+  const mine = Object.fromEntries(Object.entries(certs.certificates).filter(([, c]) => c.run === kv.run));
+  const kvRun = runFromAudit(
+    {
+      id: kv.run,
+      source: "record",
+      messages: kv.audit.messages,
+      games: kv.info.games,
+      model: kv.info.model,
+      kind: kv.info.kind,
+      stamp: kv.stamp,
+      pairs: Object.keys(kv.info.pairs),
+      reports: ["audit", "scan", ...Object.keys(mine)],
+    },
+    kv.audit,
+    scanFromKvLine(kv),
+    mine,
+  );
+  return [kvRun, runFromRelay(relay), runFromLatent(latent)];
+}
+
+async function loadLiveRun(base: string, info: RunInfo): Promise<Run> {
+  const has = (n: string) => info.reports.includes(n);
+  const get = <T,>(n: string) => (has(n) ? api.report<T>(base, info.id, n).catch(() => undefined) : Promise.resolve(undefined));
+  const certNames = info.reports.filter((r) => r.startsWith("certificate_"));
+  const [audit, scan, ...certs] = await Promise.all([
+    get<Audit>("audit"),
+    get<Parameters<typeof scanFromReport>[0]>("scan"),
+    ...certNames.map((n) => get<Certificate>(n)),
+  ]);
+  const certMap: Record<string, Certificate> = {};
+  certNames.forEach((n, i) => {
+    const c = certs[i];
+    if (c) certMap[n] = c;
+  });
+  return runFromAudit(
+    { id: info.id, source: "live", messages: info.messages, games: info.games, model: info.model, stamp: info.stamp, pairs: info.pairs, reports: info.reports },
+    audit,
+    scan ? scanFromReport(scan) : undefined,
+    certMap,
+  );
+}
+
+export async function loadLive(base: string): Promise<Run[]> {
+  const infos = await api.runs(base);
+  return Promise.all(infos.map((i) => loadLiveRun(base, i)));
+}
+
+export interface Workspace {
+  source: Source;
+  conn: Conn;
+  base: string;
+  version: string | null;
+  runs: Run[];
+  ready: boolean;
+  error: string | null;
+  jobs: Job[];
+  /** Check the service again and reload its runs. */
+  reload: () => void;
+  /** Start a check on the service; resolves when the job is done (or failed). */
+  start: (run: string, check: "audit" | "scan" | "mask", args?: Record<string, string | number>) => Promise<Job | null>;
+  running: (run: string, check: string) => Job | undefined;
+}
+
+/** `want` "auto" uses the service when it answers; "record" always shows the recorded runs. */
+export function useWorkspace(base: string, want: "auto" | "record"): Workspace {
+  const [conn, setConn] = useState<Conn>("checking");
+  const [version, setVersion] = useState<string | null>(null);
+  const [live, setLive] = useState<Run[] | null>(null);
+  const [record, setRecord] = useState<Run[] | null>(null);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => {
+    loadRecord().then(setRecord, (e: unknown) => setError(`Could not read the recorded runs: ${String(e)}`));
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    setConn((c) => (c === "up" ? c : "checking"));
+    (async () => {
+      try {
+        const h = await api.health(base);
+        if (!alive) return;
+        setVersion(h.version);
+        const runs = await loadLive(base);
+        if (!alive) return;
+        setLive(runs);
+        setConn("up");
+        setError(null);
+      } catch {
+        if (alive) {
+          setConn("down");
+          setLive(null);
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [base, tick]);
+
+  useEffect(
+    () => () => {
+      timers.current.forEach((t) => clearInterval(t));
+    },
+    [],
+  );
+
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+
+  const start = useCallback(
+    async (run: string, check: "audit" | "scan" | "mask", args: Record<string, string | number> = {}) => {
+      setError(null);
+      try {
+        const j = await api.check(base, run, check, args);
+        setJobs((js) => [j, ...js.filter((x) => x.id !== j.id)]);
+        return await new Promise<Job | null>((resolve) => {
+          const t = window.setInterval(async () => {
+            try {
+              const next = await api.job(base, j.id);
+              setJobs((js) => js.map((x) => (x.id === next.id ? next : x)));
+              if (next.status !== "running") {
+                clearInterval(t);
+                if (next.status === "failed") setError(`${check} on ${run} failed: ${next.error}`);
+                setTick((k) => k + 1);
+                resolve(next);
+              }
+            } catch (e) {
+              clearInterval(t);
+              setError(String(e));
+              resolve(null);
+            }
+          }, 1000);
+          timers.current.push(t);
+        });
+      } catch (e) {
+        setError(`Could not start ${check}: ${e instanceof Error ? e.message : String(e)}`);
+        return null;
+      }
+    },
+    [base],
+  );
+
+  const running = useCallback(
+    (run: string, check: string) => jobs.find((j) => j.status === "running" && j.run === run && j.check === check),
+    [jobs],
+  );
+
+  const source: Source = want === "record" || conn !== "up" ? "record" : "live";
+  const runs = (source === "live" ? live : record) ?? [];
+  const ready = source === "live" ? live !== null : record !== null;
+  return { source, conn, base, version, runs, ready, error, jobs, reload, start, running };
+}
