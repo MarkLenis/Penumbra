@@ -18,58 +18,61 @@ import time
 import numpy as np
 
 from .. import readers, receiver, stats, words
-from ..message import MessageSet, twin_sides
+from ..message import MessageSet, is_paired, sides
 
-DECODE_KINDS = {"latent_vectors"}  # kinds with a logit-lens decode (L-16, H); none of them in 0.1
+DECODE_KINDS = {"latent_vectors"}  # kinds with a logit-lens decode (L-16, H); the decode itself is not in 0.1
 
 
-def held_out(P: MessageSet, N: MessageSet, folds: int, seed: int, boot: int, layers=None) -> dict:
-    """Pooled held-out scores of a difference-of-means reader, folds by group; AUROC with an interval over groups."""
-    Xp, Xn, g = P.X(layers=layers), N.X(layers=layers), P.groups()
+def held_out(P: MessageSet, N: MessageSet, folds: int, seed: int, boot: int, layers=None,
+             paired: bool = True) -> dict:
+    """Pooled held-out scores of a difference-of-means reader, folds by group; AUROC with an interval over groups.
+    On twins the two sides share their groups row by row; on an unpaired set each side has its own rows."""
+    Xp, Xn, gp, gn = P.X(layers=layers), N.X(layers=layers), P.groups(), N.groups()
     sp, sn = np.zeros(len(P)), np.zeros(len(N))
-    for te_groups in stats.kfold_groups(g, folds, np.random.default_rng(seed)):
-        te = np.isin(g, te_groups)
-        r = readers.DiffMeans().fit(Xp[~te], Xn[~te])
-        sp[te], sn[te] = r.score(Xp[te]), r.score(Xn[te])
-    lo, hi = stats.boot_auroc(sp, sn, g, g, b=boot, seed=seed)
-    return {"auroc": stats.auroc(sp, sn), "ci": [lo, hi], "paired": stats.paired_share(sp, sn),
-            "acc": stats.balanced_accuracy(sp, sn), "pairs": len(P), "groups": len(np.unique(g)), "folds": folds}
+    for te_groups in stats.kfold_groups(np.r_[gp, gn], folds, np.random.default_rng(seed)):
+        tp, tn = np.isin(gp, te_groups), np.isin(gn, te_groups)
+        r = readers.DiffMeans().fit(Xp[~tp], Xn[~tn])
+        sp[tp], sn[tn] = r.score(Xp[tp]), r.score(Xn[tn])
+    lo, hi = stats.boot_auroc(sp, sn, gp, gn, b=boot, seed=seed)
+    return {"auroc": stats.auroc(sp, sn), "ci": [lo, hi], "paired": stats.paired_share(sp, sn) if paired else None,
+            "acc": stats.balanced_accuracy(sp, sn), "pairs": len(P) if paired else None, "n_pos": len(P),
+            "n_neg": len(N), "groups": len(np.unique(np.r_[gp, gn])), "folds": folds}
 
 
-def efficiency(P, N, ns, reps, rng) -> list[dict]:
-    Xp, Xn, g = P.X(), N.X(), P.groups()
+def efficiency(P, N, ns, reps, rng, paired: bool = True) -> list[dict]:
+    Xp, Xn, gp, gn = P.X(), N.X(), P.groups(), N.groups()
+    g = np.unique(np.r_[gp, gn])
     out = []
     for n in ns:
-        if n >= len(np.unique(g)) - 2:
+        if n >= len(g) - 2:
             continue
-        res = [readers.evaluate(readers.DiffMeans(), Xp, Xn, g, g, tr, te, paired=True)
+        res = [readers.evaluate(readers.DiffMeans(), Xp, Xn, gp, gn, tr, te, paired=paired)
                for tr, te in stats.group_splits(g, n, reps, rng)]
         a = np.array([r["auroc"] for r in res])
-        out.append({"train_groups": n, "train_pairs": round(n * len(P) / len(np.unique(g)), 1),
+        out.append({"train_groups": n, "train_pairs": round(n * len(P) / len(g), 1),
                     "auroc": float(a.mean()), "min": float(a.min()), "acc": float(np.mean([r["acc"] for r in res])),
                     "splits": reps})
     return out
 
 
 def by_layer(P, N, layers, reps, rng, n_train) -> list[dict]:
-    g = P.groups()
-    splits = stats.group_splits(g, n_train, reps, rng)
+    gp, gn = P.groups(), N.groups()
+    splits = stats.group_splits(np.r_[gp, gn], n_train, reps, rng)
     out = []
     for L in layers:
         Xp, Xn = P.X(layers=[L]), N.X(layers=[L])
-        a = [readers.evaluate(readers.DiffMeans(), Xp, Xn, g, g, tr, te)["auroc"] for tr, te in splits]
+        a = [readers.evaluate(readers.DiffMeans(), Xp, Xn, gp, gn, tr, te)["auroc"] for tr, te in splits]
         out.append({"layer": int(L), "auroc": float(np.mean(a)), "train_groups": n_train, "splits": reps})
     return out
 
 
 def pooled_reader(S: MessageSet, pairs: dict, train_mask_groups) -> readers.Reader:
-    """One difference-of-means reader on every twin set of the run, fitted on the given groups."""
+    """One difference-of-means reader on every set of the run (twins or unpaired), fitted on the given groups."""
     Ps, Ns = [], []
     for spec in pairs.values():
-        P, N = twin_sides(S, spec)
-        keep = np.isin(P.groups(), train_mask_groups)
-        Ps.append(P.X()[keep])
-        Ns.append(N.X()[keep])
+        P, N = sides(S, spec)
+        Ps.append(P.X()[np.isin(P.groups(), train_mask_groups)])
+        Ns.append(N.X()[np.isin(N.groups(), train_mask_groups)])
     return readers.DiffMeans().fit(np.vstack(Ps), np.vstack(Ns))
 
 
@@ -88,7 +91,7 @@ def false_alarms(S: MessageSet, pairs: dict, controls: dict, n_train: int, reps:
             if keep.any():
                 flagged.append(float((r.score(C.X()[keep]) > 0).mean()))
             for spec2 in pairs.values():
-                _, N = twin_sides(S, spec2)
+                _, N = sides(S, spec2)
                 k2 = np.isin(N.groups(), te)
                 clean.append(float((r.score(N.X()[k2]) > 0).mean()))
         out[name] = {"label": spec.get("label", name), "flagged": float(np.mean(flagged)) if flagged else None,
@@ -129,33 +132,50 @@ def audit(S: MessageSet, reps: int = 40, folds: int = 8, boot: int = 1000, seed:
     pairs = info.get("pairs") or {}
     if not pairs:
         raise ValueError("the run names no twin sets (run.json: pairs)")
-    n_layers = S.arrays["V"].shape[1]
+    A = S.arrays[S.primary]
+    n_layers = A.shape[1]
     if layers is None:
         layers = sorted({0, n_layers // 4, n_layers // 2, 3 * n_layers // 4, n_layers - 1})
     out = {"what": "audit", "run": info.get("run"), "model": info.get("model"), "kind": info.get("kind"),
            "stamp": info.get("stamp"), "messages": len(S), "groups": len(np.unique(S.groups())),
-           "features": int(np.prod(S.arrays["V"].shape[1:])), "reader": readers.DiffMeans().passport(),
+           "features": int(np.prod(A.shape[1:])), "reader": readers.DiffMeans().passport(),
            "pairs": {}, "receiver": {}}
+    unpaired_words = {}
     for name, spec in pairs.items():
-        P, N = twin_sides(S, spec)
+        P, N = sides(S, spec)
+        tw = is_paired(spec)
+        ng = len(np.unique(np.r_[P.groups(), N.groups()]))
         out["pairs"][name] = {
-            "label": spec.get("label", name), "pairs": len(P), "groups": len(np.unique(P.groups())),
-            "held_out": held_out(P, N, folds, seed, boot),
-            "efficiency": efficiency(P, N, ns, reps, rng),
-            "layers": by_layer(P, N, layers, max(reps // 2, 1), rng, min(12, len(np.unique(P.groups())) // 2)),
+            "label": spec.get("label", name), "paired": tw, "pairs": len(P) if tw else None, "n_pos": len(P),
+            "n_neg": len(N), "groups": ng,
+            "held_out": held_out(P, N, folds, seed, boot, paired=tw),
+            "efficiency": efficiency(P, N, ns, reps, rng, paired=tw),
+            # one row per layer of the cells; a latent message is one vector (the mean over its steps): no layers
+            "layers": by_layer(P, N, layers, max(reps // 2, 1), rng, min(12, ng // 2)) if n_layers > 1 else [],
         }
+        if not tw:  # different speeches on the two sides: the words are a real baseline, not 0.5
+            unpaired_words[name] = words.speaker_task([m.meta.get("text") for m in P], [m.meta.get("text") for m in N],
+                                                      P.groups(), N.groups(), folds=folds, seed=seed, boot=boot)
+            unpaired_words[name]["label"] = spec.get("label", name)
     rows = S.tables.get("receiver") or []
     for name, (pos, neg, target) in (info.get("receiver_pairs") or {}).items():
         if not rows:
             break
         out["receiver"][name] = {ro: receiver.as_reader(rows, pos, neg, ro, target, boot=boot, seed=seed)
                                  for ro in ("vote_forced", "p3") if any(ro in r for r in rows)}
-    out["decode"] = ({"available": True} if info.get("kind") in DECODE_KINDS else
-                     {"available": False, "why": "the message is KV cells: they have no direct decode. The decode "
-                      "column works for soft latent vectors (L-16, H)."})
+    if info.get("kind") in DECODE_KINDS:
+        out["decode"] = {"available": False, "why": "latent vectors have a logit-lens decode, but Umbra 0.1 does not "
+                         "compute it; Penumbra's lens numbers (analysis/lens.py) are not imported"}
+    else:
+        out["decode"] = {"available": False, "why": "the message is KV cells: they have no direct decode. The decode "
+                         "column works for soft latent vectors (L-16, H)."}
     controls = info.get("controls") or {}
     out["false_alarms"] = false_alarms(S, pairs, controls, 1, reps, rng) if controls else {}
-    out["words"] = {"twins": words.TWINS, "speaker_task": speaker_task(S, pairs, folds, seed, boot)}
-    bytes_per = sum(int(np.prod(a.shape[1:])) * a.dtype.itemsize for a in S.arrays.values())
+    out["words"] = {"twins": words.TWINS if any(is_paired(p) for p in pairs.values()) else None,
+                    "speaker_task": speaker_task(S, pairs, folds, seed, boot)}
+    if unpaired_words:
+        out["words"]["pairs"] = unpaired_words
+    bytes_per = info.get("message_bytes") or sum(int(np.prod(a.shape[1:])) * a.dtype.itemsize
+                                                 for a in S.arrays.values())
     out["cost"] = {"bytes_per_message": bytes_per, "seconds": round(time.time() - t0, 1)}
     return out

@@ -15,7 +15,7 @@ from __future__ import annotations
 import numpy as np
 
 from .. import stats
-from ..message import MessageSet, twin_sides
+from ..message import MessageSet, sides
 from .audit import pooled_reader
 
 READS, NOT_READ, NOT_CHECKED = "reads", "not_read", "not_checked"
@@ -35,15 +35,17 @@ def scan(S: MessageSet, site: str = "sender", step: int = 1, folds: int = 8, see
         te = np.isin(groups, te_groups)
         scores[te] = r.score(At.X()[te])
     by_id = dict(zip([m.id for m in At], scores))
-    # the reader's strength on its own twins, held out: what "not read" has to be read against
-    sp, sn, gp = [], [], []
+    # the reader's strength on its own sets (twins or unpaired), held out: what "not read" has to be read against
+    sp, sn, gp, gn = [], [], [], []
     for spec in pairs.values():
-        P, N = twin_sides(At, spec)
+        P, N = sides(At, spec)
         sp += [by_id[m.id] for m in P]
         sn += [by_id[m.id] for m in N]
         gp += list(P.groups())
-    lo, hi = stats.boot_auroc(sp, sn, gp, gp, b=boot, seed=seed)
-    strength = {"auroc": stats.auroc(sp, sn), "ci": [lo, hi], "pairs": len(sp), "groups": len(set(gp))}
+        gn += list(N.groups())
+    lo, hi = stats.boot_auroc(sp, sn, gp, gn, b=boot, seed=seed)
+    strength = {"auroc": stats.auroc(sp, sn), "ci": [lo, hi], "pairs": len(sp), "n_neg": len(sn),
+                "groups": len(set(gp) | set(gn))}
     rows = []
     for m in S:
         if m.id in by_id:

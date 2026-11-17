@@ -41,6 +41,7 @@ export function Sidebar() {
                   className={"uc-nav-i uc-nav-run" + (open ? " lit" : "")}
                   onClick={() => openRun(r.id, 0, "Audit")}
                   aria-expanded={open}
+                  title={r.id}
                 >
                   <span className="caret">{open ? "▾" : "▸"}</span>
                   <span className="mono">{r.id}</span>

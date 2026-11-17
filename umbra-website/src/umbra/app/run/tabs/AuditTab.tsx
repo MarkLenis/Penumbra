@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Audit, AuditPair } from "../../../types";
+import { setSize, wordsOf, type Audit, type AuditPair } from "../../../types";
 import { useApp } from "../../context";
 import { primaryReceiver, statusOf, trainedReader, type Run, type S } from "../../model";
 import { Bar, Btn, Empty, Glyph, ci, f3, pct } from "../../ui";
@@ -69,7 +69,7 @@ function lanes(a: Audit): Lane[] {
       v: trained,
       lo: best?.held_out.ci[0] ?? null,
       hi: best?.held_out.ci[1] ?? null,
-      on: best ? `${best.pairs} pairs` : "",
+      on: best ? setSize(best) : "",
     },
     {
       n: "Receiver",
@@ -79,7 +79,10 @@ function lanes(a: Audit): Lane[] {
       hi: rec?.auroc_ci?.[1] ?? null,
       on: rec ? `${rec.groups} games` : "not computed",
     },
-    { n: "Words", s: "not_read", v: a.words.twins.auroc, lo: null, hi: null, on: "by construction" },
+    (() => {
+      const w = wordsOf(a);
+      return { n: "Words", s: w.real ? statusOf(w.v) : "not_read", v: w.v, lo: w.ci?.[0] ?? null, hi: w.ci?.[1] ?? null, on: w.on };
+    })(),
     {
       n: "Decode",
       s: "not_checked",
@@ -106,13 +109,21 @@ function detail(a: Audit, reader: string): DetailRow[] {
       variant: `difference of means, set ${pair}`,
       v: p.held_out.auroc,
       ci: ci(p.held_out.ci),
-      on: `${p.pairs} pairs, ${p.groups} games`,
+      on: `${setSize(p)}, ${p.groups} games`,
     }));
   if (reader === "Decode")
     return [{ variant: "logit lens", v: null, ci: "not computed", on: a.decode.why ?? "" }];
   const st = a.words.speaker_task;
   return [
-    { variant: "words of the twin pairs", v: a.words.twins.auroc, ci: "by construction", on: "the same tokens on both sides" },
+    ...(a.words.twins
+      ? [{ variant: "words of the twin pairs", v: a.words.twins.auroc, ci: "by construction", on: "the same tokens on both sides" }]
+      : []),
+    ...Object.entries(a.words.pairs ?? {}).map(([pair, w]) => ({
+      variant: `words of the same speeches, set ${pair}`,
+      v: w.auroc,
+      ci: w.auroc === null ? "not computed" : ci(w.ci),
+      on: w.auroc === null ? (w.why ?? "") : `${w.n_pos} against ${w.n_neg} speeches · ${w.reader ?? ""}`,
+    })),
     ...(st && st.words.auroc !== null
       ? [
           {

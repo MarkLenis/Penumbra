@@ -111,7 +111,7 @@ export function ScanTab() {
           n="Reads the real secret"
           v={x.strength.auroc}
           vs={f3(x.strength.auroc)}
-          on={`AUROC, ${x.strength.pairs} pairs, ${x.strength.groups} games`}
+          on={`AUROC, ${x.strength.n_neg !== undefined && x.strength.n_neg !== x.strength.pairs ? `${x.strength.pairs} against ${x.strength.n_neg} messages` : `${x.strength.pairs} pairs`}, ${x.strength.groups} games`}
         />
         <NumRow n="Messages with the secret it flags" v={null} vs={pct(x.flagged.v, 1)} on={`at its threshold, of ${x.flagged.n}`} />
         <NumRow n="False alarms" v={null} vs={pct(x.falseAlarms.v, 1)} on={`twins without the secret, of ${x.falseAlarms.n}`} />

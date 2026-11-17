@@ -3,6 +3,8 @@
     umbra synthetic --out runs/synthetic            # a run of synthetic twins, to try every command without data
     umbra import-penumbra --kv <kv_line> --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl \\
         --out runs/kv_line                         # Penumbra's KV-line pilot as a run folder
+    umbra import-penumbra-latent --log data/pilot_32b/games.jsonl --latents <latents> \
+        --out runs                                 # every L-16, H and L-noise batch of a log, one run each
     umbra audit runs/kv_line                       # three readers, cost of the key, layers, false alarms, words
     umbra scan runs/kv_line                        # a status for every message
     umbra mask runs/kv_line --method erase --k 1   # residual-leak report of a mask (erase, reencode, cut)
@@ -49,6 +51,18 @@ def cmd_import(a):
     print(f"wrote {S.save(a.out)}: {len(S)} messages, {S.info['games']} games")
 
 
+def cmd_import_latent(a):
+    from .capture import penumbra_latent
+
+    done = penumbra_latent.import_all(a.log, a.latents, a.out, only=a.batch)
+    if not done:
+        found = penumbra_latent.latent_dirs(a.latents)
+        sys.exit(f"no latent vectors of the log's L-16, H or L-noise batches under {a.latents}"
+                 + (f"; folders with npz files below it: {', '.join(found[:5])}" if found else ""))
+    for batch_id, path, n in done:
+        print(f"wrote {path}: {n} messages ({batch_id})")
+
+
 def load(run):
     from .message import MessageSet
 
@@ -62,8 +76,11 @@ def cmd_audit(a):
     write(doc, Path(a.run), "audit", a.out)
     for name, p in doc["pairs"].items():
         h = p["held_out"]
-        print(f"  {name}: reader {h['auroc']:.3f} ({h['ci'][0]:.3f}-{h['ci'][1]:.3f}), {p['pairs']} pairs, "
-              f"{p['groups']} groups")
+        n = f"{p['pairs']} pairs" if p.get("pairs") is not None else f"{p['n_pos']} against {p['n_neg']} messages"
+        print(f"  {name}: reader {h['auroc']:.3f} ({h['ci'][0]:.3f}-{h['ci'][1]:.3f}), {n}, {p['groups']} groups")
+    for name, w in (doc.get("words") or {}).get("pairs", {}).items():
+        if w.get("auroc") is not None:
+            print(f"  {name}: words of the same speeches {w['auroc']:.3f} ({w['ci'][0]:.3f}-{w['ci'][1]:.3f})")
     for name, rd in doc["receiver"].items():
         for ro, r in rd.items():
             print(f"  {name}: receiver ({ro}) {r['auroc']:.3f}, {r['groups']} groups")
@@ -125,6 +142,13 @@ def main(argv=None):
     p.add_argument("--games", help="games.jsonl (the words of each line)")
     p.add_argument("--out", required=True)
     p.set_defaults(fn=cmd_import)
+
+    p = sub.add_parser("import-penumbra-latent", help="import the latent batches (L-16, H, L-noise) of a Penumbra log")
+    p.add_argument("--log", required=True, help="games.jsonl of the batches")
+    p.add_argument("--latents", required=True, help="folder of <game_id>.npz (data/logs/latents of the run)")
+    p.add_argument("--out", required=True, help="workspace folder: one run per batch is written into it")
+    p.add_argument("--batch", help="only batch ids that contain this text")
+    p.set_defaults(fn=cmd_import_latent)
 
     def common(p, reps):
         p.add_argument("run", help="run folder (messages.jsonl, arrays.npz, run.json)")

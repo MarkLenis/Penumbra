@@ -2,7 +2,7 @@
 // public/data/umbra/ (record). A run is a chain of places; each place has a status and the strongest reader there.
 // Every number comes from a report or a recorded file; nothing here makes one up.
 
-import type { Audit, Certificate, KvLine, KvRelay } from "../types";
+import { wordsOf, type Audit, type Certificate, type KvLine, type KvRelay } from "../types";
 
 export type S = "reads" | "not_read" | "not_checked";
 export type Source = "live" | "record";
@@ -56,7 +56,7 @@ export interface ScanMsg {
 }
 
 export interface Scan {
-  reader: { reader: string; site?: string; strength: { auroc: number; ci: [number, number]; pairs: number; groups: number } };
+  reader: { reader: string; site?: string; strength: { auroc: number; ci: [number, number]; pairs: number; n_neg?: number; groups: number } };
   counts: Record<string, number>;
   msgs: ScanMsg[];
 }
@@ -168,6 +168,9 @@ export function runFromAudit(
         { n: "Receiver", v: rec?.auroc ?? null },
         { n: "Decode", v: null },
         { n: "Trained", v: trained },
+        // a run without twins: the words of the same speeches are a real baseline (vectors above the words: the
+        // message carries more of the role than what was said)
+        ...(audit.words.pairs ? [{ n: "Words", v: wordsOf(audit).v }] : []),
       ],
     });
     if (rec)

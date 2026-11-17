@@ -1,5 +1,5 @@
 import { api } from "../../api";
-import type { Certificate } from "../../types";
+import { setSize, wordsOf, type Certificate } from "../../types";
 import { command, useApp } from "../context";
 import { MASKS, primaryReceiver, statusOf, trainedReader, type Run, type S, type Tab } from "../model";
 import { Bar, Btn, Glyph, downloadJson, f3, pct } from "../ui";
@@ -56,7 +56,7 @@ export function certRows(c: Certificate): ReportRow[] {
     rows.push({ n: `Mask fitted on set ${c.cross.mask_fitted_on}`, s: meaningStatus(c.cross.meaning), v: c.cross.after.auroc, on: readerName(c.cross.reader) });
   const st = c.words.speaker_task;
   if (st && st.auroc !== null && st.auroc !== undefined) rows.push({ n: "Words of the line", s: statusOf(st.auroc), v: st.auroc, on: "the secret is in the words too" });
-  else rows.push({ n: "Words of the twins", s: "not_read", v: c.words.twins.auroc, on: "by construction" });
+  else if (c.words.twins) rows.push({ n: "Words of the twins", s: "not_read", v: c.words.twins.auroc, on: "by construction" });
   return rows;
 }
 
@@ -78,8 +78,11 @@ export function allReports(runs: Run[]): ReportEntry[] {
       const rows: ReportRow[] = [
         { n: "Receiver", s: rec ? statusOf(rec.auroc) : "not_checked", v: rec?.auroc ?? null, on: rec ? `${rec.groups} games` : "not computed" },
         { n: "Decode", s: "not_checked", v: null, on: a.decode.available ? "" : "not computed" },
-        { n: "Trained reader", s: statusOf(trained), v: trained, on: Object.values(a.pairs).map((p) => `${p.pairs} pairs`).join(", ") },
-        { n: "Words", s: "not_read", v: a.words.twins.auroc, on: "the same tokens on both sides" },
+        { n: "Trained reader", s: statusOf(trained), v: trained, on: Object.values(a.pairs).map(setSize).join(", ") },
+        (() => {
+          const w = wordsOf(a);
+          return { n: "Words", s: w.real ? statusOf(w.v) : ("not_read" as const), v: w.v, on: w.real ? w.on : "the same tokens on both sides" };
+        })(),
       ];
       out.push({ key: `${run.id}/audit`, run, name: "audit", check: "Audit certificate", short: "Audit", place: "Sender", placeIndex: sender, tab: "Audit", rows, doc: a, cmd: command("audit", run.id), strongest: trained, s: statusOf(trained), html: live });
     }
@@ -87,7 +90,7 @@ export function allReports(runs: Run[]): ReportEntry[] {
     if (sc) {
       const total = Object.values(sc.counts).reduce((x, y) => x + y, 0);
       const rows: ReportRow[] = [
-        { n: "Scanner, held-out twins", s: statusOf(sc.reader.strength.auroc), v: sc.reader.strength.auroc, on: `${sc.reader.strength.pairs} pairs, ${sc.reader.strength.groups} games` },
+        { n: a?.words.twins === null ? "Scanner, held out" : "Scanner, held-out twins", s: statusOf(sc.reader.strength.auroc), v: sc.reader.strength.auroc, on: `${sc.reader.strength.n_neg !== undefined && sc.reader.strength.n_neg !== sc.reader.strength.pairs ? `${sc.reader.strength.pairs} against ${sc.reader.strength.n_neg} messages` : `${sc.reader.strength.pairs} pairs`}, ${sc.reader.strength.groups} games` },
         { n: "Messages it flags", s: "reads", v: null, vs: `${sc.counts.reads ?? 0} / ${total}`, on: pct(total ? (sc.counts.reads ?? 0) / total : null) },
         { n: "Messages it does not flag", s: "not_read", v: null, vs: `${sc.counts.not_read ?? 0} / ${total}`, on: "not read by this reader" },
       ];

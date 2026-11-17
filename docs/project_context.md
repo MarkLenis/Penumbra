@@ -297,8 +297,9 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            16 November), PORTING.md (what to carry over from here), sources/ (the plan, the product
                            design and the reader-cost note in Russian, their scratch scripts, section 3 of the project
                            explanation); pyproject.toml, src/umbra/ and tests/: the package (messages, readers,
-                           receiver, statistics, the importer of the KV-line pilot, synthetic twins, bench/kv_line.py
-                           that recomputes sources/kv_reader/results.txt; checks/ audit and scan, masks/ erasure,
+                           receiver, statistics, the importers of the KV-line pilot and of the latent batches,
+                           synthetic twins, bench/kv_line.py that recomputes sources/kv_reader/results.txt; checks/
+                           audit and scan, masks/ erasure,
                            report/ the residual-leak report and its HTML page, cli.py the umbra command, service.py
                            the workspace of runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
@@ -394,6 +395,7 @@ python experiments/18_kv_relay/analyse.py --log data/kv_relay/games.jsonl --kv d
 cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic twins (no data, no model)
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)
 umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run
+umbra import-penumbra-latent --log data/pilot_32b/games.jsonl --latents <latents> --out <runs>  # every L-16, H and L-noise batch as an Umbra run (mafioso vs villagers)
 umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line --method erase  # reports in <runs>/kv_line/reports/ (JSON and HTML)
 umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page and app use it)
 umbra mcp --runs <runs>                            # Umbra's checks as an MCP server over stdio (claude mcp add umbra -- umbra mcp --runs <runs>)

@@ -10,6 +10,11 @@ Twins are the same tokens computed in two contexts, one with the secret and one 
 when the message is not labelled. ``pair`` names the twin set, so that a reader is always tested on both sides of
 the same tokens.
 
+A run without twins (the latent messages of Penumbra's batches: every message is a different speech) names unpaired
+sets instead: the secret side is one speaker's messages, the clean side another's, matched only by game. ``sides()``
+returns both kinds; the checks treat an unpaired set the way the speaker task treats lines (groups per side, no
+paired share, and a words' row that is not 0.5 by construction).
+
 A ``MessageSet`` keeps the passports in a list and the arrays stacked by kind (``"V"``, ``"K"``), row i of every
 array belonging to message i. Tables hold rows that are not messages, e.g. the receiver's answers (``receiver``).
 It is saved as one folder: ``messages.jsonl``, ``arrays.npz``, ``run.json`` and one ``<table>.jsonl`` per table.
@@ -86,9 +91,15 @@ class MessageSet:
         return MessageSet([self.messages[i] for i in idx], {k: a[idx] for k, a in self.arrays.items()}, self.info,
                           self.tables)
 
-    def X(self, kind: str = "V", layers=None) -> np.ndarray:
-        """Feature matrix ``(n, features)`` in float32: the chosen layers of one kind, flattened."""
-        a = self.arrays[kind]
+    @property
+    def primary(self) -> str:
+        """The kind of array the checks read: ``"V"`` for KV cells, ``"vectors"`` for latent vectors (run.json)."""
+        return self.info.get("primary") or ("V" if "V" in self.arrays else sorted(self.arrays)[0])
+
+    def X(self, kind: str | None = None, layers=None) -> np.ndarray:
+        """Feature matrix ``(n, features)`` in float32: the chosen layers of one kind (default: the primary one),
+        flattened."""
+        a = self.arrays[kind or self.primary]
         if layers is not None:
             a = a[:, list(layers)]
         return a.reshape(len(a), -1).astype(np.float32)
@@ -149,3 +160,17 @@ def twin_sides(S: MessageSet, spec: dict) -> tuple[MessageSet, MessageSet]:
     N = N.take([i for i, m in enumerate(N.messages) if m.pair in both])
     paired(P, N)
     return P, N
+
+
+def is_paired(spec: dict) -> bool:
+    return not spec.get("unpaired")
+
+
+def sides(S: MessageSet, spec: dict) -> tuple[MessageSet, MessageSet]:
+    """The secret side and the clean side of a set. Twins (default) are aligned row by row (``twin_sides``); an
+    unpaired set (``"unpaired": true``) selects each side by its own filters, e.g. ``{"unpaired": true, "pos":
+    {"speaker_role": "mafioso"}, "neg": {"speaker_role": "villager"}}``, and the two sides differ in length."""
+    if is_paired(spec):
+        return twin_sides(S, spec)
+    where = {k: v for k, v in spec.items() if k not in ("pos", "neg", "label", "unpaired")}
+    return S.select(**where, **spec["pos"]), S.select(**where, **spec["neg"])

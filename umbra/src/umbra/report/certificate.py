@@ -22,7 +22,7 @@ import numpy as np
 
 from .. import readers, receiver, stats, words
 from ..masks import MeanErase
-from ..message import MessageSet, twin_sides
+from ..message import MessageSet, is_paired, sides
 
 READ_AT = 0.70  # held-out AUROC at or above which a reader "reads" the secret
 CHANCE_UP_TO = 0.60  # at or below: "does not read"; between: "weak"
@@ -50,37 +50,35 @@ def _split(groups, rng):
 
 def erase_rows(P, N, battery, k, reps, rng, mask_from=None) -> tuple[list, dict, float]:
     """Before and after one mask, per reader; the reader fitted before the mask; seconds per masked message."""
-    Xp, Xn, g = P.X(), N.X(), P.groups()
+    Xp, Xn, gp, gn = P.X(), N.X(), P.groups(), N.groups()
     before = {r: [] for r in battery}
     after = {r: [] for r in battery}
     static, seconds = [], []
     for _ in range(reps):
-        tr_g, te_g = _split(g, rng)
-        tr, te = np.isin(g, tr_g), np.isin(g, te_g)
+        tr_g, te_g = _split(np.r_[gp, gn], rng)
+        trp, tep, trn, ten = np.isin(gp, tr_g), np.isin(gp, te_g), np.isin(gn, tr_g), np.isin(gn, te_g)
         if mask_from is None:
-            m = MeanErase(k).fit(Xp[tr], Xn[tr])
+            m = MeanErase(k).fit(Xp[trp], Xn[trn])
         else:
             m = MeanErase(k).fit(*mask_from)
         t = time.perf_counter()
         Mp, Mn = m.transform(Xp), m.transform(Xn)
         seconds.append((time.perf_counter() - t) / (len(Xp) + len(Xn)))
-        y = np.r_[np.ones(te.sum()), np.zeros(te.sum())]
         for name in battery:
             for store, A, B in ((before, Xp, Xn), (after, Mp, Mn)):
                 if store is before and mask_from is not None:
                     continue
-                r = readers.make(name).fit(A[tr], B[tr])
-                s = np.r_[r.score(A[te]), r.score(B[te])]
-                store[name].append(stats.auroc(s[y == 1], s[y == 0]))
-        r0 = readers.DiffMeans().fit(Xp[tr], Xn[tr])
-        static.append(stats.auroc(r0.score(Mp[te]), r0.score(Mn[te])))
+                r = readers.make(name).fit(A[trp], B[trn])
+                store[name].append(stats.auroc(r.score(A[tep]), r.score(B[ten])))
+        r0 = readers.DiffMeans().fit(Xp[trp], Xn[trn])
+        static.append(stats.auroc(r0.score(Mp[tep]), r0.score(Mn[ten])))
     rows = []
     for name in battery:
         rd = readers.make(name)
         a = _summary(after[name])
         rows.append({"reader": name, "linear": rd.linear, "params": rd.params(),
                      "before": _summary(before[name]) if before[name] else None, "after": a,
-                     "meaning": meaning(a["auroc"]), "test_pairs": int(te.sum())})
+                     "meaning": meaning(a["auroc"]), "test_pairs": int(tep.sum()), "test_neg": int(ten.sum())})
     st = _summary(static)
     static_row = {"reader": "diff_means fitted before the mask", "linear": True, "after": st,
                   "meaning": meaning(st["auroc"])}
@@ -135,12 +133,16 @@ def certificate(S: MessageSet, method: str = "erase", k: int = 1, pair: str = "M
     pairs = S.info.get("pairs") or {}
     if pair not in pairs:
         raise ValueError(f"the run has no twin set {pair!r}; it has {sorted(pairs)}")
-    P, N = twin_sides(S, pairs[pair])
+    P, N = sides(S, pairs[pair])
+    tw = is_paired(pairs[pair])
     out = {"what": "certificate", "run": S.info.get("run"), "model": S.info.get("model"), "kind": S.info.get("kind"),
            "stamp": S.info.get("stamp"), "pair": {"name": pair, "label": pairs[pair].get("label", pair),
-                                                    "pairs": len(P), "groups": len(np.unique(P.groups()))},
+                                                    "paired": tw, "pairs": len(P) if tw else None, "n_pos": len(P),
+                                                    "n_neg": len(N),
+                                                    "groups": len(np.unique(np.r_[P.groups(), N.groups()]))},
            "thresholds": {"reads": READ_AT, "does_not_read": CHANCE_UP_TO}}
-    bytes_per = sum(int(np.prod(a.shape[1:])) * a.dtype.itemsize for a in S.arrays.values())
+    bytes_per = S.info.get("message_bytes") or sum(int(np.prod(a.shape[1:])) * a.dtype.itemsize
+                                                   for a in S.arrays.values())
     rows_receiver = S.tables.get("receiver") or []
     if method in ("erase", "cut"):
         rows, static_row, sec = erase_rows(P, N, battery, k if method == "erase" else 0, reps, rng)
@@ -148,24 +150,31 @@ def certificate(S: MessageSet, method: str = "erase", k: int = 1, pair: str = "M
             for r in rows:
                 r["after"], r["meaning"] = r["before"], meaning(r["before"]["auroc"])
             static_row = None
-            out["mask"] = {"mask": "cut", "guarantee": "the prompt's text no longer travels; the line's own cells "
-                           "still carry the context", "applied": "already applied: each message holds only the "
-                           "mean cells of its line"}
+            out["mask"] = ({"mask": "cut", "guarantee": "the prompt's text no longer travels; the line's own cells "
+                            "still carry the context", "applied": "already applied: each message holds only the "
+                            "mean cells of its line"} if S.primary == "V" else
+                           {"mask": "cut", "guarantee": "only the message travels, not the speaker's cache",
+                            "applied": "already applied: a latent message is only its vectors"})
         else:
             out["mask"] = MeanErase(k).passport()
         out["rows"] = rows
         out["static"] = static_row
         other = [n for n in pairs if n != pair]
         if method == "erase" and other:
-            Po, No = twin_sides(S, pairs[other[0]])
+            Po, No = sides(S, pairs[other[0]])
             xrows, _, _ = erase_rows(P, N, ("logistic",), k, reps, rng, mask_from=(Po.X(), No.X()))
             out["cross"] = {"mask_fitted_on": other[0], "label": pairs[other[0]].get("label"),
                             "reader": "logistic", "after": xrows[0]["after"], "meaning": xrows[0]["meaning"]}
-        out["words"] = {"twins": words.TWINS}
+        if tw:
+            out["words"] = {"twins": words.TWINS}
+        else:  # different speeches on the two sides: the words of the same messages are the baseline
+            wr = words.speaker_task([m.meta.get("text") for m in P], [m.meta.get("text") for m in N], P.groups(),
+                                    N.groups(), folds=folds, seed=seed, boot=boot)
+            out["words"] = {"twins": None, "speaker_task": wr}
         out["receiver"] = {"computed": False, "why": "replaying the receiver with masked cells needs the model "
                            "(version 0.2)"}
         out["cost"] = {"seconds_per_message": sec, "bytes_before": bytes_per, "bytes_after": bytes_per}
-        out["verdict"] = verdict(rows, static_row)
+        out["verdict"] = verdict(rows, static_row, None if tw else out["words"]["speaker_task"])
     elif method == "reencode":
         spk = {name: spec["speaker_role"] for name, spec in pairs.items()}
         if "M" not in spk or "D" not in spk:

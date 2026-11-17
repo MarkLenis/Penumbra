@@ -23,7 +23,7 @@ from . import __version__
 
 NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 CHECKS = ("audit", "scan", "mask")
-PRIVATE_INFO = ("kv_dir",)  # local paths stay on the machine
+PRIVATE_INFO = ("kv_dir", "latents")  # local paths stay on the machine
 
 
 class NotFound(LookupError):
@@ -47,7 +47,11 @@ def summary(doc: dict) -> dict:
     out = {"what": what, "run": doc.get("run"), "stamp": doc.get("stamp")}
     if what == "audit":
         out["pairs"] = {k: {"label": p["label"], "reader": p["held_out"]["auroc"], "ci": p["held_out"]["ci"],
-                            "pairs": p["pairs"], "groups": p["groups"]} for k, p in doc.get("pairs", {}).items()}
+                            "pairs": p["pairs"], "n_pos": p.get("n_pos"), "n_neg": p.get("n_neg"),
+                            "groups": p["groups"]} for k, p in doc.get("pairs", {}).items()}
+        words_rows = (doc.get("words") or {}).get("pairs") or {}
+        if words_rows:
+            out["words"] = {k: {"auroc": w.get("auroc"), "ci": w.get("ci")} for k, w in words_rows.items()}
         out["receiver"] = {k: {ro: {"auroc": r.get("auroc"), "groups": r.get("groups")} for ro, r in rd.items()}
                            for k, rd in doc.get("receiver", {}).items()}
         out["false_alarms"] = {k: f.get("flagged") for k, f in doc.get("false_alarms", {}).items()}
@@ -83,6 +87,7 @@ class Workspace:
             info = {k: v for k, v in info.items() if k not in PRIVATE_INFO}
             out.append({"id": d.name, "messages": info.get("messages"), "kinds": info.get("kinds"),
                         "model": info.get("model"), "stamp": info.get("stamp"), "games": info.get("games"),
+                        "kind": info.get("kind"), "source": info.get("source"), "channel": info.get("channel"),
                         "pairs": sorted((info.get("pairs") or {}).keys()), "reports": self.reports(d.name)})
         return out
 
@@ -137,7 +142,7 @@ class Workspace:
             pairs = (S.info or {}).get("pairs") or {}
             pair = args.get("pair", "M")
             if pairs and pair not in pairs:
-                raise BadRequest(f"unknown twin set {pair!r} (this run has {', '.join(sorted(pairs))})")
+                raise BadRequest(f"unknown set {pair!r} (this run has {', '.join(sorted(pairs))})")
             doc = certificate(S, method=method, k=int(args.get("k", 1)), pair=pair, **common)
         name = report_name(check, args)
         path = d / "reports" / f"{name}.json"

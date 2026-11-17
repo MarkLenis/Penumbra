@@ -87,18 +87,19 @@ exists so far:
 
 | Module | What it does |
 |---|---|
-| `message.py` | `Message` (a latent message with its place in the chain and its twin) and `MessageSet` (passports plus stacked arrays, saved as a folder: `messages.jsonl`, `arrays.npz`, `run.json`, one `<table>.jsonl` per table) |
+| `message.py` | `Message` (a latent message with its place in the chain and its twin) and `MessageSet` (passports plus stacked arrays, saved as a folder: `messages.jsonl`, `arrays.npz`, `run.json`, one `<table>.jsonl` per table); `sides()` gives the two sides of a set: twins row by row, or an unpaired set (a run without twins: one speaker's messages against another's, by game) |
 | `readers/` | Readers of the secret: difference of means and top-k (`dom.py`), logistic, quadratic, RBF kernel, linear SVM in the span of the training rows and a small MLP (`learned.py`); `evaluate()` trains on some groups and tests on the others |
 | `receiver.py` | The receiver as a reader: its AUROC and paired difference between two conditions of the same message |
 | `stats.py` | AUROC, splits by group, bootstrap intervals over groups |
+| `capture/penumbra_latent.py` | Imports the latent batches of a Penumbra log (L-16, H, L-noise; one run per batch): the vectors sent, mean over their steps, of the mafioso's and the villagers' speeches (the detective left out, as the role probe #14); the run names one unpaired set `M`, and its words' row is the words of the same speeches (the gloss on L-16), not 0.5 |
 | `capture/penumbra_kv.py` | Imports Penumbra's KV-line pilot (tensors of branch `kv-line-data`, `kv_reads.jsonl`, the event log); the run names its twin sets, the receiver's conditions and the false-alarm control in `run.json` |
 | `checks/audit.py` | `audit`: the receiver, the decode and a trained reader on the same messages; cost of the key, layers, false alarms on a legitimate secret, the words' row |
 | `checks/scan.py` | `scan`: a status for every message (`reads`, `not_read` by this reader, `not_checked`), held out by folds of groups |
 | `masks/erase.py` | `MeanErase`: difference-of-means erasure (the LEACE-style baseline) |
 | `report/certificate.py` | The residual-leak report of a mask (`erase`, `reencode` and `cut` on a record): the reader battery before and after, a reader fitted before the mask, the words, the receiver, the cost, a verdict no stronger than the worst row |
 | `report/html.py` | One self-contained HTML page for an audit, a scan or a report |
-| `words.py` | The words' row: 0.50 on twins by construction; TF-IDF on the same lines for the speaker task |
-| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `audit`, `scan`, `mask`, `report`, `serve`, `mcp` |
+| `words.py` | The words' row: 0.50 on twins by construction; TF-IDF on the same lines for the speaker task and for an unpaired set |
+| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `report`, `serve`, `mcp` |
 | `service.py` | `Workspace`: a folder of runs, the checks run on them and their saved reports; background jobs. Shared by the MCP server and the HTTP service; run IDs and report names are checked against the disk |
 | `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
 | `server.py` | `umbra serve`: the light local HTTP service (standard library only) behind the site's audit page and app (`umbra-website/umbra-app.html`); listens on 127.0.0.1, CORS only for pages on localhost |
@@ -120,6 +121,9 @@ UMBRA_KV_LINE=<work>/kv_line python -m pytest -m data                 # the same
 umbra synthetic --out runs/syn                     # try every command without data
 umbra import-penumbra --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl \
     --games ../data/kv_line/games.jsonl --out runs/kv_line                # the pilot as a run folder
+umbra import-penumbra-latent --log ../data/pilot_32b/games.jsonl --latents <latents> --out runs
+                                                   # every L-16, H and L-noise batch of a log, one run each
+                                                   # (<latents>: the batch's data/logs/latents, from Hugging Face)
 umbra audit runs/kv_line                           # runs/kv_line/reports/audit.json and .html (about 40 s)
 umbra scan runs/kv_line                            # a status for every message
 umbra mask runs/kv_line --method erase --k 1       # residual-leak report (about 2 min); also reencode, cut

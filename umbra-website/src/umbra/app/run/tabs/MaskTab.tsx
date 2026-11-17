@@ -1,4 +1,4 @@
-import type { Certificate } from "../../../types";
+import { setSize, type Certificate } from "../../../types";
 import { useApp } from "../../context";
 import { MASKS, certName, statusOf, type MaskMethod, type S } from "../../model";
 import { Box, Empty, Flow, Seg, f3 } from "../../ui";
@@ -49,7 +49,7 @@ function rows(c: Certificate): Row[] {
       s: statusOf(c.cross.after.auroc),
     });
   const st = c.words.speaker_task;
-  const w = st && st.auroc !== null && st.auroc !== undefined ? st.auroc : c.words.twins.auroc;
+  const w = st && st.auroc !== null && st.auroc !== undefined ? st.auroc : (c.words.twins?.auroc ?? null);
   out.push({ n: "Words of the line", v: w, vs: f3(w), s: statusOf(w) });
   return out;
 }
@@ -105,7 +105,7 @@ export function MaskTab() {
           </div>
           <div className="uc-note">{cert.verdict}</div>
           <div className="uc-note" style={{ fontSize: 12 }}>
-            Guarantee of the mask: {cert.mask.guarantee}. Set {cert.pair.name}: {cert.pair.label}, {cert.pair.pairs} pairs,{" "}
+            Guarantee of the mask: {cert.mask.guarantee}. Set {cert.pair.name}: {cert.pair.label}, {setSize(cert.pair)},{" "}
             {cert.pair.groups} games.
           </div>
         </>

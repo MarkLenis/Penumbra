@@ -1,5 +1,5 @@
 import { CI, N, pct, RecordStamp, Signed } from "./bits";
-import type { Audit } from "./types";
+import { setSize, wordsOf, type Audit } from "./types";
 
 /** AUROC against labelled games (log scale), with the worst split as a dashed line. */
 export function Curve({ points, label }: { points: { x: number; y: number; lo?: number }[]; label: string }) {
@@ -117,17 +117,17 @@ export function AuditView({ doc }: { doc: Audit }) {
                   <CI ci={p.held_out.ci} />
                 </td>
                 <td className="u-small">
-                  {p.pairs} pairs, {p.groups} games, {p.held_out.folds} folds by game. {p.label}
+                  {setSize(p)}, {p.groups} games, {p.held_out.folds} folds by game. {p.label}
                 </td>
               </tr>
             ))}
             <tr>
               <td>Words of the line</td>
-              <td>twins</td>
+              <td>{doc.words.twins ? "twins" : "the same speeches"}</td>
               <td>
-                <N v={doc.words.twins.auroc} />
+                <N v={wordsOf(doc).v} />
               </td>
-              <td className="u-small">{doc.words.twins.why}</td>
+              <td className="u-small">{doc.words.twins ? doc.words.twins.why : wordsOf(doc).on}</td>
             </tr>
           </tbody>
         </table>

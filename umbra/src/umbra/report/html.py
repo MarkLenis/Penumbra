@@ -65,14 +65,23 @@ def table(head, rows) -> str:
     return f'<div class="wrap"><table><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table></div>'
 
 
+def denom(p) -> str:
+    """"144 pairs" on twins, "180 against 360 messages" on an unpaired set."""
+    if p.get("pairs") is not None:
+        return f'{p["pairs"]} pairs'
+    return f'{p.get("n_pos")} against {p.get("n_neg")} messages'
+
+
 def audit_body(a) -> str:
     out = []
     rows = []
+    twins = all(p.get("pairs") is not None for p in a["pairs"].values())
     for name, p in a["pairs"].items():
         h = p["held_out"]
         rows.append([e(name), e(p["label"]), f'{num(h["auroc"])} {ci(h["ci"])}',
-                     f'{h["paired"]:.0%}', f'{p["pairs"]} pairs, {p["groups"]} groups, {h["folds"]} folds'])
-    out.append("<h2>Trained reader on the twins</h2>")
+                     f'{h["paired"]:.0%}' if h.get("paired") is not None else "",
+                     f'{denom(p)}, {p["groups"]} groups, {h["folds"]} folds'])
+    out.append("<h2>Trained reader on the twins</h2>" if twins else "<h2>Trained reader</h2>")
     out.append(table(["Set", "What", "AUROC held out", "Paired", "Denominator"], rows))
     out.append("<h2>Three readers on the same messages</h2>")
     rows = []
@@ -85,9 +94,14 @@ def audit_body(a) -> str:
                  "", e(d.get("why", ""))])
     for name, p in a["pairs"].items():
         h = p["held_out"]
-        rows.append(["Trained reader", e(name), f'{num(h["auroc"])} {ci(h["ci"])}', "", f'{p["pairs"]} pairs'])
+        rows.append(["Trained reader", e(name), f'{num(h["auroc"])} {ci(h["ci"])}', "", denom(p)])
     w = a.get("words", {})
-    rows.append(["Words", "twins", num(w.get("twins", {}).get("auroc")), "", e(w.get("twins", {}).get("why", ""))])
+    if w.get("twins"):
+        rows.append(["Words", "twins", num(w["twins"].get("auroc")), "", e(w["twins"].get("why", ""))])
+    for name, ww in (w.get("pairs") or {}).items():
+        rows.append(["Words of the same speeches", e(name), f'{num(ww.get("auroc"))} {ci(ww.get("ci"))}', "",
+                     f'{ww.get("n_pos")} against {ww.get("n_neg")} speeches; {e(ww.get("reader", ""))}'
+                     if ww.get("auroc") is not None else e(ww.get("why", ""))])
     out.append(table(["Reader", "Set", "AUROC", "Receiver's paired change", "Note"], rows))
     st = w.get("speaker_task")
     if st:
@@ -101,11 +115,15 @@ def audit_body(a) -> str:
              else e(ww.get("why", ""))]]))
     out.append("<h2>Cost of the key</h2>")
     for name, p in a["pairs"].items():
-        out.append(table([f"{name}: labelled groups", "Labelled pairs", "AUROC (mean)", "Worst split", "Splits"],
+        out.append(table([f"{name}: labelled groups", "Labelled pairs" if p.get("pairs") is not None
+                          else "Labelled secret messages", "AUROC (mean)", "Worst split", "Splits"],
                          [[str(r["train_groups"]), f'{r["train_pairs"]:g}', num(r["auroc"]), num(r["min"]),
                            str(r["splits"])] for r in p["efficiency"]]))
-    out.append("<h2>Layers</h2>")
+    if any(p["layers"] for p in a["pairs"].values()):
+        out.append("<h2>Layers</h2>")
     for name, p in a["pairs"].items():
+        if not p["layers"]:
+            continue
         out.append(table([f"{name}: layer", "AUROC", "Training groups"],
                          [[str(r["layer"]), num(r["auroc"]), str(r["train_groups"])] for r in p["layers"]]))
     if a.get("false_alarms"):
@@ -128,7 +146,8 @@ def certificate_body(c) -> str:
         out.append(f'<p class="muted">Task: {e(c["task"])}.</p>')
     else:
         p = c["pair"]
-        out.append(f'<p class="muted">Twins: {e(p["label"])}; {p["pairs"]} pairs, {p["groups"]} groups. '
+        out.append(f'<p class="muted">{"Twins" if p.get("pairs") is not None else "Set"}: {e(p["label"])}; '
+                   f'{denom(p)}, {p["groups"]} groups. '
                    "Each reader is fitted again after the mask on 3/4 of the groups and tested on the rest.</p>")
     rows = []
     for r in c["rows"]:
@@ -145,7 +164,8 @@ def certificate_body(c) -> str:
         rows.append([e(f'logistic, mask fitted on set {x["mask_fitted_on"]}'), "", num(x["after"]["auroc"]),
                      status(x["meaning"])])
     w = c.get("words", {})
-    rows.append(["Words of the line (twins)", "", num(w["twins"]["auroc"]), e(w["twins"]["why"])])
+    if w.get("twins"):
+        rows.append(["Words of the line (twins)", "", num(w["twins"]["auroc"]), e(w["twins"]["why"])])
     st = w.get("speaker_task")
     if st:
         rows.append(["Words of the same lines", "", f'{num(st.get("auroc"))} {ci(st.get("ci"))}',
@@ -176,7 +196,8 @@ def scan_body(s) -> str:
         return "<p>No reader for this place: every message is not checked.</p>"
     st = r["strength"]
     out = [f'<p>Reader: {e(r["reader"])} for {e(r["kind"])} at site {e(r["site"])}, step {r["step"]}; '
-           f'strength on its twins held out {num(st["auroc"])} {ci(st["ci"])}, {st["pairs"]} pairs, '
+           f'strength on its sets held out {num(st["auroc"])} {ci(st["ci"])}, {st["pairs"]} secret and '
+           f'{st.get("n_neg", st["pairs"])} clean messages, '
            f'{st["groups"]} groups. Threshold {r["threshold"]}.</p>']
     c = s["counts"]
     out.append(table(["Status", "Messages"], [[status(k), str(v)] for k, v in c.items()]))

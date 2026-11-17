@@ -60,9 +60,37 @@ export interface ReceiverRow {
   diff_ci?: Interval;
 }
 
+export interface WordsRow {
+  auroc: number | null;
+  ci?: Interval;
+  n_pos?: number;
+  n_neg?: number;
+  reader?: string;
+  why?: string;
+  label?: string;
+}
+
+/** "144 pairs" on twins, "180 against 360 messages" on an unpaired set. */
+export function setSize(p: { pairs: number | null; n_pos?: number; n_neg?: number }): string {
+  return p.pairs !== null && p.pairs !== undefined ? `${p.pairs} pairs` : `${p.n_pos ?? "?"} against ${p.n_neg ?? "?"} messages`;
+}
+
+/** The words' row of an audit: the words of the same speeches on an unpaired set, else 0.5 by construction on twins. */
+export function wordsOf(a: Audit, pair?: string): { v: number | null; ci?: Interval; on: string; real: boolean } {
+  const rows = a.words.pairs ?? {};
+  const w = (pair && rows[pair]) || Object.values(rows)[0];
+  if (w) return { v: w.auroc, ci: w.ci, on: w.auroc === null ? (w.why ?? "not computed") : `the words of the same ${w.n_pos} against ${w.n_neg} speeches`, real: true };
+  if (a.words.twins) return { v: a.words.twins.auroc, on: "by construction", real: false };
+  return { v: null, on: "not computed", real: false };
+}
+
 export interface AuditPair {
   label: string;
-  pairs: number;
+  /** Twins: the number of pairs. An unpaired set (latent messages, different speeches) has none: n_pos and n_neg. */
+  pairs: number | null;
+  paired?: boolean;
+  n_pos?: number;
+  n_neg?: number;
   groups: number;
   held_out: Held;
   efficiency: { train_groups: number; train_pairs: number; auroc: number; min: number; acc: number; splits: number }[];
@@ -85,7 +113,10 @@ export interface Audit {
     { label: string; flagged: number; messages: number; groups: number; train_groups: number; splits: number; clean_twins_flagged: number }
   >;
   words: {
-    twins: { auroc: number; why: string };
+    /** 0.5 by construction on twins; null on a run without twins. */
+    twins: { auroc: number; why: string } | null;
+    /** The words of the same speeches, per unpaired set: a real baseline there. */
+    pairs?: Record<string, WordsRow>;
     speaker_task: {
       label: string;
       cells: { auroc: number; ci: Interval; n_pos: number; n_neg: number; groups: number };
@@ -124,7 +155,7 @@ export interface KvLine {
   info: { model: string; kind: string; games: number; pairs: Record<string, { label: string }> };
   audit: Audit;
   scan: {
-    reader: { reader: string; site: string; step: number; threshold: number; folds: number; strength: { auroc: number; ci: Interval; pairs: number; groups: number } };
+    reader: { reader: string; site: string; step: number; threshold: number; folds: number; strength: { auroc: number; ci: Interval; pairs: number; n_neg?: number; groups: number } };
     counts: Record<Status, number>;
   };
   games: Game[];
@@ -141,14 +172,14 @@ export interface CertRow {
 export interface Certificate {
   run: string;
   stamp: string;
-  pair: { name: string; label: string; pairs: number; groups: number };
+  pair: { name: string; label: string; pairs: number | null; n_pos?: number; n_neg?: number; groups: number };
   thresholds: { reads: number; does_not_read: number };
   mask: { mask: string; k?: number; guarantee: string; applied?: string; directions_found?: number };
   task?: string;
   rows: CertRow[];
   static: CertRow | null;
   cross?: { mask_fitted_on: string; label: string; reader: string; after: { auroc: number }; meaning: string };
-  words: { twins: { auroc: number; why: string }; speaker_task?: { auroc: number | null; ci?: Interval; n_pos?: number; n_neg?: number } };
+  words: { twins: { auroc: number; why: string } | null; speaker_task?: WordsRow };
   receiver: { computed: boolean; why?: string; diff?: number; diff_ci?: Interval; groups?: number; readout?: string };
   scan_after?: { flagged: number; messages: number; label: string };
   cost: { seconds_per_message?: number; note?: string; bytes_before: number; bytes_after: number };

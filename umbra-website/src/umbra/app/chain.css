@@ -183,6 +183,12 @@
   height: 28px;
   font-size: 13px;
 }
+.uc-nav-run .mono {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .uc-nav-run .caret {
   width: 12px;
   font-size: 11px;
@@ -699,7 +705,7 @@
   position: absolute;
   top: 58px;
   width: 200px;
-  height: 164px;
+  min-height: 164px;
   padding: 12px 14px;
   background: var(--card);
   border: 1px solid var(--line);
