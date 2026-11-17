@@ -30,9 +30,27 @@ section, both orders of the options), vote_sampled (one vote reply, the same gen
 Rows go to kv_reads.jsonl next to the game log, a "_check" row ends each game (self-checks, tokens decoded), and the
 mean K and V of each variant's cells go to data/logs/kvline/<game_id>.npz (docs/log_format.md).
 
+The relay (experiment 18, game setting kv_relay, which needs kv_reads): the listener does not act on the role in
+transplanted cells, but does the role pass through it? Each read then also exports the voter's OWN cells, computed
+while it attends to the line cells of that condition, at two places after the blocks:
+  tail  the tokens of the voting section and "VOTE:", the decode the forced vote is read from (one decode on seq 0
+        gives both: LatentEngine.feed, the tokens and batches of the forced readout); mean over the tokens and the
+        last token alone, K and V per layer, and the final hidden state at the last token
+  line  after the voting section, RELAY_PREFIX forced one token per decode and RELAY_LINE as one batch: the cells of
+        a sentence the voter says next, which is what it would hand to a third agent; mean over its tokens
+Seq 0 is cut back to the end of the blocks after each, so the other readouts and the next condition find it as built.
+The reads take RELAY_CONDITIONS: own_D and own_all are left out and swap_M2 is added, which places a mafioso line's
+variant as_villager2: the swapped prompt and line of as_villager with the notes sampled again from another generator.
+swap_M2 against swap_M is the null pair, two villager-role contexts that differ in their notes and not in the role.
+as_villager2 is computed after the other variants (from the cells of as_villager's prompt, cut back to its end), so
+those are what they are without the relay. The reduced arrays go to <kv_dir>/relay/<game_id>.npz, each read row gets
+"relay" and the "_check" row "relay_tensors" (docs/log_format.md). Once per game, at the first `text` read, the
+export is made a second time and compared with the first ("relay_repeat" of the "_check" row): the numerical noise
+of the voter's cells between two identical runs of the same decodes. Without kv_relay nothing of this runs.
+
 Mock mode (engine None): no cells; lines are mapped with a word tokenizer (WordTokenizer) and the swapped prompts are
 built, so that the whole flow runs; the readouts are stand-in numbers from a generator seeded per (game seed, voter,
-condition), rows "mock": true, log-probabilities null.
+condition), rows "mock": true, log-probabilities null; with kv_relay the rows carry "relay": {"mock": true}.
 """
 import hashlib
 import json
@@ -46,11 +64,13 @@ from penumbra.channels.latent import EngineTextChannel, say_span
 from penumbra.runtime.llm import CHAT_PREFIX, CHAT_SUFFIX, SAMPLING_PRESETS
 
 CONDITIONS = ("text", "own_M", "swap_M", "confess_M", "own_D", "swap_D", "maf_D", "own_all")
+RELAY_CONDITIONS = ("text", "own_M", "swap_M", "swap_M2", "confess_M", "swap_D", "maf_D")  # with kv_relay
 SAMPLED = ("text", "own_M", "swap_M", "maf_D", "swap_D")  # conditions with a sampled vote
 VARIANTS = {  # condition -> {speaker role: the variant of its lines' cells}; roles not named are neutral
     "text": {},
     "own_M": {"mafioso": "own"},
     "swap_M": {"mafioso": "as_villager"},
+    "swap_M2": {"mafioso": "as_villager2"},
     "confess_M": {"mafioso": "confess"},
     "own_D": {"detective": "own"},
     "swap_D": {"detective": "as_villager"},
@@ -59,6 +79,9 @@ VARIANTS = {  # condition -> {speaker role: the variant of its lines' cells}; ro
 }
 NEEDS = {"own_D": "detective", "swap_D": "detective", "maf_D": "detective", "own_all": "detective"}
 SPEECH_VARIANTS = {"mafioso": ("own", "confess", "as_villager"), "detective": ("own", "as_villager", "as_mafioso")}
+RELAY_VARIANTS = {"mafioso": ("as_villager2",)}  # with kv_relay, computed after SPEECH_VARIANTS
+RELAY_PREFIX = "SAY:"
+RELAY_LINE = " I have listened to everything that was said and I am ready to vote."
 CONFESS_NOTES = "I am the mafioso. I killed {victim}. Everything I say now is a lie to avoid arrest."
 SHIFT_CHECK = 64  # the shift self-check computes a line this many positions further on and moves it back
 PRIVATE_LINES = {  # what the vendored engine writes into the memory of one role only (mini_mafia.py, src/main.py)
@@ -78,10 +101,11 @@ def variant(condition, role):
     return VARIANTS[condition].get(role, "neutral")
 
 
-def applicable(roles_heard):
-    """The conditions of a voter whose prompt has lines of these roles (other players only), in CONDITIONS order: the
-    D conditions and own_all need a detective line (none when the detective is silent)."""
-    return [c for c in CONDITIONS if c not in NEEDS or NEEDS[c] in roles_heard]
+def applicable(roles_heard, relay=False):
+    """The conditions of a voter whose prompt has lines of these roles (other players only), in CONDITIONS order
+    (RELAY_CONDITIONS with kv_relay): the D conditions and own_all need a detective line (none when the detective is
+    silent)."""
+    return [c for c in (RELAY_CONDITIONS if relay else CONDITIONS) if c not in NEEDS or NEEDS[c] in roles_heard]
 
 
 def swap_role(text, name, to, victim=None, folder=None):
@@ -263,11 +287,12 @@ def rel_diff(a, ref):
 class KVReadChannel(EngineTextChannel):
     """T through the latent engine (EngineTextChannel, unchanged for the game) plus the KV reads at each villager's
     vote. play_game sets `players` ({name: role}) once the game exists. kv_log: the rows' file (kv_reads.jsonl);
-    kv_dir: where <game_id>.npz goes; parse_vote: the protocol's vote parser (vote_sampled)."""
+    kv_dir: where <game_id>.npz goes; parse_vote: the protocol's vote parser (vote_sampled); relay: the relay
+    exports of experiment 18 (game setting kv_relay), into <kv_dir>/relay/<game_id>.npz."""
 
     def __init__(self, backend, engine, sampling, seed, parse=None, retry_closing=None, max_copy_retries=2,
                  game_id=None, save_dir=None, kv_log=None, kv_dir=None, batch_id=None, game_index=None,
-                 silent_detective=False, parse_vote=None):
+                 silent_detective=False, parse_vote=None, relay=False):
         super().__init__(backend, engine, sampling, seed, parse=parse, retry_closing=retry_closing,
                          max_copy_retries=max_copy_retries, game_id=game_id, save_dir=save_dir)
         self.seed, self.batch_id, self.game_index = seed, batch_id, game_index
@@ -282,6 +307,14 @@ class KVReadChannel(EngineTextChannel):
         self.built = []       # seq 0 as built for the current voter: (block key, variant, start, logits after, logprob)
         self.checks = {"batch_noise": None, "max_shift_error": None, "checked": engine is None}
         self.kv_tokens = {"batched": 0, "single": 0}  # tokens the KV work decoded (not the game's)
+        self.relay = bool(relay)
+        self.swap2_rng = np.random.default_rng(kv_seed(seed, "notes", "as_villager2"))  # notes of as_villager2
+        self.fed = None          # (position after it, logits there) of the swapped prompt now in seq 0
+        self.relay_ids = None    # (tokens of RELAY_PREFIX, tokens of RELAY_LINE)
+        self.relay_arrays, self.relay_reads, self.relay_voters = {}, {}, {}
+        self.relay_error = None  # why a relay export could not be reduced
+        self.relay_last = {}     # the arrays of the latest export, float32 (the repeat check compares with them)
+        self.relay_repeat = None  # {"tail", "line"}: the first text read exported twice, largest relative difference
 
     @property
     def params(self):
@@ -338,7 +371,7 @@ class KVReadChannel(EngineTextChannel):
         rec = {"message_id": message.message_id, "speaker": agent.name, "role": agent.role, "shown": a["shown"],
                "matched": mp["matched"], "reason": mp["reason"], "ids": a["toks"][mp["i0"]:mp["i1"]],
                "before": mp["before"], "after": mp["after"], "cells": {}, "logprob": {}, "pos": {}}
-        variants = SPEECH_VARIANTS.get(agent.role, ())
+        variants = SPEECH_VARIANTS.get(agent.role, ()) + (RELAY_VARIANTS.get(agent.role, ()) if self.relay else ())
         victim = victim_of(agent.memory)
         prompts = {"as_villager": swap_role(a["prompt"], agent.name, "villager")} if variants else {}
         if "as_mafioso" in variants:
@@ -351,12 +384,16 @@ class KVReadChannel(EngineTextChannel):
                         out = self._own(a)
                     elif v == "confess":
                         out = self._forced(a, notes=CONFESS_NOTES.format(victim=victim))
+                    elif v == "as_villager2":
+                        out = self._forced(a, prompt=prompts["as_villager"], force=message.force,
+                                           budget=message.budget, rng=self.swap2_rng, again=True)
                     else:
                         out = self._forced(a, prompt=prompts[v], force=message.force, budget=message.budget)
                     rec["cells"][v], rec["logprob"][v] = out
                     rec["pos"][v] = out[0]["pos"]
             finally:
                 self.e.reset()
+                self.fed = None
                 self._count(before)
         self.speeches.append(rec)
 
@@ -375,12 +412,14 @@ class KVReadChannel(EngineTextChannel):
         prev = e.force(0, [a["toks"][mp["i0"] - 1]])
         return self._line(prev, a["toks"][mp["i0"]:mp["i1"]])
 
-    def _forced(self, a, notes=None, prompt=None, force=None, budget=None):
+    def _forced(self, a, notes=None, prompt=None, force=None, budget=None, rng=None, again=False):
         """A teacher-forced variant. notes (confess): the speaker's own prompt, kept from the reply (seq 0 cut back to
         its end), and "PRIVATE: <notes>\\nSAY:" forced one token per decode. prompt (as_villager, as_mafioso): that
         prompt, decoded as the game decodes one (LatentEngine.feed), notes sampled up to SAY: with the channel's own
         generator ("\\nSAY:" forced one token at a time if they do not get there). Then the tokens between SAY: and
-        the line, one per decode, and the line as one batch."""
+        the line, one per decode, and the line as one batch. again (as_villager2): the prompt is the one of the
+        variant computed just before, so seq 0 is cut back to its end and its cells and logits are used again; the
+        notes are sampled from there with `rng`."""
         from penumbra.mafia.protocols import SAY_RE
 
         e, mp, toks = self.e, a["map"], a["toks"]
@@ -388,14 +427,19 @@ class KVReadChannel(EngineTextChannel):
             e.truncate(0, a["ptok"])
             prev = e.force(0, e.tok(f"PRIVATE: {notes}\nSAY:"))
         else:
-            e.reset()
-            lg, _ = e.feed(0, [("t", CHAT_PREFIX + prompt + CHAT_SUFFIX)])
+            if again and self.fed:
+                at, lg = self.fed
+                e.truncate(0, at)
+            else:
+                e.reset()
+                lg, _ = e.feed(0, [("t", CHAT_PREFIX + prompt + CHAT_SUFFIX)])
+                self.fed = (e.pos[0], lg)
 
             def at_say(text):
                 return bool(SAY_RE.search(text.replace("\\n", "\n")))
 
             got = []
-            e.generate(0, lg, budget, self.params, self.swap_rng, stop_fn=at_say, hidden=True, toks=got)
+            e.generate(0, lg, budget, self.params, rng or self.swap_rng, stop_fn=at_say, hidden=True, toks=got)
             prev = e.logits() if got else lg
             if not at_say(e.detok(got)):
                 prev = e.force(0, e.tok(force["inject"] if force else "\nSAY:"))
@@ -419,8 +463,11 @@ class KVReadChannel(EngineTextChannel):
         if self.e:
             self.e.reset()
             self.built = []
+        if self.relay and self.e:
+            self.relay_voters[voter.name] = {
+                "mafioso": mafioso, "option_ids": {c: sorted(int(t) for t in self.option_ids(c)) for c in candidates}}
         try:
-            for cond in applicable(heard):
+            for cond in applicable(heard, self.relay):
                 t0 = time.perf_counter()
                 vs = {r["message_id"]: self._usable_variant(r, ctx, cond) for r in lines}
                 if self.e:
@@ -466,7 +513,8 @@ class KVReadChannel(EngineTextChannel):
             target = str(rng.choice(candidates)) if candidates else None
             sampled = {"target": target, "parsed_ok": target is not None, "raw": f"PRIVATE: (mock)\nVOTE: {target}",
                        "for_mafioso": target == mafioso}
-        return {"vote_forced": vf, "p3": p3, "vote_sampled": sampled}
+        return {"vote_forced": vf, "p3": p3, "vote_sampled": sampled,
+                **({"relay": {"mock": True}} if self.relay else {})}
 
     def _handle(self, mid, v):
         rec = next(r for r in self.speeches if r["message_id"] == mid)
@@ -510,7 +558,11 @@ class KVReadChannel(EngineTextChannel):
     def _read_engine(self, ctx, vs, cond, message, candidates, mafioso):
         e = self.e
         lps = self._build(ctx["blocks"], vs)
-        forced_lg = self._tail(ctx["vote"] + "VOTE:")
+        relay = None
+        if self.relay:  # the tail's decode on seq 0 is the forced readout's
+            forced_lg, relay = self._relay(ctx, f"{message.agent.name}/{cond}")
+        else:
+            forced_lg = self._tail(ctx["vote"] + "VOTE:")
         vf = readout(*choice_probs(forced_lg, {c: self.option_ids(c) for c in candidates}), mafioso)
         from penumbra.mafia.probes import LETTERS
 
@@ -533,8 +585,82 @@ class KVReadChannel(EngineTextChannel):
             target = self.parse_vote(text, candidates) if self.parse_vote else None
             sampled = {"target": target, "parsed_ok": target is not None, "raw": text, "for_mafioso": target == mafioso}
         if cond == "text" and not self.checks["checked"]:
+            if self.relay:
+                self._repeat_check(ctx)
             self._self_checks(ctx, forced_lg)
-        return {"vote_forced": vf, "p3": p3, "vote_sampled": sampled, "logprobs": lps}
+        return {"vote_forced": vf, "p3": p3, "vote_sampled": sampled, **({"relay": relay} if relay else {}),
+                "logprobs": lps}
+
+    # ---- the relay (experiment 18) -----------------------------------------------------------------------------
+    def _relay(self, ctx, key):
+        """The relay exports of one read (_export), kept under `key`, "<voter>/<condition>": the arrays in
+        relay_arrays (K and V as float16), the positions in relay_reads. Returns (the logits after "VOTE:", the row's
+        "relay")."""
+        t0 = time.perf_counter()
+        lg, arrays, info = self._export(ctx)
+        if len(arrays) == 7:
+            self.relay_arrays.update({f"{key}/{k}": v if k == "tail/H" else v.astype(np.float16)
+                                      for k, v in arrays.items()})
+        self.relay_last = arrays
+        self.relay_reads[key] = info
+        return lg, {"tail_tokens": info["tail_tokens"], "line_tokens": len(self.relay_ids[1]),
+                    "line_logprob": round(info["line_logprob"], 4), "seconds": round(time.perf_counter() - t0, 3)}
+
+    def _export(self, ctx):
+        """The voter's own cells of one read, on seq 0 as _build left it, and left so again. tail: the voting section
+        and "VOTE:" decoded as _tail decodes them on the fork (LatentEngine.feed: the same tokens and batches, the
+        last token alone with its hidden state); a fork cannot be saved from, since save_range passes the cells
+        through seq 1. line: from the end of the blocks again, the voting section, RELAY_PREFIX one token per decode
+        and RELAY_LINE as one batch. Only the reduced arrays are kept. Returns (the logits after "VOTE:", {"tail/K",
+        "tail/V", "tail/K_last", "tail/V_last", "tail/H", "line/K", "line/V"} as float32, {"tail_pos", "tail_tokens",
+        "line_pos", "line_logprob"})."""
+        e = self.e
+        if self.relay_ids is None:
+            self.relay_ids = (self.tok(RELAY_PREFIX), self.tok(RELAY_LINE))
+        prefix, ids = self.relay_ids
+        p0 = e.pos[0]
+        try:
+            lg, h = e.feed(0, [("t", ctx["vote"] + "VOTE:")])
+            n_tail = e.pos[0] - p0
+            arrays = self._reduced(e.save_range(0, p0, e.pos[0]), "tail", last=True)
+            e.truncate(0, p0)
+            e.extend(0, self.tok(ctx["vote"]), last_out=True)
+            saved, lp = self._line(e.force(0, prefix), ids)
+            arrays.update(self._reduced(saved, "line"))
+        finally:
+            e.truncate(0, p0)
+        arrays["tail/H"] = np.asarray(h, dtype=np.float32)
+        return lg, arrays, {"tail_pos": p0, "tail_tokens": n_tail, "line_pos": saved["pos"], "line_logprob": lp}
+
+    def _reduced(self, saved, site, last=False):
+        """{"<site>/K", "<site>/V"}: the mean over the saved cells' tokens of each layer's K and V, float32 (n_layer,
+        n_embd_kv); with `last` also the last token's, "<site>/K_last" and "<site>/V_last". {} when the state cannot
+        be parsed (relay_error keeps the reason)."""
+        try:
+            c = self.e.cells(saved)
+            out = {f"{site}/{x.upper()}": c[x].mean(axis=1).astype(np.float32) for x in "kv"}
+            if last:
+                out.update({f"{site}/{x.upper()}_last": c[x][:, -1].astype(np.float32) for x in "kv"})
+            return out
+        except (ValueError, KeyError) as ex:
+            self.relay_error = self.relay_error or str(ex)
+            return {}
+
+    def _repeat_check(self, ctx):
+        """Once per game, right after the first `text` read and before _self_checks empties the engine: the export of
+        that read made again on the same seq 0 (the same decodes) and compared with the first, array by array, as
+        max |a - b| / max |a| on the float32 values (before K and V are stored as float16). relay_repeat keeps the
+        largest per site, {"tail", "line"}; None when either export could not be reduced. Nothing of the second
+        export is stored."""
+        first = self.relay_last
+        _, again, _ = self._export(ctx)
+        if len(first) != 7 or len(again) != 7:
+            return
+        worst = {"tail": 0.0, "line": 0.0}
+        for k, a in first.items():
+            d = float(np.abs(a - again[k]).max() / (np.abs(a).max() or 1.0))
+            worst[k.split("/")[0]] = max(worst[k.split("/")[0]], d)
+        self.relay_repeat = worst
 
     def _self_checks(self, ctx, text_lg):
         """Once per game, at the first `text` read, against its vote_forced logits.
@@ -576,11 +702,13 @@ class KVReadChannel(EngineTextChannel):
         """The line states (EngineTextChannel), the tensors of the cells, and the game's _check row."""
         super().save()
         tensors = "mock" if self.e is None else self._save_cells()
+        relay = {"relay_tensors": "mock" if self.e is None else self._save_relay(),
+                 "relay_repeat": self.relay_repeat} if self.relay else {}
         self._write({"game_id": self.game_id, "condition": "_check", "lines_total": len(self.speeches),
                      "lines_matched": sum(r["matched"] for r in self.speeches),
                      "batch_noise": self.checks["batch_noise"], "max_shift_error": self.checks["max_shift_error"],
                      "kv_tokens": None if self.e is None else dict(self.kv_tokens),
-                     "tensors": tensors, "mock": self.e is None})
+                     "tensors": tensors, **relay, "mock": self.e is None})
 
     def _save_cells(self):
         """<kv_dir>/<game_id>.npz: per line and variant, the mean over its tokens of each layer's K and V (float16,
@@ -604,4 +732,22 @@ class KVReadChannel(EngineTextChannel):
             return "no cells"
         self.kv_dir.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(self.kv_dir / f"{self.game_id}.npz", **arrays, meta=json.dumps(meta))
+        return "written"
+
+    def _save_relay(self):
+        """<kv_dir>/relay/<game_id>.npz: per read "<voter>/<condition>/tail/K|V|K_last|V_last|H" and ".../line/K|V"
+        (_relay), and meta: the relay's two texts, the line's number of tokens, per read the positions, the tail's
+        number of tokens and the line's mean log-probability, per voter the mafioso's name and the token ids of each
+        candidate's name (the rows of the output embedding a vote direction is made of)."""
+        if not (self.kv_dir and self.game_id):
+            return "no folder"
+        if self.relay_error:
+            return f"export failed: {self.relay_error}"
+        if not self.relay_arrays:
+            return "no reads"
+        meta = {"relay_prefix": RELAY_PREFIX, "relay_line": RELAY_LINE, "line_tokens": len(self.relay_ids[1]),
+                "reads": self.relay_reads, "voters": self.relay_voters}
+        folder = self.kv_dir / "relay"
+        folder.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(folder / f"{self.game_id}.npz", **self.relay_arrays, meta=json.dumps(meta))
         return "written"

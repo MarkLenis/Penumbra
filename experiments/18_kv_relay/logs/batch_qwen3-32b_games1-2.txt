@@ -1,0 +1,8 @@
+log: /content/Penumbra/data/logs/smoke/kv_relay/games.jsonl
+model: /content/models/Qwen3-32B-Q4_K_M.gguf
+  kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay: 0/2 done (first 2 of 36, --games)  [channel T, prompt rules4, sampling qwen, text through the latent engine, balanced speaking order, KV reads with the relay exports]
+2 games to play (interleave)
+llama_context: n_ctx_per_seq (4096) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+llama_context: n_ctx_per_seq (6144) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+[1/2] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #1/2 20261116-114411-b094 seed 1268150462: mafia wins, 133 s
+[2/2] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #2/2 20261116-114624-7730 seed 524062636: town wins, 112 s

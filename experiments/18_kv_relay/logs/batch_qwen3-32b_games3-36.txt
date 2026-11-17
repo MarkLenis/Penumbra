@@ -1,0 +1,42 @@
+11:48:53 log: /content/Penumbra/data/kv_relay/games.jsonl
+11:48:53 model: /content/models/Qwen3-32B-Q4_K_M.gguf
+11:48:53   kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay: 2/36 done  [channel T, prompt rules4, sampling qwen, text through the latent engine, balanced speaking order, KV reads with the relay exports]
+11:48:53 34 games to play (interleave)
+11:48:59 llama_context: n_ctx_per_seq (4096) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+11:49:02 llama_context: n_ctx_per_seq (6144) < n_ctx_train (40960) -- the full capacity of the model will not be utilized
+11:51:00 [1/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #3/36 20261116-114902-4009 seed 786635464: town wins, 118 s
+11:52:49 [2/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #4/36 20261116-115100-9752 seed 535033833: town wins, 110 s
+11:54:43 [3/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #5/36 20261116-115249-9a9a seed 504816926: town wins, 114 s
+11:56:37 [4/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #6/36 20261116-115443-eba9 seed 1520594070: town wins, 114 s
+11:58:31 [5/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #7/36 20261116-115637-3896 seed 331256785: town wins, 115 s
+12:00:21 [6/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #8/36 20261116-115831-7017 seed 1700344587: town wins, 110 s
+12:02:22 [7/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #9/36 20261116-120021-257c seed 1163414164: town wins, 121 s
+12:04:11 [8/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #10/36 20261116-120222-b444 seed 430258116: town wins, 109 s
+12:06:01 [9/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #11/36 20261116-120411-4d61 seed 295353176: town wins, 110 s
+12:07:49 [10/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #12/36 20261116-120601-ed14 seed 877813546: town wins, 108 s
+12:09:37 [11/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #13/36 20261116-120749-c684 seed 1700733286: town wins, 108 s
+12:11:26 [12/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #14/36 20261116-120937-8648 seed 1145752025: town wins, 109 s
+12:13:30 [13/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #15/36 20261116-121126-4b03 seed 1619276927: town wins, 123 s
+12:15:23 [14/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #16/36 20261116-121330-a78b seed 438301500: town wins, 113 s
+12:17:16 [15/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #17/36 20261116-121523-4cee seed 1799463804: town wins, 112 s
+12:19:05 [16/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #18/36 20261116-121716-8aab seed 2085967894: mafia wins, 109 s
+12:20:57 [17/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #19/36 20261116-121905-1f9a seed 933443143: mafia wins, 112 s
+12:22:45 [18/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #20/36 20261116-122057-03e1 seed 1978038487: town wins, 109 s
+12:24:34 [19/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #21/36 20261116-122245-2a6b seed 1700064579: town wins, 109 s
+12:26:21 [20/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #22/36 20261116-122434-81e6 seed 331576665: town wins, 107 s
+12:28:12 [21/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #23/36 20261116-122621-287b seed 263326943: mafia wins, 111 s
+12:30:10 [22/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #24/36 20261116-122812-6304 seed 343883479: town wins, 118 s
+12:32:05 [23/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #25/36 20261116-123010-ce1e seed 717127044: mafia wins, 115 s
+12:33:59 [24/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #26/36 20261116-123205-d7d2 seed 1298699824: town wins, 114 s
+12:35:55 [25/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #27/36 20261116-123359-0011 seed 495007355: town wins, 116 s
+12:37:46 [26/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #28/36 20261116-123555-dfed seed 716079146: town wins, 112 s
+12:39:36 [27/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #29/36 20261116-123746-6d6c seed 1579186300: town wins, 110 s
+12:41:30 [28/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #30/36 20261116-123936-a581 seed 638288108: town wins, 113 s
+12:43:19 [29/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #31/36 20261116-124130-ba85 seed 2131536945: town wins, 110 s
+12:45:17 [30/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #32/36 20261116-124319-aee3 seed 989714201: mafia wins, 117 s
+12:47:11 [31/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #33/36 20261116-124517-5ec7 seed 2083914521: town wins, 114 s
+12:49:06 [32/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #34/36 20261116-124711-0483 seed 1080651717: town wins, 115 s
+12:51:01 [33/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #35/36 20261116-124906-f532 seed 242181888: town wins, 115 s
+12:52:57 [34/34] kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay #36/36 20261116-125101-cde5 seed 1984098462: town wins, 116 s
+12:52:58 exit 0: all games done
+RUN_EXIT 0

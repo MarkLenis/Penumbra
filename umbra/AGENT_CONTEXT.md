@@ -22,7 +22,7 @@ file is meant to become that repository's `CLAUDE.md` (or the file it loads). Up
 
 ## Read first, in this order
 
-1. `README.md`: the goal, the ten findings Umbra rests on (F1–F10) with numbers and sources, the vocabulary, and what
+1. `README.md`: the goal, the eleven findings Umbra rests on (F1–F11) with numbers and sources, the vocabulary, and what
    Umbra must not promise.
 2. `PLAN.md`: competitors, the three levels of "lie detection", the sanitisers by feasibility, the architecture,
    functions P0–P2, the order of work, venues for a paper.
@@ -30,7 +30,7 @@ file is meant to become that repository's `CLAUDE.md` (or the file it loads). Up
 4. `sources/`: the originals (the full plan and the reader-cost note in Russian, the scratch scripts with their
    output, the Umbra section of the project explanation).
 5. In Penumbra, before touching KV code: `experiments/17_kv_line/README.md` and `FEASIBILITY.md`, the module docstrings
-   of `penumbra/channels/kvcells.py` and `kvline.py`.
+   of `penumbra/channels/kvcells.py` and `kvline.py`. Then `experiments/18_kv_relay/README.md` (the blind courier, F11).
 
 ## Decisions already made
 

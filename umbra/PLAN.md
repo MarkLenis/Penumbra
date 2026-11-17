@@ -75,7 +75,7 @@ stays on levels A and B. **Write the criterion before computing.**
 | 4. Non-linear erasure (MANCE++, LEOPARD) | Authors claim better | Unknown; never tried on KV cells | Research |
 | 5. Trained transform (LCGuard) | Qwen3-4B leak 0.58 → 0.20 | Utility 0.78 → 0.71; ~17 M parameters, 3–8 H100 hours per config; PyTorch | Later; no code found |
 | 6. Noise | Attack success 0.33 | Utility down to 0.285 | Do not do |
-| 7. Relay through a "blind" agent | Not measured | Not measured | Waits for the "blind courier" experiment |
+| 7. Relay through a "blind" agent | **Does not clean**: measured after the plan was written, the role is in the receiver's own cells one hop later (AUROC 0.867, `experiments/18_kv_relay`) | – | Not a sanitiser |
 
 Consequences: cut plus re-encode works today and its guarantee needs no formulas. "Erase only the secret" is a race the
 reader wins, so the product is the **report**, not the mask. The words leak too (65 of 66 games): the report shows the
@@ -125,7 +125,7 @@ Core (Python)         LatentMessage   tensors by message ID, kind, token range, 
 | 11 | `lie` mode | Lie-vs-truth probe within one role | Only if the gate test passes | P2 |
 | 12 | HuggingFace and AVP | A second backend; read AVP messages | New | P2 |
 | 13 | Non-linear and trained erasure | MANCE, LCGuard-like transform | New, PyTorch | P2 |
-| 14 | Chain label | "A secret was here" on every hop | "Blind courier" experiment | P2 |
+| 14 | Chain label | "A secret was here" on every hop | `experiments/18_kv_relay` (COURIER: the role is in the receiver's own cells, 0.867), `penumbra/analysis/kv_relay.py` | P2 |
 | 15 | Site with live runs | Public demo | #36 | P2 |
 
 P0 needs no GPU units: the saved tensors of the 72 games and Qwen3-4B on the laptop. Confirmation on Qwen3-32B: roughly
