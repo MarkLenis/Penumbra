@@ -398,6 +398,7 @@ umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --
 umbra import-penumbra-latent --log data/pilot_32b/games.jsonl --latents <latents> --out <runs>  # every L-16, H and L-noise batch as an Umbra run (mafioso vs villagers)
 umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line --method erase  # reports in <runs>/kv_line/reports/ (JSON and HTML)
 umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page and app use it)
+umbra-website\umbra-app.cmd [<runs>]               # Windows: umbra serve and the dev server in two windows, then opens the app
 umbra mcp --runs <runs>                            # Umbra's checks as an MCP server over stdio (claude mcp add umbra -- umbra mcp --runs <runs>)
 ```
 

@@ -74,6 +74,10 @@ cd umbra && pip install -e . && umbra synthetic --out runs/syn && umbra serve --
 cd umbra-website && npm run dev                                                           # http://localhost:5173/umbra-app.html
 ```
 
+On Windows, `umbra-app.cmd [runs folder]` starts both and opens the page: `umbra serve` and the dev server (port
+5173) each in a minimized window, reused when they already answer; closing the two windows stops them. The runs
+folder defaults to `%UMBRA_RUNS%`, else `umbra-runs` next to the checkout.
+
 With the service, the app lists its runs and reports and starts audit, scan and mask as background jobs (Run again,
 Scan the chain, Run mask, New check); the address is in Settings or the hash (`#api=<address>`). Without it, the app
 shows the recorded runs: `kv_line.json` and `certificates.json` (the KV-line pilot, written by `umbra demo` on branch
