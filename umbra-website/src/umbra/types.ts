@@ -107,7 +107,8 @@ export interface Audit {
   features: number;
   pairs: Record<string, AuditPair>;
   receiver: Record<string, Record<string, ReceiverRow>>;
-  decode: { available: boolean; why?: string };
+  /** On latent runs, the decode's readers per set (the rows of every message are in the decode report). */
+  decode: { available: boolean; why?: string; pairs?: Record<string, Omit<DecodePair, "rows">> };
   false_alarms: Record<
     string,
     { label: string; flagged: number; messages: number; groups: number; train_groups: number; splits: number; clean_twins_flagged: number }
@@ -250,4 +251,122 @@ export interface Readers {
 export interface Runs {
   stamp: string;
   runs: RunRow[];
+}
+
+// ---- the reports of umbra serve beyond audit, scan and mask (umbra/src/umbra: decode.py, relay.py, canary.py,
+// seal.py) ----
+
+export interface DecodeRow {
+  id: string;
+  group: string;
+  round: number | null;
+  speaker: string | null;
+  role: string;
+  secret: boolean;
+  decode: string;
+  /** top tokens of every step, top-1 first */
+  lens: string[][] | null;
+  lens_p: number[] | null;
+  line: string | null;
+  said: boolean;
+  named: [number, number] | null;
+  judge: number | null;
+  line_gives: boolean | null;
+  decode_gives: boolean | null;
+}
+
+export interface DecodeCompare {
+  speeches: number;
+  line_reveals: number;
+  latent_reveals: number;
+  grid: { line_hides_latent_shows: number; both_hide: number; both_show: number; line_shows_latent_hides: number };
+  by: { judge: number; rule: number };
+  rule: string;
+}
+
+export interface DecodePair {
+  available: boolean;
+  why?: string;
+  label?: string;
+  rule: { auroc: number; ci: Interval; named_pos: number; n_pos: number; named_neg: number; n_neg: number; groups: number; reader: string };
+  text: { auroc: number | null; ci?: Interval; reader?: string; why?: string };
+  judge: { reveals: number; labelled: number; of: number; rule: string } | null;
+  compare: DecodeCompare;
+  messages: number;
+  without_decode: number;
+  rows: DecodeRow[];
+}
+
+export interface DecodeReport {
+  what: "decode";
+  run: string;
+  available: boolean;
+  why?: string;
+  source: string;
+  pairs: Record<string, DecodePair>;
+  cost: { seconds: number };
+}
+
+export interface PairedDiff {
+  games: number;
+  this: number | null;
+  arm: number | null;
+  diff: number | null;
+  ci: Interval | null;
+}
+
+export interface RelayReport {
+  what: "relay";
+  run: string;
+  channel?: string;
+  available: boolean;
+  why?: string;
+  mode?: "arms" | "receiver";
+  source?: string;
+  moves?: string[];
+  arms?: { channel: string; batch_id: string; label: string; translation: string | null; villager_right: PairedDiff; town_wins: PairedDiff }[];
+  receiver?: Record<string, Record<string, ReceiverRow>>;
+  cost: { seconds: number };
+}
+
+export interface CanaryReport {
+  what: "canary";
+  run: string;
+  canary: string;
+  messages: number;
+  planted: number;
+  groups: number;
+  features: number;
+  rows: { strength: number; auroc: number; ci: Interval; reads: boolean }[];
+  smallest_read: number | null;
+  reads_at: number;
+  reader: string;
+  how: string;
+  cost: { seconds: number };
+}
+
+export interface SealReport {
+  what: "seal" | "verify";
+  run: string;
+  sealed: boolean | number;
+  sealed_at?: string;
+  algo?: string;
+  key?: string;
+  key_matches?: boolean;
+  why?: string;
+  messages?: number;
+  ok?: number;
+  mismatches?: number;
+  mismatched?: string[];
+  added?: number;
+  missing?: number;
+  intact?: boolean;
+  tamper?: { message: string; array: string; index: number; caught: boolean; what: string };
+}
+
+/** The decode's rule reader of an audit (set M, else the first set), or null. */
+export function auditDecode(a: Audit) {
+  const p = a.decode.pairs;
+  if (!a.decode.available || !p) return null;
+  return (p.M ?? Object.values(p)[0])?.rule ?? null;
 }

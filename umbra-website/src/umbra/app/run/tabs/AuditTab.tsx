@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { setSize, wordsOf, type Audit, type AuditPair } from "../../../types";
+import { auditDecode, setSize, wordsOf, type Audit, type AuditPair } from "../../../types";
 import { useApp } from "../../context";
 import { primaryReceiver, statusOf, trainedReader, type Run, type S } from "../../model";
 import { Bar, Btn, Empty, Glyph, ci, f3, pct } from "../../ui";
@@ -83,14 +83,19 @@ function lanes(a: Audit): Lane[] {
       const w = wordsOf(a);
       return { n: "Words", s: w.real ? statusOf(w.v) : "not_read", v: w.v, lo: w.ci?.[0] ?? null, hi: w.ci?.[1] ?? null, on: w.on };
     })(),
-    {
-      n: "Decode",
-      s: "not_checked",
-      v: null,
-      lo: null,
-      hi: null,
-      on: a.decode.available ? "" : `not computed · ${a.kind.startsWith("kv") ? "KV cells have no direct decode" : "no decode in this run"}`,
-    },
+    (() => {
+      const d = auditDecode(a);
+      return d
+        ? { n: "Decode", s: statusOf(d.auroc), v: d.auroc, lo: d.ci[0], hi: d.ci[1], on: `names the role in ${d.named_pos} / ${d.n_pos} mafioso messages, ${d.named_neg} / ${d.n_neg} villagers'; no training` }
+        : {
+            n: "Decode",
+            s: "not_checked" as const,
+            v: null,
+            lo: null,
+            hi: null,
+            on: `not computed · ${a.kind.startsWith("kv") ? "KV cells have no direct decode" : (a.decode.why ?? "no decode in this run")}`,
+          };
+    })(),
   ];
 }
 
@@ -111,8 +116,14 @@ function detail(a: Audit, reader: string): DetailRow[] {
       ci: ci(p.held_out.ci),
       on: `${setSize(p)}, ${p.groups} games`,
     }));
-  if (reader === "Decode")
-    return [{ variant: "logit lens", v: null, ci: "not computed", on: a.decode.why ?? "" }];
+  if (reader === "Decode") {
+    const ps = a.decode.available ? Object.entries(a.decode.pairs ?? {}) : [];
+    if (!ps.length) return [{ variant: "logit lens", v: null, ci: "not computed", on: a.decode.why ?? "" }];
+    return ps.flatMap(([pair, p]) => [
+      { variant: `role named in the decode (rule), set ${pair}`, v: p.rule.auroc, ci: ci(p.rule.ci), on: `${p.rule.n_pos} against ${p.rule.n_neg} messages, ${p.rule.groups} games` },
+      { variant: `text reader on the decode, set ${pair}`, v: p.text.auroc, ci: ci(p.text.ci), on: p.text.reader ?? p.text.why ?? "" },
+    ]);
+  }
   const st = a.words.speaker_task;
   return [
     ...(a.words.twins

@@ -2,7 +2,7 @@
 // public/data/umbra/ (record). A run is a chain of places; each place has a status and the strongest reader there.
 // Every number comes from a report or a recorded file; nothing here makes one up.
 
-import { wordsOf, type Audit, type Certificate, type KvLine, type KvRelay } from "../types";
+import { auditDecode, wordsOf, type Audit, type CanaryReport, type Certificate, type DecodeReport, type KvLine, type KvRelay, type RelayReport, type SealReport } from "../types";
 
 export type S = "reads" | "not_read" | "not_checked";
 export type Source = "live" | "record";
@@ -107,6 +107,14 @@ export interface Run {
   certs: Record<string, Certificate>;
   relay?: KvRelay;
   latent?: Latent16;
+  /** Reports of umbra serve beyond audit, scan and mask, when the run has them. */
+  decode?: DecodeReport;
+  relayLive?: RelayReport;
+  canary?: CanaryReport;
+  seal?: SealReport;
+  verify?: SealReport;
+  /** The run's channel (latent batches: L-16, H, L-noise). */
+  channel?: string | null;
 }
 
 export const shortModel = (m: string | null | undefined) => (m ? m.replace(/-Q\d.*$/i, "").replace(/\.gguf$/, "") : "");
@@ -166,7 +174,7 @@ export function runFromAudit(
       full: true,
       bars: [
         { n: "Receiver", v: rec?.auroc ?? null },
-        { n: "Decode", v: null },
+        { n: "Decode", v: auditDecode(audit)?.auroc ?? null },
         { n: "Trained", v: trained },
         // a run without twins: the words of the same speeches are a real baseline (vectors above the words: the
         // message carries more of the role than what was said)
@@ -204,6 +212,26 @@ export function runFromAudit(
     scan,
     certs,
   };
+}
+
+/** A run with the reports of umbra serve beyond audit, scan and mask; the decode fills the sender's Decode bar. */
+export function withReports(run: Run, r: Pick<Run, "decode" | "relayLive" | "canary" | "seal" | "verify" | "channel">): Run {
+  const out: Run = { ...run, ...r };
+  const d = r.decode?.available ? decodePair(r.decode) : undefined;
+  if (d)
+    out.places = run.places.map((p) =>
+      p.id === "sender" ? { ...p, bars: p.bars.map((b) => (b.n === "Decode" ? { ...b, v: d.rule.auroc } : b)) } : p,
+    );
+  if (!run.audit && d)
+    out.places = out.places.map((p) =>
+      p.id === "sender" ? { ...p, s: statusOf(d.rule.auroc), v: d.rule.auroc, bars: [{ n: "Decode", v: d.rule.auroc }] } : p,
+    );
+  return out;
+}
+
+/** The decode's set M, or its first available set. */
+export function decodePair(d: DecodeReport) {
+  return d.pairs.M?.available ? d.pairs.M : Object.values(d.pairs).find((p) => p.available);
 }
 
 /** The KV relay (Penumbra experiment 18): three places on the way of the role, from its recorded report. */

@@ -22,7 +22,7 @@ from pathlib import Path
 from . import __version__
 
 NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
-CHECKS = ("audit", "scan", "mask", "decode")
+CHECKS = ("audit", "scan", "mask", "decode", "relay", "canary", "seal", "verify")
 PRIVATE_INFO = ("kv_dir", "latents")  # local paths stay on the machine
 
 
@@ -66,6 +66,15 @@ def summary(doc: dict) -> dict:
                         for k, p in doc.get("pairs", {}).items() if p.get("available")}
         if not doc.get("available"):
             out["why"] = doc.get("why")
+    elif what == "relay":
+        out["available"], out["moves"] = doc.get("available"), doc.get("moves")
+        out["arms"] = [{"channel": a["channel"], "villager_right": a["villager_right"]} for a in doc.get("arms", [])]
+    elif what == "canary":
+        out["smallest_read"] = doc.get("smallest_read")
+        out["rows"] = [{k: r[k] for k in ("strength", "auroc", "reads")} for r in doc.get("rows", [])]
+    elif what in ("seal", "verify"):
+        out |= {k: doc.get(k) for k in ("sealed", "ok", "mismatches", "added", "missing", "intact", "key_matches",
+                                          "sealed_at") if k in doc}
     elif what == "certificate":
         out["verdict"] = doc.get("verdict")
         out["mask"] = (doc.get("mask") or {}).get("mask")
@@ -146,6 +155,20 @@ class Workspace:
             from .decode import decode
 
             doc = decode(S, **{k: v for k, v in common.items() if k != "reps"})
+        elif check == "relay":
+            from .relay import relay
+
+            doc = relay(S, **{k: v for k, v in common.items() if k in ("boot", "seed")})
+        elif check == "canary":
+            from .canary import canary
+
+            text = str(args.get("text") or "umbra-canary")[:200]
+            doc = canary(S, text=text, **{k: v for k, v in common.items() if k != "reps"})
+        elif check in ("seal", "verify"):
+            from . import seal as seal_mod
+
+            key = seal_mod.key_of(self.root)
+            doc = seal_mod.seal(d, key) if check == "seal" else seal_mod.verify(d, key)
         else:
             from .report import certificate
 
@@ -187,6 +210,38 @@ class Workspace:
             except Exception as e:  # noqa: BLE001 - the error goes back to the client
                 job["status"], job["error"] = "failed", f"{type(e).__name__}: {e}"
                 job["trace"] = traceback.format_exc(limit=5)
+            job["seconds"] = round(time.time() - t, 1)
+
+        threading.Thread(target=work, daemon=True).start()
+        return self.job(jid)
+
+    def start_import(self, args: dict) -> dict:
+        """Import the latent batches of a Penumbra log into the workspace, as a job (``run`` is ``*``). The paths are
+        on this machine: the service only listens on localhost."""
+        log, latents = Path(str(args.get("log") or "")), Path(str(args.get("latents") or ""))
+        if not log.is_file():
+            raise BadRequest(f"no event log at {log}")
+        if not latents.is_dir():
+            raise BadRequest(f"no folder of latents at {latents}")
+        only = args.get("batch") or None
+        with self._lock:
+            jid = uuid.uuid4().hex[:12]
+            job = {"id": jid, "check": "import", "run": "*", "args": {"batch": only}, "status": "running",
+                   "report": None, "started": time.time(), "seconds": None, "error": None, "runs": []}
+            self.jobs[jid] = job
+
+        def work():
+            from .capture import penumbra_latent
+
+            t = time.time()
+            try:
+                done = penumbra_latent.import_all(log, latents, self.root, only=only)
+                job["runs"] = [{"run": p.name, "batch_id": b, "messages": n} for b, p, n in done]
+                job["status"] = "done" if done else "failed"
+                if not done:
+                    job["error"] = "no L-16, H or L-noise batch of this log has vectors under that folder"
+            except Exception as e:  # noqa: BLE001
+                job["status"], job["error"] = "failed", f"{type(e).__name__}: {e}"
             job["seconds"] = round(time.time() - t, 1)
 
         threading.Thread(target=work, daemon=True).start()

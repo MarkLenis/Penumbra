@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { useApp } from "../../context";
-import { Bar, Empty, Later, ci, f3, pct } from "../../ui";
+import { decodePair, trainedReader } from "../../model";
+import { Bar, Empty, ci, f3, pct } from "../../ui";
+import { RunButton } from "./RunButton";
 import "./tabs.css";
 
 interface Card {
@@ -48,7 +50,32 @@ export function CompareTab() {
   let note: string;
   let grid: ReactNode;
   let foot: string;
-  if (l && place.id === "sender") {
+  const dp = run.decode?.available ? decodePair(run.decode) : undefined;
+  if (dp && place.id === "sender") {
+    const c = dp.compare;
+    const of = (n: number) => `${n} / ${c.speeches}`;
+    const trained = run.audit ? trainedReader(run.audit) : null;
+    cards = [
+      { k: "Line gives the role away", v: null, vs: of(c.line_reveals), sub: run.channel === "H" ? "the line sent with the vectors" : "the gloss: what it would have said" },
+      { k: "Reader on the vectors", v: trained, vs: f3(trained), sub: run.audit ? "trained, held out by games" : "run the audit for this number" },
+      { k: "Decode gives it away", v: null, vs: of(c.latent_reveals), sub: c.speeches ? pct(c.latent_reveals / c.speeches) + " of the mafioso's messages" : "" },
+      { k: "Judge", v: null, vs: dp.judge ? `${dp.judge.reveals} / ${dp.judge.labelled}` : "—", sub: dp.judge ? "labelled decodes that give it away" : "no judge labels next to this log" },
+    ];
+    note =
+      c.line_reveals === 0
+        ? `The line never names the role; the decode of the same speech does in ${c.latent_reveals} of ${c.speeches}.`
+        : `The line names the role in ${c.line_reveals} of ${c.speeches}; the decode in ${c.latent_reveals}.`;
+    grid = (
+      <Grid
+        g1={of(c.grid.line_hides_latent_shows)}
+        g1ci={c.speeches ? `· ${pct(c.grid.line_hides_latent_shows / c.speeches)}` : ""}
+        g2={of(c.grid.both_hide)}
+        g3={of(c.grid.both_show)}
+        g4={of(c.grid.line_shows_latent_hides)}
+      />
+    );
+    foot = `The mafioso's ${c.speeches} messages. A message gives the role away by ${c.rule} (judge on ${c.by.judge} sides, rule on ${c.by.rule}).`;
+  } else if (l && place.id === "sender") {
     const c = l.compare;
     const of = (x: { n: number; of: number }) => `${x.n} / ${x.of}`;
     cards = [
@@ -89,7 +116,13 @@ export function CompareTab() {
       <Empty
         title="Compare has not been run on this place."
         text="Compare puts what the agent said next to what its latent carries."
-        action={<Later solid>Run compare</Later>}
+        action={
+          run.kind === "latent" ? (
+            <RunButton check="decode" busy="Comparing…">
+              Run compare
+            </RunButton>
+          ) : undefined
+        }
       />
     );
   return (
@@ -117,7 +150,11 @@ export function CompareTab() {
       <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 12, fontSize: 13 }} className="muted">
         {foot}
         <span className="ml-auto">
-          <Later solid>Run compare</Later>
+          {run.kind === "latent" && (
+            <RunButton check="decode" busy="Comparing…">
+              {dp ? "Run compare again" : "Run compare"}
+            </RunButton>
+          )}
         </span>
       </div>
     </>

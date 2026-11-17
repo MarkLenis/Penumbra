@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useApp } from "../context";
-import { Btn, Later, Seg } from "../ui";
+import { Btn, Seg } from "../ui";
 
 function Kv({ k, children, action }: { k: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
@@ -73,7 +73,7 @@ umbra serve --runs runs                   # http://127.0.0.1:8765`}</pre>
           </div>
           <div className="uc-label">Model</div>
           <div className="uc-card">
-            <Kv k="Model of this run" action={<Later>Change</Later>}>
+            <Kv k="Model of this run">
               <span className="mono">{model || "—"}</span>
             </Kv>
             <Kv k="Runtime">llama.cpp</Kv>
@@ -81,7 +81,7 @@ umbra serve --runs runs                   # http://127.0.0.1:8765`}</pre>
           </div>
           <div className="uc-label">GPU</div>
           <div className="uc-card">
-            <Kv k="Device" action={<Later>Change</Later>}>
+            <Kv k="Device">
               auto
             </Kv>
             <Kv k="Readers">on CPU; the trained reader needs no GPU</Kv>

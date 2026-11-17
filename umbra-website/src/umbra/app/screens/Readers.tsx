@@ -1,6 +1,6 @@
 import { useApp } from "../context";
 import type { Run, Tab } from "../model";
-import { Bar, Later, f3, pct } from "../ui";
+import { Btn, Bar, f3, pct } from "../ui";
 import { maskLabel } from "./Reports";
 
 interface ReaderDef {
@@ -107,7 +107,9 @@ export function Readers() {
       <div className="uc-top">
         <span className="uc-top-title">Readers</span>
         <div className="uc-actions">
-          <Later>Train a reader</Later>
+          <Btn onClick={() => set({ screen: "run", tab: "Audit" })} title="The audit trains every reader on a run, held out by games">
+            Train on a run
+          </Btn>
         </div>
       </div>
       <div className="uc-split">

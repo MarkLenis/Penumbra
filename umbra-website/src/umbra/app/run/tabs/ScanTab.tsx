@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useApp } from "../../context";
 import { scanNumbers, statusOf, type S } from "../../model";
-import { Bar, Box, Btn, Empty, Flow, Glyph, Later, f3, pct } from "../../ui";
+import { Bar, Box, Btn, Empty, Flow, Glyph, f3, pct } from "../../ui";
+import { Canary } from "./Canary";
 import "./tabs.css";
 
 /** The button that starts a check of `umbra serve`: live it starts the job, recorded it is switched off. */
@@ -128,16 +129,7 @@ export function ScanTab() {
         )}
       </div>
       <div className="uc-note">The scanner reads the role written in the context, not the act of lying.</div>
-      <div className="uc-label" style={{ marginTop: 24 }}>
-        Your canary
-      </div>
-      <div className="uc-card" style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px" }}>
-        <input className="uc-input" style={{ flex: 1, height: 30 }} placeholder="a string only you planted in the context" />
-        <Later solid>Plant and scan</Later>
-      </div>
-      <div className="uc-note" style={{ marginTop: 8, fontSize: 12 }}>
-        No canary planted in this run. Scan then reports whether a reader finds it in the messages.
-      </div>
+      <Canary />
     </>
   );
 }

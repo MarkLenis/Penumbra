@@ -1,3 +1,4 @@
+import type { Check } from "../../api";
 import { useApp, command } from "../context";
 import { CHECK_TABS, PROTECT_TABS, type Tab } from "../model";
 import { useState } from "react";
@@ -12,8 +13,16 @@ import { RelayTab } from "./tabs/RelayTab";
 import { ScanTab } from "./tabs/ScanTab";
 import { VerifyTab } from "./tabs/VerifyTab";
 
-/** The checks a tab maps to in `umbra serve` (the others are not in version 0.1). */
-export const SERVICE_CHECK: Partial<Record<Tab, "audit" | "scan" | "mask">> = { Audit: "audit", Scan: "scan", Mask: "mask" };
+/** The check a tab runs in `umbra serve` (Lie is locked until its gate test passes). */
+export const SERVICE_CHECK: Partial<Record<Tab, Check>> = {
+  Audit: "audit",
+  Scan: "scan",
+  Mask: "mask",
+  Decode: "decode",
+  Compare: "decode",
+  Relay: "relay",
+  Verify: "verify",
+};
 
 /** One run: its header, the chain of places, and the checks of the picked place. */
 export function RunScreen() {
@@ -33,7 +42,7 @@ export function RunScreen() {
   const live = ws.source === "live";
   const auditing = ws.running(run.id, "audit");
   const tab = st.tab === "Reports" ? "Audit" : st.tab;
-  const check = tab.toLowerCase();
+  const check = SERVICE_CHECK[tab] ?? tab.toLowerCase();
   const cmd = command(check, run.id);
   const mcp = JSON.stringify({ tool: SERVICE_CHECK[tab] ?? check, arguments: { run: run.id } });
   const tabItem = (t: Tab) => ({ value: t, label: t, extra: t === "Lie" ? "exp." : undefined, dim: t === "Lie" });

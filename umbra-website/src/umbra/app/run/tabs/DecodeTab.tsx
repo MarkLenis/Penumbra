@@ -1,11 +1,14 @@
 import { useApp } from "../../context";
-import { Bar, Btn, Empty, Stamp, ci, pct } from "../../ui";
+import { Bar, Empty, Stamp, ci, pct } from "../../ui";
+import { LiveDecode } from "./LiveDecode";
+import { RunButton } from "./RunButton";
 import "./tabs.css";
 
 /** Decode: each latent vector read as its nearest real token (logit lens), glued into text. */
 export function DecodeTab() {
   const { run, place, ws, set, openRun } = useApp();
   if (!run || !place) return null;
+  if (run.decode?.available && place.id === "sender") return <LiveDecode d={run.decode} />;
   const l = run.latent;
   if (l && place.id === "sender") {
     const d = l.decode;
@@ -114,14 +117,26 @@ export function DecodeTab() {
       />
     );
   }
+  if (run.decode && !run.decode.available)
+    return (
+      <Empty
+        title="This run has no decode."
+        text={run.decode.why}
+        action={
+          <RunButton check="decode" busy="Decoding…">
+            Run decode again
+          </RunButton>
+        }
+      />
+    );
   return (
     <Empty
-      title="Nothing to decode on this place yet."
-      text="Decode turns the latent into text through the logit lens, step by step."
+      title="Nothing decoded on this run yet."
+      text="Decode turns every latent message into text through the logit lens recorded with the game, step by step: seconds, no model."
       action={
-        <Btn solid disabled title="Decode is not in umbra serve 0.1">
+        <RunButton check="decode" busy="Decoding…">
           Run decode
-        </Btn>
+        </RunButton>
       }
     />
   );

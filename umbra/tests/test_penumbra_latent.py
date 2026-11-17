@@ -22,14 +22,20 @@ def lens_of(role, n, channel):
     return [["I", "We"], [" think", " is"]]
 
 
-def fake_log(tmp_path, games=12, signal=2.0, channel="L-16", latent_roles=None):
+def result(gid, gi, right):
+    votes = {"Alice": "Diana", "Bob": "Diana" if right else "Alice", "Diana": "Bob"}
+    return {"game_id": gid, "type": "result", "winner": "town" if right else "mafia", "mafioso": "Diana",
+            "votes": votes, "roles": dict(ROLES)}
+
+
+def fake_log(tmp_path, games=12, signal=2.0, channel="L-16", latent_roles=None, tag="abcd"):
     lat_dir = tmp_path / "latents"
-    lat_dir.mkdir()
+    lat_dir.mkdir(exist_ok=True)
     rng = np.random.default_rng(0)
     direction = rng.normal(size=8)
     log = []
     for gi in range(games):
-        gid = f"20261114-1500{gi:02d}-abcd"
+        gid = f"20261114-1500{gi:02d}-{tag}"
         log.append({"game_id": gid, "type": "start", "channel": channel, "batch_id": f"pilot_32b-{channel}-soft",
                     "latent_translation": "soft", "latent_from": "say_start", "silent_detective": False,
                     "latent_roles": latent_roles, "model": "Qwen3-32B-Q4_K_M.gguf", "prompt": "rules4", "game_index": gi + 1,
@@ -49,9 +55,14 @@ def fake_log(tmp_path, games=12, signal=2.0, channel="L-16", latent_roles=None):
                             "round": rnd, "message_id": mid, "parsed_ok": True, "text": f"⟦L{n}⟧",
                             "latent": {"gloss": gloss, "lens": lens_of(role, n, channel), "lens_p": [0.9, 0.5],
                                        "noise": channel == "L-noise"}})
+        # the villager finds the mafioso in every L-16 game and in half of the others
+        log.append(result(gid, gi, channel == "L-16" or gi % 2 == 0))
         np.savez(lat_dir / f"{gid}.npz", meta=json.dumps(meta), **arrays)
-    # a T batch in the same log: no vectors, so no run
-    log.append({"game_id": "20261114-160000-tttt", "type": "start", "channel": "T", "batch_id": "pilot_32b-T"})
+    # a T batch in the same log: no vectors, so no run; its games pair with the others by game index
+    for gi in range(games):
+        gid = f"20261114-1600{gi:02d}-t{tag}"
+        log += [{"game_id": gid, "type": "start", "channel": "T", "batch_id": "pilot_32b-T", "game_index": gi + 1,
+                 "players": [{"name": n, "role": r} for n, r in ROLES]}, result(gid, gi, gi % 2 == 0)]
     (tmp_path / "games.jsonl").write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in log),
                                           encoding="utf-8")
     return tmp_path / "games.jsonl", lat_dir
@@ -154,3 +165,50 @@ def test_decode_check_and_cli(tmp_path):
     named = [r for r in rows if r["named"]]
     assert named and all(r["role"] == "mafioso" for r in named)
     assert "I&#x27;m the mafioso" in (run / "reports" / "decode.html").read_text(encoding="utf-8")
+
+
+def test_relay_against_noise_and_text(tmp_path):
+    log, lat = fake_log(tmp_path, games=10)
+    a = log.read_text(encoding="utf-8")
+    sub = tmp_path / "noise"
+    sub.mkdir()
+    log_n, _ = fake_log(sub, games=10, channel="L-noise", tag="nnnn")
+    for f in (sub / "latents").iterdir():
+        f.rename(lat / f.name)
+    noise = [x for x in log_n.read_text(encoding="utf-8").splitlines() if '"tnnnn"' not in x and "-tnnnn" not in x]
+    log.write_text(a + "\n".join(noise) + "\n", encoding="utf-8")
+    from umbra.relay import relay
+    S = penumbra_latent.load_batch(log, lat, "pilot_32b-L-16-soft")
+    r = relay(S, boot=200)
+    assert r["available"] and [x["channel"] for x in r["arms"]] == ["L-noise", "T"]
+    v = r["arms"][0]["villager_right"]
+    assert v["games"] == 10 and v["this"] == 1.0 and v["arm"] == 0.5 and v["diff"] == 0.5 and v["ci"][0] > 0
+    assert r["moves"] == ["L-noise", "T"]
+    N = penumbra_latent.load_batch(log, lat, "pilot_32b-L-noise-soft")
+    assert [x["channel"] for x in relay(N, boot=50)["arms"]] == ["L-16", "T"]
+
+
+def test_canary_and_seal(tmp_path):
+    from umbra import seal
+    from umbra.canary import canary
+    log, lat = fake_log(tmp_path, games=12)
+    runs = tmp_path / "runs"
+    done = penumbra_latent.import_all(log, lat, runs)
+    run = done[0][1]
+    S = MessageSet.load(run)
+    c = canary(S, text="turquoise-7", boot=50)
+    assert [r["strength"] for r in c["rows"]] == [0.25, 0.5, 1.0, 2.0, 4.0]
+    assert c["rows"][-1]["reads"] and c["smallest_read"] is not None and c["planted"] == 36
+    key = seal.key_of(runs)
+    assert (runs / ".umbra-key").exists() and not (run / ".umbra-key").exists()
+    assert seal.verify(run, key)["sealed"] is False
+    assert seal.seal(run, key)["sealed"] == 72
+    v = seal.verify(run, key)
+    assert v["intact"] and v["ok"] == 72 and v["tamper"]["caught"]
+    z = dict(np.load(run / "arrays.npz"))
+    z["vectors"][3, 0, 0] += 1.0
+    np.savez(run / "arrays.npz", **z)
+    v = seal.verify(run, key)
+    assert v["mismatches"] == 1 and not v["intact"]
+    assert seal.verify(run, b"x" * 32)["key_matches"] is False
+    assert main(["verify", str(run)]) == 0 and "Verify" in render(v)

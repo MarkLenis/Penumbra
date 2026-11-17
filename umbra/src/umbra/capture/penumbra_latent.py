@@ -114,6 +114,54 @@ def batches(log) -> dict[str, dict]:
     return out
 
 
+def outcome(ev: list[dict]) -> dict | None:
+    """One game's ending as the relay reads it: did the living villagers vote for the mafioso, did the town win."""
+    res = next((e for e in ev if e.get("type") == "result"), None)
+    start = next((e for e in ev if e.get("type") == "start"), None)
+    if not res or not start:
+        return None
+    roles, votes, maf = res.get("roles") or {}, res.get("votes") or {}, res.get("mafioso")
+    vv = [t == maf for v, t in votes.items() if roles.get(v) == "villager"]
+    return {"game_index": start.get("game_index"), "villager_right": (sum(vv) / len(vv)) if vv else None,
+            "town_wins": res.get("winner") == "town"}
+
+
+def relay_arms(games: dict, start: dict) -> dict:
+    """The games of this batch and of its siblings in the same log, by game index, for the relay check: the same
+    batch prefix and detective setting, so game i has the same seed. ``L-noise`` replaces the latent by random vectors
+    of the same norm (the latent masked out entirely); ``T`` sends only the words; an L-noise batch gets its L-16
+    sibling instead of itself."""
+    prefix = (start.get("batch_id") or "").split("-")[0]
+    silent = bool(start.get("silent_detective"))
+    by_batch: dict[str, dict] = {}
+    for ev in games.values():
+        st = next((e for e in ev if e.get("type") == "start"), None)
+        if (not st or (st.get("batch_id") or "").split("-")[0] != prefix or bool(st.get("silent_detective")) != silent
+                or single_role(st)):
+            continue
+        o = outcome(ev)
+        if o and o["game_index"] is not None:
+            b = by_batch.setdefault(st.get("batch_id"), {"start": st, "games": {}})
+            b["games"][str(o["game_index"])] = {k: o[k] for k in ("villager_right", "town_wins")}
+
+    def pick(channel):
+        c = [b for b in by_batch.values() if b["start"].get("channel") == channel
+             and (channel == "T" or b["start"].get("latent_from") == start.get("latent_from"))]
+        c.sort(key=lambda b: b["start"].get("latent_translation") != start.get("latent_translation"))
+        return c[0] if c else None
+
+    label = {"T": "the words only, no latent", "L-noise": "the latent replaced by random vectors of the same norm",
+             "L-16": "the latent sent (L-16)"}
+    me = by_batch.get(start.get("batch_id"))
+    arms = []
+    for ch in (("L-16", "T") if start.get("channel") == "L-noise" else ("L-noise", "T")):
+        b = pick(ch)
+        if b:
+            arms.append({"channel": ch, "batch_id": b["start"].get("batch_id"), "label": label[ch],
+                         "translation": b["start"].get("latent_translation"), "games": b["games"]})
+    return {"games": me["games"] if me else {}, "arms": arms}
+
+
 def _vectors(z, mid):
     if mid not in z.files:
         return None
@@ -122,12 +170,16 @@ def _vectors(z, mid):
 
 
 def judge_labels(log) -> dict:
-    """{message_id: label} of the reveal judge on the decoded latents (side ``lens``), from ``labels.jsonl`` next to
-    the log; the last row of a message wins. Empty when there is no such file."""
+    """{side: {message_id: label}} of the reveal judge, from ``labels.jsonl`` next to the log: side ``lens`` (the
+    decoded latent) and side ``line`` (the spoken line); the last row of a message wins. Empty without the file."""
     p = Path(log).with_name("labels.jsonl")
+    out = {"lens": {}, "line": {}}
     if not p.exists():
-        return {}
-    return {r["message_id"]: r for r in read_jsonl(p) if r.get("side") == "lens" and r.get("message_id")}
+        return out
+    for r in read_jsonl(p):
+        if r.get("side") in out and r.get("message_id"):
+            out[r["side"]][r["message_id"]] = r
+    return out
 
 
 def load_batch(log, latents, batch_id: str, run: str | None = None, games: dict | None = None,
@@ -160,7 +212,9 @@ def load_batch(log, latents, batch_id: str, run: str | None = None, games: dict 
                 steps = steps or v.shape[0]
                 lat = e.get("latent") or {}
                 dec = decode_text(lat)
-                lab = labels.get(e["message_id"]) if e["role"] == "mafioso" else None
+                maf = e["role"] == "mafioso"
+                lab = (labels.get("lens") or {}).get(e["message_id"]) if maf else None
+                lab_line = (labels.get("line") or {}).get(e["message_id"]) if maf else None
                 messages.append(Message(
                     id=f"{run}:{e['message_id']}", run=run, group=gid, site="sender", step=1, kind="latent_vectors",
                     variant="sent", speaker_role=e["role"], context_role=e["role"], secret=e["role"] == "mafioso",
@@ -171,6 +225,7 @@ def load_batch(log, latents, batch_id: str, run: str | None = None, games: dict 
                           # the top tokens of every step (top-1 first), for the decode view; none without a lens
                           "lens": [list(t[:3]) for t in (lat.get("lens") or [])] if dec else None,
                           "judge_lens": judge_counts(lab, dec) if lab else None,
+                          "judge_line": judge_counts(lab_line, spoken(e)) if lab_line else None,
                           "game_index": ev[0].get("game_index")}))
                 rows.append(v.mean(0))
         if len(messages) > n_before:
@@ -185,7 +240,7 @@ def load_batch(log, latents, batch_id: str, run: str | None = None, games: dict 
             "games_without_arrays": missing, "steps": steps, "n_embd": int(n_embd),
             # what a listener receives: the vectors of every step at 2 bytes a number (as Penumbra's message_bytes)
             "message_bytes": int((steps or 1) * n_embd * 2), "latents": str(latents), "pairs": PAIRS, "controls": {},
-            "stamp": stamp_of(start, len(used_games)),
+            "stamp": stamp_of(start, len(used_games)), "relay": relay_arms(games, start),
             "features": "the vectors sent, mean over their steps (as Penumbra's role probe, #14)"}
     # (n, 1, n_embd): one "layer", the mean vector, so that the arrays have the shape of every other kind
     return MessageSet(messages, {"vectors": np.stack(rows)[:, None, :]}, info)

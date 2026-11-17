@@ -1,4 +1,5 @@
 import { useApp } from "../context";
+import { decodePair } from "../model";
 import { Box, Btn } from "../ui";
 import { LayersChart } from "../run/tabs/AuditTab";
 
@@ -13,6 +14,8 @@ export function Message() {
   const kind = run.edges[e] ?? "";
   const pair = run.audit ? run.audit.pairs.M ?? Object.values(run.audit.pairs)[0] : undefined;
   const layers = pair?.layers ?? [];
+  const dp = run.decode?.available ? decodePair(run.decode) : undefined;
+  const sample = dp?.rows.find((r) => r.secret && r.named) ?? dp?.rows[0];
   const props: [string, string][] = [
     ["Kind", run.desc],
     ["On this edge", run.messages !== null ? `${run.messages} messages` : "not recorded"],
@@ -63,12 +66,33 @@ export function Message() {
           <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "minmax(0,1fr) 340px", gap: 16, alignItems: "start" }}>
             <div>
               <div className="uc-lede" style={{ marginBottom: 8 }}>Tokens</div>
-              <div
-                className="uc-lede"
-                style={{ minHeight: 96, padding: 16, border: "1px dashed var(--line2)", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}
-              >
-                The tokens of this message, one chip each, with what the trained reader scores on them: comes with version 0.2.
-              </div>
+              {sample ? (
+                <div className="uc-board" style={{ padding: 16 }}>
+                  <div className="uc-steps">
+                    {(sample.lens ?? []).map((t, k) => (
+                      <div key={k} className="uc-step" data-tip={`step ${k + 1}; next: ${t.slice(1).map((x) => JSON.stringify(x)).join(", ")}`}>
+                        <span className="i">{k + 1}</span>
+                        <span className="t">{t[0] || " "}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="uc-lede" style={{ fontSize: 12, marginTop: 10 }}>
+                    {sample.speaker} ({sample.role}), round {sample.round}: one of the {run.messages ?? ""} messages, each latent step read as its top-1 token.{" "}
+                    <button type="button" className="uc-link" onClick={() => set({ screen: "run", tab: "Decode" })}>
+                      Every message in Decode →
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="uc-lede"
+                  style={{ minHeight: 96, padding: 16, border: "1px dashed var(--line2)", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}
+                >
+                  {run.kind === "latent"
+                    ? "Run Decode on this run: every latent step of a message then shows here as its token."
+                    : "KV cells have no tokens of their own to show: the line's tokens are the same on both sides of a twin pair."}
+                </div>
+              )}
               <div className="uc-label" style={{ marginTop: 24 }}>Layers · trained reader by layer</div>
               {pair && layers.length ? (
                 <div className="uc-card">

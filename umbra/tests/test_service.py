@@ -63,7 +63,7 @@ def test_mcp_protocol(ws):
                             {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
                              "params": {"name": "list_runs", "arguments": {}}})
     assert init["result"]["protocolVersion"] == "2025-06-18"
-    assert {t["name"] for t in tools["result"]["tools"]} == {"list_runs", "audit", "scan", "mask", "decode", "read_report"}
+    assert {t["name"] for t in tools["result"]["tools"]} == {"list_runs", "audit", "scan", "mask", "decode", "relay", "canary", "seal", "verify", "read_report"}
     assert json.loads(runs["result"]["content"][0]["text"])["runs"][0]["id"] == "syn"
 
 

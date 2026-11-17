@@ -14,7 +14,13 @@ export interface RunInfo {
   games: number | null;
   pairs: string[];
   reports: string[];
+  kind?: string | null;
+  source?: string | null;
+  channel?: string | null;
 }
+
+/** The checks of umbra serve (service.CHECKS). */
+export type Check = "audit" | "scan" | "mask" | "decode" | "relay" | "canary" | "seal" | "verify";
 
 export interface Job {
   id: string;
@@ -26,6 +32,8 @@ export interface Job {
   started: number;
   seconds: number | null;
   error: string | null;
+  /** an import job: the runs it wrote */
+  runs?: { run: string; batch_id: string; messages: number }[];
 }
 
 async function call<T>(base: string, path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
@@ -51,14 +59,17 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(args),
     }),
+  /** Import the latent batches of a Penumbra log (paths on the service's machine); job.runs when done. */
+  importLatent: (base: string, args: { log: string; latents: string; batch?: string }) =>
+    call<Job>(base, "/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args) }),
   job: (base: string, id: string) => call<Job>(base, `/api/jobs/${encodeURIComponent(id)}`),
   html: (base: string, run: string, name = "audit") =>
     `${base.replace(/\/$/, "")}/reports/${encodeURIComponent(run)}/${encodeURIComponent(name)}.html`,
   /** Any saved report of a run (audit, scan, certificate_<mask>...). */
   report: <T = unknown>(base: string, run: string, name: string) =>
     call<T>(base, `/api/runs/${encodeURIComponent(run)}/reports/${encodeURIComponent(name)}`, undefined, 20000),
-  /** Start audit, scan or mask on a run: a background job on the service. */
-  check: (base: string, run: string, check: "audit" | "scan" | "mask", args: Record<string, string | number> = {}) =>
+  /** Start a check on a run: a background job on the service. */
+  check: (base: string, run: string, check: Check, args: Record<string, string | number> = {}) =>
     call<Job>(base, `/api/runs/${encodeURIComponent(run)}/${check}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

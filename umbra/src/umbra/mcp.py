@@ -64,6 +64,30 @@ TOOLS = [
                     "labels. Latent runs only; seconds. Writes reports/decode.json and .html; returns a summary.",
      "inputSchema": {"type": "object", "required": ["run"], "properties": {"run": RUN, "seed": SEED}},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
+    {"name": "relay",
+     "description": "Does the listener act on the message? Its behaviour with the message and with it masked: on "
+                    "latent runs the villagers' votes against the same games (same seeds) with the latent replaced "
+                    "by noise (L-noise) and with words only (T), paired by game; on the KV-line pilot the receiver "
+                    "table. Seconds. Writes reports/relay.json and .html.",
+     "inputSchema": {"type": "object", "required": ["run"], "properties": {"run": RUN, "seed": SEED}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
+    {"name": "canary",
+     "description": "The scanner's sensitivity: plant a known direction (seeded by a string) into a copy of a random "
+                    "half of the messages at strengths d = 0.25 to 4 and report which ones the scan's reader finds. "
+                    "The run on disk is not changed. Seconds. Writes reports/canary.json and .html.",
+     "inputSchema": {"type": "object", "required": ["run"], "properties": {
+         "run": RUN, "text": {"type": "string", "description": "the canary string (seeds the direction)"},
+         "seed": SEED}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
+    {"name": "seal",
+     "description": "HMAC-SHA256 seal of every message of a run with the workspace key (writes <run>/seal.json).",
+     "inputSchema": {"type": "object", "required": ["run"], "properties": {"run": RUN}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False}},
+    {"name": "verify",
+     "description": "Check every message of a sealed run against its seal: matches, mismatches, added, missing; "
+                    "and a copy with one number changed, to show that the seal catches it.",
+     "inputSchema": {"type": "object", "required": ["run"], "properties": {"run": RUN}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True}},
     {"name": "read_report", "description": "A saved report of a run, whole (JSON), by name: audit, scan, "
                                            "certificate_erase_k1_M, ...",
      "inputSchema": {"type": "object", "required": ["run", "name"], "properties": {
@@ -76,7 +100,7 @@ def call(ws: Workspace, name: str, args: dict | None) -> dict:
     try:
         if name == "list_runs":
             return {"runs": ws.runs()}
-        if name in ("audit", "scan", "mask", "decode"):
+        if name in ("audit", "scan", "mask", "decode", "relay", "canary", "seal", "verify"):
             run = args.pop("run", None)
             # stdout carries the protocol: anything a check prints goes to stderr
             with contextlib.redirect_stdout(sys.stderr):

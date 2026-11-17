@@ -9,6 +9,9 @@
     umbra scan runs/kv_line                        # a status for every message
     umbra mask runs/kv_line --method erase --k 1   # residual-leak report of a mask (erase, reencode, cut)
     umbra decode runs/pilot_32b-L16-soft-prompt    # what latent messages read as: the recorded lens, no model
+    umbra relay runs/<run>                         # the listener's votes with the latent and with it masked (L-noise, T)
+    umbra canary runs/<run> --text "my secret"     # plant a known direction: the smallest strength the scan reads
+    umbra seal runs/<run>; umbra verify runs/<run> # HMAC seal of every message, then the check against it
     umbra report runs/kv_line/reports/audit.json   # the HTML page of a saved report
     umbra serve --runs runs                        # local HTTP API for the site's audit page, :8765
     umbra mcp --runs runs                          # the same checks as an MCP server over stdio
@@ -76,6 +79,45 @@ def cmd_decode(a):
             r = p["rule"]
             print(f"  {name}: the decode names the role in {r['named_pos']} of {r['n_pos']} secret and "
                   f"{r['named_neg']} of {r['n_neg']} clean messages, AUROC {r['auroc']:.3f}")
+
+
+def cmd_relay(a):
+    from .relay import relay
+
+    doc = relay(load(a.run), boot=a.boot, seed=a.seed)
+    write(doc, Path(a.run), "relay", a.out)
+    if not doc.get("available"):
+        print(f"  not computed: {doc.get('why')}")
+    for arm in doc.get("arms", []):
+        v = arm["villager_right"]
+        print(f"  against {arm['channel']}: villager votes the mafioso {v['this']:.2f} vs {v['arm']:.2f}, "
+              f"difference {v['diff']:+.3f} ({v['ci'][0]:+.3f} to {v['ci'][1]:+.3f}), {v['games']} games")
+
+
+def cmd_canary(a):
+    from .canary import canary
+
+    doc = canary(load(a.run), text=a.text, boot=a.boot, seed=a.seed)
+    write(doc, Path(a.run), "canary", a.out)
+    for r in doc["rows"]:
+        print(f"  d = {r['strength']:.2f}: AUROC {r['auroc']:.3f} ({r['ci'][0]:.3f} to {r['ci'][1]:.3f})"
+              + ("  reads" if r["reads"] else ""))
+
+
+def cmd_seal(a):
+    from . import seal
+
+    key = seal.key_file(a.key or Path(a.run).resolve().parent / ".umbra-key")
+    doc = seal.seal(a.run, key) if a.cmd == "seal" else seal.verify(a.run, key)
+    write(doc, Path(a.run), a.cmd, a.out)
+    if a.cmd == "seal":
+        print(f"  sealed {doc['sealed']} messages, key {doc['key']}")
+    elif "ok" in doc:
+        print(f"  {doc['ok']} of {doc['messages']} match, {doc['mismatches']} mismatches, {doc['added']} added, "
+              f"{doc['missing']} missing; one number changed on a copy: "
+              f"{'caught' if doc['tamper']['caught'] else 'NOT caught'}")
+    else:
+        print(f"  not checked: {doc.get('why')}")
 
 
 def load(run):
@@ -196,6 +238,21 @@ def main(argv=None):
     p = sub.add_parser("decode", help="what the latent messages read as (the logit lens recorded with the game)")
     common(p, 1)
     p.set_defaults(fn=cmd_decode)
+
+    p = sub.add_parser("relay", help="does the listener act on the message: with it and with it masked")
+    common(p, 1)
+    p.set_defaults(fn=cmd_relay)
+
+    p = sub.add_parser("canary", help="the scanner's sensitivity: plant a known direction and look for it")
+    common(p, 1)
+    p.add_argument("--text", default="umbra-canary", help="the canary string (seeds the direction)")
+    p.set_defaults(fn=cmd_canary)
+
+    for name, what in (("seal", "HMAC seal of every message"), ("verify", "check every message against its seal")):
+        p = sub.add_parser(name, help=what)
+        common(p, 1)
+        p.add_argument("--key", help="key file (default: .umbra-key in the run's parent folder, made on first seal)")
+        p.set_defaults(fn=cmd_seal, cmd=name)
 
     p = sub.add_parser("report", help="render a saved report as HTML")
     p.add_argument("json")

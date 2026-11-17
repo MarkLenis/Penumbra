@@ -244,12 +244,63 @@ def decode_body(d) -> str:
     return "".join(out)
 
 
-TITLES = {"audit": "Channel audit", "certificate": "Residual-leak report", "scan": "Scan", "decode": "Decode"}
+def signed(x, d=3) -> str:
+    return "—" if x is None else f"{x:+.{d}f}"
+
+
+def relay_body(r) -> str:
+    if not r.get("available"):
+        return f'<p>{status("not computed")}: {e(r.get("why", ""))}.</p>'
+    out = [f'<p class="muted">{e(r["source"])}.</p>']
+    if r.get("mode") == "receiver":
+        rows = [[e(f"set {n}, {ro}"), signed(x.get("diff")), ci(x.get("diff_ci")), str(x.get("groups"))]
+                for n, rd in r["receiver"].items() for ro, x in rd.items()]
+        out.append(table(["Listener's answer, secret minus clean", "Difference", "95% interval", "Games"], rows))
+    else:
+        rows = []
+        for a in r["arms"]:
+            v, t = a["villager_right"], a["town_wins"]
+            rows.append([e(f'{r.get("channel")} against {a["channel"]}: {a["label"]}'),
+                         f'{num(v["this"], 2)} vs {num(v["arm"], 2)}', f'{signed(v["diff"])} {ci(v["ci"])}',
+                         f'{signed(t["diff"])} {ci(t["ci"])}', str(v["games"])])
+        out.append(table(["Arms (same seeds)", "Villager votes the mafioso", "Difference", "Town wins, difference",
+                          "Games"], rows))
+    moves = r.get("moves") or []
+    out.append(f'<p>{"The listener moves on: " + e(", ".join(moves)) if moves else "The listener does not move: every interval includes 0."}</p>')
+    return "".join(out)
+
+
+def canary_body(c) -> str:
+    rows = [[num(r["strength"], 2), f'{num(r["auroc"])} {ci(r["ci"])}', status("reads" if r["reads"] else "not_read")]
+            for r in c["rows"]]
+    small = c.get("smallest_read")
+    return (f'<p class="muted">{e(c["how"])}.</p><p>Canary {e(c["canary"])!s}: planted in {c["planted"]} of '
+            f'{c["messages"]} messages, {c["groups"]} groups, {c["features"]} numbers each.</p>'
+            + table(["Strength (Cohen's d)", "AUROC of the scan's reader", "Status"], rows)
+            + f'<p>{"Smallest canary read: d = " + num(small, 2) if small is not None else "No strength was read."}</p>')
+
+
+def seal_body(s) -> str:
+    if s["what"] == "seal":
+        return f'<p>{s["sealed"]} messages sealed with {e(s["algo"])}, key {e(s["key"])}, at {e(s["sealed_at"])}.</p>'
+    if not s.get("sealed") or not s.get("key_matches", True) or "ok" not in s:
+        return f'<p>{status("not computed")}: {e(s.get("why", ""))}.</p>'
+    t = s["tamper"]
+    return (table(["", ""], [["Sealed at", e(s["sealed_at"])], ["Key", e(s["key"])],
+                             ["Seal matches", f'{s["ok"]} of {s["messages"]}'], ["Mismatches", str(s["mismatches"])],
+                             ["Added after the seal", str(s["added"])], ["Missing", str(s["missing"])]])
+            + f'<p>Check of the check: {e(t["what"])} ({e(t["message"])}): '
+              f'{"caught" if t["caught"] else "NOT caught"}.</p>')
+
+
+TITLES = {"audit": "Channel audit", "certificate": "Residual-leak report", "scan": "Scan", "decode": "Decode",
+          "relay": "Relay", "canary": "Canary", "seal": "Seal", "verify": "Verify"}
 
 
 def render(doc: dict) -> str:
     kind = doc.get("what")
-    body = {"audit": audit_body, "certificate": certificate_body, "scan": scan_body, "decode": decode_body}[kind](doc)
+    body = {"audit": audit_body, "certificate": certificate_body, "scan": scan_body, "decode": decode_body,
+            "relay": relay_body, "canary": canary_body, "seal": seal_body, "verify": seal_body}[kind](doc)
     title = TITLES[kind]
     head = (f'<h1>{e(title)}</h1><p><span class="stamp">{e(doc.get("stamp") or "")}</span> '
             f'<span class="muted">run {e(doc.get("run"))}, model {e(doc.get("model", ""))}, '

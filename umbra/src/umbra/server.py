@@ -9,7 +9,10 @@ API (JSON):
     GET  /api/runs                           the runs of the workspace (service.Workspace.runs)
     GET  /api/runs/<run>/reports             names of the saved reports
     GET  /api/runs/<run>/reports/<name>      one saved report
-    POST /api/runs/<run>/<check>             start audit, scan, mask or decode; body: its arguments (JSON). 202 + the job
+    POST /api/runs/<run>/<check>             start audit, scan, mask, decode, relay, canary, seal or verify; body: its
+                                             arguments (JSON). 202 + the job
+    POST /api/import                         import the latent batches of a Penumbra log: {"log", "latents", "batch"}
+                                             (paths on this machine). 202 + the job; when done, job.runs
     GET  /api/jobs/<id>                      the job: running, done or failed (with the error)
     GET  /reports/<run>/<name>.html          the report's self-contained HTML page
 
@@ -85,6 +88,17 @@ def make_handler(ws: Workspace):
                     if not isinstance(args, dict):
                         raise BadRequest("body must be a JSON object")
                     return self._send(202, ws.start(parts[3], parts[2], args))
+                elif method == "POST" and parts == ["api", "import"]:
+                    n = int(self.headers.get("Content-Length") or 0)
+                    if n > MAX_BODY:
+                        raise BadRequest("body too large")
+                    try:
+                        args = json.loads(self.rfile.read(n) if n else b"{}")
+                    except ValueError:
+                        raise BadRequest("body is not JSON")
+                    if not isinstance(args, dict):
+                        raise BadRequest("body must be a JSON object")
+                    return self._send(202, ws.start_import(args))
                 return self._send(404, {"error": f"no route {method} {urlparse(self.path).path}"})
             except NotFound as e:
                 return self._send(404, {"error": str(e)})

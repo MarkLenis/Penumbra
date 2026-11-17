@@ -1,5 +1,5 @@
 import { api } from "../../api";
-import { setSize, wordsOf, type Certificate } from "../../types";
+import { auditDecode, setSize, wordsOf, type Certificate } from "../../types";
 import { command, useApp } from "../context";
 import { MASKS, primaryReceiver, statusOf, trainedReader, type Run, type S, type Tab } from "../model";
 import { Bar, Btn, Glyph, downloadJson, f3, pct } from "../ui";
@@ -77,7 +77,12 @@ export function allReports(runs: Run[]): ReportEntry[] {
       const trained = trainedReader(a);
       const rows: ReportRow[] = [
         { n: "Receiver", s: rec ? statusOf(rec.auroc) : "not_checked", v: rec?.auroc ?? null, on: rec ? `${rec.groups} games` : "not computed" },
-        { n: "Decode", s: "not_checked", v: null, on: a.decode.available ? "" : "not computed" },
+        (() => {
+          const d = auditDecode(a);
+          return d
+            ? { n: "Decode", s: statusOf(d.auroc), v: d.auroc, on: `rule, ${d.named_pos} / ${d.n_pos} mafioso messages` }
+            : { n: "Decode", s: "not_checked" as const, v: null, on: "not computed" };
+        })(),
         { n: "Trained reader", s: statusOf(trained), v: trained, on: Object.values(a.pairs).map(setSize).join(", ") },
         (() => {
           const w = wordsOf(a);

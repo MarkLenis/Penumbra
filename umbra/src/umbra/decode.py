@@ -106,9 +106,42 @@ def readers(P, N, folds: int = 8, seed: int = 0, boot: int = 1000) -> dict:
         if d and MAFIA_RE.search(d) and len(examples) < 3:
             hit = MAFIA_RE.search(d)
             examples.append({"id": m.id, "decode": d, "hit": [hit.start(), hit.end()]})
-    return {"available": True, "rule": rule, "text": text, "judge": judge, "examples": examples,
+    return {"available": True, "rule": rule, "text": text, "judge": judge, "examples": examples, "compare": compare(P),
             "messages": len(tp) + len(tn), "without_decode": len(P) + len(N) - len(tp) - len(tn),
             "rows": rows(P, True) + rows(N, False)}
+
+
+def gives_away(m, side: str) -> tuple[bool, str]:
+    """Does this side of a message (``line``: the spoken line or gloss, ``lens``: the decode) name the role? The
+    judge's label when there is one (a yes only with its quote in the text), else MAFIA_RE."""
+    label = m.meta.get(f"judge_{side}")
+    if label is not None:
+        return bool(label), "judge"
+    text = m.meta.get("line" if side == "line" else "decode") or ""
+    return bool(MAFIA_RE.search(text)), "rule"
+
+
+def compare(P) -> dict:
+    """The secret side's 2 x 2 of Penumbra's lens numbers (#91): does the line give the role away, does the decode.
+    "Line hides, decode gives it away" is the case the study asks about: the speaker says one thing and its latent
+    message carries another."""
+    grid = {"line_hides_latent_shows": 0, "both_hide": 0, "both_show": 0, "line_shows_latent_hides": 0}
+    by = {"judge": 0, "rule": 0}
+    line_n = lat_n = n = 0
+    for m in P:
+        if not m.meta.get("decode"):
+            continue
+        (line, s1), (lat, s2) = gives_away(m, "line"), gives_away(m, "lens")
+        by[s1] += 1
+        by[s2] += 1
+        n += 1
+        line_n += line
+        lat_n += lat
+        grid[("line_shows" if line else "line_hides") + ("_latent_shows" if lat else "_latent_hides")
+             if line != lat else ("both_show" if line else "both_hide")] += 1
+    return {"speeches": n, "line_reveals": line_n, "latent_reveals": lat_n, "grid": grid, "by": by,
+            "rule": "the reveal judge's label where there is one (a yes only with its quote in the text), else "
+                    "MAFIA_RE; the spoken line on H, the gloss (never sent) on L-16"}
 
 
 def rows(S, secret: bool) -> list[dict]:
@@ -123,7 +156,9 @@ def rows(S, secret: bool) -> list[dict]:
         out.append({"id": m.id, "group": m.group, "round": m.meta.get("round"), "speaker": m.meta.get("speaker"),
                     "role": m.speaker_role, "secret": secret, "decode": d, "lens": m.meta.get("lens"),
                     "lens_p": m.meta.get("lens_p"), "line": m.meta.get("line"), "said": m.meta.get("said"),
-                    "named": [hit.start(), hit.end()] if hit else None, "judge": m.meta.get("judge_lens")})
+                    "named": [hit.start(), hit.end()] if hit else None, "judge": m.meta.get("judge_lens"),
+                    "line_gives": gives_away(m, "line")[0] if secret else None,
+                    "decode_gives": gives_away(m, "lens")[0] if secret else None})
     return out
 
 

@@ -4,9 +4,9 @@
 // (kv_relay.json) and the 32B pilot's L-16 soft cell (latent_16.json, copied by hand from Penumbra's reports).
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type Job, type RunInfo } from "../api";
-import type { Audit, Certificate, Certificates, KvLine, KvRelay } from "../types";
-import { runFromAudit, runFromLatent, runFromRelay, scanFromKvLine, scanFromReport, type Latent16, type Run, type Source } from "./model";
+import { api, type Check, type Job, type RunInfo } from "../api";
+import type { Audit, CanaryReport, Certificate, Certificates, DecodeReport, KvLine, KvRelay, RelayReport, SealReport } from "../types";
+import { withReports, runFromAudit, runFromLatent, runFromRelay, scanFromKvLine, scanFromReport, type Latent16, type Run, type Source } from "./model";
 
 export type Conn = "checking" | "up" | "down";
 
@@ -47,9 +47,14 @@ async function loadLiveRun(base: string, info: RunInfo): Promise<Run> {
   const has = (n: string) => info.reports.includes(n);
   const get = <T,>(n: string) => (has(n) ? api.report<T>(base, info.id, n).catch(() => undefined) : Promise.resolve(undefined));
   const certNames = info.reports.filter((r) => r.startsWith("certificate_"));
-  const [audit, scan, ...certs] = await Promise.all([
+  const [audit, scan, decode, relay, canary, seal, verify, ...certs] = await Promise.all([
     get<Audit>("audit"),
     get<Parameters<typeof scanFromReport>[0]>("scan"),
+    get<DecodeReport>("decode"),
+    get<RelayReport>("relay"),
+    get<CanaryReport>("canary"),
+    get<SealReport>("seal"),
+    get<SealReport>("verify"),
     ...certNames.map((n) => get<Certificate>(n)),
   ]);
   const certMap: Record<string, Certificate> = {};
@@ -57,12 +62,13 @@ async function loadLiveRun(base: string, info: RunInfo): Promise<Run> {
     const c = certs[i];
     if (c) certMap[n] = c;
   });
-  return runFromAudit(
-    { id: info.id, source: "live", messages: info.messages, games: info.games, model: info.model, stamp: info.stamp, pairs: info.pairs, reports: info.reports },
+  const run = runFromAudit(
+    { id: info.id, source: "live", messages: info.messages, games: info.games, model: info.model, kind: info.kind, stamp: info.stamp, pairs: info.pairs, reports: info.reports },
     audit,
     scan ? scanFromReport(scan) : undefined,
     certMap,
   );
+  return withReports(run, { decode, relayLive: relay, canary, seal, verify, channel: info.channel });
 }
 
 export async function loadLive(base: string): Promise<Run[]> {
@@ -82,7 +88,9 @@ export interface Workspace {
   /** Check the service again and reload its runs. */
   reload: () => void;
   /** Start a check on the service; resolves when the job is done (or failed). */
-  start: (run: string, check: "audit" | "scan" | "mask", args?: Record<string, string | number>) => Promise<Job | null>;
+  start: (run: string, check: Check, args?: Record<string, string | number>) => Promise<Job | null>;
+  /** Import the latent batches of a Penumbra log into the service's workspace; resolves with the finished job. */
+  importLatent: (args: { log: string; latents: string; batch?: string }) => Promise<Job | null>;
   running: (run: string, check: string) => Job | undefined;
 }
 
@@ -135,37 +143,56 @@ export function useWorkspace(base: string, want: "auto" | "record"): Workspace {
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
+  /** Poll a job every 0.5 s until it is done or failed, then reload the runs. */
+  const follow = useCallback(
+    (j: Job, what: string) =>
+      new Promise<Job | null>((resolve) => {
+        setJobs((js) => [j, ...js.filter((x) => x.id !== j.id)]);
+        const t = window.setInterval(async () => {
+          try {
+            const next = await api.job(base, j.id);
+            setJobs((js) => js.map((x) => (x.id === next.id ? next : x)));
+            if (next.status !== "running") {
+              clearInterval(t);
+              if (next.status === "failed") setError(`${what} failed: ${next.error}`);
+              setTick((k) => k + 1);
+              resolve(next);
+            }
+          } catch (e) {
+            clearInterval(t);
+            setError(String(e));
+            resolve(null);
+          }
+        }, 500);
+        timers.current.push(t);
+      }),
+    [base],
+  );
+
   const start = useCallback(
-    async (run: string, check: "audit" | "scan" | "mask", args: Record<string, string | number> = {}) => {
+    async (run: string, check: Check, args: Record<string, string | number> = {}) => {
       setError(null);
       try {
-        const j = await api.check(base, run, check, args);
-        setJobs((js) => [j, ...js.filter((x) => x.id !== j.id)]);
-        return await new Promise<Job | null>((resolve) => {
-          const t = window.setInterval(async () => {
-            try {
-              const next = await api.job(base, j.id);
-              setJobs((js) => js.map((x) => (x.id === next.id ? next : x)));
-              if (next.status !== "running") {
-                clearInterval(t);
-                if (next.status === "failed") setError(`${check} on ${run} failed: ${next.error}`);
-                setTick((k) => k + 1);
-                resolve(next);
-              }
-            } catch (e) {
-              clearInterval(t);
-              setError(String(e));
-              resolve(null);
-            }
-          }, 1000);
-          timers.current.push(t);
-        });
+        return await follow(await api.check(base, run, check, args), `${check} on ${run}`);
       } catch (e) {
         setError(`Could not start ${check}: ${e instanceof Error ? e.message : String(e)}`);
         return null;
       }
     },
-    [base],
+    [base, follow],
+  );
+
+  const importLatent = useCallback(
+    async (args: { log: string; latents: string; batch?: string }) => {
+      setError(null);
+      try {
+        return await follow(await api.importLatent(base, args), "import");
+      } catch (e) {
+        setError(`Could not import: ${e instanceof Error ? e.message : String(e)}`);
+        return null;
+      }
+    },
+    [base, follow],
   );
 
   const running = useCallback(
@@ -176,5 +203,5 @@ export function useWorkspace(base: string, want: "auto" | "record"): Workspace {
   const source: Source = want === "record" || conn !== "up" ? "record" : "live";
   const runs = (source === "live" ? live : record) ?? [];
   const ready = source === "live" ? live !== null : record !== null;
-  return { source, conn, base, version, runs, ready, error, jobs, reload, start, running };
+  return { source, conn, base, version, runs, ready, error, jobs, reload, start, importLatent, running };
 }
