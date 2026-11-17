@@ -254,9 +254,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            tables and the main batch's log on Hugging Face (--hf) with the functions above;
                            docs/site_design.md)
   site/                    the explainer site's guide and MCP server (#101): tools.py (read-only tools over the site's
-                           data), logs.py (read-only tools over the game logs and the experiment reports: find a game,
-                           read one, a run's outcome, two runs compared, a report quoted; #141), hf_sources.json (the
-                           Hugging Face repo, revision and files the site reads), meaning.py (what a request means: an embedding model and example phrasings),
+                           data), logs.py (read-only tools over every game log and report on Hugging Face, downloaded
+                           on first use: summarise a log, find and read a game, a run's outcome, two runs compared, a
+                           report quoted; #141), hf_sources.json (the Hugging Face repo, revision, logs and reports), meaning.py (what a request means: an embedding model and example phrasings),
                            routes.py (plain requests answered without the model), guard.py (guardrails; keywords stop
                            malicious questions), chat.py (the guide: a local model behind them), mcp_server.py
 configs/                   batch configs: mock.json (smoke), main.json (phase one of the main batch on Qwen3-32B,

@@ -284,3 +284,10 @@
 .ask-compare .ask-numbers + .ask-what {
   margin-top: 0.5rem;
 }
+
+.ask-offline {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}

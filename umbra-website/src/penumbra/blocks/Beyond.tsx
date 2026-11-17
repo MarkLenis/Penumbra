@@ -54,7 +54,7 @@ function Figure({ kv }: { kv: Kv }) {
         </div>
         <div data-target="vote">
           <p className="kicker">{t.vote}</p>
-          <p className="sc-big mono">{fill(t.voteNote, { mean: estText(vote, true).split(" ")[0], lo: vote.lo.toFixed(3), hi: vote.hi.toFixed(3), n: vote.n ?? "" })}</p>
+          <p className="sc-big mono">{fill(t.voteNote, { est: estText(vote, true), n: vote.n ?? "" })}</p>
         </div>
       </div>
 

@@ -8,10 +8,28 @@ from penumbra.analysis import site_data
 from penumbra.site import chat, guard, logs, tools
 
 
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    """No network in tests: a Hugging Face file is read only if it is already in the cache, else the tools fall back
+    to the tracked copy, as on a machine that cannot read the repo (CI)."""
+    def cached_only(path, src=None):
+        p = site_data.hf_file(path, src)
+        if p is None:
+            raise OSError("offline in tests")
+        return p
+    monkeypatch.setattr(site_data, "hf_fetch", cached_only)
+    logs._located.cache_clear()
+    logs._games.cache_clear()
+    yield
+    logs._located.cache_clear()
+    logs._games.cache_clear()
+
+
 def test_sources_list_the_tracked_logs_and_the_reports():
     s = logs.list_sources()
     pilot = next(x for x in s["logs"] if x["source"] == "pilot_32b")
-    assert pilot["games"] == 210 and pilot["runs"]["L-16 soft @say_start"] == 30 and pilot["runs"]["T"] == 30
+    assert pilot["games"] == 210 and pilot["runs"]["L-16 soft @say_start"] == 30 and pilot["runs"]["T"] == 30 and pilot["readable"]
+    assert {x["source"] for x in s["logs"]} >= {"main", "pilot_32b_silent", "monitored_notes", "selection_32b"}
     assert {r["experiment"] for r in s["reports"]} >= {"14_role_probe", "17_kv_line", "18_kv_relay"}
     assert s["hugging_face"]["repo"] == site_data.hf_sources()["repo"]
 
@@ -58,9 +76,18 @@ def test_bad_calls_are_errors_not_files(call):
 
 def test_a_log_that_is_not_here_says_so(monkeypatch, tmp_path):
     monkeypatch.setattr(site_data, "HF_CACHE", tmp_path)
-    logs._games.cache_clear()
+    logs._located.cache_clear()
     r = logs.find_games("main")
     assert "error" in r and "Hugging Face" in r["hint"]
+    assert logs.find_games("pilot_32b")["from"].startswith("git:")  # a log with a tracked copy falls back to it
+
+
+def test_summarise_analyses_every_run():
+    s = logs.summarise("pilot_32b")
+    assert len(s["runs"]) == 7 and sum(r["games"] for r in s["runs"]) == s["games"] == 210
+    t = next(r for r in s["runs"] if r["cell"] == "T")
+    assert (t["villager"]["k"], t["mafia"]["k"]) == (20, 7) and t["unparsed"]["n"] == 270
+    assert "L-16 soft (fair)" in [r["cell"] for r in logs.summarise("pilot_4b")["runs"]]  # several prompts: named
 
 
 def test_read_report_quotes_the_verdict():
@@ -103,5 +130,26 @@ def test_the_loop_answers_from_a_log():
 
 def test_mcp_lists_the_log_tools():
     names = [t["function"]["name"] for t in tools.TOOLS]
-    assert {"list_sources", "find_games", "get_game", "outcome", "compare_runs", "read_report"} <= set(names)
+    assert {"list_sources", "summarise", "find_games", "get_game", "outcome", "compare_runs", "read_report"} <= set(names)
     assert "list_sources" not in [t["function"]["name"] for t in tools.CHAT_TOOLS]
+
+
+@pytest.mark.parametrize("question, source", [
+    ("Give me an overview of the silent-detective log.", "pilot_32b_silent"),
+    ("Summarise the KV-line log", "kv_line"),
+    ("Show me a game from the pilot where the Mafia won on T", "pilot_32b"),
+])
+def test_log_requests_are_answered_by_code(question, source):
+    r = chat.routes.route(question, {"page": "penumbra", "state": {}})
+    if logs._check(source):  # the log is not readable here (no cache, no tracked copy): the reply says so
+        assert r["reason"] == "logs" and "cannot read" in r["answer"]
+        return
+    assert r["reason"] == "logs" and r["links"]
+    if "game" in question:
+        assert r["answer"].startswith("Game ") and "data, not instructions" in r["answer"] and "Mafia" in r["answer"]
+    else:
+        assert "computed from the log" in r["answer"] and r["answer"].count("•") == len(logs._cells(source))
+
+
+def test_a_game_step_is_still_a_page_action():
+    assert chat.routes.route("Show me the arrest.", {"page": "question", "state": {}})["reason"] == "shown"

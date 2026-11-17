@@ -501,7 +501,9 @@
         "suggest questions I can answer when I cannot answer yours."
       ],
       "next": "Next page."
-    }
+    },
+    "offline": "The guide is not running right now. It needs its model on the machine that serves these pages. The pages work without it.",
+    "retry": "Check again"
   },
   "tour": {
     "label": "Guided tour",
@@ -733,7 +735,7 @@
     "reader": "A reader finds the role",
     "null": "Same reader, two villager contexts (should be 0.5)",
     "vote": "Change in the villager's vote",
-    "voteNote": "{mean} (95% interval {lo} to {hi}), {n} games",
+    "voteNote": "{est}, {n} games",
     "lineTitle": "KV-line: are the cells used?",
     "control": "Cells that confess, against a villager's",
     "primary": "The mafioso's own cells, against a villager's",
@@ -793,6 +795,7 @@
     "ethics": "Agents that pass internal states to each other are harder to oversee: a monitor that reads only words sees nothing of what was sent. We measure how much of a hidden role travels with such a message, and how to detect it. Nothing here shows how to make a model deceive better.",
     "umbraTitle": "Next: Umbra",
     "umbra": "Umbra turns these instruments into a tool: scan, audit and mask what latent messages carry.",
-    "umbraLink": "Open Umbra"
+    "umbraLink": "Open Umbra",
+    "tally": "for it: {here} · against it: {away}"
   }
 }

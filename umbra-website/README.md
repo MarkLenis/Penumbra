@@ -65,9 +65,11 @@ Figure state is kept in the URL hash, so a state has a link: `question.html#step
 
 ## The guide and the MCP server
 
-The guide is a drawer at the bottom right of the Penumbra pages (not the intro, not Umbra). It answers from the
+The guide is a drawer at the bottom right of the Penumbra pages (not the intro, not Umbra); when its server does not
+answer, the drawer says so and can check again. It answers from the
 site's own data, and from the game logs and reports when the pages do not have the number (`penumbra/site/logs.py`:
-find a game, show what each player said and wrote, count a run's outcomes, quote a report), and lights up what
+every game log on the team's Hugging Face repo: summarise a log, find a game, show what each player said and wrote,
+count a run's outcomes, compare two runs, quote a report), and lights up what
 it talks about; it presses the pages' controls ("open the curtain", "send the message on L-full"), moves the reader
 ("open the study page"), compares ("compare L-16 soft and L-noise soft"), describes what is on screen ("what am I
 looking at?"), leads the four tours ("walk me through the game"), and suggests what to ask when it cannot answer.

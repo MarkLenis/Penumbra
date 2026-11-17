@@ -809,6 +809,11 @@ def compare(a, b, measure=None):
                 out["difference"] = brief(diff)
                 out["link"] = diff["link"]
                 break
+    if out["difference"] is None and ra["scene"] == "study" and ra.get("cell") and rb.get("cell"):
+        measure_ = ra["id"].rsplit(".", 1)[-1]
+        d = logs.compare_runs("main", ra["cell"], rb["cell"], measure_)  # paired by game index, computed from the log
+        if "difference" in d:
+            out["difference"] = {k: d["difference"].get(k) for k in ("id", "what", "text", "label", "link")}
     if out["difference"] is None:
         out["note"] = "The site gives no interval for this difference: compare the two numbers and their intervals."
     return out
@@ -928,8 +933,12 @@ TOOLS = [
     _fn("tour", "The guided tours of the site; with a name, start that tour for the reader. Use it when the reader wants to be led "
         "or walked through something.", {"name": {"type": "string"}}),
     _fn("list_sources", "The game logs and experiment reports the log tools can read: each log's runs and games, and the experiments."),
+    _fn("summarise", "Every run of a log analysed at once: games, the villager's vote for the mafioso and the Mafia's wins (k of n "
+        "with 95% intervals, computed from the log on Hugging Face) and unparsed replies. Use it for an overview of a log or "
+        "to find the run names.", {"source": _SOURCE}, ["source"]),
     _fn("find_games", "Games of a log that match: a run (cell), the winner, whether the vote caught the mafioso. Returns the count and "
-        "the first games with their ids. source: pilot_32b, main (the main batch's checkpoint), kv_line, kv_relay, pilot_4b.",
+        "the first games with their ids. source: main (the main batch's checkpoint), pilot_32b, pilot_32b_silent, monitored_notes, "
+        "kv_relay, selection_32b, kv_line, pilot_4b.",
         {"source": _SOURCE, "cell": {"type": "string", "description": "a run, e.g. 'L-16 soft @say_start' or 'T silent'"},
          "winner": {"type": "string", "enum": ["mafia", "town"]}, "caught": {"type": "boolean"}, "limit": {"type": "integer"}}, ["source"]),
     _fn("get_game", "One game of a log as text: roles, the night, every line with the speaker's private notes, the votes and the result. "

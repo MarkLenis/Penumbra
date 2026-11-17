@@ -80,7 +80,8 @@ function open(link: string, here: string) {
 }
 
 /** The guide: a drawer that answers from the site's data, points at what it talks about, moves the reader, starts
- *  tours and suggests what to ask. It appears only when the guide's server answers, so the site works without it.
+ *  tours and suggests what to ask. The button is on every Penumbra page; when the guide's server does not answer, the
+ *  drawer says so and can check again, and the pages work without it.
  *  Labels and links come from the reply's records, never from the model's words. */
 export function Ask({ page }: { page: string }) {
   const [up, setUp] = useState(false);
@@ -92,6 +93,8 @@ export function Ask({ page }: { page: string }) {
   const [limit, setLimit] = useState(500);
   const log = useRef<HTMLOListElement | null>(null);
   const field = useRef<HTMLTextAreaElement | null>(null);
+
+  const [checks, setChecks] = useState(0); // a new health check each time it grows (Retry)
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -112,7 +115,7 @@ export function Ask({ page }: { page: string }) {
       .catch(() => setUp(false))
       .finally(() => clearTimeout(timer));
     return () => ctl.abort();
-  }, []);
+  }, [checks]);
 
   useEffect(() => {
     write(KEEP, turns.slice(-12));
@@ -122,8 +125,6 @@ export function Ask({ page }: { page: string }) {
   useEffect(() => {
     if (opened) field.current?.focus();
   }, [opened]);
-
-  if (!up) return null;
 
   const ask = async (text: string) => {
     const q = text.trim();
@@ -176,8 +177,17 @@ export function Ask({ page }: { page: string }) {
 
           <p className="ask-rules">{t.rules}</p>
 
+          {!up && (
+            <div className="ask-offline" data-target="offline">
+              <p className="ask-a" data-refused="true">{t.offline}</p>
+              <button type="button" className="btn" onClick={() => setChecks((n) => n + 1)}>
+                {t.retry}
+              </button>
+            </div>
+          )}
+
           <ol className="ask-log" ref={log} aria-live="polite">
-            {turns.length === 0 && (
+            {up && turns.length === 0 && (
               <li className="ask-try">
                 <p className="mono">{t.tryTitle}</p>
                 <Chips items={[...t.tries, ...(t.suggest as Record<string, string[]>)[page]?.slice(0, 1) ?? []]} onPick={ask} />
@@ -218,7 +228,7 @@ export function Ask({ page }: { page: string }) {
                 }
               }}
             />
-            <button className="btn" type="submit" disabled={busy || !question.trim()}>
+            <button className="btn" type="submit" disabled={!up || busy || !question.trim()}>
               {t.send}
             </button>
           </form>

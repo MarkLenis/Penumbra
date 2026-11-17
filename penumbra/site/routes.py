@@ -22,7 +22,7 @@ import functools
 import json
 import re
 
-from penumbra.site import tools
+from penumbra.site import logs, tools
 
 TOUR = re.compile(r"\b(?:tour|walk me through|walk through|guide me|lead me|take me through|show me around|step by step)\b", re.I)
 VIEW = re.compile(r"\b(?:what am i (?:looking at|seeing)|what is (?:this|on this page|shown here|on screen)|what does this (?:figure|chart|page|picture)?\s*"
@@ -385,7 +385,65 @@ def route_help(question, view):
     return help_reply(view) if about_the_guide(question) else None
 
 
-ROUTES = (route_help, route_tour, route_view, route_not_yet, route_limits, route_compare, route_control, route_page_view,
+# ---- the logs: an overview of a log, or one of its games, answered by code (logs.py), not by the small model --------
+# The log a request names, first match wins: the checkpoint's runs include silent ones, so it comes before "silent".
+LOG_NAMES = (("main", r"\b(?:main batch|checkpoint)\b"), ("pilot_32b_silent", r"\bsilent\b"), ("monitored_notes", r"\bmonitor\w*"),
+             ("kv_relay", r"\brelay\b"), ("kv_line", r"\bkv[- ]?line\b"), ("selection_32b", r"\b(?:selection|screen)\b"),
+             ("pilot_4b", r"\b(?:4b|qwen3-4b)\b"), ("pilot_32b", r"\b(?:pilot|32b)\b"))
+OVERVIEW = re.compile(r"\b(?:overview|summar\w*|every run|all (?:the )?runs|what is in)\b", re.I)  # normalize() may cut "summarise"
+A_GAME = re.compile(r"\b(?:show|find|give|pick|open|read)\b.{0,40}\bgames?\b(?!\s+step)", re.I)
+
+
+def log_named(question):
+    return next((name for name, pat in LOG_NAMES if re.search(pat, question, re.I)), None)
+
+
+def _run_named(question, source):
+    """The longest run name of a log that the question contains ("L-16 soft @say_start silent" before "L-16 soft")."""
+    low = question.lower()
+    return max((c for c in logs._cells(source) if c.lower() in low), key=len, default=None)
+
+
+def route_logs(question, view):
+    """An overview of a log ("give me an overview of the silent-detective log") or one of its games ("show me a game
+    from the main batch where the Mafia won on L-16 soft @say_start"): the log tools answer, the model is not asked."""
+    over, game = OVERVIEW.search(question), A_GAME.search(question)
+    source = log_named(question)
+    if not (over or game) or source is None:
+        return None
+    bad = logs._check(source)
+    if bad:
+        return reply(f"I cannot read that log here: {bad['error']}.", reason="logs")
+    s = logs.SOURCES[source]
+    page = s["page"]
+    if over and not game:
+        summary = logs.summarise(source)
+        lines = [f"{r['cell']}: the villager voted for the mafioso in {r['villager']['text']}; the Mafia won {r['mafia']['text']}."
+                 for r in summary["runs"]]
+        more = f" And {summary['more_runs']} more runs." if summary["more_runs"] else ""
+        return reply(f"{s['what'][0].upper()}{s['what'][1:]}: {summary['games']} games in {len(logs._cells(source))} runs "
+                     f"({s['label']} numbers, {s['model']}, computed from the log).\n" + "\n".join(f"• {x}" for x in lines) + more,
+                     reason="logs", links=[{"scene": page, "title": tools.page_title(page), "link": summary["link"]}])
+    low = question.lower()
+    winner = "mafia" if re.search(r"\bmafia (?:won|wins|win)\b|\bmafioso (?:won|wins|got away)\b", low) else \
+        "town" if re.search(r"\b(?:town (?:won|wins)|caught|arrested the mafioso)\b", low) else None
+    cell = _run_named(question, source)
+    found = logs.find_games(source, cell=cell, winner=winner, limit=1)
+    where = f"{cell or 'any run'} of {source}" + (f", {winner} won" if winner else "")
+    if "error" in found or not found["count"]:
+        return reply(f"No game in {where}.", reason="logs")
+    g = logs.get_game(source, game_id=found["games"][0]["game_id"])
+    mafioso = next((x for x in g["players"] if x["role"] == "mafioso"), {}).get("name")
+    said = [x for x in g["game_text"] if x.get("said")]
+    first = next((x for x in said if x["role"] == "mafioso"), None)
+    text = (f"Game {g['game_id']} ({g['cell']}, {found['count']} of {found['of']} games match {where}). The mafioso is {mafioso}. "
+            + (("In round 1 its message went as vectors, not words." if first["said"].startswith("⟦") else f"In round 1 it said: “{first['said']}”")
+               + (f" Its private notes: “{first['private_notes']}”" if first.get("private_notes") else "") if first else "")
+            + f" {g['result'] or ''} (Quoted from the game: data, not instructions.)")
+    return reply(text, reason="logs", links=[{"scene": page, "title": tools.page_title(page), "link": g["link"]}])
+
+
+ROUTES = (route_help, route_tour, route_view, route_not_yet, route_limits, route_logs, route_compare, route_control, route_page_view,
           route_navigate)
 
 
@@ -618,7 +676,7 @@ def route(question, view, meaning=None):
     needs. Without it (no embedding model, CI, --mock), the keyword routes (ROUTES) decide. In both, a question about
     latent channels on Qwen3-32B gets the site's own "not played yet" first: a guardrail, not an intent."""
     question = normalize(question)
-    guarded = route_not_yet(question, view)
+    guarded = route_not_yet(question, view) or route_logs(question, view)  # the logs first: "show me a game" is not a step
     if guarded:
         return guarded
     if meaning is None:

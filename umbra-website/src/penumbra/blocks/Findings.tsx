@@ -57,7 +57,7 @@ function Figure({ data }: { data: FindingsData }) {
               <strong>{t.cards[f.id].title}</strong>
               <span>{t.cards[f.id].what}</span>
               <span className="sc-tally mono">
-                {tally(f, "for")} {t.dir.for} · {tally(f, "against")} {t.dir.against}
+                {fill(t.tally, { here: tally(f, "for"), away: tally(f, "against") })}
               </span>
             </button>
           </li>

@@ -620,6 +620,19 @@ def pull_hf(src=None):
     return hf_dir(src)
 
 
+def hf_fetch(path, src=None):
+    """One file of the Hugging Face repo, from the cache or downloaded into it now (the guide's log tools ask for a
+    file the first time a question needs it). Raises when the repo cannot be read: no network or no access."""
+    p = hf_file(path, src)
+    if p is not None:
+        return p
+    from huggingface_hub import hf_hub_download
+    src = src or hf_sources()
+    hf_hub_download(src["repo"], path, repo_type=src.get("repo_type", "model"), revision=src["revision"],
+                    local_dir=str(hf_dir(src)))
+    return hf_dir(src) / path
+
+
 def hf_source(path, src=None):
     src = src or hf_sources()
     return {"path": f"hf:{src['repo']}@{src['revision']}/{path}", "sha256": sha256(hf_dir(src) / path)}

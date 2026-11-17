@@ -46,6 +46,7 @@ MAX_ROUNDS = 4        # rounds of tool calls in one answer
 MAX_CALLS = 10        # different tool calls in one answer
 MAX_TOKENS = 500      # of one model reply
 MAX_NUMBERS = 6       # records sent to the page with an answer
+MAX_TOOL_TEXT = 5000  # characters of one tool result the model reads (about 1,300 tokens of its 8,192)
 MAX_QUOTES = 4        # sentences of the site sent with an answer
 MAX_HISTORY = 6       # earlier questions of the conversation the page sends
 PER_MINUTE = 12       # questions per address
@@ -245,7 +246,10 @@ def answer(question, complete, view):
                     named.append((c["name"], done[key]))
                     if c["name"] == "show" and "link" in done[key] and not done[key].get("dropped"):
                         links.append({k: done[key][k] for k in ("scene", "title", "link")})
-                messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"], "content": guard.as_text(done[key])})
+                text = guard.as_text(done[key])
+                if len(text) > MAX_TOOL_TEXT:  # the model's context is small: a long result is cut, and the model told so
+                    text = text[:MAX_TOOL_TEXT] + " …[cut: the result was too long; ask for one run or one game]"
+                messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"], "content": text})
             continue
         answer = reply["content"]
         if not results:

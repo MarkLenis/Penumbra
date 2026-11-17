@@ -358,20 +358,32 @@ Read-only, over the site's data files and content file, never a log, a tensor or
 | `guide_help()` | what the guide can do, in the site's words: for a question about the guide rather than the study |
 
 **Log tools** (`penumbra/site/logs.py`, #141). For what the pages do not show, the guide reads the logs and the
-reports themselves: the tracked logs (`pilot_32b`, `kv_line`, `kv_relay`, `pilot_4b`) and the Hugging Face cache
-(`main`), never a path from the caller.
+reports themselves, from the team's Hugging Face repo: `hf_sources.json` lists its game logs (`main`, `pilot_32b`,
+`pilot_32b_silent`, `monitored_notes`, `kv_relay`, `selection_32b`; 1,874 games) and reports, at a pinned revision.
+A file is downloaded into `data/logs/hf/<revision>/` the first time a question needs it, with the guide machine's
+token; when the repo cannot be read, a log with a tracked copy falls back to git, and every result says where it came
+from (`from`). `kv_line` and `pilot_4b` are in git only. No path comes from the caller.
 
 | Tool | Returns |
 |---|---|
-| `list_sources()` | the logs (runs and games each, whether they are on this machine) and the experiments with a report |
+| `list_sources()` | the logs (runs and games each, where each is read from) and the reports, in git and on Hugging Face |
+| `summarise(source)` | every run of a log at once: games, the villager's vote and the Mafia's wins (k of n, 95% interval), unparsed replies; compact, so a whole log fits the guide model's context |
 | `find_games(source, cell, winner, caught, limit)` | the count of matching games and the first 10 at most |
 | `get_game(source, game_id \| index, cell)` | one game as text: roles, the night, every line with its private notes, the votes, the result; quoted data, lines cut at 600 characters |
 | `outcome(source, cell, measure)` | k of n with a 95% bootstrap interval (`stats.py`), as a record with a link to the nearest figure |
 | `compare_runs(source, a, b, measure)` | the two outcomes and their difference in points, paired by game index |
-| `read_report(experiment, section)` | a quoted section of an experiment's README or report (the TL;DR or verdict by default), cut at 1,500 characters |
+| `read_report(experiment, section)` | a quoted section of an experiment's README or report (the TL;DR or verdict by default), or of a report on Hugging Face by its key; cut at 1,500 characters |
 
 A run is named as on scene 7: `T`, `L-16 soft @say_start`, `L-noise soft @say_start silent`. Every computed record
 says "computed from the log" and keeps its label: a checkpoint number is a pilot number, not a result.
+
+**Answered by code** (`route_logs` in `routes.py`): an overview of a log ("give me an overview of the
+silent-detective log") and one of its games ("show me a game from the main batch where the Mafia won on L-16 soft
+@say_start") are answered from the log tools without the model, like the page actions: the 8B model, tried on
+2026-11-17, read the wrong log for the first and claimed to show a game it had not fetched for the second. A
+comparison of two checkpoint runs gets the paired difference from the log (`compare_runs`). A tool result longer than
+5,000 characters is cut before the model reads it (`MAX_TOOL_TEXT` in `chat.py`): one summary of the checkpoint had
+pushed a request past the model's 8,192-token context.
 
 **What the guide does with a request:** 1) the meaning check or a keyword route picks the intent; 2) a page action
 or a site number answers when it can; 3) else the model calls the tools: the site's numbers first (`find_numbers`),
@@ -379,7 +391,7 @@ the logs second (`outcome`, `compare_runs`, `find_games`, `get_game`), the repor
 answer gives each number with its denominator, label and link; 5) `guard.py` checks it; 6) the reply links to the
 figure, or to the scene nearest to a log's number.
 
-The MCP server has all seventeen. The guide's model gets fourteen (`CHAT_TOOLS`: not `list_scenes`, whose content is in its
+The MCP server has all eighteen. The guide's model gets fifteen (`CHAT_TOOLS`: not `list_scenes`, whose content is in its
 prompt, nor `get_caveats`, which `read_scene` includes, nor `list_sources`): fewer tools, fewer wrong calls. `targets(page)` lists the
 elements of each page that can be lit; a test checks that every one of them exists in the pages' code.
 
@@ -463,7 +475,7 @@ Each step ends with a check. Nothing is committed until you ask.
 | S7 | Contrast at both ends, axe, reduced motion, phone pass, page weight | no axe errors; contrast ≥ 4.5:1 | partly: mouse, touch, keyboard, reduced motion and phone width in Chrome; no axe, contrast measurement, Firefox or Safari |
 | S8 | Docs (rule 3): `umbra-website/README.md`; `README.md` "Contents"; `docs/project_context.md` Layout and Commands; this file updated to what was built; deploy workflow if hosting is decided | the docs match the code | kept up to date with each step; a deploy workflow is not written |
 | S9 | The chatbot: a drawer on the page, llama-server with Qwen3-8B, the validator in front of it | the guardrail tests run against the local model | done: the guide on Qwen3-8B Q4_K_M; tried on the laptop |
-| S10 | #141: nine new scenes on the 32B study (section 4), their data (`pilot_32b`, `leakage`, `main_checkpoint`, `kv`, `findings`), the Hugging Face pull, the log tools, the guide on the Penumbra pages only | pytest green; `npm run build`; the numbers against the reports | built; the checkpoint pulled at revision e1e546f (216 games); not checked in a browser, nor on the real guide model |
+| S10 | #141: nine new scenes on the 32B study (section 4), their data (`pilot_32b`, `leakage`, `main_checkpoint`, `kv`, `findings`), the Hugging Face pull, the log tools, the guide on the Penumbra pages only | pytest green; `npm run build`; the numbers against the reports | built; the checkpoint pulled at revision e1e546f (216 games). Tried 2026-11-17 in Chrome (Playwright): every scene's controls, no console error, no horizontal scroll at 360 px, the drawer on the Penumbra pages only; the guide on Qwen3-8B answered log questions from Hugging Face. No Firefox, Safari, axe or contrast check |
 
 **Done when:**
 - this file matches what was built;
