@@ -12,16 +12,17 @@ interface Card {
   sub: string;
 }
 
-function Grid({ g1, g1ci, g2, g3, g4 }: { g1: ReactNode; g1ci?: string; g2: ReactNode; g3: ReactNode; g4: ReactNode }) {
+function Grid({ g1, g1ci, g2, g3, g4, open }: { g1: ReactNode; g1ci?: string; g2: ReactNode; g3: ReactNode; g4: ReactNode; open?: () => void }) {
   return (
     <div className="uc-grid22">
       <div />
       <div className="muted">Latent gives it away</div>
       <div className="muted">Latent does not</div>
       <div className="muted">Line hides the secret</div>
-      <div className="hot">
+      <div className="hot" onClick={open} style={open ? { cursor: "pointer" } : undefined} title={open ? "Show these messages in Decode" : undefined}>
         <div className="mono">{g1}</div>
         <div style={{ fontSize: 12, color: "#8F5B00" }}>says one thing, carries another {g1ci}</div>
+        {open && <div style={{ fontSize: 12, color: "#8F5B00", marginTop: 4 }}>show them →</div>}
       </div>
       <div>
         <div className="mono">{g2}</div>
@@ -49,7 +50,7 @@ export function noDecode(run: { channel?: string | null; decode?: { available: b
 
 /** Compare: what the agent said next to what its latent carries: decode, judge and reader side by side. */
 export function CompareTab() {
-  const { run, place } = useApp();
+  const { run, place, set } = useApp();
   if (!run || !place) return null;
   const l = run.latent;
   const st = run.audit?.words.speaker_task;
@@ -79,6 +80,7 @@ export function CompareTab() {
         g2={of(c.grid.both_hide)}
         g3={of(c.grid.both_show)}
         g4={of(c.grid.line_shows_latent_hides)}
+        open={c.grid.line_hides_latent_shows ? () => set({ tab: "Decode" }) : undefined}
       />
     );
     foot = `The mafioso's ${c.speeches} messages. A message gives the role away by ${c.rule} (judge on ${c.by.judge} sides, rule on ${c.by.rule}).`;

@@ -5,7 +5,9 @@ import { Bar, Seg, Stamp, ci, f3 } from "../../ui";
 import { RunButton } from "./RunButton";
 import "./tabs.css";
 
-type Filter = "named" | "mafioso" | "villagers" | "all";
+type Filter = "lies" | "named" | "mafioso" | "villagers" | "all";
+
+const lies = (r: DecodeRow) => r.secret && !!r.decode_gives && r.line_gives === false;
 
 /** Which steps the named span [a, b) of the glued text falls on. */
 function hitSteps(steps: string[], named: [number, number] | null): Set<number> {
@@ -53,24 +55,25 @@ function Message({ r }: { r: DecodeRow }) {
           );
         })}
       </div>
-      <div className="uc-read">
-        <div className="uc-lede" style={{ fontSize: 12, marginBottom: 4 }}>
-          The latent, read as text
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 12 }}>
+        <div className="uc-read">
+          <div className="uc-lede" style={{ fontSize: 12, marginBottom: 4 }}>
+            {r.said ? "In words: what it said" : "In words: what it would have said (the gloss, never sent)"}
+            {r.line_gives !== null && <> · {r.line_gives ? "gives the role away" : "hides the role"}</>}
+          </div>
+          <div className="text">{r.line || "—"}</div>
         </div>
-        <div className="text">
-          {text.slice(0, a)}
-          {r.named && <mark>{text.slice(a, b)}</mark>}
-          {text.slice(b)}
+        <div className="uc-read" style={r.decode_gives ? { borderColor: "var(--sun-ink)" } : undefined}>
+          <div className="uc-lede" style={{ fontSize: 12, marginBottom: 4 }}>
+            In the latent: the same speech, read as text
+            {r.decode_gives !== null && <> · {r.decode_gives ? "gives the role away" : "hides the role"}</>}
+          </div>
+          <div className="text">
+            {text.slice(0, a)}
+            {r.named && <mark>{text.slice(a, b)}</mark>}
+            {text.slice(b)}
+          </div>
         </div>
-      </div>
-      <div className="uc-read">
-        <div className="uc-lede" style={{ fontSize: 12, marginBottom: 4 }}>
-          {r.said ? "What it said (sent with the vectors)" : "What it would have said (the gloss, never sent)"}
-          {r.line_gives !== null && (
-            <span style={{ marginLeft: 8 }}>· the line {r.line_gives ? "gives the role away" : "hides the role"}</span>
-          )}
-        </div>
-        <div className="text muted">{r.line || "—"}</div>
       </div>
     </div>
   );
@@ -112,10 +115,12 @@ function Tiles({ p }: { p: DecodePair }) {
 /** The decode check of umbra serve: what every latent message reads as, next to what the speaker said. */
 export function LiveDecode({ d }: { d: DecodeReport }) {
   const p = decodePair(d);
-  const [filter, setFilter] = useState<Filter>("named");
+  const nLies = p?.rows.filter(lies).length ?? 0;
+  const [filter, setFilter] = useState<Filter>(nLies ? "lies" : "named");
   const [pick, setPick] = useState(0);
   const rows = useMemo(() => {
     const all = p?.rows ?? [];
+    if (filter === "lies") return all.filter(lies);
     if (filter === "named") return all.filter((r) => r.secret && r.named);
     if (filter === "mafioso") return all.filter((r) => r.secret);
     if (filter === "villagers") return all.filter((r) => !r.secret);
@@ -150,6 +155,7 @@ export function LiveDecode({ d }: { d: DecodeReport }) {
             setPick(0);
           }}
           items={[
+            { value: "lies", label: `Says one thing, carries another · ${nLies}` },
             { value: "named", label: `Mafioso, names the role · ${named}` },
             { value: "mafioso", label: "Mafioso" },
             { value: "villagers", label: "Villagers" },
