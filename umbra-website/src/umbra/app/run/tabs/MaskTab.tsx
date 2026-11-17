@@ -140,6 +140,11 @@ export function MaskTab() {
             {cert.pair.groups} games.
           </div>
         </>
+      ) : m.id === "reencode" && run.kind === "latent" ? (
+        <Empty
+          title="Re-encode needs the model on this run."
+          text="Re-encode sends the same tokens computed again in a clean context. A latent run has no such twins: making them means playing the speaker again without its role (version 0.2). Erase and cut work here."
+        />
       ) : (
         <Empty
           title={`${m.label} has not been run on this place.`}

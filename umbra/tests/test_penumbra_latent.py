@@ -212,3 +212,12 @@ def test_canary_and_seal(tmp_path):
     assert v["mismatches"] == 1 and not v["intact"]
     assert seal.verify(run, b"x" * 32)["key_matches"] is False
     assert main(["verify", str(run)]) == 0 and "Verify" in render(v)
+
+
+def test_reencode_says_why_on_a_run_without_twins(tmp_path):
+    import pytest
+
+    log, lat = fake_log(tmp_path)
+    S = penumbra_latent.load_batch(log, lat, "pilot_32b-L-16-soft")
+    with pytest.raises(ValueError, match="clean context"):
+        certificate(S, method="reencode", reps=2, boot=20)

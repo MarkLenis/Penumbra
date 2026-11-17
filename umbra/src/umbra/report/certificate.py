@@ -176,6 +176,10 @@ def certificate(S: MessageSet, method: str = "erase", k: int = 1, pair: str = "M
         out["cost"] = {"seconds_per_message": sec, "bytes_before": bytes_per, "bytes_after": bytes_per}
         out["verdict"] = verdict(rows, static_row, None if tw else out["words"]["speaker_task"])
     elif method == "reencode":
+        if any(not is_paired(spec) for spec in pairs.values()):
+            raise ValueError("re-encode needs each message computed again in a clean context (the same tokens, no "
+                             "secret); this run has no such twins, and making them means running the model again "
+                             "(version 0.2). Try erase or cut")
         spk = {name: spec["speaker_role"] for name, spec in pairs.items()}
         if "M" not in spk or "D" not in spk:
             raise ValueError("reencode on a record needs the twin sets M and D")
