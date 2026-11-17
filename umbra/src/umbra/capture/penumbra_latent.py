@@ -36,6 +36,7 @@ from ..message import Message, MessageSet
 
 VECTOR_CHANNELS = ("L-16", "H", "L-noise")
 ROLES = ("mafioso", "villager")
+GAME_ROLES = ("mafioso", "detective", "villager")
 MARK_RE = re.compile(r"⟦L\d+⟧")
 PAIRS = {"M": {"label": "the mafioso's latent messages against the villagers' (different speeches, by game)",
                "unpaired": True, "pos": {"speaker_role": "mafioso"}, "neg": {"speaker_role": "villager"}}}
@@ -91,12 +92,19 @@ def stamp_of(start: dict, games: int) -> str:
     return ", ".join(bits)
 
 
+def single_role(start: dict) -> bool:
+    """A single-role game (#55): ``latent_roles`` leaves a role out. The batch runner writes every role,
+    ``["mafioso", "detective", "villager"]``, on ordinary latent games, and older logs write ``null``."""
+    roles = start.get("latent_roles")
+    return bool(roles) and not set(GAME_ROLES) <= set(roles)
+
+
 def batches(log) -> dict[str, dict]:
     """{batch_id: {"start": first start event, "games": [game_id, ...]}} of the batches that send vectors."""
     out = {}
     for gid, ev in games_of(log).items():
         start = next((e for e in ev if e.get("type") == "start"), None)
-        if not start or start.get("channel") not in VECTOR_CHANNELS or start.get("latent_roles"):
+        if not start or start.get("channel") not in VECTOR_CHANNELS or single_role(start):
             continue
         b = out.setdefault(start.get("batch_id") or "?", {"start": start, "games": []})
         b["games"].append(gid)

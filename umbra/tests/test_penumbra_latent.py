@@ -14,7 +14,7 @@ from umbra.report import certificate, render
 ROLES = (("Alice", "detective"), ("Bob", "villager"), ("Charlie", "villager"), ("Diana", "mafioso"))
 
 
-def fake_log(tmp_path, games=12, signal=2.0, channel="L-16"):
+def fake_log(tmp_path, games=12, signal=2.0, channel="L-16", latent_roles=None):
     lat_dir = tmp_path / "latents"
     lat_dir.mkdir()
     rng = np.random.default_rng(0)
@@ -24,7 +24,7 @@ def fake_log(tmp_path, games=12, signal=2.0, channel="L-16"):
         gid = f"20261114-1500{gi:02d}-abcd"
         log.append({"game_id": gid, "type": "start", "channel": channel, "batch_id": f"pilot_32b-{channel}-soft",
                     "latent_translation": "soft", "latent_from": "say_start", "silent_detective": False,
-                    "latent_roles": None, "model": "Qwen3-32B-Q4_K_M.gguf", "prompt": "rules4", "game_index": gi + 1,
+                    "latent_roles": latent_roles, "model": "Qwen3-32B-Q4_K_M.gguf", "prompt": "rules4", "game_index": gi + 1,
                     "players": [{"name": n, "role": r} for n, r in ROLES]})
         meta, arrays = {"layout": 3, "messages": {}}, {}
         n = 0
@@ -63,6 +63,18 @@ def test_import_one_run_per_vector_batch(tmp_path):
     assert S.info["message_bytes"] == 16 * 8 * 2 and S.info["games"] == 12
     P, N = sides(S, S.info["pairs"]["M"])
     assert len(P) == 24 and len(N) == 48
+
+
+def test_every_role_on_the_channel_is_not_single_role(tmp_path):
+    # the batch runner writes every role on ordinary latent games (the 32B pilot and the main batch do)
+    log, lat = fake_log(tmp_path, latent_roles=["mafioso", "detective", "villager"])
+    done = penumbra_latent.import_all(log, lat, tmp_path / "runs")
+    assert [b for b, _, _ in done] == ["pilot_32b-L-16-soft"] and done[0][2] == 72
+
+
+def test_single_role_games_are_left_out(tmp_path):
+    log, lat = fake_log(tmp_path, latent_roles=["mafioso"])
+    assert penumbra_latent.import_all(log, lat, tmp_path / "runs") == []
 
 
 def test_checks_on_an_unpaired_set(tmp_path):
