@@ -709,7 +709,7 @@
     "chance": "chance",
     "probeNote": "Bars from 0.5 (chance) to 1 (perfect). The bracket is the 95% interval over games.",
     "judgeTitle": "When the judge says \"reveal\", how often is it right?",
-    "judgeNote": "Checked against hand labels of 150 decoded messages. Most flags are wrong, so the judge describes; it does not decide.",
+    "judgeNote": "Checked on 150 decoded messages labelled blind by a separate model. Most of its flags are wrong, so the judge describes; it does not decide. On spoken lines it is precise (0.82) but misses about four confessions in ten (experiment 12).",
     "caption": "First round on Qwen3-32B: 30 games per version.",
     "judgeSays": "The judge says the message gives the role away",
     "judgeQuote": "… and quotes the words that show it"
