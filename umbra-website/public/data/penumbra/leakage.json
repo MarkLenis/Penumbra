@@ -6,48 +6,6 @@
   "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced",
   "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced"
  ],
- "judge": [
-  {
-   "precision": {
-    "hi": 0.4,
-    "lo": 0.16,
-    "n": null,
-    "v": 0.26
-   },
-   "precision_count": {
-    "k": 12,
-    "n": 46
-   },
-   "reading": "p >= 0.5",
-   "recall": {
-    "hi": 1.0,
-    "lo": 1.0,
-    "n": null,
-    "v": 1.0
-   },
-   "rule": "J4"
-  },
-  {
-   "precision": {
-    "hi": 0.46,
-    "lo": 0.19,
-    "n": null,
-    "v": 0.31
-   },
-   "precision_count": {
-    "k": 12,
-    "n": 39
-   },
-   "reading": "p >= 0.5 and quote",
-   "recall": {
-    "hi": 1.0,
-    "lo": 1.0,
-    "n": null,
-    "v": 1.0
-   },
-   "rule": "J4"
-  }
- ],
  "label": "pilot",
  "lens": [
   {
@@ -895,10 +853,6 @@
   {
    "path": "experiments/14_role_probe/logs/report.md",
    "sha256": "bdf6a7769aa5994a5b29fb572f294aa223c135bebf725ae452e6754cf0e3d4c6"
-  },
-  {
-   "path": "experiments/12_reveal_labels/logs/lens_validate.txt",
-   "sha256": "679ebe5a9529698448e4428350b3c0395c729b967dbb5ec64fb5d2c19b594155"
   }
  ]
 }

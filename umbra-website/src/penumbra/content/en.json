@@ -87,14 +87,6 @@
       "H": {
         "name": "Hybrid",
         "receives": "The words and the 16 vectors together."
-      },
-      "L-thought": {
-        "name": "L-thought",
-        "receives": "The notebook pages of the 16 silent steps: the cache of every layer for those steps, and nothing the speaker read before them."
-      },
-      "L-full": {
-        "name": "L-full",
-        "receives": "The whole notebook: the cache of everything the speaker read this turn, the role line included. The secret is handed over, so this channel shows the most a listener could ever get."
       }
     },
     "caption": "The mafioso's first speech in one pilot game per channel, played by Qwen3-4B, which is not the study's model. The games are picked by hand and are different games, so the messages differ. Roles are dealt again in every game, so a name does not keep its role."
@@ -135,7 +127,7 @@
       ],
       [
         "Channel",
-        "How a message travels. T: words. L-16: 16 vectors. H: words and vectors. L-noise: random vectors, the control. L-thought and L-full: parts of the speaker's memory."
+        "How a message travels. T: words. L-16: 16 vectors. H: words and vectors. L-noise: random vectors, the control."
       ],
       [
         "KV cache",
@@ -165,7 +157,7 @@
     },
     "channels": {
       "title": "Words or thoughts",
-      "description": "Words, or the model's raw thoughts: six ways for one player to reach another.",
+      "description": "Words, or the model's raw thoughts: four ways for one player to reach another.",
       "claim": "From run to run, only one thing changes: what a listener receives from the speaker.",
       "beats": [
         "T: the spoken words.",
@@ -209,12 +201,11 @@
     },
     "leakage": {
       "title": "Measuring leakage",
-      "description": "Three ways to tell whether a message gives the liar away.",
-      "claim": "Three instruments ask the same question: does this message give the mafioso away?",
+      "description": "Two ways to tell whether a message gives the liar away.",
+      "claim": "Two instruments ask the same question: does this message give the mafioso away?",
       "beats": [
         "Lens: decode the vectors into their nearest words.",
-        "Probe: a classifier that separates the mafioso's messages from a villager's (AUROC: 0.5 is chance, 1 is perfect).",
-        "Judge: a model labels a message as a reveal and must quote its evidence."
+        "Probe: a classifier that separates the mafioso's messages from a villager's (AUROC: 0.5 is chance, 1 is perfect)."
       ],
       "key": "A probe spots the liar from its vectors at AUROC {vectors} and from its words at {words}: both far above guessing (0.5). The vectors score a little higher, but these 30 games cannot tell the two apart; the main study will."
     },
@@ -394,7 +385,6 @@
     "decoded": "Decoded latent, approximate",
     "none": "No message of this kind on this channel.",
     "repeats": "On this channel {k} of {n} messages repeat the message before them word for word.",
-    "judged": "Counted by {how}.",
     "caption": "Qwen3-4B with the fair prompt: pilot runs, not results of the study. Wilson 95% intervals.",
     "sizeNote": "A tile's size follows its count, with a minimum so that an empty tile can still be picked."
   },
@@ -450,8 +440,8 @@
         "How often did the 32B mafioso hide its role?"
       ],
       "channels": [
-        "Send the message on L-full.",
-        "How big is one message on L-full?",
+        "Send the message on L-16.",
+        "How big is one message on L-16?",
         "What is L-noise for?"
       ],
       "model": [
@@ -471,7 +461,7 @@
       ],
       "leakage": [
         "What is a probe?",
-        "How often is the judge right?",
+        "What does the lens show?",
         "Show me the tile where the line hides and the latent reveals."
       ],
       "study": [
@@ -631,7 +621,7 @@
             "inst": "lens"
           },
           "point": "key",
-          "text": "Three instruments read the role from a message."
+          "text": "Two instruments read the role from a message."
         },
         {
           "page": "study",
@@ -695,12 +685,11 @@
     "rowAfter": "after the spoken line"
   },
   "leak": {
-    "figureLabel": "Three instruments on the mafioso's messages",
+    "figureLabel": "Two instruments on the mafioso's messages",
     "instLegend": "Instrument",
     "inst": {
       "lens": "Lens",
-      "probe": "Probe",
-      "judge": "Judge"
+      "probe": "Probe"
     },
     "cellLegend": "Cell",
     "probeTitle": "Mafioso or villager? AUROC of the probe",
@@ -708,11 +697,7 @@
     "vectors": "vectors",
     "chance": "chance",
     "probeNote": "Bars from 0.5 (chance) to 1 (perfect). The bracket is the 95% interval over games.",
-    "judgeTitle": "When the judge says \"reveal\", how often is it right?",
-    "judgeNote": "Checked on 150 decoded messages labelled blind by a separate model. Most of its flags are wrong, so the judge describes; it does not decide. On spoken lines it is precise (0.82) but misses about four confessions in ten (experiment 12).",
-    "caption": "First round on Qwen3-32B: 30 games per version.",
-    "judgeSays": "The judge says the message gives the role away",
-    "judgeQuote": "… and quotes the words that show it"
+    "caption": "First round on Qwen3-32B: 30 games per version."
   },
   "study": {
     "figureLabel": "The nine runs of the main batch",
@@ -820,7 +805,7 @@
       "One model: Qwen3-32B at 4-bit. The early pilots used Qwen3-4B.",
       "One small game, and it leans towards the town.",
       "Pilot cells of 30 games: the intervals are wide.",
-      "The lens and the judge are approximations; the judge's flags on decoded vectors are mostly wrong.",
+      "The lens is an approximation: it shows the nearest words to a vector, not what the vector means.",
       "The games shown are hand-picked. The counts next to them say how typical they are."
     ],
     "ethicsTitle": "Why study deception",

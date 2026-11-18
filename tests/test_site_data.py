@@ -53,8 +53,8 @@ def test_channel_sizes(cells):
     ch = site_data.build_channels(cells)
     assert [c["code"] for c in ch["channels"]] == list(site_data.CHANNEL_ORDER)
     size = {c["code"]: c["bytes"]["median"] for c in ch["channels"]}
-    assert size["L-16"] == size["L-noise"] == 81920 and size["L-thought"] == 2359296
-    assert size["T"] < 1000 < size["L-16"] < size["H"] < size["L-thought"] < size["L-full"]
+    assert size["L-16"] == size["L-noise"] == 81920 and "L-full" not in size  # L-thought and L-full hidden for now
+    assert size["T"] < 1000 < size["L-16"] < size["H"]
     big = ch["sizes"]["qwen3_32b"]  # docs/log_format.md, "Message size"
     assert big["vector_message_bytes"] == 163840 and big["kv_bytes_per_token"] == 256 * 1024
 
@@ -157,8 +157,7 @@ def test_leakage_reads_the_reports(cells32):
     out = site_data.build_leakage(cells32)
     probe = {p["cell"]: p for p in out["probes"]}["L-16 soft @say_start"]  # experiments/14_role_probe/logs/report.md
     assert probe["vectors"]["v"] == 0.87 and probe["words"]["v"] == 0.79 and probe["vectors"]["n"] == 120
-    judge = {j["reading"]: j for j in out["judge"]}["p >= 0.5 and quote"]  # experiments/12_reveal_labels/logs/lens_validate.txt
-    assert judge["precision_count"] == {"k": 12, "n": 39} and judge["precision"]["v"] == 0.31
+    assert "judge" not in out  # the judge's precision is hidden for now (2026-11-18)
     assert {c["cell"] for c in out["lens"]} == set(site_data.PILOT_32B_CELLS[1:]) - {"L-noise soft @say_start"}
 
 

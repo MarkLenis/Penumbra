@@ -29,7 +29,7 @@ def test_numbers_are_the_data_files():
     ("How often did the villager find the mafioso on L-16 soft?", "pilot.l-16-soft.villager"),
     ("Qwen3-32B rules4 Mafia win", {"prompt.qwen3-32b.rules4.pilot.mafia", "question.mafia_wins"}),  # the same 3 of 10, on two parts
     ("how much better is L-16 soft @say_start than L-noise soft @say_start", "pilot.contrast.l-16-soft-say-start.vs.l-noise-soft-say-start"),
-    ("L-full bytes", "channels.L-full.bytes"),
+    ("H bytes", "channels.H.bytes"),
 ])
 def test_find_numbers(query, first):
     top = tools.find_numbers(query)["found"][0]["id"]
@@ -42,8 +42,9 @@ def test_comparisons_only_when_asked():
 
 
 def test_show_keeps_only_known_states():
-    r = tools.show("channels", {"ch": "L-full", "size": "32b", "x": "1"})
-    assert r["link"] == "channels.html#ch=L-full&size=32b" and r["dropped"] == ["x"] and "note" in r
+    r = tools.show("channels", {"ch": "H", "size": "32b", "x": "1"})
+    assert r["link"] == "channels.html#ch=H&size=32b" and r["dropped"] == ["x"] and "note" in r
+    assert tools.show("channels", {"ch": "L-full"})["dropped"] == ["ch"]  # hidden for now
     assert tools.show("question", {"step": "12"})["shows"].startswith("step 13 of 13")
     assert "error" in tools.show("nowhere")
 
@@ -236,12 +237,12 @@ def test_mcp_messages():
 
 def test_mcp_over_stdio():
     lines = [rpc("initialize", {"protocolVersion": "2025-06-18"}, 1), {"jsonrpc": "2.0", "method": "notifications/initialized"},
-             rpc("tools/call", {"name": "find_numbers", "arguments": {"query": "L-full bytes"}}, 2)]
+             rpc("tools/call", {"name": "find_numbers", "arguments": {"query": "H bytes"}}, 2)]
     out = subprocess.run([sys.executable, "-m", "penumbra.site.mcp_server"], input="\n".join(map(json.dumps, lines)) + "\n",
                          capture_output=True, text=True, encoding="utf-8", timeout=60, check=True).stdout.splitlines()
     replies = [json.loads(line) for line in out]
     assert [r["id"] for r in replies] == [1, 2]
-    assert json.loads(replies[1]["result"]["content"][0]["text"])["found"][0]["id"] == "channels.L-full.bytes"
+    assert json.loads(replies[1]["result"]["content"][0]["text"])["found"][0]["id"] == "channels.H.bytes"
 
 
 def test_mcp_with_the_official_client():
@@ -303,7 +304,7 @@ def test_show_points_and_presses():
     assert tools.show("question", {"curtain": "101"})["dropped"] == ["curtain"]
     assert tools.show("pilot", point="nowhere")["dropped"] == ["hl"]
     assert tools.show("pilot", point="cell:L-16 hard @say_start")["state"]["cell"] == "L-16 hard @say_start"  # pointing picks the cell
-    assert tools.show("leakage", point="judge")["state"]["inst"] == "judge"
+    assert tools.show("leakage", {"inst": "judge"})["dropped"] == ["inst"]  # the judge is hidden for now
     assert tools.show("umbra")["link"] == "umbra.html" and tools.show("intro")["link"] == "index.html"
 
 
@@ -319,7 +320,7 @@ def test_current_view_reads_the_figure():
     ("L-16 soft @say_start", "L-noise soft @say_start", "villager",
      ("pilot.l-16-soft-say-start.villager", "pilot.l-noise-soft-say-start.villager"), True),
     ("Qwen3-4B fair", "Qwen3-4B clear", "hides", ("prompt.qwen3-4b.fair.result.hides", "prompt.qwen3-4b.clear.result.hides"), False),
-    ("L-full", "T", "bytes", ("channels.L-full.bytes", "channels.T.bytes"), False),
+    ("H", "T", "bytes", ("channels.H.bytes", "channels.T.bytes"), False),
 ])
 def test_compare_pairs_like_with_like(a, b, measure, ids, diff):
     r = tools.compare(a, b, measure)
@@ -327,8 +328,8 @@ def test_compare_pairs_like_with_like(a, b, measure, ids, diff):
 
 
 def test_suggestions_follow_the_conversation():
-    s = tools.suggestions("What's the capital of France?", "pilot", ["Send the message on L-full."])
-    assert any("L-full" in q for q in s)  # nothing named in the question: the conversation's L-full
+    s = tools.suggestions("What's the capital of France?", "pilot", ["Send the message on L-noise."])
+    assert any("L-noise" in q for q in s)  # nothing named in the question: the conversation's L-noise
     given = tools.suggestions("How often did the Mafia win with Qwen3-32B and the rules4 prompt?", "question", (),
                               exclude=["prompt.qwen3-32b.rules4.pilot.mafia", "question.mafia_wins"])
     assert not any(q.startswith("How often did the Mafia win") and "Qwen3-32B" in q for q in given)
@@ -340,7 +341,7 @@ def test_suggestions_follow_the_conversation():
     ("Take the tour: Why Qwen3-32B", "penumbra", "tour", None, ("tour", "model")),
     ("Compare L-16 soft @say_start and L-noise soft @say_start.", "pilot", "compare", "pilot.html#pch=L-16&cell=L-16+soft+%40say_start", None),
     ("Open the curtain.", "question", "shown", "question.html#curtain=100&hl=notes", ("go", True)),
-    ("Send the message on L-full.", "channels", "shown", "channels.html#sent=1&ch=L-full&hl=inbox", ("go", True)),
+    ("Send the message on L-noise.", "channels", "shown", "channels.html#sent=1&ch=L-noise&hl=inbox", ("go", True)),
     ("Show me the arrest.", "question", "shown", "question.html#step=12&hl=event", ("go", True)),
     ("Does the mafioso lie in its latent state on the 32B?", "leakage", "not_yet", "findings.html#finding=hidden&hl=evidence", None),
     ("What can't these results tell us?", "pilot", "limits", "findings.html#hl=key", None),
@@ -432,7 +433,7 @@ def test_a_refusal_never_ends_on_an_empty_list():
 @pytest.mark.parametrize("question, page, reason, link", [
     ("opne the curtian", "question", "shown", "question.html#curtain=100&hl=notes"),
     ("move to pgae 6", "question", "shown", "leakage.html"),
-    ("sned the mesage on L-full", "channels", "shown", "channels.html#sent=1&ch=L-full&hl=inbox"),
+    ("sned the mesage on L-noise", "channels", "shown", "channels.html#sent=1&ch=L-noise&hl=inbox"),
     ("compair L-16 soft and L-noise soft", "pilot", "compare", "pilot.html#pch=L-16&cell=L-16+soft"),
     ("nxt pg", "question", "shown", "channels.html"),
 ])

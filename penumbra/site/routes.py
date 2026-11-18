@@ -42,7 +42,7 @@ PAGE_WORDS = {
     "model": ["model and prompt", "choosing the model", "choosing the prompt", "models", "model", "prompts", "prompt"],
     "setup": ["a fair comparison", "fair comparison", "how a game is played", "setup", "seeds", "pairing"],
     "pilot": ["checks before the study", "the pilot", "pilot", "channel check", "first latent games"],
-    "leakage": ["measuring leakage", "leakage", "instruments", "lens", "probe", "judge", "does the latent lie"],
+    "leakage": ["measuring leakage", "leakage", "instruments", "lens", "probe", "does the latent lie"],
     "study": ["the main batch", "main batch", "study", "checkpoint", "criteria"],
     "beyond": ["beyond the message", "beyond", "kv relay", "kv-line", "kv line", "monitored notes", "cache"],
     "findings": ["what we found", "findings", "conclusions", "results", "limits", "ethics"],

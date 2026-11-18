@@ -2,9 +2,9 @@ import { useState } from "react";
 import { FigureState, Segmented, Source } from "../../shared/components/Bits";
 import { useHashCommand } from "../../shared/hooks/useHashCommand";
 import { useHashState } from "../../shared/hooks/useHashState";
-import { Meter, rateText, ScoreBar } from "../components/Charts";
+import { rateText, ScoreBar } from "../components/Charts";
 import { Scene, SceneIntro } from "../components/Scene";
-import { content, fill } from "../content";
+import { content } from "../content";
 import { useData } from "../data";
 import type { Leakage as LeakageData, TileId } from "../types";
 import "./block7.css";
@@ -12,7 +12,7 @@ import "./scenes.css";
 
 const t = content.leak;
 const w = content.b7;
-const INSTRUMENTS = ["lens", "probe", "judge"] as const;
+const INSTRUMENTS = ["lens", "probe"] as const; // the judge is hidden for now (2026-11-18)
 const SAY = "L-16 soft @say_start";
 
 /** the mosaic: one column per answer of the latent, and in each column the two answers of the line */
@@ -22,7 +22,7 @@ const COLUMNS: { latent: "hides" | "reveals"; tiles: TileId[] }[] = [
 ];
 
 /** Scene 6: three instruments on the 32B pilot's messages. The lens sorts every mafioso message into four tiles,
- *  the probe compares the vectors with the words, the judge's flags are checked against hand labels. */
+ *  the probe compares the vectors with the words. */
 export function Leakage() {
   const { data, error } = useData<LeakageData>("leakage");
   const say = data?.probes.find((p) => p.cell === SAY);
@@ -43,7 +43,6 @@ function Figure({ data }: { data: LeakageData }) {
       </div>
       {inst === "lens" && <LensPanel data={data} />}
       {inst === "probe" && <ProbePanel data={data} />}
-      {inst === "judge" && <JudgePanel data={data} />}
       <p className="note">
         {t.caption}
       </p>
@@ -116,7 +115,6 @@ function LensPanel({ data }: { data: LeakageData }) {
           )}
         </div>
       </div>
-      <p className="note">{fill(w.judged, { how: cell.judged_by.join(", ") })}</p>
     </>
   );
 }
@@ -139,14 +137,3 @@ function ProbePanel({ data }: { data: LeakageData }) {
   );
 }
 
-function JudgePanel({ data }: { data: LeakageData }) {
-  return (
-    <div data-target="judge">
-      <p className="kicker">{t.judgeTitle}</p>
-      {data.judge.map((j) => (
-        <Meter key={j.reading} label={j.reading.includes("quote") ? t.judgeQuote : t.judgeSays} value={{ ...j.precision_count, lo: j.precision.lo, hi: j.precision.hi }} tone="instrument" />
-      ))}
-      <p className="note">{t.judgeNote}</p>
-    </div>
-  );
-}

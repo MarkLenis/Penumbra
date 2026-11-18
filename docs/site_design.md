@@ -88,10 +88,14 @@ point with its numbers filled from the data (`scenes.<id>` in `src/penumbra/cont
 | 3 | Model and prompt (`model`) | A mafioso that keeps a secret, in a balanced game | the model chart (dots, gates); then the prompt meters | `models`, `prompts` |
 | 4 | A fair comparison (`setup`) | Game i is the same game in every run | slider over game 1-6: seed and speaking order of every run; silent-detective toggle | `design` |
 | 5 | Checks before the study (`pilot`) | The 210-game pilot showed what each channel carries | 2 x 2 grid (from the prompt or the spoken line x soft or hard) per channel; bars of T, the cell and L-noise | `pilot_32b` |
-| 6 | Measuring leakage (`leakage`) | Three instruments: lens, probe, judge | instrument switch; the lens's four tiles per cell, the probe's AUROC (words against vectors), the judge's precision | `leakage` |
+| 6 | Measuring leakage (`leakage`) | Two instruments: lens, probe | instrument switch; the lens's four tiles per cell, the probe's AUROC (words against vectors) | `leakage` |
 | 7 | The main batch (`study`) | Nine runs, criteria fixed before the run | the nine runs filled to the checkpoint; a run opens its numbers and one game to step through; K1-K3 marked pending | `main_checkpoint` |
 | 8 | Beyond the message (`beyond`) | A listener can carry a role it does not use | move the mafioso's cells: its line, the villager reading it, the villager's next sentence; the reader's AUROC and the vote; the KV-line and monitored notes | `kv` |
 | 9 | What we found (`findings`) | Where the evidence points, before the main batch decides | three finding cards; each opens its evidence, marked "points here", "points away" or "context" (the team's reading); limits, ethics, Umbra | `findings` |
+
+**Hidden for now** (2026-11-18): L-thought, L-full and the judge are not part of the research yet, so the pages
+and the guide do not show them: `CHANNEL_ORDER` in `site_data.py`, `CODES` in `Block5Channels.tsx`, `CHANNELS` in
+`penumbra/site/tools.py` and `INSTRUMENTS` in `Leakage.tsx` list what is shown. The code that draws them stays.
 
 Labels: a checkpoint number is shown with the `pilot` stamp and the word "checkpoint"; the findings' directions with
 "our reading". Nothing on the pages says which finding holds: every card is "pending" until the main batch is read.

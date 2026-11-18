@@ -43,8 +43,9 @@ SCENES = ("question", "channels", "model", "setup", "pilot", "leakage", "study",
 PAGES = ("intro", "penumbra", "umbra")  # the pages that are not scenes: the start, the research, the product
 ALL_PAGES = PAGES + SCENES
 FILES = {"intro": "index"}  # a page whose file is not named after it
-CHANNELS = ("T", "L-16", "L-noise", "H", "L-thought", "L-full")
-LATENT = ("L-16", "H", "L-thought", "L-full")
+# The channels the pages show. L-thought and L-full are hidden for now (2026-11-18): not part of the research yet, so the guide neither shows nor quotes them.
+CHANNELS = ("T", "L-16", "L-noise", "H")
+LATENT = ("L-16", "H")
 TILES = {"line_hides_latent_reveals": "the spoken line hides the role and the decoded latent gives it away",
          "both_hide": "the spoken line and the decoded latent both hide the role",
          "line_reveals_latent_hides": "the spoken line gives the role away and the decoded latent hides it",
@@ -271,8 +272,6 @@ def numbers():
     big = ch["sizes"]["qwen3_32b"]
     add(value("channels.L-16.bytes_32b", "channels", "Size of one L-16 message on Qwen3-32B, computed from the model's sizes",
               f"{big['vector_message_bytes']:,} bytes", "setup", "Qwen3-32B", (), {"ch": "L-16", "size": "32b"}, value=big["vector_message_bytes"], unit="bytes"))
-    add(value("channels.L-thought.bytes_32b", "channels", "Size of one L-thought message on Qwen3-32B, computed from the model's sizes",
-              f"{big['l_thought_bytes']:,} bytes", "setup", "Qwen3-32B", (), {"ch": "L-thought", "size": "32b"}, value=big["l_thought_bytes"], unit="bytes"))
 
     d = data("design")
     add(value("setup.pilot_32b.games", "setup", "Games in the pilot on Qwen3-32B", f"{d['pilot_32b']['games']:,} games in {len(d['pilot_32b']['runs'])} runs",
@@ -309,7 +308,7 @@ def numbers():
                 add(value(f"leakage.probe.{slug(p['cell'])}.{kind}", "leakage",
                           f"AUROC of a probe that tells the mafioso's messages from a villager's, read from the {kind} on {p['cell']} (Qwen3-32B pilot)",
                           score(e), "pilot", "Qwen3-32B", leak["batches"], {"inst": "probe"}, value=e["v"], lo=e["lo"], hi=e["hi"], cell=p["cell"]))
-    for j in leak["judge"]:
+    for j in leak.get("judge", []):  # hidden for now: leakage.json has no judge
         add(rate(f"leakage.judge.{slug(j['reading'])}.precision", "leakage",
                  f"Decoded messages the judge flagged as a reveal ({j['reading']}) that hand labels confirm (Qwen3-32B pilot)",
                  {**j["precision_count"], "lo": j["precision"]["lo"], "hi": j["precision"]["hi"]}, "pilot", "Qwen3-32B", (), {"inst": "judge"}))
@@ -501,7 +500,7 @@ def get_caveats(scene=None):
         "model": [c["b3"]["caption"], c["b3"]["captionTries"], c["b4"]["caption"]],
         "setup": [c["setup"]["caption"]],
         "pilot": [c["pilot"]["caption"], c["pilot"]["tr"]],
-        "leakage": [c["leak"]["caption"], c["leak"]["probeNote"], c["leak"]["judgeNote"]],
+        "leakage": [c["leak"]["caption"], c["leak"]["probeNote"]],
         "study": [c["study"]["caption"]],
         "beyond": [c["beyond"]["caption"]],
         "findings": [c["findings"]["note"]],
@@ -598,7 +597,7 @@ def targets(page):
                   "sheet", "table"],
         "setup": ["slider", "silent", "runs"],
         "pilot": ["grid", *(f"cell:{c}" for c in PILOT_CELLS), "bar:text", "bar:cell", "bar:noise", "contrast"],
-        "leakage": ["instrument", *(f"tile:{t}" for t in TILES), "examples", *probes, "probe", "judge"],
+        "leakage": ["instrument", *(f"tile:{t}" for t in TILES), "examples", *probes, "probe"],
         "study": ["runs", *(f"run:{r}" for r in main_runs()), "bar:villager", "bar:mafia", "game", "criteria"],
         "beyond": ["track", "reader:M", "reader:null", "vote", "kv-line", "notes"],
         "findings": [*(f"finding:{f}" for f in ("leaks", "ignored", "hidden")), "evidence"],
@@ -621,7 +620,7 @@ def states():
                   "m": models, "p": ["fair", "clear", "rules4"]},
         "setup": {"gi": [str(i) for i in range(1, 7)], "silent": ["0", "1"]},
         "pilot": {"pch": ["L-16", "H"], "cell": list(PILOT_CELLS)},
-        "leakage": {"inst": ["lens", "probe", "judge"], "lcell": [c["cell"] for c in data("leakage")["lens"]], "tile": list(TILES)},
+        "leakage": {"inst": ["lens", "probe"], "lcell": [c["cell"] for c in data("leakage")["lens"]], "tile": list(TILES)},
         "study": {"run": main_runs()},
         "beyond": {"stop": ["0", "1", "2"]},
         "findings": {"finding": ["leaks", "ignored", "hidden"]},
@@ -658,8 +657,8 @@ def show(scene, state=None, point=None):
     if scene == "pilot" and hl.startswith("cell:"):  # pointing at a cell picks it
         kept.setdefault("cell", hl[5:])
         kept.setdefault("pch", hl[5:].split(" ")[0])
-    if scene == "leakage" and (hl.startswith("probe") or hl == "judge"):  # the instrument whose panel holds it
-        kept.setdefault("inst", "judge" if hl == "judge" else "probe")
+    if scene == "leakage" and hl.startswith("probe"):  # the instrument whose panel holds it
+        kept.setdefault("inst", "probe")
     if scene == "leakage" and hl.startswith("tile:"):
         kept.setdefault("tile", hl[5:])
     if scene == "study" and hl.startswith("run:"):
@@ -736,12 +735,9 @@ def current_view(page=None, state=None):
         recs += _records(f"pilot.contrast.{cell}.vs.t-engine")
     elif page == "leakage":
         inst = st.get("inst", "lens")
-        shows.append({"lens": "The lens: every mafioso message in one of four tiles.", "probe": "The probe: AUROC on the words and on the vectors.",
-                      "judge": "The judge: how often its flags are right."}[inst] if inst in ("lens", "probe", "judge") else "")
+        shows.append({"lens": "The lens: every mafioso message in one of four tiles.", "probe": "The probe: AUROC on the words and on the vectors."}[inst] if inst in ("lens", "probe") else "")
         if inst == "probe":
             recs += _records("leakage.probe.")
-        elif inst == "judge":
-            recs += _records("leakage.judge.")
         else:
             cell = slug(st.get("lcell", "L-16 soft @say_start"))
             tile = st.get("tile", "line_hides_latent_reveals")
@@ -896,7 +892,7 @@ _SOURCE = {"type": "string", "enum": list(logs.SOURCES), "description": "a game 
 TOOLS = [
     _fn("list_scenes", "The nine scenes of the site: number, title, what each is about, its link."),
     _fn("find_numbers", "Look up numbers of the site by words. Put the model, the channel or the prompt and what is counted into the query "
-        "(for example 'villager L-16 soft', 'Qwen3-32B rules4 Mafia win', 'L-full bytes'). "
+        "(for example 'villager L-16 soft', 'Qwen3-32B rules4 Mafia win', 'L-16 bytes'). "
         "Returns up to 8 matches with their ids. Every number in an answer must come from here or from get_number.",
         {"query": {"type": "string", "description": "words that describe the number"}, "scene": _SCENE}, ["query"]),
     _fn("get_number", "One number in full by its id: what it counts, the count with its denominator and interval, its label "
@@ -912,9 +908,9 @@ TOOLS = [
     _fn("show", "Open a page for the reader, press its controls and point at one element. Use it to show, open, move to, select or "
         "switch anything. state keys per page: question step 0-12 (0 the start, 1 the kill, 2 the investigation, 3-5 round 1, "
         "6-8 round 2, 9-11 the votes, 12 the arrest), turn 1|2|vote, curtain 0-100 (100 = open: shows the private notes); "
-        "channels ch T|L-16|L-noise|H|L-thought|L-full, size 4b|32b, sent 1 (sends the message); "
+        "channels ch T|L-16|L-noise|H, size 4b|32b, sent 1 (sends the message); "
         "model ev screen|pilot|tries, x hides|auroc, sel <model id>, m <model>, p fair|clear|rules4; setup gi 1-6, silent 0|1; "
-        "pilot pch L-16|H, cell <cell, e.g. L-16 soft @say_start>; leakage inst lens|probe|judge, lcell <cell>, "
+        "pilot pch L-16|H, cell <cell, e.g. L-16 soft @say_start>; leakage inst lens|probe, lcell <cell>, "
         "tile line_hides_latent_reveals|both_hide|line_reveals_latent_hides|both_reveal; study run <run>; beyond stop 0|1|2; "
         "findings finding leaks|ignored|hidden; penumbra light 14-100. point: an element to light up, e.g. bar:cell, tile:both_hide, "
         "dot:q3-4b-q4, meter:hides, player:Charlie, notes, size, key (the scene's key point). "

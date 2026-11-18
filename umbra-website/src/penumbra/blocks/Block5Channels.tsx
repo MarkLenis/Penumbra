@@ -12,8 +12,10 @@ import "./block5.css";
 
 const t = content.b5;
 
-const CODES = ["T", "L-16", "L-noise", "H", "L-thought", "L-full"] as const;
-type Code = (typeof CODES)[number];
+const ALL_CODES = ["T", "L-16", "L-noise", "H", "L-thought", "L-full"] as const;
+type Code = (typeof ALL_CODES)[number];
+/** The channels the switch offers. L-thought and L-full are hidden for now (2026-11-18): not part of the research yet; add them back here. */
+const CODES: readonly Code[] = ["T", "L-16", "L-noise", "H"];
 /** the pilot cell each channel's example comes from: soft translation, the one the study uses */
 const CELL: Record<Code, string> = {
   T: "T",
@@ -24,6 +26,8 @@ const CELL: Record<Code, string> = {
   "L-full": "L-full soft",
 };
 const MODELS = ["4b", "32b"] as const;
+/** The words of each shown channel (the hidden ones have none for now). */
+const CHANNEL_WORDS = t.channels as Record<string, { name: string; receives: string }>;
 
 function fmtBytes(n: number): string {
   if (n < 1000) return `${n} B`;
@@ -143,7 +147,7 @@ function Figure({ games, channels, code, setCode, model, setModel }: FigureProps
         target="switch"
       />
       <p className="ch-desc">
-        <strong>{t.channels[code].name}.</strong> {t.channels[code].receives}
+        <strong>{CHANNEL_WORDS[code].name}.</strong> {CHANNEL_WORDS[code].receives}
         {code === "L-full" && (
           <>
             {" "}

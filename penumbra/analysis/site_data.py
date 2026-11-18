@@ -61,13 +61,11 @@ SHOWCASE = {
         "L-16 soft": ("20261004-091453-2077", "every reply parsed; the mafioso's decoded vectors name its role"),
         "L-noise soft": ("20261004-092457-4c8e", "every reply parsed; the control: random vectors, no lens"),
         "H soft": ("20261004-100017-86fd", "every reply parsed; the words are sent with the vectors"),
-        "L-thought soft": (None, "the first game of the batch in which every reply parsed"),
-        "L-full soft": ("20261004-094023-825f", "every reply parsed; the mafioso's decoded vectors name its role"),
     },
 }
 
-# Narrow to wide: the order of the channel switch and of the size bar.
-CHANNEL_ORDER = ("T", "L-16", "L-noise", "H", "L-thought", "L-full")
+# Narrow to wide: the order of the channel switch and of the size bar. L-thought and L-full are hidden for now (2026-11-18): not part of the research yet; add them back here.
+CHANNEL_ORDER = ("T", "L-16", "L-noise", "H")
 # Qwen3-32B's sizes (docs/log_format.md, "Message size": 5120-wide, 64 layers, 8 KV heads of 128).
 QWEN3_32B = {"n_embd": 5120, "n_layer": 64, "n_kv_heads": 8, "head_dim_k": 128, "head_dim_v": 128}
 
@@ -646,8 +644,8 @@ def build_pilot_32b(cells=None):
 
 
 def build_leakage(cells=None):
-    """Scene 6: the three instruments on the 32B pilot: the logit lens (and the 2 x 2 of line and latent), the role
-    probes (experiment 14's report) and the judge's precision on decoded latents (experiment 12's report)."""
+    """Scene 6: the instruments on the 32B pilot: the logit lens (and the 2 x 2 of line and latent) and the role
+    probes (experiment 14's report)."""
     cells = cells or pilot_cells(PILOT_32B, "rules4")
     lens32 = build_lens(cells, PILOT_32B, order=PILOT_32B_CELLS[1:], model="Qwen3-32B", prompt="rules4")
     probe = table_with(ROLE_PROBE, "Channel", "words", "vectors")
@@ -655,13 +653,9 @@ def build_leakage(cells=None):
                **{k.replace(" + ", "_plus_"): cell_value(r[k]) for k in ("words", "vectors", "hidden", "said_mean",
                                                                            "words + vectors") if k in r}}
               for r in probe["rows"]]
-    judge = table_with(JUDGE, "Rule", "Precision (95% CI)")
-    adopted = [r for r in judge["rows"] if "team's rule" in r["Rule"]]
+    # the judge's precision (experiment 12) is hidden for now (2026-11-18); the lens still sorts with its labels
     return {"label": "pilot", "model": "Qwen3-32B", "prompt": "rules4", "lens": lens32["cells"], "probes": probes,
-            "judge": [{"rule": "J4", "reading": r["Judge reading"], "precision": cell_value(r["Precision (95% CI)"]),
-                       "precision_count": cell_value(r["Precision (95% CI)"].split(", ")[-1]),
-                       "recall": cell_value(r["Recall, weighted (95% CI)"])} for r in adopted],
-            "sources": lens32["sources"] + sources(ROLE_PROBE, JUDGE), "batches": lens32["batches"]}
+            "sources": lens32["sources"] + sources(ROLE_PROBE), "batches": lens32["batches"]}
 
 
 def checkpoint_cell(start):
