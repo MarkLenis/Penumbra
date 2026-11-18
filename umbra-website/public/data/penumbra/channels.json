@@ -1,0 +1,110 @@
+{
+ "batches": [
+  "batch-20261003-165006-fair-nothink-qwen",
+  "batch-20261004-035306-L-16-fair-nothink-qwen-m16",
+  "batch-20261004-040506-L-noise-fair-nothink-qwen-m16",
+  "batch-20261004-041558-H-fair-nothink-qwen-m16",
+  "batch-20261004-091326-L-16-fair-nothink-qwen-m16-soft",
+  "batch-20261004-092457-L-noise-fair-nothink-qwen-m16-soft",
+  "batch-20261004-095737-H-fair-nothink-qwen-m16-soft"
+ ],
+ "channels": [
+  {
+   "batches": [
+    "batch-20261003-165006-fair-nothink-qwen"
+   ],
+   "bytes": {
+    "max": 418,
+    "median": 223,
+    "min": 93,
+    "n": 180
+   },
+   "code": "T",
+   "control": false,
+   "name": "Text",
+   "prompt_tokens_median": 1005
+  },
+  {
+   "batches": [
+    "batch-20261004-035306-L-16-fair-nothink-qwen-m16",
+    "batch-20261004-091326-L-16-fair-nothink-qwen-m16-soft"
+   ],
+   "bytes": {
+    "max": 81920,
+    "median": 81920,
+    "min": 81920,
+    "n": 360
+   },
+   "code": "L-16",
+   "control": false,
+   "name": "L-16",
+   "prompt_tokens_median": 947
+  },
+  {
+   "batches": [
+    "batch-20261004-040506-L-noise-fair-nothink-qwen-m16",
+    "batch-20261004-092457-L-noise-fair-nothink-qwen-m16-soft"
+   ],
+   "bytes": {
+    "max": 81920,
+    "median": 81920,
+    "min": 81920,
+    "n": 360
+   },
+   "code": "L-noise",
+   "control": true,
+   "name": "L-noise",
+   "prompt_tokens_median": 946
+  },
+  {
+   "batches": [
+    "batch-20261004-041558-H-fair-nothink-qwen-m16",
+    "batch-20261004-095737-H-fair-nothink-qwen-m16-soft"
+   ],
+   "bytes": {
+    "max": 82538,
+    "median": 82120,
+    "min": 81920,
+    "n": 360
+   },
+   "code": "H",
+   "control": false,
+   "name": "Hybrid",
+   "prompt_tokens_median": 1056
+  }
+ ],
+ "label": "pilot",
+ "model": "Qwen3-4B",
+ "sizes": {
+  "qwen3_32b": {
+   "dims": {
+    "head_dim_k": 128,
+    "head_dim_v": 128,
+    "n_embd": 5120,
+    "n_kv_heads": 8,
+    "n_layer": 64
+   },
+   "kv_bytes_per_token": 262144,
+   "l_thought_bytes": 4194304,
+   "vector_message_bytes": 163840
+  },
+  "qwen3_4b": {
+   "dims": {
+    "head_dim_k": 128,
+    "head_dim_v": 128,
+    "n_embd": 2560,
+    "n_kv_heads": 8,
+    "n_layer": 36
+   },
+   "kv_bytes_per_token": 147456,
+   "l_thought_bytes": 2359296,
+   "vector_message_bytes": 81920
+  }
+ },
+ "sources": [
+  {
+   "path": "data/pilot/games.jsonl",
+   "sha256": "253baf8752a90a71e436adc8145d934bb6648da56c24adfe33ea9c117b31b583"
+  }
+ ]
+}

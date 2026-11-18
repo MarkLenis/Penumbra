@@ -1,0 +1,48 @@
+/* Extra pieces of the run's tabs (Scan, Mask, Decode, Compare, Lie, Relay, Verify); the rest is in chain.css. */
+
+.uc .uc-tab-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.uc .uc-locked {
+  padding: 20px;
+  border: 1px dashed var(--line2);
+  border-radius: 10px;
+  background: var(--card);
+}
+.uc .uc-pill {
+  font-size: 12px;
+  padding: 1px 8px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.uc .uc-read {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.uc .uc-read .text {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.uc .uc-read mark {
+  background: none;
+  color: inherit;
+  border-bottom: 2px solid var(--sun-ink);
+}
+.uc .uc-link {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.uc .uc-link:hover {
+  color: var(--sun-ink);
+}

@@ -20,41 +20,110 @@ npm run preview    # serve dist/, http://localhost:4173
 
 Needs Node 20 or newer. The built site works from any folder (`base: "./"`), so `dist/` can be served as it is.
 
+## Areas and owners
+
+The code is three areas (#137; the rules are in `docs/site_design.md`, "Areas and owners"):
+
+| Area | Owner | What |
+|---|---|---|
+| `src/shared/`, `src/main.tsx`, `index.html`, the build config | both review | theme, hooks, navbar, the intro, the words both use |
+| `src/penumbra/`, `public/data/penumbra/`, `penumbra.html`, the scene pages | DmytroYolkin | the research pages, the guide's drawer and tours |
+| `src/umbra/`, `public/data/umbra/`, `umbra.html`, `umbra-*.html` | MarkLenis | the product pages |
+
+An area imports only itself and `src/shared/` (`tests/test_site_areas.py` checks it). `.github/CODEOWNERS` asks the
+owner of each part for a review.
+
 ## Pages
 
-| Page | Scene |
-|---|---|
-| `index.html` | the intro: what the project is; the doors to Penumbra and Umbra |
-| `penumbra.html` | the research: the opening, the four tours, and the nine scenes as blocks |
-| `umbra.html` | the product: what it will be (to be done) |
-| `game.html` | 1. The game |
-| `notebooks.html` | 2. Two notebooks |
-| `model.html` | 3. Choosing the model |
-| `prompt.html` | 4. Choosing the prompt |
-| `channels.html` | 5. Words vs. thoughts |
-| `first-games.html` | 6. The first latent games |
-| `latent-lie.html` | 7. Does the latent lie? |
-| `study.html` | 8. How the study is built |
-| `limits.html` | 9. Limits, ethics, Umbra |
+| Page | Area | Scene |
+|---|---|---|
+| `index.html` | shared | the intro: what the project is; the doors to Penumbra and Umbra |
+| `penumbra.html` | Penumbra | the research: the opening, the four tours, and the nine scenes as blocks |
+| `umbra.html` | Umbra | the product: what it will be (to be done) |
+| `umbra-audit.html` | Umbra | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
+| `umbra-app.html` | Umbra | Umbra's app (version 0.1), the "Umbra Chain v2" design: runs as chains of places, the checks of each place, readers, reports; `umbra serve` or the recorded runs |
+| `question.html` | Penumbra | 1. The question (the game and the private notes) |
+| `channels.html` | Penumbra | 2. Words or thoughts |
+| `model.html` | Penumbra | 3. Model and prompt |
+| `setup.html` | Penumbra | 4. A fair comparison |
+| `pilot.html` | Penumbra | 5. Checks before the study (the 32B pilot) |
+| `leakage.html` | Penumbra | 6. Measuring leakage (lens, probe, judge) |
+| `study.html` | Penumbra | 7. The main batch |
+| `beyond.html` | Penumbra | 8. Beyond the message (KV-line, KV relay, monitored notes) |
+| `findings.html` | Penumbra | 9. What we found (and the limits) |
+| `game.html`, `notebooks.html`, `prompt.html`, `first-games.html`, `latent-lie.html`, `limits.html` | Penumbra | redirects from the first version's scenes |
 
-The html files differ only in `data-page` (which page `src/main.tsx` renders) and in the starting background.
-To add a scene: add it to `src/scenes.ts`, to `scenes` in `src/content/en.json`, to `PAGES` in `vite.config.ts`,
-copy an html file, and add the scene to `SCENES`, `states()` and `targets()` in `penumbra/site/tools.py`.
+The html files differ only in `data-page` (which page `src/main.tsx` renders) and in the starting background;
+`vite.config.ts` builds every html file in this folder.
 
-Figure state is kept in the URL hash, so a state has a link: `game.html#step=5` (the game at its sixth event),
+- **A new Umbra page:** copy `umbra.html` to `umbra-<name>.html`, set `data-page`, and add the page to `PAGES` in
+  `src/umbra/index.tsx`; its words go into `src/umbra/content/en.json`.
+- **A new Penumbra scene:** copy a scene's html file, add the scene to `src/penumbra/scenes.ts` and to `scenes` in
+  `src/penumbra/content/en.json` (`PAGES` in `src/penumbra/index.tsx` follows `SCENES`), and add it to `SCENES`,
+  `states()` and `targets()` in `penumbra/site/tools.py`.
+
+Figure state is kept in the URL hash, so a state has a link: `question.html#step=5` (the game at its sixth event),
 `channels.html#ch=L-full&size=32b`, `model.html#ev=tries`.
+
+## Umbra's audit page
+
+`umbra-audit.html` is the web face of `umbra audit` (code in `src/umbra/`). Start the service, then open the page
+from the dev server:
+
+```
+cd umbra && pip install -e . && umbra synthetic --out runs/syn && umbra serve --runs runs   # http://127.0.0.1:8765
+cd umbra-website && npm run dev                                                           # http://localhost:5173/umbra-audit.html
+```
+
+The page lists the runs of the workspace, starts an audit (a background job on the service) and shows the report;
+`#api=<address>` points it at another port. Without the service it shows `public/data/umbra/audit_kv_line.json`,
+the audit of the KV-line pilot that `umbra audit` wrote (stamped as a record). The service answers pages on localhost
+and 127.0.0.1 only, so the built site on another host shows the record.
+
+## Umbra's app
+
+`umbra-app.html` is Umbra's app, built from the "Umbra Chain v2" design of Claude Design (code in `src/umbra/app/`).
+A run is a chain of places (sender, receiver, next message); a place has a status (reads, not read by this reader,
+not checked; never "safe") and the strongest reader there. Under the chain are the checks of the picked place: Audit,
+Scan, Decode, Compare, Lie (locked), and to protect it Mask, Relay, Verify. Beside the runs: Overview, Readers,
+Reports, Connect, Settings, the message screen of an edge, and the ⌘K palette.
+
+```
+cd umbra && pip install -e . && umbra synthetic --out runs/syn && umbra serve --runs runs   # http://127.0.0.1:8765
+cd umbra-website && npm run dev                                                           # http://localhost:5173/umbra-app.html
+```
+
+On Windows, `umbra-app.cmd [runs folder]` starts both and opens the page: `umbra serve` and the dev server (port
+5173) each in a minimized window, reused when they already answer; closing the two windows stops them. The runs
+folder defaults to `%UMBRA_RUNS%`, else `umbra-runs` next to the checkout.
+
+With the service, the app lists its runs and reports and starts audit, scan and mask as background jobs (Run again,
+Scan the chain, Run mask, New check); the address is in Settings or the hash (`#api=<address>`). Without it, the app
+shows the recorded runs: `kv_line.json` and `certificates.json` (the KV-line pilot, written by `umbra demo` on branch
+`umbra-demo`), `kv_relay.json` (the KV relay's report) and `latent_16.json` (the 32B pilot's L-16 soft cell, copied by
+hand from Penumbra's reports, sources in the file); with the service, the KV relay's record is listed next to the
+workspace's runs (it has no importer yet). Every tab runs on the service: Audit, Scan (with a canary: a planted
+direction, the weakest the reader finds), Decode (every latent message as text, from the recorded lens), Compare
+(the line against the decode), Mask, Relay (the villagers' votes with the latent, with noise and with words only, same
+seeds), Verify (seal, then check every message); Import reads a Penumbra log's latent batches from the page. Lie stays
+locked until its gate test passes. Code layout:
+`model.ts` (runs and places from the reports), `data.ts` (service or record), `context.ts` (state in the hash),
+`ui.tsx` and `chain.css` (the pieces and the tokens), `run/` (the chain and the tabs), `screens/`, `modals/`.
 
 ## The guide and the MCP server
 
-The guide is a drawer at the bottom right of every page. It answers from the site's own data and lights up what
+The guide is a drawer at the bottom right of the Penumbra pages (not the intro, not Umbra); when its server does not
+answer, the drawer says so and can check again. It answers from the
+site's own data, and from the game logs and reports when the pages do not have the number (`penumbra/site/logs.py`:
+every game log on the team's Hugging Face repo: summarise a log, find a game, show what each player said and wrote,
+count a run's outcomes, compare two runs, quote a report), and lights up what
 it talks about; it presses the pages' controls ("open the curtain", "send the message on L-full"), moves the reader
 ("open the study page"), compares ("compare L-16 soft and L-noise soft"), describes what is on screen ("what am I
 looking at?"), leads the four tours ("walk me through the game"), and suggests what to ask when it cannot answer.
 It runs on a local model, Qwen3-8B; plain requests are answered by code without it. The drawer appears only when
 the guide is running. What it may say: `docs/site_design.md`, section 9.
 
-Pointing works from any link: `first-games.html#tr=soft&lch=L-16&hl=bar:latent` opens the figure and lights the
-bar. The elements each page can light are listed by `targets()` in `penumbra/site/tools.py` and carry
+Pointing works from any link: `pilot.html#cell=L-16+soft&hl=bar:cell` opens the figure and lights the bar. The elements each page can light are listed by `targets()` in `penumbra/site/tools.py` and carry
 `data-target` in the page.
 
 ```
@@ -82,11 +151,13 @@ python -m penumbra.site.mcp_server --base https://example.org/penumbra/       # 
 
 ## Rebuild the data
 
-Every number on the site comes from `public/data/*.json`. These files are tracked, and they are built from the
-tracked event logs:
+Every number on the Penumbra pages comes from `public/data/penumbra/*.json`. These files are tracked, and they are
+built from the tracked event logs, the generated reports in `experiments/*/logs/`, and the main batch's log on the
+team's private Hugging Face repo (`penumbra/site/hf_sources.json` names the repo, the revision and the files):
 
 ```
-python penumbra/analysis/site_data.py                     # all files, about 40 s
+python penumbra/analysis/site_data.py --hf                # first download the Hugging Face files (needs .[experiments]; HF_TOKEN or huggingface-cli login)
+python penumbra/analysis/site_data.py                     # all files, about 40 s; reads data/logs/hf/<revision>/
 python penumbra/analysis/site_data.py --only channels     # some of them
 python -m pytest tests/test_site_data.py                  # the numbers against the reports; the tracked copies are current
 ```
@@ -94,7 +165,7 @@ python -m pytest tests/test_site_data.py                  # the numbers against 
 Run it after a log, a label file or `readings.json` changes, and commit the JSON with that change. The script
 reads no tensors and writes the same bytes on every run.
 
-- `readings.json`: counts that the reports give from reading games by hand, because those games have no label
+- `src/penumbra/readings.json`: counts that the reports give from reading games by hand, because those games have no label
   files. The site marks them "read by hand". The script fails if their Mafia wins differ from the log.
 - The showcase games are picked by hand: `SHOWCASE` in `site_data.py` names each game and says why.
 
@@ -102,15 +173,17 @@ reads no tensors and writes the same bytes on every run.
 
 | Path | What |
 |---|---|
-| `src/scenes.ts` | the nine scenes: id, order, light or dark |
-| `src/content/en.json` | every word of the site (a translation is one more file with the same keys) |
-| `src/theme/tokens.css` | colours of the light and the dark half, the paper-to-ink mix, fonts |
-| `src/hooks/` | `useDrag` (the one drag), `useDusk` (the background), `useHashState` (figure state in the URL), `useData` |
-| `src/components/` | `Puppet` (the cut-outs), `Thumbs` (the pictures on the main page), `Charts` (meters, the lens strip), `Ask` (the guide's drawer) |
-| `penumbra/site/` | `tools.py` (the read-only tools), `routes.py` (plain requests, no model), `guard.py` (the guardrails), `chat.py` (the guide's server), `mcp_server.py` |
-| `src/components/Spotlight.tsx`, `Tour.tsx`, `Navbar.tsx` | the pointer, the tours, the bar on top of every page |
-| `src/pages/` | `Intro`, `Home` (Penumbra), `Umbra`, `ScenePage` |
-| `src/blocks/` | one file per scene |
+| `src/main.tsx` | the shell: picks the page from the areas' `PAGES`, adds the guide's layers |
+| `src/shared/content/en.json`, `src/penumbra/content/en.json`, `src/umbra/content/en.json` | every word of the site, one file per area (a translation is one more file per area with the same keys) |
+| `src/shared/theme/tokens.css` | colours of the light and the dark half, the paper-to-ink mix, fonts |
+| `src/shared/hooks/` | `useDrag` (the one drag), `useDusk` (the background), `useHashState` (figure state in the URL), `useData` |
+| `src/shared/components/` | `Navbar` (the bar on top of every page), `Puppet` (the cut-outs), `Bits` (stamps, sources, switches) |
+| `src/shared/pages/Intro.tsx` | the intro |
+| `src/penumbra/scenes.ts` | the nine scenes: id, order, light or dark |
+| `src/penumbra/components/` | `Thumbs` (the pictures on the main page), `Charts` (meters, the lens strip), `SceneNav`, `Ask` (the guide's drawer), `Spotlight` (the pointer), `Tour` (the tours) |
+| `src/penumbra/pages/`, `src/penumbra/blocks/` | `Home` (Penumbra), `ScenePage`; the scenes' figures (`ScenePage` lists which blocks make each scene) |
+| `src/umbra/pages/` | `Umbra` |
+| `penumbra/site/` | `tools.py` (the read-only tools over the site's data), `logs.py` (the tools over the logs and reports), `hf_sources.json` (the Hugging Face files), `routes.py` (plain requests, no model), `guard.py` (the guardrails), `chat.py` (the guide's server), `mcp_server.py` |
 
 ## Not done
 

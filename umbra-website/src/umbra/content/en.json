@@ -1,0 +1,30 @@
+{
+  "umbra": {
+    "kicker": "The product",
+    "title": "Umbra",
+    "lede": "Tools for agents that talk through latent channels, built from the research of Penumbra.",
+    "todo": "To be done",
+    "planned": "Planned",
+    "items": [
+      {
+        "name": "Decoder",
+        "text": "Turns a latent message into text a person can read."
+      },
+      {
+        "name": "Leak scan",
+        "text": "Says whether a message carries what it should not."
+      },
+      {
+        "name": "Mask and relay",
+        "text": "Passes one agent's latent output to another, with or without the sensitive part."
+      },
+      {
+        "name": "MCP server",
+        "text": "Lets other agents call these checks."
+      }
+    ],
+    "audit": "Open the audit (version 0.1)",
+    "app": "Open the app (version 0.1)",
+    "back": "Read the research behind it"
+  }
+}

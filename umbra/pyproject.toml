@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "umbra"
+version = "0.1.0.dev0"
+description = "Inspect latent messages between LLM agents: what a reader reads from them, and what is left after a mask"
+readme = "README.md"
+requires-python = ">=3.10"
+# The offline core: saved tensors in, numbers out. No model, no GPU.
+dependencies = ["numpy", "scikit-learn"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+umbra = "umbra.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The regression against the KV-line pilot needs its tensors (branch kv-line-data, 153 MB): run with -m data and
+# UMBRA_KV_LINE=<folder with tensors/>. Not run in CI.
+addopts = ["-m", "not data"]
+markers = [
+    "data: needs the saved cells of Penumbra's KV-line pilot (UMBRA_KV_LINE); not run in CI",
+]

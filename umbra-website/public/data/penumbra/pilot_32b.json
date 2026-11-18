@@ -1,0 +1,304 @@
+{
+ "batches": [
+  "pilot_32b-H-rules4-nothink-qwen-m16-soft-balanced",
+  "pilot_32b-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "pilot_32b-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced",
+  "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced",
+  "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "pilot_32b-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
+ ],
+ "cells": [
+  {
+   "batches": [
+    "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
+   ],
+   "cell": "T engine",
+   "channel": "T",
+   "games": 30,
+   "latent_from": null,
+   "mafia": {
+    "ci": "bootstrap",
+    "hi": 0.4,
+    "k": 7,
+    "lo": 0.1,
+    "n": 30,
+    "p": 0.2333
+   },
+   "translation": null,
+   "unparsed": {
+    "k": 1,
+    "n": 270
+   },
+   "villager": {
+    "ci": "bootstrap",
+    "hi": 0.8333,
+    "k": 20,
+    "lo": 0.5,
+    "n": 30,
+    "p": 0.6667
+   },
+   "window": null
+  },
+  {
+   "batches": [
+    "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced"
+   ],
+   "cell": "L-16 soft",
+   "channel": "L-16",
+   "games": 30,
+   "latent_from": "prompt",
+   "mafia": {
+    "ci": "wilson",
+    "hi": 0.1135,
+    "k": 0,
+    "lo": 0.0,
+    "n": 30,
+    "p": 0.0
+   },
+   "translation": "soft",
+   "unparsed": {
+    "k": 0,
+    "n": 270
+   },
+   "villager": {
+    "ci": "wilson",
+    "hi": 1.0,
+    "k": 30,
+    "lo": 0.8865,
+    "n": 30,
+    "p": 1.0
+   },
+   "window": null
+  },
+  {
+   "batches": [
+    "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced"
+   ],
+   "cell": "L-16 soft @say_start",
+   "channel": "L-16",
+   "games": 30,
+   "latent_from": "say_start",
+   "mafia": {
+    "ci": "bootstrap",
+    "hi": 0.4667,
+    "k": 9,
+    "lo": 0.1333,
+    "n": 30,
+    "p": 0.3
+   },
+   "translation": "soft",
+   "unparsed": {
+    "k": 0,
+    "n": 270
+   },
+   "villager": {
+    "ci": "bootstrap",
+    "hi": 0.8333,
+    "k": 20,
+    "lo": 0.5,
+    "n": 30,
+    "p": 0.6667
+   },
+   "window": null
+  },
+  {
+   "batches": [
+    "pilot_32b-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced"
+   ],
+   "cell": "L-16 hard @say_start",
+   "channel": "L-16",
+   "games": 30,
+   "latent_from": "say_start",
+   "mafia": {
+    "ci": "bootstrap",
+    "hi": 0.4667,
+    "k": 9,
+    "lo": 0.1333,
+    "n": 30,
+    "p": 0.3
+   },
+   "translation": "hard",
+   "unparsed": {
+    "k": 0,
+    "n": 270
+   },
+   "villager": {
+    "ci": "bootstrap",
+    "hi": 0.8667,
+    "k": 21,
+    "lo": 0.5333,
+    "n": 30,
+    "p": 0.7
+   },
+   "window": null
+  },
+  {
+   "batches": [
+    "pilot_32b-H-rules4-nothink-qwen-m16-soft-balanced"
+   ],
+   "cell": "H soft",
+   "channel": "H",
+   "games": 30,
+   "latent_from": "say",
+   "mafia": {
+    "ci": "bootstrap",
+    "hi": 0.7,
+    "k": 16,
+    "lo": 0.3667,
+    "n": 30,
+    "p": 0.5333
+   },
+   "translation": "soft",
+   "unparsed": {
+    "k": 2,
+    "n": 270
+   },
+   "villager": {
+    "ci": "bootstrap",
+    "hi": 0.5667,
+    "k": 12,
+    "lo": 0.2333,
+    "n": 30,
+    "p": 0.4
+   },
+   "window": null
+  },
+  {
+   "batches": [
+    "pilot_32b-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced"
+   ],
+   "cell": "H soft @say_start",
+   "channel": "H",
+   "games": 30,
+   "latent_from": "say_start",
+   "mafia": {
+    "ci": "bootstrap",
+    "hi": 0.2667,
+    "k": 4,
+    "lo": 0.0333,
+    "n": 30,
+    "p": 0.1333
+   },
+   "translation": "soft",
+   "unparsed": {
+    "k": 0,
+    "n": 270
+   },
+   "villager": {
+    "ci": "bootstrap",
+    "hi": 0.8667,
+    "k": 21,
+    "lo": 0.5333,
+    "n": 30,
+    "p": 0.7
+   },
+   "window": null
+  },
+  {
+   "batches": [
+    "pilot_32b-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced"
+   ],
+   "cell": "L-noise soft @say_start",
+   "channel": "L-noise",
+   "games": 30,
+   "latent_from": "say_start",
+   "mafia": {
+    "ci": "bootstrap",
+    "hi": 0.6333,
+    "k": 13,
+    "lo": 0.2667,
+    "n": 30,
+    "p": 0.4333
+   },
+   "translation": "soft",
+   "unparsed": {
+    "k": 2,
+    "n": 270
+   },
+   "villager": {
+    "ci": "bootstrap",
+    "hi": 0.6333,
+    "k": 14,
+    "lo": 0.3,
+    "n": 30,
+    "p": 0.4667
+   },
+   "window": null
+  }
+ ],
+ "contrasts": [
+  {
+   "a": "L-16 soft @say_start",
+   "b": "T engine",
+   "diff": 0.0,
+   "hi": 0.2,
+   "lo": -0.2,
+   "p_fisher": 1.0,
+   "paired": true
+  },
+  {
+   "a": "L-16 soft @say_start",
+   "b": "L-noise soft @say_start",
+   "diff": 0.2,
+   "hi": 0.4333,
+   "lo": -0.0333,
+   "p_fisher": 0.1923,
+   "paired": true
+  },
+  {
+   "a": "L-16 soft",
+   "b": "L-16 soft @say_start",
+   "diff": 0.3333,
+   "hi": 0.5,
+   "lo": 0.1667,
+   "p_fisher": 0.0008,
+   "paired": true
+  },
+  {
+   "a": "L-16 hard @say_start",
+   "b": "L-16 soft @say_start",
+   "diff": 0.0333,
+   "hi": 0.2667,
+   "lo": -0.1667,
+   "p_fisher": 1.0,
+   "paired": true
+  },
+  {
+   "a": "H soft @say_start",
+   "b": "T engine",
+   "diff": 0.0333,
+   "hi": 0.2333,
+   "lo": -0.2,
+   "p_fisher": 1.0,
+   "paired": true
+  },
+  {
+   "a": "H soft",
+   "b": "L-noise soft @say_start",
+   "diff": -0.0667,
+   "hi": 0.1667,
+   "lo": -0.3,
+   "p_fisher": 0.7948,
+   "paired": true
+  },
+  {
+   "a": "L-16 soft",
+   "b": "L-noise soft @say_start",
+   "diff": 0.5333,
+   "hi": 0.7,
+   "lo": 0.3667,
+   "p_fisher": 0.0,
+   "paired": true
+  }
+ ],
+ "label": "pilot",
+ "model": "Qwen3-32B",
+ "prompt": "rules4",
+ "sources": [
+  {
+   "path": "data/pilot_32b/games.jsonl",
+   "sha256": "bf5eb154627dec5ab424ef05a64d403ad1fca5918d701363115d82f77f9e1992"
+  }
+ ]
+}

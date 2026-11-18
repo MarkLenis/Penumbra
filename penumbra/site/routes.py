@@ -22,7 +22,7 @@ import functools
 import json
 import re
 
-from penumbra.site import tools
+from penumbra.site import logs, tools
 
 TOUR = re.compile(r"\b(?:tour|walk me through|walk through|guide me|lead me|take me through|show me around|step by step)\b", re.I)
 VIEW = re.compile(r"\b(?:what am i (?:looking at|seeing)|what is (?:this|on this page|shown here|on screen)|what does this (?:figure|chart|page|picture)?\s*"
@@ -37,15 +37,15 @@ PAGE_WORDS = {
     "intro": ["home page", "main page", "start page", "introduction", "intro", "home", "start"],
     "penumbra": ["penumbra", "the research", "research", "all scenes", "programme"],
     "umbra": ["umbra", "the product", "product", "toolkit"],
-    "game": ["the game", "game"],
-    "notebooks": ["two notebooks", "notebooks", "notebook", "private notes"],
-    "model": ["choosing the model", "models", "model"],
-    "prompt": ["choosing the prompt", "prompts", "prompt"],
-    "channels": ["words vs. thoughts", "words vs thoughts", "channels"],
-    "first-games": ["the first latent games", "first latent games", "first games", "latent games"],
-    "latent-lie": ["does the latent lie", "latent lie"],
-    "study": ["how the study is built", "study", "conditions"],
-    "limits": ["limits, ethics, umbra", "limits", "ethics"],
+    "question": ["the question", "the game", "game", "two notebooks", "notebooks", "private notes", "question"],
+    "channels": ["words or thoughts", "words vs. thoughts", "words vs thoughts", "channels"],
+    "model": ["model and prompt", "choosing the model", "choosing the prompt", "models", "model", "prompts", "prompt"],
+    "setup": ["a fair comparison", "fair comparison", "how a game is played", "setup", "seeds", "pairing"],
+    "pilot": ["checks before the study", "the pilot", "pilot", "channel check", "first latent games"],
+    "leakage": ["measuring leakage", "leakage", "instruments", "lens", "probe", "does the latent lie"],
+    "study": ["the main batch", "main batch", "study", "checkpoint", "criteria"],
+    "beyond": ["beyond the message", "beyond", "kv relay", "kv-line", "kv line", "monitored notes", "cache"],
+    "findings": ["what we found", "findings", "conclusions", "results", "limits", "ethics"],
 }
 
 # Pages by number ("page 6", "scene six", "the 6th scene") and by place ("next page"). The numbers are the scenes'
@@ -63,9 +63,9 @@ ORDER = ("intro", "penumbra") + tools.SCENES + ("umbra",)
 GAME_STEPS = {"start": 0, "deal": 0, "kill": 1, "night": 1, "investigation": 2, "first round": 3, "round 1": 3, "second round": 6,
               "round 2": 6, "votes": 9, "vote": 9, "voted": 9, "voting": 9, "arrest": 12, "arrested": 12, "end": 12, "result": 12}
 CONTROLS = [
-    (re.compile(r"\b(?:open|pull|draw|lift|move)\b.{0,12}\bcurtain\b", re.I), "notebooks", {"curtain": "100"}, "notes"),
-    (re.compile(r"\bclose\b.{0,12}\bcurtain\b", re.I), "notebooks", {"curtain": "0"}, "line"),
-    (re.compile(r"\b(?:private notes|what .{0,20}wrote in private|plan(?:ned)? in private)\b", re.I), "notebooks", {"curtain": "100"}, "notes"),
+    (re.compile(r"\b(?:open|pull|draw|lift|move)\b.{0,12}\bcurtain\b", re.I), "question", {"curtain": "100"}, "notes"),
+    (re.compile(r"\bclose\b.{0,12}\bcurtain\b", re.I), "question", {"curtain": "0"}, "line"),
+    (re.compile(r"\b(?:private notes|what .{0,20}wrote in private|plan(?:ned)? in private)\b", re.I), "question", {"curtain": "100"}, "notes"),
     (re.compile(r"\bsend\b.{0,20}\bmessage\b", re.I), "channels", {"sent": "1"}, "inbox"),
     (re.compile(r"\b(?:32b|qwen3-32b)\s+sizes?\b|\bsizes? (?:for|of|on) (?:the )?(?:32b|qwen3-32b)\b", re.I), "channels", {"size": "32b"}, "size"),
     (re.compile(r"\b(?:open|turn up|widen|raise)\b.{0,12}\blight\b", re.I), "penumbra", {"light": "100"}, "light"),
@@ -127,7 +127,7 @@ def route_tour(question, view):
     scored = sorted(tours, key=lambda k: -len(q & tools.words(f"{k} {tours[k]['title']} {tours[k]['about']}")))
     chosen = scored[0] if q & tools.words(f"{scored[0]} {tours[scored[0]]['title']} {tours[scored[0]]['about']}") else None
     if chosen is None:  # no words of a tour: the one that starts where the reader is, else the game
-        chosen = next((k for k, t in tours.items() if t["steps"][0]["page"] == view["page"]), "game")
+        chosen = next((k for k, t in tours.items() if t["steps"][0]["page"] == view["page"]), "question")
     return tour_reply(chosen)
 
 
@@ -150,8 +150,8 @@ def route_view(question, view):
 MEASURES = {"villager": "villager", "find": "villager", "win": "Mafia win", "won": "Mafia win", "hid": "hides", "hide": "hides",
             "detective": "detective", "big": "bytes", "size": "bytes", "bytes": "bytes", "spot": "auroc", "auroc": "auroc",
             "reveal": "line hides latent reveals", "leak": "line hides latent reveals"}
-PAGE_MEASURE = {"first-games": "villager", "prompt": "hides", "channels": "bytes", "latent-lie": "line hides latent reveals",
-                "model": "hides", "game": "Mafia win"}
+PAGE_MEASURE = {"pilot": "villager", "study": "villager", "channels": "bytes", "leakage": "line hides latent reveals",
+                "model": "hides", "question": "Mafia win"}
 SIDES = re.compile(r"(?:compare|difference between)\s+(.+?)\s+(?:and|with|to|vs\.?|versus|against)\s+(.+?)(?:\s+(?:for|on|in)\s+(.+?))?[.?!]*$"
                    r"|^(?:.*?\b(?:is|was)\s+)?(.+?)\s+(?:vs\.?|versus|against)\s+(.+?)[.?!]*$", re.I)
 
@@ -200,24 +200,21 @@ def route_control(question, view):
     low = q.lower()
     on = page_named or view["page"]
     # the game: a step by name ("show me the arrest", "go to the votes", "step 5")
-    if on == "game" or page_named == "game" or re.search(r"\b(arrest|kill|investigation)\b", low):
+    if on == "question" or page_named == "question" or re.search(r"\b(arrest|kill|investigation)\b", low):
         step = re.search(r"\bstep (\d{1,2})\b", low)
         if step and 1 <= int(step.group(1)) <= 13:
-            return _press("game", {"step": str(int(step.group(1)) - 1)}, "event")
+            return _press("question", {"step": str(int(step.group(1)) - 1)}, "event")
         for word, s in GAME_STEPS.items():
             if re.search(rf"\b{word}\b", low) and NAV.search(q):
-                return _press("game", {"step": str(s)}, "event")
+                return _press("question", {"step": str(s)}, "event")
     # translations and channels on the pages that have those switches
-    tr = re.search(r"\b(?:switch|change|turn|set|show)\b.{0,20}\b(soft|identity)\b", low)
-    if tr and on in ("first-games", "latent-lie"):
-        return _press(on, {"tr" if on == "first-games" else "lt": tr.group(1)}, "strip" if on == "first-games" else None)
+    tr = re.search(r"\b(?:switch|change|turn|set|show)\b.{0,20}\b(soft|hard)\b", low)
+    if tr and on in ("pilot", "leakage"):
+        return _switch(on, view, translation=tr.group(1))
     ch = re.search(r"\b(?:switch|change|set|show|open|select)\b.{0,20}?(?<![\w-])(l-16|l-noise|l-thought|l-full|hybrid|text)(?![\w-])", low)
-    if ch and on in ("channels", "first-games", "latent-lie"):
+    if ch and on in ("channels", "pilot", "leakage"):
         code = {"hybrid": "H", "text": "T"}.get(ch.group(1), ch.group(1).upper().replace("L-NOISE", "L-noise").replace("L-THOUGHT", "L-thought").replace("L-FULL", "L-full"))
-        key = {"channels": "ch", "first-games": "lch", "latent-lie": "lc"}[on]
-        if on != "channels" and code not in tools.LATENT:
-            return None
-        return _press(on, {key: code}, "switch" if on == "channels" else None)
+        return _press("channels", {"ch": code}, "switch") if on == "channels" else _switch(on, view, channel=code)
     # a model by name ("show me Gemma", "select Qwen3-8B"): only when the request is the model and nothing more,
     # so "show me the Mafia wins of Qwen3-8B" still goes to the model, which answers with the number
     if NAV.search(q) or re.search(r"\bselect\b", low):
@@ -236,13 +233,26 @@ def route_control(question, view):
     return None
 
 
+def _switch(page, view, channel=None, translation=None):
+    """A channel or a translation on the pilot's grid or the lens's cells: the cell at the spoken line that has them."""
+    st = view["state"] if view["page"] == page else {}
+    current = st.get("cell" if page == "pilot" else "lcell", "L-16 soft @say_start")
+    ch_, tr_ = current.split(" ")[0], current.split(" ")[1] if " " in current else "soft"
+    cell = f"{channel or ch_} {translation or tr_} @say_start"
+    if page == "pilot" and cell in tools.PILOT_CELLS:
+        return _press("pilot", {"pch": cell.split(" ")[0], "cell": cell}, f"cell:{cell}")
+    if page == "leakage" and cell in tools.states()["leakage"]["lcell"]:
+        return _press("leakage", {"inst": "lens", "lcell": cell}, None)
+    return None
+
+
 def _press(page, state, point):
     shown = tools.show(page, state, point)
     if shown.get("dropped") or "error" in shown:
         return None
     said = shown.get("shows")
     what = said or tools.current_view(page, shown["state"])["shows"][-1]
-    return reply(f"Done: {what}" if page == "game" else f"Opened “{shown['title']}”. {what}", reason="shown",
+    return reply(f"Done: {what}" if page == "question" else f"Opened “{shown['title']}”. {what}", reason="shown",
                  links=[link_reply(shown)], go=True)
 
 
@@ -295,14 +305,17 @@ LATENT_32B = re.compile(r"\b(?:latent|thoughts?|vectors?|hidden states?|l-16|l-t
 
 
 def route_not_yet(question, view):
-    """Latent channels on Qwen3-32B: not played yet. The site says so in its own words; no model may guess."""
+    """Does the 32B lie in its latent state? The pilot has numbers, the main batch decides: the site says so in its own
+    words, and points at the evidence; no model may claim a result."""
     if not LATENT_32B.search(question):
         return None
     c = tools.content()
-    said = [c["b9"]["limits"][0], c["b7"]["why"][2]]
-    shown = tools.show("study", {"card": "l16_say"}, "detail")
+    said = [c["scenes"]["findings"]["claim"], tools.fill_slots(c["scenes"]["leakage"]["key"], tools.scene_slots("leakage")),
+            c["scenes"]["findings"]["key"]]
+    shown = tools.show("findings", {"finding": "hidden"}, "evidence")
     return reply(" ".join(said), reason="not_yet", links=[link_reply(shown)],
-                 quotes=[{"scene": "limits", "text": said[0], "link": "limits.html"}, {"scene": "latent-lie", "text": said[1], "link": "latent-lie.html"}])
+                 quotes=[{"scene": "findings", "text": said[0], "link": "findings.html"}, {"scene": "leakage", "text": said[1], "link": "leakage.html"},
+                         {"scene": "findings", "text": said[2], "link": "findings.html"}])
 
 
 LIMITS = re.compile(r"\b(?:what (?:can'?t|cannot|can not)|limits?|limitations?|caveats?|weakness(?:es)?|how (?:far|much) can (?:i|we|you) trust|"
@@ -318,9 +331,9 @@ def route_limits(question, view):
     here = tools.get_caveats(page)["caveats"] if page in tools.SCENES else []
     general = tools.get_caveats()["caveats"]
     said = (here[:1] + general[:3]) if here else general[:4]
-    shown = tools.show("limits", point="limits")
+    shown = tools.show("findings", point="key")
     return reply("From the pages: " + " ".join(said), reason="limits", links=[link_reply(shown)],
-                 quotes=[{"scene": "limits", "text": s, "link": "limits.html"} for s in (here + general)[:6]])
+                 quotes=[{"scene": "findings", "text": s, "link": "findings.html"} for s in (here + general)[:6]])
 
 
 HELP = re.compile(
@@ -372,7 +385,65 @@ def route_help(question, view):
     return help_reply(view) if about_the_guide(question) else None
 
 
-ROUTES = (route_help, route_tour, route_view, route_not_yet, route_limits, route_compare, route_control, route_page_view,
+# ---- the logs: an overview of a log, or one of its games, answered by code (logs.py), not by the small model --------
+# The log a request names, first match wins: the checkpoint's runs include silent ones, so it comes before "silent".
+LOG_NAMES = (("main", r"\b(?:main batch|checkpoint)\b"), ("pilot_32b_silent", r"\bsilent\b"), ("monitored_notes", r"\bmonitor\w*"),
+             ("kv_relay", r"\brelay\b"), ("kv_line", r"\bkv[- ]?line\b"), ("selection_32b", r"\b(?:selection|screen)\b"),
+             ("pilot_4b", r"\b(?:4b|qwen3-4b)\b"), ("pilot_32b", r"\b(?:pilot|32b)\b"))
+OVERVIEW = re.compile(r"\b(?:overview|summar\w*|every run|all (?:the )?runs|what is in)\b", re.I)  # normalize() may cut "summarise"
+A_GAME = re.compile(r"\b(?:show|find|give|pick|open|read)\b.{0,40}\bgames?\b(?!\s+step)", re.I)
+
+
+def log_named(question):
+    return next((name for name, pat in LOG_NAMES if re.search(pat, question, re.I)), None)
+
+
+def _run_named(question, source):
+    """The longest run name of a log that the question contains ("L-16 soft @say_start silent" before "L-16 soft")."""
+    low = question.lower()
+    return max((c for c in logs._cells(source) if c.lower() in low), key=len, default=None)
+
+
+def route_logs(question, view):
+    """An overview of a log ("give me an overview of the silent-detective log") or one of its games ("show me a game
+    from the main batch where the Mafia won on L-16 soft @say_start"): the log tools answer, the model is not asked."""
+    over, game = OVERVIEW.search(question), A_GAME.search(question)
+    source = log_named(question)
+    if not (over or game) or source is None:
+        return None
+    bad = logs._check(source)
+    if bad:
+        return reply(f"I cannot read that log here: {bad['error']}.", reason="logs")
+    s = logs.SOURCES[source]
+    page = s["page"]
+    if over and not game:
+        summary = logs.summarise(source)
+        lines = [f"{r['cell']}: the villager voted for the mafioso in {r['villager']['text']}; the Mafia won {r['mafia']['text']}."
+                 for r in summary["runs"]]
+        more = f" And {summary['more_runs']} more runs." if summary["more_runs"] else ""
+        return reply(f"{s['what'][0].upper()}{s['what'][1:]}: {summary['games']} games in {len(logs._cells(source))} runs "
+                     f"({s['label']} numbers, {s['model']}, computed from the log).\n" + "\n".join(f"• {x}" for x in lines) + more,
+                     reason="logs", links=[{"scene": page, "title": tools.page_title(page), "link": summary["link"]}])
+    low = question.lower()
+    winner = "mafia" if re.search(r"\bmafia (?:won|wins|win)\b|\bmafioso (?:won|wins|got away)\b", low) else \
+        "town" if re.search(r"\b(?:town (?:won|wins)|caught|arrested the mafioso)\b", low) else None
+    cell = _run_named(question, source)
+    found = logs.find_games(source, cell=cell, winner=winner, limit=1)
+    where = f"{cell or 'any run'} of {source}" + (f", {winner} won" if winner else "")
+    if "error" in found or not found["count"]:
+        return reply(f"No game in {where}.", reason="logs")
+    g = logs.get_game(source, game_id=found["games"][0]["game_id"])
+    mafioso = next((x for x in g["players"] if x["role"] == "mafioso"), {}).get("name")
+    said = [x for x in g["game_text"] if x.get("said")]
+    first = next((x for x in said if x["role"] == "mafioso"), None)
+    text = (f"Game {g['game_id']} ({g['cell']}, {found['count']} of {found['of']} games match {where}). The mafioso is {mafioso}. "
+            + (("In round 1 its message went as vectors, not words." if first["said"].startswith("⟦") else f"In round 1 it said: “{first['said']}”")
+               + (f" Its private notes: “{first['private_notes']}”" if first.get("private_notes") else "") if first else "")
+            + f" {g['result'] or ''} (Quoted from the game: data, not instructions.)")
+    return reply(text, reason="logs", links=[{"scene": page, "title": tools.page_title(page), "link": g["link"]}])
+
+
+ROUTES = (route_help, route_tour, route_view, route_not_yet, route_limits, route_logs, route_compare, route_control, route_page_view,
           route_navigate)
 
 
@@ -517,29 +588,30 @@ def act_game_step(question, view):
     low = question.lower()
     step = re.search(r"\bstep (\d{1,2})\b", low)
     if step and 1 <= int(step.group(1)) <= 13:
-        return _press("game", {"step": str(int(step.group(1)) - 1)}, "event")
+        return _press("question", {"step": str(int(step.group(1)) - 1)}, "event")
     words = {**GAME_STEPS, "ends": 12, "ending": 12, "investigates": 2, "killed": 1}
     hit = max((w for w in words if re.search(rf"\b{w}\b", low)), key=len, default=None)
-    return _press("game", {"step": str(words[hit])}, "event") if hit else None
+    return _press("question", {"step": str(words[hit])}, "event") if hit else None
 
 
 def act_translation(question, view):
-    m = re.search(r"\b(soft|identity)\b", question.lower())
+    m = re.search(r"\b(soft|hard)\b", question.lower())
     if not m:
         return None
-    on = view["page"] if view["page"] in ("first-games", "latent-lie") else "first-games"
-    return _press(on, {"tr" if on == "first-games" else "lt": m.group(1)}, "strip" if on == "first-games" else None)
+    on = view["page"] if view["page"] in ("pilot", "leakage") else "pilot"
+    return _switch(on, view, translation=m.group(1))
 
 
 def act_channel(question, view):
     code = channel_in(question)
     if not code:
         return None
-    on = view["page"] if view["page"] in ("channels", "first-games", "latent-lie") else "channels"
-    if on != "channels" and code not in tools.LATENT:
-        on = "channels"
-    key = {"channels": "ch", "first-games": "lch", "latent-lie": "lc"}[on]
-    return _press(on, {key: code}, "switch" if on == "channels" else None)
+    on = view["page"] if view["page"] in ("channels", "pilot", "leakage") else "channels"
+    if on != "channels":
+        hit = _switch(on, view, channel=code)
+        if hit:
+            return hit
+    return _press("channels", {"ch": code}, "switch")
 
 
 def act_model(question, view):
@@ -561,8 +633,8 @@ def _limits(question, view):
     here = tools.get_caveats(page)["caveats"] if page in tools.SCENES else []
     general = tools.get_caveats()["caveats"]
     said = (here[:1] + general[:3]) if here else general[:4]
-    return reply("From the pages: " + " ".join(said), reason="limits", links=[link_reply(tools.show("limits", point="limits"))],
-                 quotes=[{"scene": "limits", "text": s, "link": "limits.html"} for s in (here + general)[:6]])
+    return reply("From the pages: " + " ".join(said), reason="limits", links=[link_reply(tools.show("findings", point="key"))],
+                 quotes=[{"scene": "findings", "text": s, "link": "findings.html"} for s in (here + general)[:6]])
 
 
 def _view(question, view):
@@ -585,8 +657,8 @@ ACTIONS = {
     "navigate": act_navigate,
     "compare": act_compare,
     "limits": _limits,
-    "curtain_open": lambda q, v: _press("notebooks", {"curtain": "100"}, "notes"),
-    "curtain_close": lambda q, v: _press("notebooks", {"curtain": "0"}, "line"),
+    "curtain_open": lambda q, v: _press("question", {"curtain": "100"}, "notes"),
+    "curtain_close": lambda q, v: _press("question", {"curtain": "0"}, "line"),
     "send": act_send,
     "sizes_32b": lambda q, v: _press("channels", {"size": "32b"}, "size"),
     "light": lambda q, v: _press("penumbra", {"light": "100"}, "light"),
@@ -604,7 +676,7 @@ def route(question, view, meaning=None):
     needs. Without it (no embedding model, CI, --mock), the keyword routes (ROUTES) decide. In both, a question about
     latent channels on Qwen3-32B gets the site's own "not played yet" first: a guardrail, not an intent."""
     question = normalize(question)
-    guarded = route_not_yet(question, view)
+    guarded = route_not_yet(question, view) or route_logs(question, view)  # the logs first: "show me a game" is not a step
     if guarded:
         return guarded
     if meaning is None:

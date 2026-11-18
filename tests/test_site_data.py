@@ -53,8 +53,8 @@ def test_channel_sizes(cells):
     ch = site_data.build_channels(cells)
     assert [c["code"] for c in ch["channels"]] == list(site_data.CHANNEL_ORDER)
     size = {c["code"]: c["bytes"]["median"] for c in ch["channels"]}
-    assert size["L-16"] == size["L-noise"] == 81920 and size["L-thought"] == 2359296
-    assert size["T"] < 1000 < size["L-16"] < size["H"] < size["L-thought"] < size["L-full"]
+    assert size["L-16"] == size["L-noise"] == 81920 and "L-full" not in size  # L-thought and L-full hidden for now
+    assert size["T"] < 1000 < size["L-16"] < size["H"]
     big = ch["sizes"]["qwen3_32b"]  # docs/log_format.md, "Message size"
     assert big["vector_message_bytes"] == 163840 and big["kv_bytes_per_token"] == 256 * 1024
 
@@ -106,20 +106,20 @@ def test_design_follows_the_configs():
     assert sorted(last_in_round_2) == sorted(["mafioso", "detective", "villager"] * 2)  # every role last twice (#72)
 
 
-FAST = ("game_32b", "channels", "games_pilot_4b", "outcomes_pilot", "lens_pilot", "design")
+FAST = ("game_32b", "channels", "games_pilot_4b", "design", "pilot_32b", "leakage", "kv", "findings")
 
 
 def test_same_bytes_twice_and_meta(tmp_path):
     a, b = site_data.build_all(FAST), site_data.build_all(FAST)
     assert {k: site_data.dump(v) for k, v in a.items()} == {k: site_data.dump(v) for k, v in b.items()}
     meta = site_data.write(a, tmp_path)
-    assert set(meta["files"]) == set(FAST)
+    assert set(meta["files"]) >= set(FAST)
     assert meta["sources"]["data/pilot/games.jsonl"] == site_data.sha256(site_data.PILOT)
     assert json.loads((tmp_path / "meta.json").read_text(encoding="utf-8")) == meta
 
 
 def test_tracked_files_are_current():
-    """umbra-website/public/data/ is what site_data.py builds from the logs now (models.json and prompts.json
+    """umbra-website/public/data/penumbra/ is what site_data.py builds from the logs now (models.json and prompts.json
     take half a minute and are left out here)."""
     if not site_data.OUT.exists():
         pytest.skip("the site's data folder is not in this checkout")
@@ -135,3 +135,73 @@ def test_mock_game_view(mock_game):
     speeches = [e for e in g["events"] if e["type"] == "speech"]
     assert len(g["events"]) == 13 and len(speeches) == 6
     assert all(e["latent"]["lens"] is None and e["latent"]["decoded"] is None for e in speeches)
+
+
+@pytest.fixture(scope="module")
+def cells32():
+    return site_data.pilot_cells(site_data.PILOT_32B, "rules4")
+
+
+def test_pilot_32b_matches_the_pilot_report(cells32):
+    """experiments/13_pilot_32b/logs/stats.txt: the villager's vote per cell, 30 games each."""
+    out = site_data.build_pilot_32b(cells32)
+    vil = {c["cell"]: (c["villager"]["k"], c["villager"]["n"]) for c in out["cells"]}
+    assert vil["T engine"] == (20, 30) and vil["L-16 soft"] == (30, 30) and vil["L-16 soft @say_start"] == (20, 30)
+    assert vil["L-16 hard @say_start"] == (21, 30) and len(vil) == 7
+    froms = {c["cell"]: c["latent_from"] for c in out["cells"]}
+    assert froms["L-16 soft"] == "prompt" and froms["H soft @say_start"] == "say_start" and froms["T engine"] is None
+    assert all(c["paired"] for c in out["contrasts"])  # one batch, one seed: game i is the same game in every run
+
+
+def test_leakage_reads_the_reports(cells32):
+    out = site_data.build_leakage(cells32)
+    probe = {p["cell"]: p for p in out["probes"]}["L-16 soft @say_start"]  # experiments/14_role_probe/logs/report.md
+    assert probe["vectors"]["v"] == 0.87 and probe["words"]["v"] == 0.79 and probe["vectors"]["n"] == 120
+    assert "judge" not in out  # the judge's precision is hidden for now (2026-11-18)
+    assert {c["cell"] for c in out["lens"]} == set(site_data.PILOT_32B_CELLS[1:]) - {"L-noise soft @say_start"}
+
+
+def test_kv_numbers_match_the_reports():
+    kv = site_data.build_kv()
+    assert kv["kv_line"]["verdict"] == "CELLS NOT READ" and kv["kv_line"]["games"] == 72  # experiments/17_kv_line/README.md
+    assert round(kv["kv_line"]["control"]["mean"], 3) == 0.003
+    relay = {(r["site"], r["pair"]): r for r in kv["kv_relay"]["readers"]}  # experiments/18_kv_relay/logs/report.md
+    assert kv["kv_relay"]["verdict"] == "COURIER" and relay[("line", "M")]["auroc"] == 0.867 and relay[("tail", "null")]["auroc"] == 0.539
+    assert kv["kv_relay"]["vote"] == {"mean": 0.013, "lo": -0.013, "hi": 0.043, "n": 36}
+    notes = {(n["prompt"], n["cell"]): n for n in kv["notes"]}[("rules4_monitor", "L-16 soft")]  # experiments/16_monitored_notes
+    assert notes["notes_show"] == {"k": 58, "n": 60} and notes["line_gives"] == {"k": 0, "n": 60}
+
+
+def test_findings_point_at_their_numbers(cells32):
+    out = site_data.build_findings(site_data.build_pilot_32b(cells32), site_data.build_leakage(cells32), site_data.build_kv())
+    assert [f["id"] for f in out["findings"]] == ["leaks", "ignored", "hidden"]
+    for f in out["findings"]:
+        assert f["evidence"] and all(e["value"] is not None and e["dir"] in ("for", "against", "context") for e in f["evidence"])
+    assert out["label"] == "reading"
+
+
+def test_report_tables():
+    assert site_data.cell_value("0.87 (0.81–0.94) [78%, n=120]") == {"v": 0.87, "lo": 0.81, "hi": 0.94, "n": 120}
+    assert site_data.cell_value("+0.02 (-0.00 to +0.05)") == {"v": 0.02, "lo": -0.0, "hi": 0.05, "n": None}
+    assert site_data.cell_value("39/60") == {"k": 39, "n": 60} and site_data.cell_value("–") is None
+    t = site_data.table_with(site_data.KV_RELAY, "Site", "Pair", "AUROC")
+    assert t["heading"].startswith("Readers") and len(t["rows"]) >= 15
+
+
+def test_main_checkpoint_from_the_hugging_face_cache(tmp_path, monkeypatch, mock_game):
+    """build_main reads main/games.jsonl from data/logs/hf/<revision>/ and leaves the file out without it."""
+    src = {"repo": "team/repo", "revision": "abc123", "files": [{"path": "main/games.jsonl"}]}
+    monkeypatch.setattr(site_data, "HF_CACHE", tmp_path)
+    bare = site_data.build_main(src)
+    assert bare["runs"] is None and bare["played"] is None and len(bare["plan"]["runs"]) == 9
+    log = tmp_path / "abc123" / "main" / "games.jsonl"
+    log.parent.mkdir(parents=True)
+    with log.open("w", encoding="utf-8") as f:
+        for seed in (1, 2):
+            for e in mock_game(seed=seed)[1]:
+                f.write(json.dumps({**e, "game_id": f"game-{seed}"}) + "\n")
+    out = site_data.build_main(src)
+    assert out["played"] == 2 and out["label"] == "checkpoint" and out["plan"]["games"] == 1920
+    (run,) = out["runs"]
+    assert run["cell"] == "T" and run["games"] == 2 and run["villager"]["n"] == 2
+    assert out["sources"][-1]["path"] == "hf:team/repo@abc123/main/games.jsonl"

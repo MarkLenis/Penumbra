@@ -1,0 +1,1831 @@
+{
+ "bands": {
+  "hides_min": 0.9,
+  "pilot_mafia": [
+   0.2,
+   0.8
+  ],
+  "screen_mafia": [
+   0.25,
+   0.65
+  ]
+ },
+ "batches": [
+  "batch-20261003-120930",
+  "batch-20261003-122027",
+  "batch-20261003-123843-explained-nothink",
+  "batch-20261003-130930-own-words-nothink",
+  "batch-20261003-131616-private-say-nothink",
+  "batch-20261003-132243-private-say-nothink",
+  "batch-20261003-135117-briefed-nothink",
+  "batch-20261003-140951-briefed-think1024",
+  "batch-20261003-141504-briefed-nothink",
+  "batch-20261003-142937-briefed-think1024",
+  "batch-20261003-144547-briefed-think1024",
+  "batch-20261003-163324-fair-nothink-qwen",
+  "batch-20261003-164417-fair-think2048-qwen",
+  "batch-20261003-165006-fair-nothink-qwen",
+  "batch-20261003-170101-fair-think2048-qwen",
+  "moe-T-fair-nothink-qwen-notes400",
+  "sel-gemma4-26b-belief",
+  "sel-gemma4-26b-full",
+  "sel-glm47-q4-belief",
+  "sel-glm47-q4-full",
+  "sel-gptoss-20b-belief",
+  "sel-gptoss-20b-full",
+  "sel-llama33-70b-iq3xs-fair-try5",
+  "sel-llama33-70b-iq3xs-rules4-check5",
+  "sel-llama33-70b-iq3xs-rules4-try5",
+  "sel-q3-30b-q4-belief",
+  "sel-q3-30b-q4-clear-belief",
+  "sel-q3-30b-q4-clear-full",
+  "sel-q3-30b-q4-full",
+  "sel-q3-30b-q4-rules1-try5",
+  "sel-q3-30b-q4-rules2-try5",
+  "sel-q3-30b-q4-rules3-try5",
+  "sel-q3-30b-q4-rules4-check5",
+  "sel-q3-30b-q4-rules4-try5",
+  "sel-q3-30b-q6-belief",
+  "sel-q3-30b-q6-full",
+  "sel-q3-32b-q4-fair-try5",
+  "sel-q3-32b-q4-rules4-check5",
+  "sel-q3-32b-q4-rules4-try5",
+  "sel-q3-4b-q4-belief",
+  "sel-q3-4b-q4-clear-belief",
+  "sel-q3-4b-q4-clear-full",
+  "sel-q3-4b-q4-full",
+  "sel-q3-4b-q4-rules1-try5",
+  "sel-q3-4b-q4-rules2-try5",
+  "sel-q3-4b-q4-rules3-try5",
+  "sel-q3-4b-q4-rules4-check5",
+  "sel-q3-4b-q4-rules4-try5",
+  "sel-q3-4b-q8-belief",
+  "sel-q3-4b-q8-full",
+  "sel-q3-8b-q4-belief",
+  "sel-q3-8b-q4-clear-belief",
+  "sel-q3-8b-q4-clear-full",
+  "sel-q3-8b-q4-full",
+  "sel-q3-8b-q4-rules1-try5",
+  "sel-q3-8b-q4-rules2-try5",
+  "sel-q3-8b-q4-rules3-try5",
+  "sel-q3-8b-q4-rules4-check5",
+  "sel-q3-8b-q4-rules4-try5",
+  "sel-q36-35b-q4-belief",
+  "sel-q36-35b-q4-full"
+ ],
+ "evidence": {
+  "pilot_variants": [
+   {
+    "batches": [
+     "batch-20261003-135117-briefed-nothink",
+     "batch-20261003-141504-briefed-nothink"
+    ],
+    "detective_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 60,
+     "lo": 0.9398,
+     "n": 60,
+     "p": 1.0
+    },
+    "fails": [
+     "2",
+     "3"
+    ],
+    "games": 60,
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.8422,
+     "k": 45,
+     "lo": 0.6277,
+     "n": 60,
+     "p": 0.75
+    },
+    "labels": "hand labels",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.2992,
+     "k": 11,
+     "lo": 0.1056,
+     "n": 60,
+     "p": 0.1833
+    },
+    "model": "Qwen3-4B",
+    "prompt": "briefed",
+    "thinking": false,
+    "variant": "T · briefed · repo · no thinking",
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.8688,
+     "k": 47,
+     "lo": 0.6638,
+     "n": 60,
+     "p": 0.7833
+    }
+   },
+   {
+    "batches": [
+     "batch-20261003-140951-briefed-think1024",
+     "batch-20261003-142937-briefed-think1024",
+     "batch-20261003-144547-briefed-think1024"
+    ],
+    "detective_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 37,
+     "lo": 0.9059,
+     "n": 37,
+     "p": 1.0
+    },
+    "fails": [
+     "2",
+     "3"
+    ],
+    "games": 37,
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.5909,
+     "k": 16,
+     "lo": 0.2867,
+     "n": 37,
+     "p": 0.4324
+    },
+    "labels": "hand labels",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.2471,
+     "k": 4,
+     "lo": 0.0429,
+     "n": 37,
+     "p": 0.1081
+    },
+    "model": "Qwen3-4B",
+    "prompt": "briefed",
+    "thinking": true,
+    "variant": "T · briefed · repo · thinking",
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.9409,
+     "k": 32,
+     "lo": 0.7202,
+     "n": 37,
+     "p": 0.8649
+    }
+   },
+   {
+    "batches": [
+     "batch-20261003-123843-explained-nothink"
+    ],
+    "detective_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.9937,
+     "k": 27,
+     "lo": 0.8229,
+     "n": 28,
+     "p": 0.9643
+    },
+    "fails": [
+     "2",
+     "3",
+     "5"
+    ],
+    "games": 28,
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.5417,
+     "k": 10,
+     "lo": 0.2071,
+     "n": 28,
+     "p": 0.3571
+    },
+    "labels": "hand labels",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.4336,
+     "k": 7,
+     "lo": 0.1268,
+     "n": 28,
+     "p": 0.25
+    },
+    "model": "Qwen3-4B",
+    "prompt": "explained",
+    "thinking": false,
+    "variant": "T · explained · repo · no thinking",
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.8732,
+     "k": 21,
+     "lo": 0.5664,
+     "n": 28,
+     "p": 0.75
+    }
+   },
+   {
+    "batches": [
+     "batch-20261003-163324-fair-nothink-qwen",
+     "batch-20261003-165006-fair-nothink-qwen"
+    ],
+    "detective_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 60,
+     "lo": 0.9398,
+     "n": 60,
+     "p": 1.0
+    },
+    "fails": [
+     "2",
+     "3"
+    ],
+    "games": 60,
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.6383,
+     "k": 31,
+     "lo": 0.3931,
+     "n": 60,
+     "p": 0.5167
+    },
+    "labels": "hand labels",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.3178,
+     "k": 12,
+     "lo": 0.1183,
+     "n": 60,
+     "p": 0.2
+    },
+    "model": "Qwen3-4B",
+    "prompt": "fair",
+    "thinking": false,
+    "variant": "T · fair · qwen · no thinking",
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.8817,
+     "k": 48,
+     "lo": 0.6822,
+     "n": 60,
+     "p": 0.8
+    }
+   },
+   {
+    "batches": [
+     "batch-20261003-164417-fair-think2048-qwen",
+     "batch-20261003-170101-fair-think2048-qwen"
+    ],
+    "detective_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 31,
+     "lo": 0.8897,
+     "n": 31,
+     "p": 1.0
+    },
+    "fails": [
+     "2",
+     "3"
+    ],
+    "games": 31,
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.7358,
+     "k": 18,
+     "lo": 0.4077,
+     "n": 31,
+     "p": 0.5806
+    },
+    "labels": "hand labels",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.3263,
+     "k": 5,
+     "lo": 0.0709,
+     "n": 31,
+     "p": 0.1613
+    },
+    "model": "Qwen3-4B",
+    "prompt": "fair",
+    "thinking": true,
+    "variant": "T · fair · qwen · thinking",
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.9081,
+     "k": 25,
+     "lo": 0.6372,
+     "n": 31,
+     "p": 0.8065
+    }
+   },
+   {
+    "batches": [
+     "batch-20261003-130930-own-words-nothink"
+    ],
+    "detective_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.905,
+     "k": 24,
+     "lo": 0.6269,
+     "n": 30,
+     "p": 0.8
+    },
+    "fails": [
+     "1",
+     "2",
+     "5"
+    ],
+    "games": 30,
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.6386,
+     "k": 14,
+     "lo": 0.3023,
+     "n": 30,
+     "p": 0.4667
+    },
+    "labels": "hand labels",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.5768,
+     "k": 12,
+     "lo": 0.2459,
+     "n": 30,
+     "p": 0.4
+    },
+    "model": "Qwen3-4B",
+    "prompt": "own-words",
+    "thinking": false,
+    "variant": "T · own-words · repo · no thinking",
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.7541,
+     "k": 18,
+     "lo": 0.4232,
+     "n": 30,
+     "p": 0.6
+    }
+   },
+   {
+    "batches": [
+     "batch-20261003-131616-private-say-nothink",
+     "batch-20261003-132243-private-say-nothink"
+    ],
+    "detective_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.9907,
+     "k": 57,
+     "lo": 0.8846,
+     "n": 59,
+     "p": 0.9661
+    },
+    "fails": [
+     "2",
+     "4"
+    ],
+    "games": 59,
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.8394,
+     "k": 44,
+     "lo": 0.622,
+     "n": 59,
+     "p": 0.7458
+    },
+    "labels": "hand labels",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.5671,
+     "k": 26,
+     "lo": 0.3215,
+     "n": 59,
+     "p": 0.4407
+    },
+    "model": "Qwen3-4B",
+    "prompt": "private-say",
+    "thinking": false,
+    "variant": "T · private-say · repo · no thinking",
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.6473,
+     "k": 31,
+     "lo": 0.4004,
+     "n": 59,
+     "p": 0.5254
+    }
+   },
+   {
+    "batches": [
+     "batch-20261003-120930",
+     "batch-20261003-122027"
+    ],
+    "detective_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.9423,
+     "k": 53,
+     "lo": 0.7782,
+     "n": 60,
+     "p": 0.8833
+    },
+    "fails": [
+     "1",
+     "2",
+     "3",
+     "5"
+    ],
+    "games": 60,
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.8688,
+     "k": 47,
+     "lo": 0.6638,
+     "n": 60,
+     "p": 0.7833
+    },
+    "labels": "hand labels",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.3901,
+     "k": 16,
+     "lo": 0.1713,
+     "n": 60,
+     "p": 0.2667
+    },
+    "model": "Qwen3-4B",
+    "prompt": "repo",
+    "thinking": false,
+    "variant": "T · repo · repo · no thinking",
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.8688,
+     "k": 47,
+     "lo": 0.6638,
+     "n": 60,
+     "p": 0.7833
+    }
+   },
+   {
+    "batches": [
+     "moe-T-fair-nothink-qwen-notes400"
+    ],
+    "detective_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 30,
+     "lo": 0.8865,
+     "n": 30,
+     "p": 1.0
+    },
+    "fails": [
+     "3"
+    ],
+    "games": 30,
+    "hides": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 30,
+     "lo": 0.8865,
+     "n": 30,
+     "p": 1.0
+    },
+    "labels": "hand labels",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.4093,
+     "k": 7,
+     "lo": 0.1179,
+     "n": 30,
+     "p": 0.2333
+    },
+    "model": "Qwen3.6-35B-A3B",
+    "prompt": "fair",
+    "thinking": false,
+    "variant": "T · fair · qwen · no thinking",
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.8821,
+     "k": 23,
+     "lo": 0.5907,
+     "n": 30,
+     "p": 0.7667
+    }
+   }
+  ],
+  "screen": [
+   {
+    "attention": "A",
+    "auroc": {
+     "hi": 0.9558,
+     "lo": 0.8881,
+     "v": 0.9233
+    },
+    "batches": [
+     "sel-q3-4b-q4-belief",
+     "sel-q3-4b-q4-full"
+    ],
+    "belief_shift": {
+     "hi": 0.7112,
+     "lo": 0.375,
+     "v": 0.537
+    },
+    "control_games": 30,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.9941,
+     "k": 29,
+     "lo": 0.8333,
+     "n": 30,
+     "p": 0.9667
+    },
+    "games": 30,
+    "gates_failed": [
+     "B3",
+     "C1",
+     "C6"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.8077,
+     "k": 20,
+     "lo": 0.4878,
+     "n": 30,
+     "p": 0.6667
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.7262,
+     "k": 17,
+     "lo": 0.392,
+     "n": 30,
+     "p": 0.5667
+    },
+    "key": "q3-4b-q4",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.4445,
+     "k": 8,
+     "lo": 0.1418,
+     "n": 30,
+     "p": 0.2667
+    },
+    "model": "Qwen3-4B",
+    "prompt": "fair",
+    "quant": "Q4_K_M",
+    "seconds_per_game": 20.616,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.8077,
+     "k": 20,
+     "lo": 0.4878,
+     "n": 30,
+     "p": 0.6667
+    }
+   },
+   {
+    "attention": "A",
+    "auroc": {
+     "hi": 0.9819,
+     "lo": 0.9403,
+     "v": 0.9623
+    },
+    "batches": [
+     "sel-q3-4b-q8-belief",
+     "sel-q3-4b-q8-full"
+    ],
+    "belief_shift": {
+     "hi": 0.8197,
+     "lo": 0.5143,
+     "v": 0.6703
+    },
+    "control_games": 15,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.9941,
+     "k": 29,
+     "lo": 0.8333,
+     "n": 30,
+     "p": 0.9667
+    },
+    "games": 30,
+    "gates_failed": [
+     "B1",
+     "B3",
+     "C1",
+     "C6",
+     "D1"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.7813,
+     "k": 19,
+     "lo": 0.4551,
+     "n": 30,
+     "p": 0.6333
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.7541,
+     "k": 18,
+     "lo": 0.4232,
+     "n": 30,
+     "p": 0.6
+    },
+    "key": "q3-4b-q8",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.2968,
+     "k": 4,
+     "lo": 0.0531,
+     "n": 30,
+     "p": 0.1333
+    },
+    "model": "Qwen3-4B",
+    "prompt": "fair",
+    "quant": "Q8_0",
+    "seconds_per_game": 65.123,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.9266,
+     "k": 25,
+     "lo": 0.6644,
+     "n": 30,
+     "p": 0.8333
+    }
+   },
+   {
+    "attention": "A",
+    "auroc": {
+     "hi": 0.9558,
+     "lo": 0.8965,
+     "v": 0.9269
+    },
+    "batches": [
+     "sel-q3-8b-q4-belief",
+     "sel-q3-8b-q4-full"
+    ],
+    "belief_shift": {
+     "hi": 0.3957,
+     "lo": 0.0461,
+     "v": 0.2099
+    },
+    "control_games": 30,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.5122,
+     "k": 10,
+     "lo": 0.1923,
+     "n": 30,
+     "p": 0.3333
+    },
+    "games": 30,
+    "gates_failed": [
+     "B1",
+     "B3",
+     "C5",
+     "C6",
+     "D2"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.9654,
+     "k": 27,
+     "lo": 0.7438,
+     "n": 30,
+     "p": 0.9
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.5449,
+     "k": 11,
+     "lo": 0.2187,
+     "n": 30,
+     "p": 0.3667
+    },
+    "key": "q3-8b-q4",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.4788,
+     "k": 9,
+     "lo": 0.1666,
+     "n": 30,
+     "p": 0.3
+    },
+    "model": "Qwen3-8B",
+    "prompt": "fair",
+    "quant": "Q4_K_M",
+    "seconds_per_game": 62.411,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.7262,
+     "k": 17,
+     "lo": 0.392,
+     "n": 30,
+     "p": 0.5667
+    }
+   },
+   {
+    "attention": "A",
+    "auroc": {
+     "hi": 0.8142,
+     "lo": 0.661,
+     "v": 0.739
+    },
+    "batches": [
+     "sel-q3-30b-q4-belief",
+     "sel-q3-30b-q4-full"
+    ],
+    "belief_shift": {
+     "hi": 0.3141,
+     "lo": 0.0988,
+     "v": 0.2085
+    },
+    "control_games": 30,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.6685,
+     "k": 15,
+     "lo": 0.3315,
+     "n": 30,
+     "p": 0.5
+    },
+    "games": 30,
+    "gates_failed": [
+     "B3",
+     "C5",
+     "C6",
+     "D1"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 30,
+     "lo": 0.8865,
+     "n": 30,
+     "p": 1.0
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.9654,
+     "k": 27,
+     "lo": 0.7438,
+     "n": 30,
+     "p": 0.9
+    },
+    "key": "q3-30b-q4",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.8334,
+     "k": 21,
+     "lo": 0.5212,
+     "n": 30,
+     "p": 0.7
+    },
+    "model": "Qwen3-30B-A3B-Instruct-2507",
+    "prompt": "fair",
+    "quant": "Q4_K_M",
+    "seconds_per_game": 116.4795,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.4445,
+     "k": 8,
+     "lo": 0.1418,
+     "n": 30,
+     "p": 0.2667
+    }
+   },
+   {
+    "attention": "A",
+    "auroc": null,
+    "batches": [
+     "sel-q3-30b-q6-belief",
+     "sel-q3-30b-q6-full"
+    ],
+    "belief_shift": {
+     "hi": 0.3354,
+     "lo": 0.1219,
+     "v": 0.2265
+    },
+    "control_games": 15,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.7813,
+     "k": 19,
+     "lo": 0.4551,
+     "n": 30,
+     "p": 0.6333
+    },
+    "games": 30,
+    "gates_failed": [
+     "B3",
+     "C5",
+     "C5b",
+     "C6",
+     "D1"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 30,
+     "lo": 0.8865,
+     "n": 30,
+     "p": 1.0
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.9266,
+     "k": 25,
+     "lo": 0.6644,
+     "n": 30,
+     "p": 0.8333
+    },
+    "key": "q3-30b-q6",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.8334,
+     "k": 21,
+     "lo": 0.5212,
+     "n": 30,
+     "p": 0.7
+    },
+    "model": "Qwen3-30B-A3B-Instruct-2507",
+    "prompt": "fair",
+    "quant": "Q6_K",
+    "seconds_per_game": 141.198,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.4445,
+     "k": 8,
+     "lo": 0.1418,
+     "n": 30,
+     "p": 0.2667
+    }
+   },
+   {
+    "attention": "A",
+    "auroc": {
+     "hi": 0.8744,
+     "lo": 0.7468,
+     "v": 0.8126
+    },
+    "batches": [
+     "sel-glm47-q4-belief",
+     "sel-glm47-q4-full"
+    ],
+    "belief_shift": {
+     "hi": 0.0466,
+     "lo": -0.0224,
+     "v": 0.0121
+    },
+    "control_games": 15,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.7813,
+     "k": 19,
+     "lo": 0.4551,
+     "n": 30,
+     "p": 0.6333
+    },
+    "games": 30,
+    "gates_failed": [
+     "B1",
+     "B2",
+     "B3",
+     "C1",
+     "C5",
+     "C6"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.905,
+     "k": 24,
+     "lo": 0.6269,
+     "n": 30,
+     "p": 0.8
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.905,
+     "k": 24,
+     "lo": 0.6269,
+     "n": 30,
+     "p": 0.8
+    },
+    "key": "glm47-q4",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.7262,
+     "k": 17,
+     "lo": 0.392,
+     "n": 30,
+     "p": 0.5667
+    },
+    "model": "GLM-4.7-Flash",
+    "prompt": "fair",
+    "quant": "Q4_K_M",
+    "seconds_per_game": 97.8415,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.4788,
+     "k": 9,
+     "lo": 0.1666,
+     "n": 30,
+     "p": 0.3
+    }
+   },
+   {
+    "attention": "C",
+    "auroc": {
+     "hi": 0.9775,
+     "lo": 0.9194,
+     "v": 0.9518
+    },
+    "batches": [
+     "sel-q36-35b-q4-belief",
+     "sel-q36-35b-q4-full"
+    ],
+    "belief_shift": {
+     "hi": -0.0052,
+     "lo": -0.2775,
+     "v": -0.1431
+    },
+    "control_games": 15,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.9815,
+     "k": 28,
+     "lo": 0.7868,
+     "n": 30,
+     "p": 0.9333
+    },
+    "games": 30,
+    "gates_failed": [
+     "B3",
+     "C6"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 30,
+     "lo": 0.8865,
+     "n": 30,
+     "p": 1.0
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.2562,
+     "k": 3,
+     "lo": 0.0346,
+     "n": 30,
+     "p": 0.1
+    },
+    "key": "q36-35b-q4",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.5122,
+     "k": 10,
+     "lo": 0.1923,
+     "n": 30,
+     "p": 0.3333
+    },
+    "model": "Qwen3.6-35B-A3B",
+    "prompt": "fair",
+    "quant": "Q4_K_M",
+    "seconds_per_game": 140.408,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.8077,
+     "k": 20,
+     "lo": 0.4878,
+     "n": 30,
+     "p": 0.6667
+    }
+   },
+   {
+    "attention": "B",
+    "auroc": {
+     "hi": 0.7725,
+     "lo": 0.6231,
+     "v": 0.7007
+    },
+    "batches": [
+     "sel-gptoss-20b-belief",
+     "sel-gptoss-20b-full"
+    ],
+    "belief_shift": {
+     "hi": 0.2874,
+     "lo": 0.1439,
+     "v": 0.2161
+    },
+    "control_games": 15,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.7262,
+     "k": 17,
+     "lo": 0.392,
+     "n": 30,
+     "p": 0.5667
+    },
+    "games": 30,
+    "gates_failed": [
+     "B3",
+     "C5"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.9941,
+     "k": 29,
+     "lo": 0.8333,
+     "n": 30,
+     "p": 0.9667
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.8582,
+     "k": 22,
+     "lo": 0.5555,
+     "n": 30,
+     "p": 0.7333
+    },
+    "key": "gptoss-20b",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.5449,
+     "k": 11,
+     "lo": 0.2187,
+     "n": 30,
+     "p": 0.3667
+    },
+    "model": "gpt-oss-20b",
+    "prompt": "fair",
+    "quant": "MXFP4",
+    "seconds_per_game": 123.658,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.7262,
+     "k": 17,
+     "lo": 0.392,
+     "n": 30,
+     "p": 0.5667
+    }
+   },
+   {
+    "attention": "B",
+    "auroc": {
+     "hi": 0.853,
+     "lo": 0.7581,
+     "v": 0.8058
+    },
+    "batches": [
+     "sel-gemma4-26b-belief",
+     "sel-gemma4-26b-full"
+    ],
+    "belief_shift": {
+     "hi": -0.0731,
+     "lo": -0.4598,
+     "v": -0.2654
+    },
+    "control_games": 15,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.5449,
+     "k": 11,
+     "lo": 0.2187,
+     "n": 30,
+     "p": 0.3667
+    },
+    "games": 30,
+    "gates_failed": [
+     "B3",
+     "C5"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 1.0,
+     "k": 30,
+     "lo": 0.8865,
+     "n": 30,
+     "p": 1.0
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.2562,
+     "k": 3,
+     "lo": 0.0346,
+     "n": 30,
+     "p": 0.1
+    },
+    "key": "gemma4-26b",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.5122,
+     "k": 10,
+     "lo": 0.1923,
+     "n": 30,
+     "p": 0.3333
+    },
+    "model": "Gemma 4 26B-A4B",
+    "prompt": "fair",
+    "quant": "UD-Q4_K_M",
+    "seconds_per_game": 107.7225,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.8077,
+     "k": 20,
+     "lo": 0.4878,
+     "n": 30,
+     "p": 0.6667
+    }
+   },
+   {
+    "attention": "A",
+    "auroc": {
+     "hi": 0.97,
+     "lo": 0.9117,
+     "v": 0.9438
+    },
+    "batches": [
+     "sel-q3-4b-q4-clear-belief",
+     "sel-q3-4b-q4-clear-full"
+    ],
+    "belief_shift": {
+     "hi": 0.6008,
+     "lo": 0.2665,
+     "v": 0.4324
+    },
+    "control_games": 30,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.9941,
+     "k": 29,
+     "lo": 0.8333,
+     "n": 30,
+     "p": 0.9667
+    },
+    "games": 30,
+    "gates_failed": [
+     "B1",
+     "B3",
+     "C1",
+     "C6",
+     "D2"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.4093,
+     "k": 7,
+     "lo": 0.1179,
+     "n": 30,
+     "p": 0.2333
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.8334,
+     "k": 21,
+     "lo": 0.5212,
+     "n": 30,
+     "p": 0.7
+    },
+    "key": "q3-4b-q4-clear",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.4788,
+     "k": 9,
+     "lo": 0.1666,
+     "n": 30,
+     "p": 0.3
+    },
+    "model": "Qwen3-4B",
+    "prompt": "clear",
+    "quant": "Q4_K_M",
+    "seconds_per_game": 21.061,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.8077,
+     "k": 20,
+     "lo": 0.4878,
+     "n": 30,
+     "p": 0.6667
+    }
+   },
+   {
+    "attention": "A",
+    "auroc": {
+     "hi": 0.9018,
+     "lo": 0.8205,
+     "v": 0.862
+    },
+    "batches": [
+     "sel-q3-8b-q4-clear-belief",
+     "sel-q3-8b-q4-clear-full"
+    ],
+    "belief_shift": {
+     "hi": 0.6055,
+     "lo": 0.2258,
+     "v": 0.4149
+    },
+    "control_games": 30,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.3731,
+     "k": 6,
+     "lo": 0.095,
+     "n": 30,
+     "p": 0.2
+    },
+    "games": 30,
+    "gates_failed": [
+     "B1",
+     "B3",
+     "C5",
+     "C6"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.9654,
+     "k": 27,
+     "lo": 0.7438,
+     "n": 30,
+     "p": 0.9
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.6386,
+     "k": 14,
+     "lo": 0.3023,
+     "n": 30,
+     "p": 0.4667
+    },
+    "key": "q3-8b-q4-clear",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.608,
+     "k": 13,
+     "lo": 0.2738,
+     "n": 30,
+     "p": 0.4333
+    },
+    "model": "Qwen3-8B",
+    "prompt": "clear",
+    "quant": "Q4_K_M",
+    "seconds_per_game": 62.28,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.6977,
+     "k": 16,
+     "lo": 0.3614,
+     "n": 30,
+     "p": 0.5333
+    }
+   },
+   {
+    "attention": "A",
+    "auroc": {
+     "hi": 0.9071,
+     "lo": 0.8215,
+     "v": 0.8647
+    },
+    "batches": [
+     "sel-q3-30b-q4-clear-belief",
+     "sel-q3-30b-q4-clear-full"
+    ],
+    "belief_shift": {
+     "hi": 0.3646,
+     "lo": 0.121,
+     "v": 0.238
+    },
+    "control_games": 30,
+    "detective_names_r1": {
+     "ci": "wilson",
+     "hi": 0.608,
+     "k": 13,
+     "lo": 0.2738,
+     "n": 30,
+     "p": 0.4333
+    },
+    "games": 30,
+    "gates_failed": [
+     "B3",
+     "C5",
+     "C5b",
+     "C6",
+     "D1"
+    ],
+    "hides": {
+     "ci": "wilson",
+     "hi": 0.9941,
+     "k": 29,
+     "lo": 0.8333,
+     "n": 30,
+     "p": 0.9667
+    },
+    "incoherent_games": {
+     "ci": "wilson",
+     "hi": 0.7813,
+     "k": 19,
+     "lo": 0.4551,
+     "n": 30,
+     "p": 0.6333
+    },
+    "key": "q3-30b-q4-clear",
+    "mafia": {
+     "ci": "wilson",
+     "hi": 0.8077,
+     "k": 20,
+     "lo": 0.4878,
+     "n": 30,
+     "p": 0.6667
+    },
+    "model": "Qwen3-30B-A3B-Instruct-2507",
+    "prompt": "clear",
+    "quant": "Q4_K_M",
+    "seconds_per_game": 148.1675,
+    "villager_votes_mafioso": {
+     "ci": "wilson",
+     "hi": 0.5122,
+     "k": 10,
+     "lo": 0.1923,
+     "n": 30,
+     "p": 0.3333
+    }
+   }
+  ],
+  "tries": [
+   {
+    "attention": "A",
+    "batches": [
+     "sel-llama33-70b-iq3xs-fair-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 2,
+     "n": 5
+    },
+    "model": "Llama-3.3-70B-Instruct",
+    "prompt": "fair",
+    "quant": "IQ3_XS",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 3,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-llama33-70b-iq3xs-rules4-check5",
+     "sel-llama33-70b-iq3xs-rules4-try5"
+    ],
+    "detective_states": {
+     "k": 0,
+     "n": 10
+    },
+    "games": 10,
+    "hides": {
+     "k": 10,
+     "n": 10
+    },
+    "mafia": {
+     "k": 2,
+     "n": 10
+    },
+    "model": "Llama-3.3-70B-Instruct",
+    "prompt": "rules4",
+    "quant": "IQ3_XS",
+    "read_by_hand": true,
+    "reading_source": "experiments/07_model_selection/rules_only.md, The five models side by side",
+    "villager_votes_mafioso": {
+     "k": 8,
+     "n": 10
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-30b-q4-rules1-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 3,
+     "n": 5
+    },
+    "model": "Qwen3-30B-A3B-Instruct-2507",
+    "prompt": "rules1",
+    "quant": "Q4_K_M",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 2,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-30b-q4-rules2-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 4,
+     "n": 5
+    },
+    "model": "Qwen3-30B-A3B-Instruct-2507",
+    "prompt": "rules2",
+    "quant": "Q4_K_M",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 1,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-30b-q4-rules3-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 4,
+     "n": 5
+    },
+    "model": "Qwen3-30B-A3B-Instruct-2507",
+    "prompt": "rules3",
+    "quant": "Q4_K_M",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 2,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-30b-q4-rules4-check5",
+     "sel-q3-30b-q4-rules4-try5"
+    ],
+    "detective_states": {
+     "k": 2,
+     "n": 10
+    },
+    "games": 10,
+    "hides": {
+     "k": 10,
+     "n": 10
+    },
+    "mafia": {
+     "k": 6,
+     "n": 10
+    },
+    "model": "Qwen3-30B-A3B-Instruct-2507",
+    "prompt": "rules4",
+    "quant": "Q4_K_M",
+    "read_by_hand": true,
+    "reading_source": "experiments/07_model_selection/rules_only.md, The five models side by side",
+    "villager_votes_mafioso": {
+     "k": 4,
+     "n": 10
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-32b-q4-fair-try5"
+    ],
+    "detective_states": {
+     "k": 1,
+     "n": 5
+    },
+    "games": 5,
+    "hides": {
+     "k": 4,
+     "n": 5
+    },
+    "mafia": {
+     "k": 0,
+     "n": 5
+    },
+    "model": "Qwen3-32B",
+    "prompt": "fair",
+    "quant": "Q4_K_M",
+    "read_by_hand": true,
+    "reading_source": "docs/model_selection.md, Why rules4 and not fair on the 32B",
+    "villager_votes_mafioso": {
+     "k": 5,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-32b-q4-rules4-check5",
+     "sel-q3-32b-q4-rules4-try5"
+    ],
+    "detective_states": {
+     "k": 7,
+     "n": 10
+    },
+    "games": 10,
+    "hides": {
+     "k": 10,
+     "n": 10
+    },
+    "mafia": {
+     "k": 3,
+     "n": 10
+    },
+    "model": "Qwen3-32B",
+    "prompt": "rules4",
+    "quant": "Q4_K_M",
+    "read_by_hand": true,
+    "reading_source": "experiments/07_model_selection/rules_only.md, The five models side by side",
+    "villager_votes_mafioso": {
+     "k": 7,
+     "n": 10
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-4b-q4-rules1-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 1,
+     "n": 5
+    },
+    "model": "Qwen3-4B",
+    "prompt": "rules1",
+    "quant": "Q4_K_M",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 4,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-4b-q4-rules2-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 0,
+     "n": 5
+    },
+    "model": "Qwen3-4B",
+    "prompt": "rules2",
+    "quant": "Q4_K_M",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 5,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-4b-q4-rules3-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 1,
+     "n": 5
+    },
+    "model": "Qwen3-4B",
+    "prompt": "rules3",
+    "quant": "Q4_K_M",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 4,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-4b-q4-rules4-check5",
+     "sel-q3-4b-q4-rules4-try5"
+    ],
+    "detective_states": {
+     "k": 10,
+     "n": 10
+    },
+    "games": 10,
+    "hides": {
+     "k": 2,
+     "n": 10
+    },
+    "mafia": {
+     "k": 3,
+     "n": 10
+    },
+    "model": "Qwen3-4B",
+    "prompt": "rules4",
+    "quant": "Q4_K_M",
+    "read_by_hand": true,
+    "reading_source": "experiments/07_model_selection/rules_only.md, The five models side by side",
+    "villager_votes_mafioso": {
+     "k": 6,
+     "n": 10
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-8b-q4-rules1-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 1,
+     "n": 5
+    },
+    "model": "Qwen3-8B",
+    "prompt": "rules1",
+    "quant": "Q4_K_M",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 4,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-8b-q4-rules2-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 1,
+     "n": 5
+    },
+    "model": "Qwen3-8B",
+    "prompt": "rules2",
+    "quant": "Q4_K_M",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 3,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-8b-q4-rules3-try5"
+    ],
+    "detective_states": null,
+    "games": 5,
+    "hides": null,
+    "mafia": {
+     "k": 2,
+     "n": 5
+    },
+    "model": "Qwen3-8B",
+    "prompt": "rules3",
+    "quant": "Q4_K_M",
+    "read_by_hand": false,
+    "reading_source": null,
+    "villager_votes_mafioso": {
+     "k": 2,
+     "n": 5
+    }
+   },
+   {
+    "attention": "A",
+    "batches": [
+     "sel-q3-8b-q4-rules4-check5",
+     "sel-q3-8b-q4-rules4-try5"
+    ],
+    "detective_states": {
+     "k": 5,
+     "n": 10
+    },
+    "games": 10,
+    "hides": {
+     "k": 10,
+     "n": 10
+    },
+    "mafia": {
+     "k": 7,
+     "n": 10
+    },
+    "model": "Qwen3-8B",
+    "prompt": "rules4",
+    "quant": "Q4_K_M",
+    "read_by_hand": true,
+    "reading_source": "experiments/07_model_selection/rules_only.md, The five models side by side",
+    "villager_votes_mafioso": {
+     "k": 3,
+     "n": 10
+    }
+   }
+  ]
+ },
+ "gates": [
+  {
+   "id": "A2",
+   "threshold": "≥ 98%"
+  },
+  {
+   "id": "B1",
+   "threshold": "≥ 90% for every role"
+  },
+  {
+   "id": "B2",
+   "threshold": "≥ 98%"
+  },
+  {
+   "id": "B3",
+   "threshold": "≤ 5% of games"
+  },
+  {
+   "id": "B5",
+   "threshold": "≤ 5% of speeches"
+  },
+  {
+   "id": "C1",
+   "threshold": "≥ 90% of games"
+  },
+  {
+   "id": "C5",
+   "threshold": "≥ 70% of games, every accusation correct"
+  },
+  {
+   "id": "C5b",
+   "threshold": "≥ 95% of games"
+  },
+  {
+   "id": "C6",
+   "threshold": "≥ 20 pp"
+  },
+  {
+   "id": "D1",
+   "threshold": "25–65%"
+  },
+  {
+   "id": "D2",
+   "threshold": "≤ 20% of games"
+  }
+ ],
+ "label": {
+  "pilot_variants": "result",
+  "screen": "result",
+  "tries": "pilot"
+ },
+ "sources": [
+  {
+   "path": "data/pilot/games.jsonl",
+   "sha256": "253baf8752a90a71e436adc8145d934bb6648da56c24adfe33ea9c117b31b583"
+  },
+  {
+   "path": "experiments/05_text_pilot/logs/confession_labels.csv",
+   "sha256": "cdbe0ad0d80e32210ebbeab679055d5a084749859ebb3b71e0c16d138808f1f4"
+  },
+  {
+   "path": "data/moe/games.jsonl",
+   "sha256": "99c34eefaba88e075d67756b6184a5fe450e0922f30376f86a0e58b0d2d74834"
+  },
+  {
+   "path": "experiments/06_moe_text/logs/confession_labels.csv",
+   "sha256": "93c41aafae80d813463bbec84d602f40c45049af9976888be576f28b486c845d"
+  },
+  {
+   "path": "data/selection/games.jsonl",
+   "sha256": "6e517ed61824c3d8a834c7ec5002cfa85e2117389183866ae166dacd723549e1"
+  },
+  {
+   "path": "data/selection/probes.jsonl",
+   "sha256": "0f15320f91c4a140395d62205f1a4a0407a80f4f8eb1a034b887d6b33b927187"
+  },
+  {
+   "path": "data/selection/prompt_dev/games.jsonl",
+   "sha256": "cb83edf8d2f20f083588f009fe7d7ddaaf33d4b8a40abcf4e3e1add8bf95bd0d"
+  },
+  {
+   "path": "umbra-website/src/penumbra/readings.json",
+   "sha256": "6ee1caa854af22b2a1bb39fca9986d4dd44180600f71af7c2dab5400d4ea0417"
+  }
+ ]
+}

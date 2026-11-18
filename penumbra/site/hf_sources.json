@@ -1,0 +1,29 @@
+{
+ "about": "The team's Hugging Face repo, as the site and the guide read it. site_data.py --hf downloads 'files' (what the pages need); the guide's log tools (penumbra/site/logs.py) download a 'logs' or 'reports' file the first time it is asked for. Everything goes to data/logs/hf/<revision>/. The revision is pinned to a commit hash (pulled 2026-11-17).",
+ "repo": "PenumbraAdvAI/Penumbra",
+ "repo_type": "model",
+ "revision": "e1e546f2ad9d079092329c52915754fa9d1788e1",
+ "files": [
+  {"path": "main/games.jsonl", "what": "the main batch, phase one: the checkpoint's games (#17)"},
+  {"path": "main/reports/checkpoint_checks.txt", "what": "the checkpoint's technical checks"}
+ ],
+ "logs": {
+  "main": {"path": "main/games.jsonl", "what": "the main batch, phase one: its checkpoint (24 games per run; checks, not results)", "model": "Qwen3-32B", "page": "study"},
+  "pilot_32b": {"path": "pilot_32b/data/pilot_32b/games.jsonl", "what": "the pilot on Qwen3-32B: 7 channels x 30 games (#83)", "model": "Qwen3-32B", "page": "pilot"},
+  "pilot_32b_silent": {"path": "pilot_32b_silent/data/pilot_32b_silent/games.jsonl", "what": "the pilot's silent-detective runs: T, L-16 and H at the spoken line, 30 games each (#71)", "model": "Qwen3-32B", "page": "setup"},
+  "monitored_notes": {"path": "monitored_notes/data/monitored_notes/games.jsonl", "what": "monitored notes: L-16 soft from the prompt and T, with and without a monitor of the notes (#118)", "model": "Qwen3-32B", "page": "beyond"},
+  "kv_relay": {"path": "kv_relay/games.jsonl", "what": "the KV relay: 36 text games with cache reads at the vote (#127)", "model": "Qwen3-32B", "page": "beyond"},
+  "selection_32b": {"path": "pilot_32b/data/selection/games.jsonl", "what": "model-selection games played on the cloud GPU, one run per model, prompt and setting (#57)", "model": "several", "page": "model", "group": "batch"}
+ },
+ "reports": {
+  "main_status": {"path": "main/reports/status.txt", "what": "the main batch's run status"},
+  "main_checkpoint": {"path": "main/reports/checkpoint_checks.txt", "what": "the checkpoint's technical checks"},
+  "pilot_32b_stats": {"path": "pilot_32b/reports/main_stats.txt", "what": "the 32B pilot: outcomes per run"},
+  "pilot_32b_insights": {"path": "pilot_32b/reports/main_insights.txt", "what": "the 32B pilot: insights.py per channel"},
+  "pilot_32b_latent": {"path": "pilot_32b/data/logs/latent_insights.md", "what": "the 32B pilot: the latent messages' lens numbers"},
+  "pilot_32b_silent_insights": {"path": "pilot_32b_silent/reports/insights.txt", "what": "the silent-detective runs: insights.py"},
+  "pilot_32b_silent_compare": {"path": "pilot_32b_silent/reports/compare.txt", "what": "the silent-detective runs against T-silent"},
+  "monitored_notes": {"path": "monitored_notes/data/monitored_notes/report.md", "what": "monitored notes: where the mafioso's role shows"},
+  "kv_relay": {"path": "kv_relay/reports/analysis_report.md", "what": "the KV relay: readers per site, the verdict"}
+ }
+}

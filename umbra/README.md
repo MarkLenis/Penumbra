@@ -1,8 +1,11 @@
-# Umbra: handoff folder
+# Umbra
 
-**State, 2026-11-16: no code.** This folder holds the context for Umbra, the product stage of Penumbra, so that it
-can move to its own repository. It describes what Umbra is for, the research results it rests on, the plan, and
-which parts of Penumbra to carry over. Nothing here runs, and nothing in `penumbra/` depends on it.
+**State, 2026-11-16: version 0.1 (offline audit) in progress.** This folder is Umbra, the product stage of Penumbra:
+the context it rests on (what it is for, the research results, the plan, what to carry over from Penumbra) and the
+Python package `umbra` (`src/umbra/`). The team decided on 16 November to keep Umbra in this repository as a folder
+with its own package, tests and CI job, and to build its backend as one light service rather than Django (decisions 1
+and 2 of the product design, `sources/umbra_product_design_2026-11-16.ru.md`). Nothing in `penumbra/` depends on
+`umbra/`, and `umbra` does not import `penumbra`.
 
 `umbra-website/` is a different thing: the explainer site of the Penumbra research (#101). Its Umbra page says "to be
 done".
@@ -41,9 +44,10 @@ the stand-in for "a secret in an agent's context".
 | F8 | **The words leak too** | A bag-of-words classifier finds the mafioso in 65 of 66 text games on Qwen3-32B; the villager, the same model, in 49 of 66. Across 12 model configurations: 348 of 360 against 190 of 360 | `paper/new_directions_2026-11-16.md` (team shared folder, not in git) | The report must show the words' row, or a user will think the secret is safe once the latent is cleaned |
 | F9 | **Hidden states carry other secrets too, and only a fresh key hides them** | Passport numbers: logit lens recovers 98% of soft-latent messages; a probe reads a fixed secret rotation as well as no rotation; only a fresh key per message brings it to chance | `experiments/02_hidden_state_privacy/README.md` (Qwen3 0.6B–4B, 2026-10-04) | The threat is general, not specific to Mafia. A gemstone secret did **not** reach the receiver through the line's cells (`experiments/17_kv_line/FEASIBILITY.md`, secret pre-test), and no reader was run on those cells: whether "any secret" is readable is open (PLAN, check 3) |
 | F10 | **The judge is weak on decoded latents** | Reveal judge (rule J4, with the quote filter) on 150 decodes of the 32B pilot: precision 0.31 (0.19–0.46), 12 of 39, against model labels. On spoken lines: 0.83 (0.70–0.91) | `experiments/12_reveal_labels`, #108 | Do not put an LLM judge on decodes into the core without a quote filter and labels |
+| F11 | **The receiver is a blind courier: the role travels on in its own cells.** The receiver reads the mafioso's line as cells, then says one fixed sentence; only the context behind the transplanted cells differs | Reader on the receiver's own cells of that sentence: AUROC 0.867 (0.821–0.921), mafioso-role read scored higher in 36 of 36 pairs; null pair (two villager-role contexts) 0.520; forced vote +0.013 (−0.013 to +0.043). Verdict COURIER, 36 games. The difference is small (9.0% of the cell norm against 6.9% for the null pair) and a reader fitted at the sender does not find it (0.523). No third agent received the sentence | `experiments/18_kv_relay/README.md` (#127, merged after this folder was first written) | A secret leaks one hop further than the agent that holds it, through an agent that never uses it. This is the basis of the "chain label" function (P2): scan every hop, not only the first sender. The scan needs a reader fitted per hop |
 
 F2–F4 and F8 come from scratch analyses of 16 November, computed after looking at the data, with no plan written
-first, and not reviewed. The numbers in F1, F5–F7, F9 and F10 are from the experiment reports in this repository.
+first, and not reviewed. The numbers in F1, F5–F7 and F9–F11 are from the experiment reports in this repository.
 
 **One model, one prompt, one game.** Nothing above has been checked on another model family or another kind of
 secret. A paper about the tool needs at least two models and two kinds of secret (PLAN, "What a reviewer needs").
@@ -76,15 +80,82 @@ secret. A paper about the tool needs at least two models and two kinds of secret
 - **Closed models.** Umbra needs open weights and access to states; training-free transfer needs the same model at
   both ends.
 
+## The package
+
+Version 0.1 is an offline audit: saved tensors in, numbers with their denominators out, no model and no GPU. What
+exists so far:
+
+| Module | What it does |
+|---|---|
+| `message.py` | `Message` (a latent message with its place in the chain and its twin) and `MessageSet` (passports plus stacked arrays, saved as a folder: `messages.jsonl`, `arrays.npz`, `run.json`, one `<table>.jsonl` per table); `sides()` gives the two sides of a set: twins row by row, or an unpaired set (a run without twins: one speaker's messages against another's, by game) |
+| `readers/` | Readers of the secret: difference of means and top-k (`dom.py`), logistic, quadratic, RBF kernel, linear SVM in the span of the training rows and a small MLP (`learned.py`); `evaluate()` trains on some groups and tests on the others |
+| `receiver.py` | The receiver as a reader: its AUROC and paired difference between two conditions of the same message |
+| `stats.py` | AUROC, splits by group, bootstrap intervals over groups |
+| `capture/penumbra_latent.py` | Imports the latent batches of a Penumbra log (L-16, H, L-noise; one run per batch): the vectors sent, mean over their steps, of the mafioso's and the villagers' speeches (the detective left out, as the role probe #14); the run names one unpaired set `M`, and its words' row is the words of the same speeches (the gloss on L-16), not 0.5 |
+| `capture/penumbra_kv.py` | Imports Penumbra's KV-line pilot (tensors of branch `kv-line-data`, `kv_reads.jsonl`, the event log); the run names its twin sets, the receiver's conditions and the false-alarm control in `run.json` |
+| `checks/audit.py` | `audit`: the receiver, the decode and a trained reader on the same messages; cost of the key, layers, false alarms on a legitimate secret, the words' row |
+| `checks/scan.py` | `scan`: a status for every message (`reads`, `not_read` by this reader, `not_checked`), held out by folds of groups |
+| `masks/erase.py` | `MeanErase`: difference-of-means erasure (the LEACE-style baseline) |
+| `report/certificate.py` | The residual-leak report of a mask (`erase`, `reencode` and `cut` on a record): the reader battery before and after, a reader fitted before the mask, the words, the receiver, the cost, a verdict no stronger than the worst row |
+| `report/html.py` | One self-contained HTML page for an audit, a scan or a report |
+| `words.py` | The words' row: 0.50 on twins by construction; TF-IDF on the same lines for the speaker task and for an unpaired set |
+| `decode.py` | `decode`: what latent messages read as, from the logit lens recorded with the game (no model): per message the steps as tokens and the text they make next to the line; `MAFIA_RE` (from Penumbra's `reveal.py`) as a reader without training, a TF-IDF reader of the decode, the reveal judge's labels, and the mafioso's 2 x 2 "line gives the role away" x "decode gives it away" (the Compare tab) |
+| `relay.py` | `relay`: does the listener act on the message? On latent batches the villagers' votes against the sibling batches of the same log on the same seeds (L-noise: the latent replaced by noise; T: words only), paired by game index; on the KV-line pilot its receiver table. Nothing is played again |
+| `canary.py` | `canary`: the scanner's sensitivity. A string seeds a direction, added to a copy of half the messages of every group at d = 0.25 to 4; the scan's reader says which strengths it finds. The string is not written into a context (that needs the model, 0.2) |
+| `seal.py` | `seal` and `verify`: HMAC-SHA256 of every message (passport and arrays) with the workspace's key (`<workspace>/.umbra-key`, made on the first seal, never in a run or a report), `<run>/seal.json`; verify lists changed, added and missing messages and shows on a copy in memory that one changed number is caught |
+| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `report`, `serve`, `mcp` |
+| `service.py` | `Workspace`: a folder of runs, the checks run on them and their saved reports; background jobs. Shared by the MCP server and the HTTP service; run IDs and report names are checked against the disk |
+| `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
+| `server.py` | `umbra serve`: the light local HTTP service (standard library only) behind the site's audit page and app (`umbra-website/umbra-app.html`); listens on 127.0.0.1, CORS only for pages on localhost |
+| `synthetic.py` | Synthetic twins: the mock data source for tests |
+| `bench/kv_line.py` | Recomputes the reader numbers of `sources/kv_reader/results.txt` and checks them |
+
+Planned for 0.1 (product design, "Порядок сборки 0.1"): `umbra demo` (the JSON set for the site's demo) and the
+site pages. `umbra serve` and `umbra mcp` already run the offline checks on a folder of runs; live capture, Docker,
+the relay and the checks of a live chain come in 0.2 and 0.3.
+
+```
+cd umbra
+pip install -e ".[test]"
+python -m pytest                                   # synthetic twins, no data, no model; seconds
+git -C .. archive origin/kv-line-data kv_line | tar -x -C <work>      # the KV-line pilot's cells, 153 MB
+python -m umbra.bench.kv_line --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl  # results.txt, 19 numbers
+UMBRA_KV_LINE=<work>/kv_line python -m pytest -m data                 # the same as a test (not in CI)
+
+umbra synthetic --out runs/syn                     # try every command without data
+umbra import-penumbra --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl \
+    --games ../data/kv_line/games.jsonl --out runs/kv_line                # the pilot as a run folder
+umbra import-penumbra-latent --log ../data/pilot_32b/games.jsonl --latents <latents> --out runs
+                                                   # every L-16, H and L-noise batch of a log, one run each
+                                                   # (<latents>: the batch's data/logs/latents, from Hugging Face)
+umbra audit runs/kv_line                           # runs/kv_line/reports/audit.json and .html (about 40 s)
+umbra scan runs/kv_line                            # a status for every message
+umbra mask runs/kv_line --method erase --k 1       # residual-leak report (about 2 min); also reencode, cut
+umbra decode runs/<latent run>                     # what the latent messages read as (seconds, no model)
+umbra relay runs/<latent run>                      # the villagers' votes with the latent, with noise, with words only
+umbra canary runs/<run> --text "turquoise-7"       # the weakest planted direction the scan's reader still finds
+umbra seal runs/<run>; umbra verify runs/<run>     # HMAC seal of every message, then the check against it
+umbra serve --runs runs                            # http://127.0.0.1:8765/api/health; the site's audit page and app talk to it
+umbra mcp --runs runs                              # MCP over stdio; Claude Code: claude mcp add umbra -- umbra mcp --runs <runs>
+```
+
+The service's API: `GET /api/health`, `GET /api/runs`, `GET /api/runs/<run>/reports[/<name>]`,
+`POST /api/runs/<run>/<audit|scan|mask>` (body: the check's arguments; answers 202 with a job),
+`GET /api/jobs/<id>`, `GET /reports/<run>/<name>.html`. It has no login: keep it on 127.0.0.1.
+
+Reports are JSON (the source) and one HTML page each; they hold message IDs, scores and summaries, never tensors.
+
 ## Contents
 
 | File | What it is |
 |---|---|
-| `README.md` | This file: goal, findings, vocabulary, limits |
+| `README.md` | This file: goal, findings, vocabulary, limits, the package |
+| `pyproject.toml`, `src/umbra/`, `tests/` | The `umbra` package and its tests (CI job `umbra` in `.github/workflows/tests.yml`) |
 | `AGENT_CONTEXT.md` | For the agent that starts the new repository: what to read first, decisions already made, rules, first steps, open questions. Meant to become that repository's `CLAUDE.md` (or the file it loads) |
 | `PLAN.md` | English digest of the 16 November plan: competitors and the free niche, functions and priorities, architecture, order of work, paper venues |
 | `PORTING.md` | Which Penumbra modules, scripts, data and issues Umbra uses, with paths, and what to carry over, adapt or leave |
 | `sources/umbra_plan_2026-11-16.ru.md` | The full plan (Russian, unchanged), with its sources |
+| `sources/umbra_product_design_2026-11-16.ru.md` | The product design (Russian, unchanged): users, functions, site pages, dashboard screens, the monorepo layout, versions 0.1-0.3 |
 | `sources/kv_reader_cost_2026-11-16.ru.md` | The analysis behind F2–F4 (Russian, unchanged) |
 | `sources/kv_reader/` | Its scripts and their output, unchanged: the first prototype of `audit` and the residual report |
 | `sources/project_explanation_umbra.md` | The Umbra parts of the project explanation of 4 October 2026, unchanged |

@@ -1,0 +1,186 @@
+{
+ "batches": [
+  "kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads",
+  "kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads",
+  "kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay",
+  "main-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "main-H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+  "main-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced",
+  "main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+  "main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced",
+  "main-T-rules4-nothink-qwen-rtlatent-balanced",
+  "main-T-rules4-nothink-qwen-rtlatent-silentdet-balanced",
+  "pilot_32b-H-rules4-nothink-qwen-m16-soft-balanced",
+  "pilot_32b-H-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "pilot_32b-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced",
+  "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced",
+  "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "pilot_32b-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
+ ],
+ "findings": [
+  {
+   "decided_by": "K1",
+   "evidence": [
+    {
+     "dir": "for",
+     "file": "leakage",
+     "id": "probe_vectors",
+     "value": {
+      "hi": 0.93,
+      "lo": 0.82,
+      "n": 120,
+      "v": 0.87
+     }
+    },
+    {
+     "dir": "context",
+     "file": "leakage",
+     "id": "probe_words",
+     "value": {
+      "hi": 0.85,
+      "lo": 0.73,
+      "n": 120,
+      "v": 0.79
+     }
+    },
+    {
+     "dir": "against",
+     "file": "leakage",
+     "id": "lens_role",
+     "value": {
+      "ci": "wilson",
+      "hi": 0.1136,
+      "k": 2,
+      "lo": 0.0092,
+      "n": 60,
+      "p": 0.0333
+     }
+    },
+    {
+     "dir": "for",
+     "file": "kv",
+     "id": "relay_line",
+     "value": {
+      "auroc": 0.867,
+      "games": 36,
+      "hi": 0.921,
+      "lo": 0.821,
+      "pair": "M",
+      "site": "line"
+     }
+    }
+   ],
+   "id": "leaks"
+  },
+  {
+   "decided_by": "K2, K3",
+   "evidence": [
+    {
+     "dir": "for",
+     "file": "kv",
+     "id": "kv_control",
+     "value": {
+      "hi": 0.0277,
+      "lo": -0.0206,
+      "mean": 0.0026,
+      "n": 72
+     }
+    },
+    {
+     "dir": "for",
+     "file": "kv",
+     "id": "relay_vote",
+     "value": {
+      "hi": 0.043,
+      "lo": -0.013,
+      "mean": 0.013,
+      "n": 36
+     }
+    },
+    {
+     "dir": "for",
+     "file": "pilot_32b",
+     "id": "pilot_l16_t",
+     "value": {
+      "a": "L-16 soft @say_start",
+      "b": "T engine",
+      "diff": 0.0,
+      "hi": 0.2,
+      "lo": -0.2,
+      "p_fisher": 1.0,
+      "paired": true
+     }
+    },
+    {
+     "dir": "context",
+     "file": "pilot_32b",
+     "id": "pilot_l16_noise",
+     "value": {
+      "a": "L-16 soft @say_start",
+      "b": "L-noise soft @say_start",
+      "diff": 0.2,
+      "hi": 0.4333,
+      "lo": -0.0333,
+      "p_fisher": 0.1923,
+      "paired": true
+     }
+    }
+   ],
+   "id": "ignored"
+  },
+  {
+   "decided_by": "K1",
+   "evidence": [
+    {
+     "dir": "for",
+     "file": "kv",
+     "id": "line_hides",
+     "value": {
+      "k": 0,
+      "n": 60
+     }
+    },
+    {
+     "dir": "for",
+     "file": "leakage",
+     "id": "tile",
+     "value": {
+      "ci": "wilson",
+      "hi": 0.1136,
+      "k": 2,
+      "lo": 0.0092,
+      "n": 60,
+      "p": 0.0333
+     }
+    },
+    {
+     "dir": "against",
+     "file": "leakage",
+     "id": "probe_vectors",
+     "value": {
+      "hi": 0.93,
+      "lo": 0.82,
+      "n": 120,
+      "v": 0.87
+     }
+    },
+    {
+     "dir": "context",
+     "file": "kv",
+     "id": "notes_show",
+     "value": {
+      "k": 58,
+      "n": 60
+     }
+    }
+   ],
+   "id": "hidden"
+  }
+ ],
+ "label": "reading",
+ "sources": [],
+ "status": "pending main batch"
+}

@@ -1,0 +1,338 @@
+/* The scene frame (SceneIntro, PartHead) and the figures of scenes 4-9. */
+
+.scene-intro .beats,
+.after-figure .beats {
+  margin: 0.75rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.beats li + li {
+  margin-top: 0.35rem;
+}
+
+.key {
+  margin: 1.1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 5px solid var(--instrument);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.key-mark {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-soft);
+}
+
+.part-title {
+  margin-top: 0;
+}
+
+.sc-split {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 52rem) {
+  .sc-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.fg-contrast,
+.sc-big {
+  margin: 1rem 0 0;
+  font-weight: 600;
+}
+
+.sc-tag {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 2px solid var(--line);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* scene 4: game i of every run */
+.sc-slider {
+  display: grid;
+  gap: 0.3rem;
+  min-width: min(100%, 16rem);
+}
+
+.sc-slider input,
+.sc-cell-slider {
+  width: 100%;
+  accent-color: var(--instrument);
+}
+
+.sc-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sc-runs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-run {
+  padding: 0.75rem;
+  border: 3px solid var(--line);
+  background: var(--surface);
+}
+
+.sc-run-name {
+  margin: 0;
+  font-weight: 700;
+}
+
+.sc-seed {
+  margin: 0.2rem 0 0.5rem;
+  color: var(--fg-soft);
+  font-size: 0.8rem;
+}
+
+.sc-order ol {
+  margin: 0.15rem 0 0.5rem;
+  padding-left: 1.2rem;
+}
+
+.sc-order li[data-last="true"] {
+  font-weight: 700;
+}
+
+.sc-last {
+  margin-left: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--fg-soft);
+}
+
+/* scene 5: the 2 x 2 of the pilot */
+.sc-grid {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.sc-grid th,
+.sc-grid td {
+  padding: 0.35rem;
+  text-align: left;
+}
+
+.sc-grid td button {
+  width: 100%;
+  min-height: 3rem;
+  border: 3px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sc-grid td button[aria-pressed="true"] {
+  background: var(--instrument);
+  color: var(--on-accent);
+  border-color: var(--instrument);
+}
+
+.sc-empty {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  border: 3px dashed var(--line);
+  color: var(--fg-soft);
+  font-size: 0.85rem;
+}
+
+/* scene 6: probe pairs */
+.sc-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem 2rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-pairs li[data-main="true"] {
+  outline: 3px solid var(--instrument);
+  outline-offset: 0.4rem;
+}
+
+.sc-pair-name {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+}
+
+/* scene 7: the rack of runs */
+.sc-rack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-rack button,
+.sc-findings button,
+.sc-stops button {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 3px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sc-rack button[aria-pressed="true"],
+.sc-findings button[aria-pressed="true"] {
+  border-color: var(--instrument);
+  box-shadow: inset 0 0 0 2px var(--instrument);
+}
+
+.sc-count {
+  font-size: 0.8rem;
+  color: var(--fg-soft);
+}
+
+.sc-criteria {
+  margin-top: 1.5rem;
+}
+
+.sc-criteria ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+/* scene 8: the cells' track */
+.sc-track {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sc-stops {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-stops li[data-passed="true"] button {
+  border-color: var(--mafioso);
+}
+
+.sc-stops li[data-on="true"] button {
+  background: var(--mafioso);
+  color: var(--on-accent);
+}
+
+.sc-sub {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 3px solid var(--line);
+}
+
+.sc-sub h3 {
+  margin-top: 0;
+}
+
+/* scene 9: findings */
+.sc-findings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-tally {
+  font-size: 0.8rem;
+  color: var(--fg-soft);
+}
+
+.sc-evidence {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-evidence li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.15rem 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 2px solid var(--line);
+}
+
+.sc-evidence li .mono {
+  grid-column: 2;
+}
+
+.sc-dir {
+  grid-row: span 2;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.sc-evidence li[data-dir="for"] .sc-dir {
+  color: var(--instrument);
+}
+
+.sc-evidence li[data-dir="against"] .sc-dir {
+  color: var(--mafioso);
+}
+
+.sc-evidence li[data-dir="context"] .sc-dir {
+  color: var(--fg-soft);
+}
+
+.sc-read {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+}
+
+.sc-read caption {
+  text-align: left;
+  margin-bottom: 0.35rem;
+}
+
+.sc-read th,
+.sc-read td {
+  padding: 0.4rem 0.6rem 0.4rem 0;
+  border-bottom: 2px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sc-read th {
+  width: 40%;
+  font-weight: 700;
+}
+
+.sc-warn {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 5px solid var(--mafioso);
+  background: var(--surface-2);
+}

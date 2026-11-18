@@ -2,6 +2,7 @@ name: Tests
 
 # The reply parsers, the event log and whole mock games (tests/), then one mock game through the
 # real server (penumbra-table --mock). No model and no GPU: everything runs on the scripted players.
+# The umbra job tests the Umbra package in umbra/ on synthetic twins; it installs without penumbra.
 
 on:
   pull_request:
@@ -35,6 +36,33 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pyproject.toml
+
+      - name: Install
+        run: python -m pip install -e ".[test]"
+
+      - name: Run the tests
+        run: python -m pytest -v
+
+  umbra:
+    name: umbra (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: "3.10"}
+          - {os: windows-latest, python: "3.12"}
+    defaults:
+      run:
+        working-directory: umbra
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: umbra/pyproject.toml
 
       - name: Install
         run: python -m pip install -e ".[test]"
