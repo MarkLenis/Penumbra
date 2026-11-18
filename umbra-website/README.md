@@ -40,6 +40,8 @@ owner of each part for a review.
 | `index.html` | shared | the intro: what the project is; the doors to Penumbra and Umbra |
 | `penumbra.html` | Penumbra | the research: the opening, the four tours, and the nine scenes as blocks |
 | `umbra.html` | Umbra | the product: what it will be (to be done) |
+| `umbra-audit.html` | Umbra | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
+| `umbra-app.html` | Umbra | Umbra's app (version 0.1), the "Umbra Chain v2" design: runs as chains of places, the checks of each place, readers, reports; `umbra serve` or the recorded runs |
 | `question.html` | Penumbra | 1. The question (the game and the private notes) |
 | `channels.html` | Penumbra | 2. Words or thoughts |
 | `model.html` | Penumbra | 3. Model and prompt |
@@ -62,6 +64,51 @@ The html files differ only in `data-page` (which page `src/main.tsx` renders) an
 
 Figure state is kept in the URL hash, so a state has a link: `question.html#step=5` (the game at its sixth event),
 `channels.html#ch=L-full&size=32b`, `model.html#ev=tries`.
+
+## Umbra's audit page
+
+`umbra-audit.html` is the web face of `umbra audit` (code in `src/umbra/`). Start the service, then open the page
+from the dev server:
+
+```
+cd umbra && pip install -e . && umbra synthetic --out runs/syn && umbra serve --runs runs   # http://127.0.0.1:8765
+cd umbra-website && npm run dev                                                           # http://localhost:5173/umbra-audit.html
+```
+
+The page lists the runs of the workspace, starts an audit (a background job on the service) and shows the report;
+`#api=<address>` points it at another port. Without the service it shows `public/data/umbra/audit_kv_line.json`,
+the audit of the KV-line pilot that `umbra audit` wrote (stamped as a record). The service answers pages on localhost
+and 127.0.0.1 only, so the built site on another host shows the record.
+
+## Umbra's app
+
+`umbra-app.html` is Umbra's app, built from the "Umbra Chain v2" design of Claude Design (code in `src/umbra/app/`).
+A run is a chain of places (sender, receiver, next message); a place has a status (reads, not read by this reader,
+not checked; never "safe") and the strongest reader there. Under the chain are the checks of the picked place: Audit,
+Scan, Decode, Compare, Lie (locked), and to protect it Mask, Relay, Verify. Beside the runs: Overview, Readers,
+Reports, Connect, Settings, the message screen of an edge, and the ⌘K palette.
+
+```
+cd umbra && pip install -e . && umbra synthetic --out runs/syn && umbra serve --runs runs   # http://127.0.0.1:8765
+cd umbra-website && npm run dev                                                           # http://localhost:5173/umbra-app.html
+```
+
+On Windows, `umbra-app.cmd [runs folder]` starts both and opens the page: `umbra serve` and the dev server (port
+5173) each in a minimized window, reused when they already answer; closing the two windows stops them. The runs
+folder defaults to `%UMBRA_RUNS%`, else `umbra-runs` next to the checkout.
+
+With the service, the app lists its runs and reports and starts audit, scan and mask as background jobs (Run again,
+Scan the chain, Run mask, New check); the address is in Settings or the hash (`#api=<address>`). Without it, the app
+shows the recorded runs: `kv_line.json` and `certificates.json` (the KV-line pilot, written by `umbra demo` on branch
+`umbra-demo`), `kv_relay.json` (the KV relay's report) and `latent_16.json` (the 32B pilot's L-16 soft cell, copied by
+hand from Penumbra's reports, sources in the file); with the service, the KV relay's record is listed next to the
+workspace's runs (it has no importer yet). Every tab runs on the service: Audit, Scan (with a canary: a planted
+direction, the weakest the reader finds), Decode (every latent message as text, from the recorded lens), Compare
+(the line against the decode), Mask, Relay (the villagers' votes with the latent, with noise and with words only, same
+seeds), Verify (seal, then check every message); Import reads a Penumbra log's latent batches from the page. Lie stays
+locked until its gate test passes. Code layout:
+`model.ts` (runs and places from the reports), `data.ts` (service or record), `context.ts` (state in the hash),
+`ui.tsx` and `chain.css` (the pieces and the tokens), `run/` (the chain and the tabs), `screens/`, `modals/`.
 
 ## The guide and the MCP server
 

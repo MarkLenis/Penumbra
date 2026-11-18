@@ -28,6 +28,14 @@ export function Umbra() {
               </li>
             ))}
           </ul>
+          <p>
+            <a className="btn umbra-back" href="./umbra-app.html">
+              {t.app} →
+            </a>{" "}
+            <a className="btn umbra-back" href="./umbra-audit.html">
+              {t.audit} →
+            </a>
+          </p>
           <a className="btn umbra-back" href={PENUMBRA}>
             ← {t.back}
           </a>

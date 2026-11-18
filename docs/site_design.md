@@ -66,9 +66,11 @@ stay comparable → what the 32B pilot checked → how leakage is measured → t
 Qwen3-32B); on the Penumbra page the Interval sits between the two groups.
 
 **Pages.** The site starts at the intro (`index.html`), with two doors: Penumbra (`penumbra.html`: the opening, the
-four tours, the nine scenes as blocks) and Umbra. Each scene has its own page, `<id>.html`. The pages of the first
-version (`game`, `notebooks`, `prompt`, `first-games`, `latent-lie`, `limits`) are one-line redirects to the scene
-that took their place (`MOVED` in `src/penumbra/scenes.ts`).
+four tours, the nine scenes as blocks) and Umbra (`umbra.html`, which links to Umbra's audit page `umbra-audit.html`,
+the web face of `umbra audit`, and to Umbra's app `umbra-app.html`, the "Umbra Chain v2" design; see
+`umbra-website/README.md`). Each scene has its own page, `<id>.html`. The pages of the first version (`game`,
+`notebooks`, `prompt`, `first-games`, `latent-lie`, `limits`) are one-line redirects to the scene that took their
+place (`MOVED` in `src/penumbra/scenes.ts`).
 
 **For a first-time reader** (checked 2026-11-17 by reading the pages as someone new to the study): the Penumbra page
 says where the study stands before the scenes (`home.sofar`: our reading of the pilots, the main study decides), and
@@ -208,7 +210,8 @@ umbra-website/
                               every html file differs only in data-page and the starting --dusk; vite.config.ts
                               builds every *.html in the folder
   public/data/penumbra/       built by site_data.py, tracked (small)
-  public/data/umbra/          for the JSON set of `umbra demo` (empty so far)
+  public/data/umbra/          Umbra's recorded runs, shown without `umbra serve`: audit_kv_line, kv_line,
+                              certificates (by `umbra demo`), kv_relay, latent_16 (by hand)
   src/
     main.tsx                  fonts and styles; renders the page that <html data-page> names, from the areas'
                               page registries, with the guide's layers on top
@@ -234,9 +237,12 @@ umbra-website/
       blocks/                 Hero, Interval; Block1Game, Block2Notebooks (scene 1), Block5Channels (2), Block3Models,
                               Block4Prompts (3), Setup, Pilot, Leakage, Study, Beyond, Findings (4-9); scenes.css
     umbra/                    the product
-      index.tsx               PAGES (umbra)
+      index.tsx               PAGES (umbra, umbra-audit, umbra-app)
       content/en.json         every word of the Umbra pages
       pages/                  Umbra
+      AuditPage.tsx, AuditView.tsx  the audit page (umbra-audit.html)
+      api.ts, types.ts, bits.tsx, umbra.css  the client of `umbra serve`, the report shapes, small pieces
+      app/                    Umbra's app (umbra-app.html): model, data, context, ui, run/, screens/, modals/
   README.md                   run, rebuild the data, what is built
 penumbra/site/                the guide and the MCP server (section 9): tools.py, routes.py, guard.py, chat.py,
                               mcp_server.py

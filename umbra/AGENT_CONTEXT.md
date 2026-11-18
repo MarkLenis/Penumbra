@@ -1,8 +1,8 @@
 # Agent context for the Umbra repository
 
-Written on 16 November 2026 in the Penumbra repository, for the agent that starts Umbra's own repository. Copy this
-folder there; this file is meant to become that repository's `CLAUDE.md` (or the file it loads). Update it when it
-stops being true.
+Written on 16 November 2026 in the Penumbra repository, for an agent that works on Umbra. Umbra stays in this
+repository as the folder `umbra/` (team decision of 16 November); if it ever moves to a repository of its own, this
+file is meant to become that repository's `CLAUDE.md` (or the file it loads). Update it when it stops being true.
 
 ## The project in five lines
 
@@ -16,11 +16,13 @@ stops being true.
 - Three functions carry the product: **`scan`** (was this message computed in a context with a secret?),
   **`audit`** (what the receiver, the decode and a trained reader each get), **`mask` with a report** (cut or
   re-encode, then say honestly what still leaks).
-- No code exists yet. The plan is `PLAN.md`; what to take from Penumbra is `PORTING.md`.
+- Version 0.1 (offline audit) is being built in `src/umbra/` (see `README.md`, "The package"). The plan is
+  `PLAN.md`, the product design `sources/umbra_product_design_2026-11-16.ru.md`; what to take from Penumbra is
+  `PORTING.md`.
 
 ## Read first, in this order
 
-1. `README.md`: the goal, the ten findings Umbra rests on (F1–F10) with numbers and sources, the vocabulary, and what
+1. `README.md`: the goal, the eleven findings Umbra rests on (F1–F11) with numbers and sources, the vocabulary, and what
    Umbra must not promise.
 2. `PLAN.md`: competitors, the three levels of "lie detection", the sanitisers by feasibility, the architecture,
    functions P0–P2, the order of work, venues for a paper.
@@ -28,7 +30,7 @@ stops being true.
 4. `sources/`: the originals (the full plan and the reader-cost note in Russian, the scratch scripts with their
    output, the Umbra section of the project explanation).
 5. In Penumbra, before touching KV code: `experiments/17_kv_line/README.md` and `FEASIBILITY.md`, the module docstrings
-   of `penumbra/channels/kvcells.py` and `kvline.py`.
+   of `penumbra/channels/kvcells.py` and `kvline.py`. Then `experiments/18_kv_relay/README.md` (the blind courier, F11).
 
 ## Decisions already made
 
@@ -44,6 +46,9 @@ stops being true.
 | Two delivery forms from one code base: a local Docker image (the main form: tensors and secrets stay on the user's machine) and a hosted website. Weights are not in the image | Project explanation, section 3 |
 | The MCP server: built-in chatbot, or a server the user connects from Claude. Still to decide with the lecturers | Project explanation, section 3 |
 | Umbra must not help a model hide from probes; dual use is named in the paper | `PLAN.md` |
+| Umbra lives in the Penumbra repository as the folder `umbra/` with its own package, tests and CI job; `umbra` does not import `penumbra`; Penumbra itself does not move into a subfolder | Team, 16 November 2026 (product design, decision 1) |
+| The backend is one light service (`umbra serve`: API and runtime with one job queue), not Django | Team, 16 November 2026 (product design, decision 2) |
+| Python (package, service, MCP server, CLI) goes in `umbra/`; the frontend goes in `umbra-website/`, Umbra's pages in `umbra-website/src/umbra/` where possible | Team, 17 November 2026 |
 
 ## Rules carried over from Penumbra
 
@@ -93,7 +98,6 @@ These worked in Penumbra (`docs/project_context.md` there has the full set); kee
 - The name of the scan in the product: "secret scan" or "role scan" depends on check 3 (is a gemstone secret readable
   from the line's cells?).
 - The MCP form: built-in chatbot, server for Claude, or both.
-- Django API as in the project explanation, or a lighter service: the plan keeps Django; nothing is built yet.
 - Which paper comes first and how much of Umbra goes into the ICLR workshop paper (due 1 February 2027) versus the
   tool paper (xAI 2027 demo track, 10 April 2027). Check the venues' dates again; they were read on 16 November.
 - Licence and whether the repository is public (needed for JOSS and for a demo paper).
