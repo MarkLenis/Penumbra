@@ -305,7 +305,7 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            audit and scan, masks/ erasure,
                            report/ the residual-leak report and its HTML page, decode.py the recorded logit lens,
                            relay.py the listener with the message and masked, canary.py the scanner's sensitivity,
-                           seal.py the HMAC seal and its check, cli.py the umbra command, service.py the workspace of
+                           seal.py the HMAC seal and its check, demo.py the site's recorded files, cli.py the umbra command, service.py the workspace of
                            runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research: nine scenes, from the question to what the 32B study found so far, #141), Umbra
@@ -412,6 +412,7 @@ umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line
 umbra decode <runs>/<run>; umbra relay <runs>/<run>  # latent runs: the recorded logit lens; the villagers' votes against L-noise and T on the same seeds
 umbra canary <runs>/<run> --text "..."; umbra seal <runs>/<run>; umbra verify <runs>/<run>  # the scanner's sensitivity; HMAC seal and its check
 umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page and app use it)
+umbra demo <runs>/kv_line --relay-report experiments/18_kv_relay/logs/report.md --relay-games data/kv_relay/games.jsonl  # umbra-website/public/data/umbra/: kv_line, certificates, audit_kv_line, kv_relay
 umbra-website\umbra-app.cmd [<runs>]               # Windows: umbra serve and the dev server in two windows, then opens the app
 umbra mcp --runs <runs>                            # Umbra's checks as an MCP server over stdio (claude mcp add umbra -- umbra mcp --runs <runs>)
 ```

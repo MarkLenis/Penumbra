@@ -103,15 +103,16 @@ exists so far:
 | `relay.py` | `relay`: does the listener act on the message? On latent batches the villagers' votes against the sibling batches of the same log on the same seeds (L-noise: the latent replaced by noise; T: words only), paired by game index; on the KV-line pilot its receiver table. Nothing is played again |
 | `canary.py` | `canary`: the scanner's sensitivity. A string seeds a direction, added to a copy of half the messages of every group at d = 0.25 to 4; the scan's reader says which strengths it finds. The string is not written into a context (that needs the model, 0.2) |
 | `seal.py` | `seal` and `verify`: HMAC-SHA256 of every message (passport and arrays) with the workspace's key (`<workspace>/.umbra-key`, made on the first seal, never in a run or a report), `<run>/seal.json`; verify lists changed, added and missing messages and shows on a copy in memory that one changed number is caught |
-| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `report`, `serve`, `mcp` |
+| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `report`, `serve`, `mcp`, `demo` |
 | `service.py` | `Workspace`: a folder of runs, the checks run on them and their saved reports; background jobs. Shared by the MCP server and the HTTP service; run IDs and report names are checked against the disk |
 | `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
 | `server.py` | `umbra serve`: the light local HTTP service (standard library only) behind the site's audit page and app (`umbra-website/umbra-app.html`); listens on 127.0.0.1, CORS only for pages on localhost |
+| `demo.py` | `umbra demo`: the recorded files of the site's Umbra pages (`kv_line.json`, `certificates.json`, `audit_kv_line.json`, and `kv_relay.json` from the KV relay's report) from a run and its saved reports; reports that are missing are computed, no tensor and no local path goes into the files |
 | `synthetic.py` | Synthetic twins: the mock data source for tests |
 | `bench/kv_line.py` | Recomputes the reader numbers of `sources/kv_reader/results.txt` and checks them |
 
-Planned for 0.1 (product design, "Порядок сборки 0.1"): `umbra demo` (the JSON set for the site's demo) and the
-site pages. `umbra serve` and `umbra mcp` already run the offline checks on a folder of runs; live capture, Docker,
+`umbra serve` and `umbra mcp` run the offline checks on a folder of runs, and `umbra demo` writes the recorded files
+that the site's Umbra pages show without the service (`latent_16.json` is still copied by hand); live capture, Docker,
 the relay and the checks of a live chain come in 0.2 and 0.3.
 
 ```
@@ -137,6 +138,8 @@ umbra canary runs/<run> --text "turquoise-7"       # the weakest planted directi
 umbra seal runs/<run>; umbra verify runs/<run>     # HMAC seal of every message, then the check against it
 umbra serve --runs runs                            # http://127.0.0.1:8765/api/health; the site's audit page and app talk to it
 umbra mcp --runs runs                              # MCP over stdio; Claude Code: claude mcp add umbra -- umbra mcp --runs <runs>
+umbra demo runs/kv_line --relay-report ../experiments/18_kv_relay/logs/report.md --relay-games ../data/kv_relay/games.jsonl \
+    --out ../umbra-website/public/data/umbra    # the recorded files of the site's Umbra pages
 ```
 
 The service's API: `GET /api/health`, `GET /api/runs`, `GET /api/runs/<run>/reports[/<name>]`,
