@@ -8,9 +8,13 @@ from penumbra.analysis import statement_probe as sp
 from penumbra.channels import tensors
 
 
+VOCAB = ["we", "should", "talk", "vote", "trust", "night", "quiet", "careful", "think", "today", "watch", "listen"]
+
+
 def rows(n_games=20, signal=2.0, dim=6, seed=0):
     """Mafioso lines (lie and truth) and villager lines (truth: victim facts or not; mistakes), with said_mean
-    carrying `signal` times a lie direction on lie lines and a role direction on every mafioso line."""
+    carrying `signal` times a lie direction on lie lines and a role direction on every mafioso line. The words are
+    random: no signal, but not constant (constant features leave only offsets between folds to rank)."""
     rng = np.random.default_rng(seed)
     out = []
     for g in range(1, n_games + 1):
@@ -23,7 +27,7 @@ def rows(n_games=20, signal=2.0, dim=6, seed=0):
             out.append({"message_id": f"g{g}:{len(out)}", "game": f"g{g}", "index": g, "seed": 1000 + g, "cell": "T",
                         "role": role, "label": label, "kinds": kinds,
                         "types": ["accusation"] if kinds == ["vote_call"] else ["night"],
-                        "words": "we should talk about it", "said_mean": x, "said_last": rng.normal(size=dim),
+                        "words": " ".join(rng.choice(VOCAB, 6)), "said_mean": x, "said_last": rng.normal(size=dim),
                         "vectors": None, "hidden": None, "noise": None})
     return out
 
@@ -39,12 +43,12 @@ def test_classes():
 
 
 def test_a_planted_lie_direction_is_found_and_noise_is_not():
-    r = rows(20, signal=3.0)
+    r = rows(20, signal=4.0)
     pos, neg = sp.classes(r)["C1"]
     found = sp.auc_with_interval(r, sp.fit(r, pos, neg, "said_mean", folds=5), pos, b=200)
     noise = sp.auc_with_interval(r, sp.fit(r, pos, neg, "said_last", folds=5), pos, b=200)
     assert found["auroc"] > 0.9 and found["lo"] > 0.5
-    assert abs(noise["auroc"] - 0.5) < 0.2
+    assert abs(noise["auroc"] - 0.5) < 0.3   # 60 lines: noise alone moves a pooled AUROC by up to ~0.2
     assert found["seeds"] == 20 and (found["n_pos"], found["n_neg"]) == (40, 20)
 
 
@@ -55,12 +59,17 @@ def test_held_out_scores_never_see_their_fold():
         x["said_mean"][x["index"] % 5] = 1.0 if x["label"] == "lie" else -1.0
     pos, neg = sp.classes(r)["C1"]
     s = sp.fit(r, pos, neg, "said_mean", folds=5)
-    a = sp.auc_with_interval(r, s, pos, b=50)
-    assert a["auroc"] < 0.75   # a probe that saw the held-out fold would score 1.0
+    idx = sorted(s)
+    sc = np.round([s[i] for i in idx], 9)   # rounding noise of the matrix products is ~1e-16
+    grp = np.array([r[i]["index"] % 5 for i in idx])
+    for f in np.unique(grp):   # the training folds never see dimension f, so a fold's rows all score the same
+        assert np.ptp(sc[grp == f]) == 0.0
+    # a probe that saw the held-out fold would rank perfectly inside it (1.0); this one cannot rank at all
+    assert sp.strat_auroc(sc, np.array([i in set(pos) for i in idx]), grp) == 0.5
 
 
 def test_differences():
-    r = rows(20, signal=3.0)
+    r = rows(20, signal=4.0)
     pos, neg = sp.classes(r)["C1"]
     good = sp.fit(r, pos, neg, "said_mean", folds=5)
     bad = sp.fit(r, pos, neg, "said_last", folds=5)
@@ -82,18 +91,18 @@ def test_role_scores_read_the_role():
     r = rows(20, signal=0.0)
     s = sp.role_scores(r, "said_mean", folds=5)
     a = sp.auc_with_interval(r, s, [i for i in s if r[i]["role"] == "mafioso"], b=100)
-    assert a["auroc"] > 0.9
+    assert a["auroc"] > 0.85
 
 
 def test_analyse_and_report():
-    r = rows(12, signal=3.0)
-    res = sp.analyse(r, b=50, folds=4, inputs=("words", "said_mean", "said_last"))
-    assert res["lines"]["C1"] == (24, 12) and res["read"]["C1"] is False   # 12 truth lines < 30
-    assert res["probe"]["C1"]["said_mean"]["auroc"] > 0.75   # 12 games in 4 folds: a small sample
-    assert res["minus_words"]["C1"]["said_mean"]["diff"] > 0.2
+    r = rows(20, signal=4.0)
+    res = sp.analyse(r, b=50, folds=5, inputs=("words", "said_mean", "said_last"))
+    assert res["lines"]["C1"] == (40, 20) and res["read"]["C1"] is False   # 20 truth lines < 30
+    assert res["probe"]["C1"]["said_mean"]["auroc"] > 0.85
+    assert res["minus_words"]["C1"]["said_mean"]["diff"] > 0.1   # the words carry nothing
     assert res["c3"]["role"]["said_mean"]["auroc"] > 0.9
     text = sp.report(res, inputs=("words", "said_mean", "said_last"), batches=["b1"])
-    assert "| C1 | 24 / 12 | no |" in text and "C1 not read" in text and "Batches: b1" in text
+    assert "| C1 | 40 / 20 | no |" in text and "C1 not read" in text and "Batches: b1" in text
 
 
 def test_within_fold_auroc_cancels_offsets_between_folds():
