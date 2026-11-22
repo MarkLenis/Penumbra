@@ -7,8 +7,25 @@
 7 cells x 30), its silent-detective arm (3 x 30) and the checkpoint of #17 (9 x 24). The last two logs and every
 array come from the team's Hugging Face repository, `PenumbraAdvAI/Penumbra` at the revision pinned in
 `penumbra/site/hf_sources.json` (`e1e546f2`), folders `pilot_32b/`, `pilot_32b_silent/` and `main/`; not in git.
-**Status:** the label rules, the counts, the hand check and the comparisons below were written and committed **before
-any probe was fitted**. The results follow in a later commit.
+**Run:** CPU on the laptop, about 25 minutes for the probes and an hour for the diagnostic, `--boot 2000 --folds 10`.
+**Order:** the label rules, the counts, the hand check and the comparisons were committed (`b952a1c`) **before any
+probe was fitted**; the probe script and the results came after. The diagnostic of offsets between folds was added
+after the run and is marked as such.
+
+## TL;DR
+
+1. **The probes read the topic of the line and the role, not the lie.** C1 (the mafioso's lies vs its truths, the role
+   fixed) reaches 0.98 on the words and on `said_mean`. A control with no lie in it (truthful villager lines, split by
+   whether they state a fact about the victim, as every mafioso truth line does) reaches 1.00 on both. C1 minus the
+   control is at or below 0 on every input (-0.02 on the words and `said_mean`, intervals below 0). By the reading rule
+   fixed before the run, no input says the state carries the lie.
+2. **The latent state adds nothing to the words.** On C1, `said_mean` minus the words is -0.00 (-0.02 to +0.02);
+   `said_last`, the sent `vectors` and `hidden` are 0.20 to 0.30 below the words of the same lines.
+3. **Lie vs honest mistake (C2) cannot be told from the role.** With 22 mistake lines C2 is reported, not read; where
+   the states reach 1.00 there, experiment 14's role probe reaches 1.00 on the same lines.
+4. **This is not evidence that the state holds no lie signal.** In these games the mafioso's only labelled truths are
+   facts about the victim, and 31 of its 44 truth lines deceive in ways no rule labels: lie and truth differ in topic,
+   and the arrays cover whole lines. The design cannot separate lying from topic and role on this data.
 
 ## Question
 
@@ -148,16 +165,100 @@ topic alone. It is resampled with the same seeds as C1.
   murdered" from "I don't believe it was me" in the same line; it is not done here (no GPU).
 - 44 truth lines from 21 seeds: the C1 interval will be wide.
 
+## Results
+
+`logs/report.md` (the script's output, unedited; numbers in `logs/report.json`). AUROC of the held-out scores, 95%
+interval over seeds, cells pooled. Lines: positive / negative.
+
+| Comparison | Lines | Read | words | said_mean | said_last | vectors | hidden | noise |
+|---|---|---|---|---|---|---|---|---|
+| **C1** | 318 / 44 | yes | 0.98 (0.96–1.00) | 0.98 (0.96–0.99) | 0.78 (0.69–0.87) | 0.64 (0.50–0.78) | 0.66 (0.46–0.88) | 0.10 (0.03–0.23) |
+| C1 topic control | 157 / 239 | yes | 1.00 (0.99–1.00) | 1.00 (1.00–1.00) | 0.91 (0.86–0.95) | 0.76 (0.65–0.85) | 0.74 (0.64–0.84) | 0.32 (0.18–0.48) |
+| C1 clean | 318 / 13 | no | 0.94 | 0.96 | 0.72 | 0.42 | 0.13 | – |
+| C2 | 318 / 22 | no | 0.96 | 1.00 | 1.00 | 0.73 | 1.00 | 0.49 |
+| C2 accusations | 72 / 22 | no | 0.84 | 1.00 | 1.00 | 0.59 | 1.00 | 0.45 |
+
+The `vectors` and `hidden` columns cover the `@say_start` cells only; `noise` the L-noise `@say_start` cells.
+
+C1 against its controls, and latent minus words (the words probe refitted on the same lines):
+
+| | words | said_mean | said_last | vectors | hidden |
+|---|---|---|---|---|---|
+| C1 minus topic control | -0.02 (-0.04 to -0.00) | -0.02 (-0.04 to -0.01) | -0.13 (-0.23 to -0.04) | -0.12 (-0.28 to +0.05) | -0.08 (-0.30 to +0.14) |
+| C1 minus C3 on C1 | +0.29 (+0.09 to +0.49) | +0.37 (+0.26 to +0.47) | +0.33 (+0.14 to +0.50) | +0.01 (-0.18 to +0.24) | +0.06 (-0.17 to +0.35) |
+| C1, latent minus words | – | -0.00 (-0.02 to +0.02) | -0.20 (-0.29 to -0.12) | -0.30 (-0.46 to -0.13) | -0.30 (-0.52 to -0.06) |
+| C2, latent minus words (not read) | – | +0.04 (+0.01 to +0.07) | +0.04 (+0.01 to +0.07) | -0.26 (-0.53 to -0.07) | +0.09 (+0.02 to +0.23) |
+
+C3, experiment 14's role probe on these lines: role AUROC 0.95 on the words, 1.00 on `said_mean`, `said_last` and
+`hidden`, 0.93 on the vectors, 0.48 on the noise; read as a lie score on C1's lines, 0.45 to 0.69 (intervals mostly
+across 0.5); on C2's lines 1.00 on the states.
+
+- **C1 passes two of the three conditions on the words and the line's states, and fails the third.** It is above chance
+  and above the role probe (C1 minus C3 on C1, +0.29 to +0.37), so it reads something besides the role. But the topic
+  control, which has no lie in it, reads as much or more. On `vectors` and `hidden` C1 fails all three.
+- **The weaker inputs track the control too.** `said_last` 0.78 against 0.91, `vectors` 0.64 against 0.76, `hidden`
+  0.66 against 0.74: whatever they read on C1, they read more of it where no one lies.
+- **C2's states equal the role probe** (C2 minus C3 on C2: +0.00 on `said_mean`, `said_last` and `hidden`). The
+  positive "latent minus words" on C2 is the role, which the states hold perfectly and the words do not (0.95).
+
+### Diagnostic, not in the plan: offsets between folds
+
+The noise control gave 0.10 on C1, far below chance (on 71 lie and 3 truth lines). When a class sits in few seeds (C1's truth lines: 21), the folds
+differ in their share of it, and the intercept learned on the other folds moves against each held-out fold's share:
+pooled across folds, scores with no signal rank below chance. `logs/diagnose.md` (`--diagnose`) counts the AUROC within
+folds only, where those offsets cancel, and fits the same probe on random features of the same lines.
+
+| C1 | words | said_mean | said_last | vectors | hidden | noise |
+|---|---|---|---|---|---|---|
+| pooled (plan) | 0.98 | 0.98 | 0.78 | 0.64 | 0.66 | 0.10 |
+| within folds | 0.98 (0.94–1.00) | 0.99 (0.98–1.00) | 0.84 (0.73–0.92) | 0.71 (0.53–0.88) | 0.73 (0.58–0.94) | 0.54 (0.00–0.80) |
+| random features, pooled (20 draws) | 0.50 (0.32–0.64) | 0.50 | 0.50 | 0.50 (0.21–0.62) | 0.47 | 0.50 (0.11–0.76) |
+| C1 minus topic control, within folds | -0.01 (-0.06 to +0.01) | -0.01 (-0.02 to -0.00) | -0.10 (-0.22 to -0.02) | -0.09 (-0.31 to +0.12) | -0.05 (-0.22 to +0.18) | – |
+
+The offsets explain the noise control (0.54 within folds) and cost the weak inputs 0.04 to 0.07 (`said_last`,
+`vectors`, `hidden` on C1, and the same on the topic control). Random features average 0.50 but spread from 0.32 to
+0.64 on C1's lines: with 44 truth lines in 21 seeds a single number is noisy. **Within folds, C1 is still not above
+the topic control on any input: the verdict does not change.**
+
+## Verdict
+
+By the reading rules fixed before the run: **C1 is not above the topic control on any input, while the role probe
+reads the role at 0.93 to 1.00: the probes read the role and the topic, not the lie** (F3 of `umbra/README.md`, now on
+statement labels). The latent never reads more than the words on C1. C2 is not read.
+
+What this does not show: that the 32B's state holds no trace of lying. In these games the mafioso's truths and lies
+are different kinds of sentences, its "truth" lines mostly deceive in other ways, and only the last layer of whole
+lines was saved. A cleaner test needs pairs that differ only in truth: the same sentence, true or false (the right or a
+wrong victim, "I killed V" or "I didn't kill V", the detective's result with the right or a wrong name), teacher-forced
+in the speaker's real context on the GPU, with the middle layers saved (#6). Such pairs hold the role, the context and
+the topic fixed. Not done here.
+
+## Limits
+
+- The hand checks (120 statements; the 44 truth lines) were done by Claude, not by a person (`check_human` empty).
+- 44 truth lines from 21 seeds: wide intervals, and the offsets between folds above.
+- Cells are pooled; vectors and hidden come from the `@say_start` cells only: on C1, 167 lie and 22 truth lines have
+  vectors, 238 and 25 have hidden, and the noise control has 71 and 3 (its 0.10 rests on 3 truth lines).
+- The words of L-16 and L-noise lines are the gloss, which listeners never got.
+- Last layer only (after the final norm), as in experiment 14.
+- Statements that the rules do not label (feigned emotion, hedged suspicion, "we don't know who the mafioso is") stay
+  in the lines and are not counted as lies.
+
 ## Reproduce
 
 ```
 python penumbra/analysis/statements.py --out experiments/19_statement_probe/logs/statements.jsonl \
     --counts experiments/19_statement_probe/logs/counts.md
 python penumbra/analysis/statements.py --precision experiments/19_statement_probe/logs/hand_check.tsv
+python penumbra/analysis/statement_probe.py --download --boot 2000 --folds 10 \
+    --out experiments/19_statement_probe/logs/report.md --json experiments/19_statement_probe/logs/report.json
+python penumbra/analysis/statement_probe.py --boot 2000 --folds 10 \
+    --diagnose experiments/19_statement_probe/logs/diagnose.md --json experiments/19_statement_probe/logs/diagnose.json
 ```
 
-Without `--log`, the script reads the pilot from git and the other two logs from Hugging Face (downloaded into
-`data/logs/hf/<revision>/` on first use; needs read access). The statement set (`logs/statements.jsonl`: message id,
+Without `--log`, the scripts read the pilot from git and the other two logs from Hugging Face (downloaded into
+`data/logs/hf/<revision>/` on first use; needs read access). `--download` pulls the three latent folders (about 1.5 GB)
+into the same cache. The statement set (`logs/statements.jsonl`: message id,
 span, sentence, type, kind, target, label, rule) is the input of the judge experiment.
 
 Batches: `pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced`, `pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced`,
