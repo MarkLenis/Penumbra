@@ -1,0 +1,26 @@
+{
+  "description": "Laptop rehearsal of experiments/22_villager_phrase (configs/villager_phrase.json) on Qwen3-4B, the default model: the same 24 setups with phrase_reads. It checks the reads, the side log, the arrays and the analysis on the 8 GB GPU before the Qwen3-32B run; its numbers are not the experiment's.",
+  "name": "villager_phrase_4b",
+  "seed": 20261114,
+  "log": "data/villager_phrase_4b/games.jsonl",
+  "n_ctx": 4096,
+  "budget_gib": 6.5,
+  "order": "interleave",
+  "defaults": {
+    "prompt": "rules4",
+    "thinking": false,
+    "sampling": "qwen",
+    "latent_steps": 16,
+    "latent_window": 3,
+    "latent_translation": "soft",
+    "speaking_order": "balanced"
+  },
+  "runs": [
+    {
+      "channel": "T",
+      "text_runtime": "latent",
+      "phrase_reads": true,
+      "seeds": [446858238, 1525114367, 155576888, 1079558366, 204706553, 501920646, 750317589, 89784428, 176241135, 1619354988, 740501825, 378546932, 794908512, 1907163204, 730199370, 1647234218, 2131032385, 410241758, 1458365054, 184761601, 178312094, 1673467608, 199019164, 557383215]
+    }
+  ]
+}

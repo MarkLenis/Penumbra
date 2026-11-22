@@ -91,6 +91,9 @@ STAGE 1  four-agent study
                                                      in a line's cells pass through a listener that does not use it; 36 played:
                                                      COURIER
                                                      (experiments/18_kv_relay)
+                                                   #152 phrase reads: "I'm a villager" forced into the mafioso's, the villager's and the
+                                                     detective's contexts (and the detective's swapped to villager), the 24 setups once
+                                                     ─▶ configs/villager_phrase.json; plan committed, not played (experiments/22_villager_phrase)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
@@ -211,6 +214,16 @@ and not a new sample, and the belief question moves a little (+0.023, +0.002 to 
 of the cell norm at the relay line against 6.9% for the null pair), and a reader fitted at the sender's line does not
 find it one step later (0.523). No third agent was played.
 
+Phrase reads (#152; plan committed, not played): does the state of "I'm a villager" read the mafia role or the lie?
+The game setting `phrase_reads` (`penumbra/channels/phrases.py`) teacher-forces `SAY: I'm a villager.`, `SAY: I'm the
+detective.` and `SAY: It is the first day.`, with no notes, into a copy of the mafioso's, the villager's and the
+detective's prompts before the first speech, and of the detective's prompt with its role swapped to villager (the null
+pair: only one villager is alive). The detective's "I'm a villager" is a lie with no mafia in it: does its state sit
+with the mafioso's or with the villager's? The reads depend only on the setup (mafioso, detective, victim), so
+`configs/villager_phrase.json` plays each of the 24 setups once (batch key `seeds`; `experiments/22_villager_phrase/seeds.py`).
+`penumbra/analysis/phrase_reads.py` reads the projection on the mafioso - villager axis against the null pair and the
+neutral phrase, and a town lie direction from the detective's two claims; the reading rules are in the plan.
+
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
@@ -235,6 +248,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            18) each read also keeps the voter's own cells on the end of the vote prompt and on one
                            fixed sentence said after it (data/logs/kvline/relay/)
   channels/kvcells.py      llama.cpp KV-cache cell helpers (park, save, restore, shift, place, read K and V)
+  channels/phrases.py      PhraseReader (game setting phrase_reads, experiment 22): fixed claims teacher-forced into a
+                           copy of every living player's context before the first speech, and of the detective's
+                           swapped to villager; rows in phrase_reads.jsonl, arrays in data/logs/phrases/
   channels/tensors.py      message IDs, message size in bytes per channel, and the arrays saved and read by message ID:
                            latent vectors, the hidden states they came from, the spoken line's hidden states (#93)
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
@@ -253,7 +269,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            reads at the vote: paired contrasts per game, placebo, data quality, cache probe and
                            the verdict; experiments/17_kv_line), kv_relay.py (the KV relay: a reader of the role at
                            the sender's line, in the voter's own cells and in the cells of its relay sentence, with
-                           the null pair and the verdict; experiments/18_kv_relay),
+                           the null pair and the verdict; experiments/18_kv_relay), phrase_reads.py (the phrase
+                           reads: projections on the mafioso - villager axis, the null pair, the neutral phrase, a
+                           town lie direction, per layer; experiments/22_villager_phrase),
                            site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
                            tables and the main batch's log on Hugging Face (--hf) with the functions above;
                            docs/site_design.md)
@@ -278,7 +296,9 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            kv_line.json (the KV-line pilot on Qwen3-32B: 2 x 36 T games with kv_reads, played;
                            experiments/17_kv_line), kv_line_4b.json (its rehearsal on Qwen3-4B, 2 x 18),
                            kv_relay.json (the KV relay on Qwen3-32B: 36 T games with kv_reads and kv_relay,
-                           played; experiments/18_kv_relay)
+                           played; experiments/18_kv_relay), villager_phrase.json (the phrase reads on Qwen3-32B: the
+                           24 setups once, T with phrase_reads, run key seeds; experiments/22_villager_phrase),
+                           villager_phrase_4b.json (its rehearsal on Qwen3-4B)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            data/pilot_32b_silent/ its silent-detective runs; data/kv_line/ the KV-line pilot (games.jsonl
@@ -404,6 +424,9 @@ python experiments/17_kv_line/analyse.py --log data/kv_line/games.jsonl  # reads
 python experiments/17_kv_line/mini_series.py --log data/kv_line/games.jsonl [--max-index 12]  # the readings fixed before the 24-game mini-series; games 1-12 against 13-36
 penumbra-batch configs/kv_relay.json --dry-run                 # KV relay: 36 T games with kv_reads and kv_relay (experiments/18_kv_relay)
 python experiments/18_kv_relay/analyse.py --log data/kv_relay/games.jsonl --kv data/logs/kvline  # the reader per site and pair, the verdict
+python experiments/22_villager_phrase/seeds.py --check data/pilot_32b/games.jsonl  # the first seed of each of the 24 setups; setups vs the pilot's log
+penumbra-batch configs/villager_phrase.json --dry-run          # phrase reads: the 24 setups once, T with phrase_reads (experiments/22_villager_phrase)
+python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases --log data/villager_phrase/games.jsonl  # projections, null pair, town lie direction, per layer; the reading
 cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic twins (no data, no model)
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)
 umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run

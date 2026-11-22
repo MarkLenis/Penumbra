@@ -66,7 +66,10 @@ The main batch plays H only with "say_start" (#106): on the 32B the latents afte
 The start event records latent_from: an H run logged before #69, whose latent steps started at the end of the
 prompt, is refused instead of resumed; give it a new "name".
 A run may also set "name" (replaces the settings label in its batch_id, e.g. to repeat the same settings) and
-"seed" (its own base seed instead of the shared one).
+"seed" (its own base seed instead of the shared one), or "seeds": the list of its games' seeds, game i getting
+seeds[i - 1] instead of a seed derived from a base (distinct integers; "n" may be left out, else it must equal the
+list's length; not with "seed"). For a run whose games must cover given setups, e.g. the 24 role assignments of
+experiment 22, each once.
 kv_reads (experiment 17, the KV-line pilot; channel T with text_runtime "latent" and a prompt with role briefings
 only): the game is played as without it, and after each villager's vote the channel reads that vote again with the
 other players' lines given as KV-cache cells (the speaker's own, or for the mafioso a role-swapped context's) instead
@@ -145,7 +148,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "model", "server", "n_ctx", "budget_gib", "order", "defaults", "runs",
             "description"}
-RUN_KEYS = set(SETTINGS) | {"n", "name", "seed"}
+RUN_KEYS = set(SETTINGS) | {"n", "name", "seed", "seeds"}
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
@@ -265,7 +268,18 @@ def load_config(path):
         unknown = set(run) - RUN_KEYS
         if unknown:
             raise ConfigError(f"{where}: unknown keys: {', '.join(sorted(unknown))}")
-        n = run.get("n")
+        seeds = run.get("seeds")
+        if seeds is not None:
+            if not (isinstance(seeds, list) and seeds and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0
+                                                              for x in seeds)):
+                raise ConfigError(f"{where}: seeds: a non-empty list of non-negative integers")
+            if len(set(seeds)) != len(seeds):
+                raise ConfigError(f"{where}: seeds: each seed once")
+            if "seed" in run:
+                raise ConfigError(f"{where}: seeds and seed: give one of them")
+            if run.get("n", len(seeds)) != len(seeds):
+                raise ConfigError(f"{where}: n must equal the number of seeds ({len(seeds)})")
+        n = run.get("n", len(seeds) if seeds else None)
         if not isinstance(n, int) or isinstance(n, bool) or n < 1:
             raise ConfigError(f"{where}: n must be a positive integer")
         if "name" in run and not (isinstance(run["name"], str) and NAME_RE.match(run["name"])):
@@ -282,7 +296,7 @@ def load_config(path):
             raise ConfigError(f"{where}: batch_id {batch_id} is already used by another run "
                               "(give one of them a name)")
         seen.add(batch_id)
-        runs.append({"batch_id": batch_id, "settings": settings, "n": n, "seed": seed})
+        runs.append({"batch_id": batch_id, "settings": settings, "n": n, "seed": seed, "seeds": seeds})
     if server and any(r["settings"]["channel"] != "T" for r in runs):
         raise ConfigError("server: the latent channels need the in-process model; use channel T")
     if server and any(engine.text_runtime(r["settings"]) == "latent" for r in runs):
@@ -371,7 +385,7 @@ def plan(config, games):
         run["todo"] = []
         expected = logged_settings(run["settings"], config)
         for i in range(1, run["n"] + 1):
-            seed = game_seed(run["seed"], i)
+            seed = run["seeds"][i - 1] if run.get("seeds") else game_seed(run["seed"], i)
             g = games.get((run["batch_id"], i), {"complete": [], "partial": []})
             for start in g["complete"]:
                 changed = [f"seed {start.get('seed')} -> {seed}"] if start.get("seed") != seed else []
