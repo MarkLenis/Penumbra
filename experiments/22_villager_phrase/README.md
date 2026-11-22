@@ -102,13 +102,17 @@ What each reading would mean (from the issue):
 
 ## Steps
 
-1. The rehearsal on Qwen3-4B on the laptop: `configs/villager_phrase_4b.json`, the 24 setups. It checks the reads, the
-   side log (`same_tokens` in every check row), the arrays and this analysis on the 8 GB GPU; its numbers are not the
-   experiment's and do not change the rules above. Needs `pip install -e ".[runtime]"` (llama-cpp-python with CUDA).
-2. `python -m pytest -m gpu` and a 2-game smoke check of `configs/villager_phrase.json` on the 32B (Colab,
-   `experiments/13_pilot_32b/cloud.ipynb`, `--games 2 --log <scratch>`).
-3. The 24 games on the 32B; the log, `phrase_reads.jsonl` and `data/logs/phrases/` kept on the team's Hugging Face
-   repository (folder `villager_phrase/`).
+1. Optional: the rehearsal on Qwen3-4B on the laptop, `configs/villager_phrase_4b.json`, the 24 setups (needs
+   `pip install -e ".[runtime]"`, llama-cpp-python with CUDA, not installed on the laptop). Decision of 22 November: the
+   32B is played on Colab directly; the gpu tests and the smoke run of step 2 check the reads on the real model
+   instead. A rehearsal's numbers would not be the experiment's and would not change the rules above.
+2. On a Colab A100, `experiments/13_pilot_32b/cloud.ipynb` with `CONFIG = "configs/villager_phrase.json"`,
+   `BRANCH = "152-villager-phrase"`, `JUDGE = False` (no mafioso lines are judged here), `SMOKE_GAMES = 2`,
+   `GPU_TESTS = True`: the gpu tests on the 32B, the phrase-read tests among them (they must pass, the notebook stops
+   otherwise), then a 2-game smoke run into a scratch log.
+3. The 24 games on the 32B, in the same notebook. Step 9 pushes the log and `phrase_reads.jsonl` to the branch
+   `run-villager_phrase` and packs `data/logs/phrases/` into `phrases-villager_phrase.tar.gz` on Google Drive; the
+   arrays then go to the team's Hugging Face repository (folder `villager_phrase/`).
 4. The report: the analysis' output, the verdict, the limits.
 
 ## Known before the run

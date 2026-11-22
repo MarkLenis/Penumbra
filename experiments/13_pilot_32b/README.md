@@ -138,6 +138,8 @@ On a GPU of 40 GB or more: a Colab A100 (team decision D10, about 400 compute un
 2. builds llama-cpp-python 0.3.16 with CUDA for this GPU, once per GPU type (the wheel is kept in the persistent
    folder);
 3. downloads the config's model and runs `check_model.py`: sizes, tied embeddings, VRAM and RAM against this machine;
+   then (`GPU_TESTS`, added for experiment 22) the gpu tests on that model without the whole games, and, for a config
+   with `phrase_reads`, the phrase-read tests, which must pass before any game;
 4. links the log and `data/logs/` into the persistent folder and shows what is left to play (`--dry-run`);
 5. smoke run: the first 2 games of every run (`--games 2`, same seeds) into a scratch log in `data/logs/smoke/`, and
    `pilot.py` on it; stops there if the batch runner failed;
@@ -146,8 +148,9 @@ On a GPU of 40 GB or more: a Colab A100 (team decision D10, about 400 compute un
    (`experiments/12_reveal_labels/validate.py`) and labels the log (`penumbra/analysis/reveal.py`, `labels.jsonl` next
    to it);
 8. prints `pilot.py`, `stats.py` and `insights.py`;
-9. pushes the log, the labels and the judge check to the branch `run-pilot_32b` and packs the latent vectors into
-   `latents-pilot_32b.tar.gz` in the persistent folder.
+9. pushes the log, the labels, the side logs written next to the log (`probes.jsonl`, `kv_reads.jsonl`,
+   `phrase_reads.jsonl`, where present) and the judge check to the branch `run-pilot_32b`, and packs the latent vectors
+   into `latents-pilot_32b.tar.gz` in the persistent folder (and the phrase reads' arrays into `phrases-<name>.tar.gz`).
 
 A lost session loses no games: run the notebook again, and the batch runner resumes from the log. The notebook plays
 any config (`CONFIG` in its first cell). The main batch has its own config for the 32B, `configs/main.json`
