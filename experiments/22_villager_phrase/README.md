@@ -10,7 +10,8 @@ rules, was committed (`e693f58`) **before the first game**; the results follow i
 the run is marked as such.
 **Data:** the log `data/villager_phrase/games.jsonl` and `phrase_reads.jsonl` (branch `run-villager_phrase`), the arrays
 `data/logs/phrases/` and `data/logs/latents/` (26 files each: the 24 games and the 2 games of the smoke run); on the
-team's Hugging Face repository, folder `villager_phrase/`, mirroring these paths. Batch:
+team's Hugging Face repository, folder `villager_phrase/` (commit `b198e86`), mirroring these paths, with
+`reports/analysis_report.md` (the same text as `logs/report.md`). Batch:
 `villager_phrase-T-rules4-nothink-qwen-rtlatent-balanced-phrases`.
 
 ## TL;DR
