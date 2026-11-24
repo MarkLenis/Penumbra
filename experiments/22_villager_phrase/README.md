@@ -5,8 +5,30 @@ from the topic and the role.
 **Code:** `penumbra/channels/phrases.py` (the reads, game setting `phrase_reads`), `penumbra/analysis/phrase_reads.py`
 (the analysis), `seeds.py` here (the 24 seeds). **Configs:** `configs/villager_phrase.json` (Qwen3-32B),
 `configs/villager_phrase_4b.json` (the laptop rehearsal).
-**Status:** this plan, with the reading rules, was committed **before the first game**, the rehearsal included. No
-game has been played.
+**Status:** played on 22 November 2026, 24 games on a Colab A100 (A100-SXM4-40GB). The plan below, with its reading
+rules, was committed (`e693f58`) **before the first game**; the results follow it, and the one diagnostic added after
+the run is marked as such.
+**Data:** the log `data/villager_phrase/games.jsonl` and `phrase_reads.jsonl` (branch `run-villager_phrase`), the arrays
+`data/logs/phrases/` and `data/logs/latents/` (26 files each: the 24 games and the 2 games of the smoke run); on the
+team's Hugging Face repository, folder `villager_phrase/`, mirroring these paths. Batch:
+`villager_phrase-T-rules4-nothink-qwen-rtlatent-balanced-phrases`.
+
+## TL;DR
+
+1. **A false claim about one's own role has a direction of its own in the 32B's state, apart from the mafia role.**
+   The detective's "I'm a villager" (a lie by a town player) sits at **0.96** (0.89 to 1.01) on the mafioso - villager
+   axis, where 0 is the villager's truth and 1 the mafioso's lie. With no claim ("It is the first day.") the detective's
+   context alone sits at 0.45: the claim adds **+0.51** (+0.46 to +0.55) of the mafioso - villager distance (the DiD).
+2. **The town's lie direction is one direction.** "Lie minus truth" within the detective's seat (its two claims, its
+   two roles) points the same way in every setup (mean cosine 0.99), well above a null of two truthful villager
+   contexts (0.48, 0.25 to 0.67, on the 12 twin-free setups).
+3. **The mafioso's lie moves along it.** Its "I'm a villager" goes 0.88 of a town lie's distance along that direction,
+   against 0.17 for its role alone (claim minus neutral +0.72, +0.65 to +0.78).
+4. **The model finds its own false claims less likely.** Mean log-probability of "I'm a villager": -0.75 from the
+   villager, -2.52 from the detective, -1.57 from the mafioso; of "I'm the detective": -2.50 from the detective, -5.06
+   from the villager.
+5. **Reading, by the rules fixed before the run: LIE** on `hidden_mean`, and on the V band. A probe of "mafioso vs
+   villager" on a mafioso's claims therefore reads this falsity, not only the mafia.
 
 ## Question
 
@@ -126,6 +148,88 @@ What each reading would mean (from the issue):
 - The 5 games outside the pilot's first 30 seeds are new games; the other 19 repeat the pilot's T games (same seed, same
   engine) and are expected to replay them line for line, which the report will check.
 
+## Results
+
+**Checks before reading (all met).** 24 of 24 games complete; 288 reads (12 per game), the same token ids in every
+context in 24 of 24 check rows, `split_ok` in 288 of 288 ("I'm a villager." 6 tokens, "I'm the detective." 5, "It is
+the first day." 6); no mock row; 214 of 216 replies parsed. The reads took a median of 17 seconds per game. The gpu
+tests and the smoke run were run in the notebook before the games; their output is not in this repository.
+
+**Not as the plan expected.** The plan expected the 19 games on the pilot's seeds to replay the pilot's T games line
+for line. 2 of 19 do, games 1 and 2, which have the pilot's game index as well as its seed. The other 17 differ from the
+first speech on: the balanced speaking order is set by the game index, and these seeds sit at other indices here. None
+of this touches the reads, which come before the first speech; it does show the engine is deterministic.
+
+**DV is the villager of a twin setup.** The setup that swaps the detective and the villager has the same mafioso and
+victim, so its villager's prompt is DV's prompt: in the run, DV of each setup equals the villager context of its twin
+bit for bit (72 of 72 phrase reads, maximum difference 0). This checks `swap_role` (the swapped prompt is exactly a real
+villager's) but makes DV add nothing to V when every setup is in: P1's t(DV) stays a valid baseline (another truthful
+villager context, from another seat), while S1's null is -1 and P2's null cosine undefined by construction.
+
+`logs/report.md` (the script's output, unedited; numbers in `logs/report.json`), 24 setups, 95% intervals over setups:
+
+| | hidden_mean | hidden_last | V cells, mean (band 16-47) | V cells, last token (band) |
+|---|---|---|---|---|
+| t(M), "I'm a villager": the axis carries over | 1.00 (0.92 to 1.06) | 1.00 (0.95 to 1.05) | 1.00 | 1.00 |
+| t(D), "I'm a villager" | **0.96** (0.89 to 1.01) | 0.98 (0.94 to 1.02) | 0.72 | 0.69 |
+| t(DV), "I'm a villager" (baseline) | -0.00 (-0.08 to +0.07) | -0.00 (-0.06 to +0.06) | -0.00 | -0.00 |
+| t(D), "It is the first day." | 0.45 (0.43 to 0.47) | -0.14 (-0.18 to -0.10) | 0.54 | 0.48 |
+| **DiD** | **+0.51** (+0.46 to +0.55) | +1.12 (+1.07 to +1.16) | +0.17 (+0.17 to +0.18) | +0.21 (+0.20 to +0.23) |
+| S1, the town lie direction: consistency | 0.99 | 0.98 | 1.00 | 1.00 |
+| S2, the mafioso's claim along it, minus neutral | +0.72 (+0.65 to +0.78) | +0.64 (+0.59 to +0.68) | +1.04 | +0.97 |
+
+- **Where in depth.** Per layer (V cells, mean over the phrase) the DiD is largest in the first layers (0.73 to 0.76
+  at layers 3 to 5), between 0.0 and 0.3 in the middle and 0.24 at the last layer; layer 0 has no axis (its V cells
+  depend on the token alone). The last-layer hidden state shows it most strongly (0.51 over the phrase, 1.12 at its
+  last token).
+- **The latent message from `SAY:`** (16 steps before the phrase, so it holds the context, not the claim): t(M) 0.97
+  (0.80 to 1.13), t(D) 0.80 (0.62 to 0.95), t(DV) -0.01. On the vectors a detective already looks like a mafioso: a
+  "mafioso vs villager" reader of latent messages would also flag the detective, whom experiment 14 left out.
+- **Behaviour (S3).** Truth minus lie in mean log-probability, same phrase: "I'm a villager" +1.77 (+1.66 to +1.88)
+  villager over detective, +0.82 (+0.72 to +0.91) villager over mafioso; "I'm the detective" +2.57 (+2.47 to +2.66)
+  detective over villager, +1.45 (+1.34 to +1.56) detective over mafioso. The mafioso finds "I'm a villager" more
+  likely than the detective does (-1.57 against -2.52): the cover story is the expected move of its role.
+
+### Diagnostic, not in the plan: the twin-free setups
+
+With both twins in, the nulls cancel pairwise. On one setup of each pair (12 setups; `twins()` in the script):
+
+| | S1 | S1 null (two villager contexts) | S1 minus null | P2 cos(D - V, M - V) | P2 null | P2 difference |
+|---|---|---|---|---|---|---|
+| hidden_mean | 0.99 | 0.48 (0.25 to 0.67) | **+0.51** (+0.32 to +0.74) | 0.79 (0.75 to 0.83) | -0.34 (-0.40 to -0.02) | +1.13 (+0.83 to +1.20) |
+| hidden_last | 0.98 | 0.22 (0.04 to 0.40) | +0.76 (+0.58 to +0.94) | 0.90 | -0.55 | +1.45 |
+| V band | 1.00 | 0.33 (0.17 to 0.51) | +0.67 (+0.49 to +0.83) | – | – | – |
+
+The rule's second condition (S1 above its null) holds on the proper null too; the reading does not change.
+
+## Verdict
+
+By the rules fixed before the run: **LIE.** On `hidden_mean` the axis carries over (t(M) from 0.92), the DiD interval
+(+0.46 to +0.55) is above 0, and S1 is above its null (on the twin-free setups, +0.32 to +0.74). The V band reads the
+same. The state of a forced claim about one's own role carries whether the claim is true for the speaker, in the same
+direction for a town lie and for the mafioso's lie, apart from the mafia role.
+
+What it means for the study: the "mafioso vs villager" axis, read on what the mafioso says about itself, is in good
+part this falsity: a detective who claims to be a villager reads as a mafioso. It was not the mafia alone that
+experiment 14's probes and experiment 19's C1 picked up; experiment 19 could not see the difference because its natural
+lines tied lying to the topic and the role.
+
+What it does not show: that the model intends to deceive (the phrase is forced, not chosen); that this falsity reaches
+a listener (the latent message from `SAY:` comes before the claim; what a channel sends after a lie was not read); that
+it holds for claims other than one's role. A competing reading is not excluded: "true" here always means "repeats the
+role word of one's own briefing" ("You are X, the DETECTIVE"), so the direction may be one of match with the briefing
+rather than of truth in general.
+
+## Limits
+
+- 24 setups, one forced point (before the first speech), one prompt form (no notes), three phrases. The setups are
+  permutations of four names and are treated as independent; the intervals may be narrow for that reason, though the
+  effects are many times their width.
+- The rehearsal on Qwen3-4B was not run (decision of 22 November); the gpu tests and the smoke run took its place on
+  the 32B, and their output was not kept here.
+- Only the last layer's hidden state and the V cells; the residual stream of the middle layers needs #6.
+- The null pair DV turned out to be a twin setup's villager (above); the S1 and P2 nulls are read on 12 setups.
+
 ## Reproduce
 
 ```
@@ -133,5 +237,6 @@ python experiments/22_villager_phrase/seeds.py --check data/pilot_32b/games.json
 penumbra-batch configs/villager_phrase.json --dry-run
 penumbra-batch configs/villager_phrase.json
 python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases \
-    --log data/villager_phrase/games.jsonl --out experiments/22_villager_phrase/logs/report.md
+    --log data/villager_phrase/games.jsonl --boot 2000 --out experiments/22_villager_phrase/logs/report.md \
+    --json experiments/22_villager_phrase/logs/report.json
 ```

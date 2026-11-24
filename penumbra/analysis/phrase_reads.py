@@ -114,7 +114,8 @@ def load_units(reads, arrays_dir, log=None):
         if acc:
             units.append({"key": key, "games": gids, "x": {k: np.mean(v, 0) for k, v in acc.items()},
                           "vec": {k: np.mean(v, 0) for k, v in vec.items()},
-                          "logprob": {k: float(np.mean(v)) for k, v in lp.items()}})
+                          "logprob": {k: float(np.mean(v)) for k, v in lp.items()},
+                          "speakers": {r["context"]: r["speaker"] for r in by[gids[0]]}})
     return units, sorted(batches)
 
 
@@ -154,6 +155,13 @@ def boot_fn(fn, n, b=BOOT, seed=0):
     vals = np.sort([x for x in vals if x is not None and np.isfinite(x)])
     return {"value": float(fn(np.arange(n))), "lo": float(vals[round(0.025 * (len(vals) - 1))]),
             "hi": float(vals[round(0.975 * (len(vals) - 1))])}
+
+
+def nanmean(x):
+    """The mean of the finite values, nan when there are none (layer 0's V cells depend on the token alone: no axis)."""
+    x = np.asarray(x, dtype=float)
+    x = x[np.isfinite(x)]
+    return float(x.mean()) if len(x) else float("nan")
 
 
 def cos(a, b):
@@ -236,7 +244,7 @@ def analyse(units, b=BOOT, inputs=INPUTS):
             layers = [per_unit(units, inp, k) for k in range(n)]
             mid = band(n)
             banded = {k: np.mean([layers[j][k] for j in mid], axis=0) for k in SUMMARY}
-            out[inp] = {"layers": [{k: float(np.nanmean(layers[j][k])) for k in SUMMARY} for j in range(n)],
+            out[inp] = {"layers": [{k: nanmean(layers[j][k]) for k in SUMMARY} for j in range(n)],
                         "band": summarise(banded, b), "band_layers": [mid[0], mid[-1]]}
         else:
             out[inp] = {"summary": summarise(per_unit(units, inp), b), "cosines": cosines(units, inp, b=b)}
@@ -247,6 +255,7 @@ def analyse(units, b=BOOT, inputs=INPUTS):
         out["vectors"]["d_minus_dv"] = boot_mean(t[D] - t[DV], b)
     out["logprob"] = logprobs(units, b)
     out["n_units"] = len(units)
+    out["twins"] = twins(units, b, tuple(i for i in ("hidden_mean", "hidden_last", "v_mean") if i in inputs))
     return out
 
 
@@ -263,6 +272,47 @@ def logprobs(units, b=BOOT):
                             "detective claim: D - M (mafia lie)": (D, M, "detective"),
                             "detective claim: D - DV (same seat)": (D, DV, "detective")}.items():
         out[name] = boot_mean(lp(t, p) - lp(f, p), b)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- twins (not in the plan)
+
+def twin_free(units):
+    """One unit of each pair of twins, or None without setup keys. Two setups that swap the detective and the villager
+    are twins: DV of one is the other's villager context, the same prompt (found on the 32B run: equal bit for bit).
+    With both in, DV adds nothing to V, and the nulls of S1 and P2 cancel pairwise: S1's null is -1 and P2's null
+    cosine undefined by construction. Kept: the first of each pair in key order."""
+    if not units or not all(isinstance(u["key"], tuple) and "speakers" in u for u in units):
+        return None
+    keep, seen = [], set()
+    for u in sorted(units, key=lambda u: u["key"]):
+        if u["key"] in seen:
+            continue
+        m, _, victim = u["key"]
+        seen |= {u["key"], (m, u["speakers"].get(V), victim)}
+        keep.append(u)
+    return keep
+
+
+def twins(units, b=BOOT, inputs=("hidden_mean", "hidden_last", "v_mean")):
+    """S1, its null and P2 on the twin-free units: {"n", input: {s1, s1_null, s1_minus_null, cosines}}; for v_mean the
+    band means of S1 and its null (no P2). None without setup keys or with fewer than 3 twin-free units."""
+    sub = twin_free(units)
+    if not sub or len(sub) < 3:
+        return None
+    out = {"n": len(sub)}
+    for inp in inputs:
+        if (M, "villager", inp) not in sub[0]["x"]:
+            continue
+        if inp in LAYERED:
+            mid = band(n_layers(sub, inp))
+            per = [per_unit(sub, inp, k) for k in mid]
+            s = {k: np.mean([p[k] for p in per], axis=0) for k in ("s1", "s1_null", "s1_minus_null")}
+            out[inp] = {k: boot_mean(s[k], b) for k in s}
+        else:
+            s = per_unit(sub, inp)
+            out[inp] = {k: boot_mean(s[k], b) for k in ("s1", "s1_null", "s1_minus_null")}
+            out[inp]["cosines"] = cosines(sub, inp, b=b)
     return out
 
 
@@ -329,6 +379,19 @@ def report(res, batches=()):
             L.append(f"| {c} | " + " | ".join(fm(res["logprob"][f"{c}/{p}"]) for p in ph.PHRASES) + " |")
         L += ["", "| Truth minus lie | |", "|---|---|"]
         L += [f"| {k} | {fm(v)} |" for k, v in res["logprob"].items() if ":" in k]
+    tw = res.get("twins")
+    if tw:
+        L += ["", "## Diagnostic, not in the plan: twin-free setups", "",
+              f"Setups that swap the detective and the villager are twins: DV of one is the other's villager context. With "
+              f"both in, the nulls of S1 and P2 cancel pairwise (S1's null is -1, P2's null cosine undefined). Here one "
+              f"setup of each pair, {tw['n']} setups.", "",
+              "| | S1 | S1 null | S1 minus null | P2 cos(D - V, M - V) | P2 null | P2 difference |", "|---|---|---|---|---|---|---|"]
+        for c in ("hidden_mean", "hidden_last", "v_mean"):
+            if c in tw:
+                q = tw[c].get("cosines")
+                p2 = [fm(q[k], "value") for k in ("cos", "null", "diff")] if q else ["–"] * 3
+                L.append(f"| {c}{' (band)' if c in LAYERED else ''} | {fm(tw[c]['s1'])} | {fm(tw[c]['s1_null'])} | "
+                         f"{fm(tw[c]['s1_minus_null'])} | " + " | ".join(p2) + " |")
     L += ["", f"**Reading (hidden_mean): {verdict(res)}.** V band: {verdict(res, 'v_mean')}."]
     if batches:
         L += ["", "Batches: " + ", ".join(batches)]

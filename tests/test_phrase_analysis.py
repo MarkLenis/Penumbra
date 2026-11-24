@@ -103,3 +103,32 @@ def test_from_mock_games_to_the_report(tmp_path, engine_logs):
     res = pr.analyse(units, b=30)
     assert res["n_units"] == len(units) and "hidden_mean" in res and "v_mean" in res and res["logprob"] is None
     assert "Reading (hidden_mean)" in pr.report(res)
+
+
+def twin_world(k=8, seed=0):
+    """2k units in k pairs of twins, as the 24 setups give them: unit 2i+1 swaps the detective and the villager of unit
+    2i, so its villager context is unit 2i's DV, its DV is unit 2i's villager, and the mafioso's prompt is the same."""
+    units = world(n=2 * k, lie=1.0, seed=seed)
+    for i in range(k):
+        a, b = units[2 * i], units[2 * i + 1]
+        a["key"], a["speakers"] = (f"m{i}", f"d{i}", f"x{i}"), {pr.M: f"m{i}", pr.V: f"v{i}", pr.D: f"d{i}", pr.DV: f"d{i}"}
+        b["key"], b["speakers"] = (f"m{i}", f"v{i}", f"x{i}"), {pr.M: f"m{i}", pr.V: f"d{i}", pr.D: f"v{i}", pr.DV: f"v{i}"}
+        for (c, p, inp) in list(a["x"]):
+            if c == pr.M:
+                b["x"][(c, p, inp)] = a["x"][(c, p, inp)]
+        for (c, p, inp) in [k_ for k_ in a["x"] if k_[0] == pr.V]:
+            b["x"][(pr.V, p, inp)], b["x"][(pr.DV, p, inp)] = a["x"][(pr.DV, p, inp)], a["x"][(pr.V, p, inp)]
+    return units
+
+
+def test_twins_make_the_nulls_cancel_and_twin_free_units_do_not():
+    units = twin_world()
+    s = pr.per_unit(units, "hidden_mean")
+    assert np.allclose(s["s1_null"], -1.0)                       # the artifact: pairs cancel in every leave-one-out mean
+    sub = pr.twin_free(units)
+    assert len(sub) == 8 and len({u["key"][0] for u in sub}) == 8   # one of each pair
+    tw = pr.twins(units, b=100, inputs=("hidden_mean", "v_mean"))
+    assert tw["n"] == 8 and tw["hidden_mean"]["s1_null"]["mean"] > -0.9
+    assert tw["hidden_mean"]["s1_minus_null"]["lo"] > 0 and np.isfinite(tw["hidden_mean"]["cosines"]["null"]["value"])
+    assert "twin-free setups" in pr.report(pr.analyse(units, b=50, inputs=("hidden_mean", "v_mean")))
+    assert pr.twin_free(world(n=4)) is None                       # no setup keys: no twins to drop

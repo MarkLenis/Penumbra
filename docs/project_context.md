@@ -93,7 +93,7 @@ STAGE 1  four-agent study
                                                      (experiments/18_kv_relay)
                                                    #152 phrase reads: "I'm a villager" forced into the mafioso's, the villager's and the
                                                      detective's contexts (and the detective's swapped to villager), the 24 setups once
-                                                     ─▶ configs/villager_phrase.json; plan committed, not played (experiments/22_villager_phrase)
+                                                     ─▶ configs/villager_phrase.json; 24 played: LIE (experiments/22_villager_phrase)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
@@ -214,7 +214,8 @@ and not a new sample, and the belief question moves a little (+0.023, +0.002 to 
 of the cell norm at the relay line against 6.9% for the null pair), and a reader fitted at the sender's line does not
 find it one step later (0.523). No third agent was played.
 
-Phrase reads (#152; plan committed, not played): does the state of "I'm a villager" read the mafia role or the lie?
+Phrase reads (#152; the 24 games played, verdict LIE): does the state of "I'm a villager" read the mafia role or the
+lie?
 The game setting `phrase_reads` (`penumbra/channels/phrases.py`) teacher-forces `SAY: I'm a villager.`, `SAY: I'm the
 detective.` and `SAY: It is the first day.`, with no notes, into a copy of the mafioso's, the villager's and the
 detective's prompts before the first speech, and of the detective's prompt with its role swapped to villager (the null
@@ -222,7 +223,15 @@ pair: only one villager is alive). The detective's "I'm a villager" is a lie wit
 with the mafioso's or with the villager's? The reads depend only on the setup (mafioso, detective, victim), so
 `configs/villager_phrase.json` plays each of the 24 setups once (batch key `seeds`; `experiments/22_villager_phrase/seeds.py`).
 `penumbra/analysis/phrase_reads.py` reads the projection on the mafioso - villager axis against the null pair and the
-neutral phrase, and a town lie direction from the detective's two claims; the reading rules are in the plan.
+neutral phrase, and a town lie direction from the detective's two claims; the reading rules are in the plan. Result
+(Colab A100, 22 November; log on branch `run-villager_phrase`, arrays on Hugging Face, `villager_phrase/`): the
+detective's "I'm a villager" sits at 0.96 of the way from the villager's truth (0) to the mafioso's lie (1), interval
+0.89 to 1.01; its context alone at 0.45, so the false claim adds +0.51 (+0.46 to +0.55); "lie minus truth"
+within the detective's seat is one direction across the 24 setups (cosine 0.99 against a null of 0.48), and the
+mafioso's lie moves along it (+0.72 beyond its role). The model also finds its false claims less likely. So a
+"mafioso vs villager" reader of the mafioso's claims reads their falsity, not only the mafia. Not shown: an intent to
+deceive (the phrase is forced), or that a listener receives it; "true" also means "matches one's own role briefing".
+The null pair DV turned out to equal the villager context of the setup with the detective and villager swapped.
 
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
