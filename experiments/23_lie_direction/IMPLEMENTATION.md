@@ -6,6 +6,10 @@ decision of 25 November: experiment 23 goes into the same PR). Issues: #156 (A),
 
 Before anything: `git pull`, `python -m pytest -q` green (877 or more passed).
 
+**State, 25 November:** section 1 (part C's engine change) and sections 2 to 4 (parts A and B: `lie_direction.py`, its
+tests, the runs, the results in `README.md`) are done. Left: the Colab run of part C (section 1, "The run"), its upload
+to Hugging Face, and section 5 (part C's analysis, `part_c` in `lie_direction.py`, not written yet).
+
 ## 0. Data: where each input is
 
 | Input | Where | How to get it here |

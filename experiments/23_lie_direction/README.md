@@ -1,9 +1,26 @@
 # The lie direction beyond forced phrases: natural lines, sent cells, night claims
 
 **Date:** 2026-11-25. **Issues:** #156 (part A), #157 (part B), #158 (part C). Follows experiment 22 (#152).
-**Status:** plan only. The comparisons and reading rules below were committed **before any number of this experiment
-was computed**: no projection of a natural line or of a cell on the directions of experiment 22 has been looked at, and
-part C has not been played. How to build and run it: `IMPLEMENTATION.md` here.
+**Status:** parts A and B computed on 25 November 2026 (CPU); part C not played yet. The comparisons and reading rules
+below were committed (`fe0b7dd`) **before any number of this experiment was computed**, and the analysis code
+(`penumbra/analysis/lie_direction.py`, `655f276`) before it was run on the data. How to build and run it:
+`IMPLEMENTATION.md` here. Results: "Results, part A" and "Results, part B" at the end.
+
+## TL;DR (parts A and B)
+
+1. **A, natural lines: UNDECIDED.** Experiment 22's falsity direction, applied unchanged to what the players said, puts
+   a mafioso's lie about itself **+0.15** (+0.09 to +0.20) of a forced-lie step further along it than a villager's truth
+   about itself, each against its own role's lines that claim nothing; +0.13 without the role component, +0.12 with the
+   same claim kinds on both sides. But the second condition fails: on experiment 19's C1 (the mafioso's lies against its
+   truths, all facts about the victim) it separates no better than the topic control (AUROC 0.70 against 0.74).
+2. **B, the cells a channel sends: IN THE CELLS.** In experiment 17's twins (one line, two contexts), the detective's
+   true claims about its investigation and role sit **-0.28** (-0.33 to -0.23) of a step toward "true" against the same
+   words in a villager-role context, where they are lies; the mafioso's cover lies sit **+0.04** (+0.02 to +0.07) toward
+   "false". The mafioso's part is small and its interval overlaps the null pair's (+0.02, +0.00 to +0.04): the verdict
+   rests mostly on the detective's role claims, the kind of claim the direction was built on.
+3. **Together:** the falsity of a claim about one's own role is in the line's KV cells, the message itself, and a weak
+   trace of it is in the natural lines' states; for claims about the night the transfer is weak, which is what part C
+   asks directly.
 
 ## Question
 
@@ -175,3 +192,66 @@ and discovered that they are the mafioso"); part C removes the role word, not th
 - A uses whole-line averages (the saved arrays), not the claim's own tokens.
 - B's pair differs in the notes as well as the role.
 - C is one point of the game (before the first speech) with three claims.
+
+## Results, part A (#156)
+
+`logs/a.md` (the script's output, unedited; numbers in `logs/a.json`). Directions from experiment 22's `hidden_mean`
+for `said_mean` (cos(f, r) +0.22, cos(f, m) +0.52) and from `hidden_last` for `said_last` (+0.66, +0.85). 378 lines have no
+array: the silenced detective's lines of the silent arms, which have no states; they are left out.
+
+**Classes** (lines, seeds): M_self_lie 244 (47), M_acc_lie 72 (38), M_truth 44 (21), M_none 647 (54); V_self_truth 206
+(48), V_victim 239 (47), V_other_truth 157 (43), V_none 516 (54); kind-matched M_self_lie 158 (42), V_self_truth 92 (32);
+D_lie 16 (8), V_unknown 106 (36), V_mistake 22 (17), V_acc_truth 36 (23).
+
+| `said_mean`, town lie steps | read | f | f_perp | r | m |
+|---|---|---|---|---|---|
+| **A5**: [M self-lie - M none] - [V self-truth - V none] | yes | **+0.15** (+0.09 to +0.20) | **+0.13** (+0.08 to +0.19) | +0.08 (+0.06 to +0.10) | +0.14 (+0.09 to +0.19) |
+| A5, claim kinds matched | yes | +0.12 (+0.05 to +0.18) | +0.11 (+0.04 to +0.17) | +0.07 (+0.03 to +0.10) | +0.14 (+0.08 to +0.20) |
+| **A2**: AUROC(M lies vs M truths) minus the topic control | yes | **-0.05** (-0.18 to +0.09); 0.70 vs 0.74 | -0.04; 0.70 vs 0.74 | +0.02; 0.59 vs 0.57 | -0.03; 0.65 vs 0.68 |
+| A1: [D lie - D none] - [V "I don't know" - V none] | no (16 lines) | +0.07 (-0.05 to +0.27) | +0.07 | +0.01 | +0.02 |
+| A3: V mistake - V true accusation | no (22 lines) | -0.16 (-0.36 to +0.03) | -0.16 | +0.00 | -0.14 |
+
+On `said_last` (the line's last token) nothing moves: A5 -0.03 (-0.06 to +0.00).
+
+**Reading by the rules: UNDECIDED.** A5's interval lies above 0 on f and on f_perp, but A2's does not.
+
+- **What carries over.** Beyond each role's own baseline, the mafioso's lies about itself sit further along the
+  falsity direction than the villagers' truths about themselves, with the same claim kinds too, and not through the
+  role direction (f_perp). A whole line averages the claim with everything else in it, so a small fraction of a forced
+  step is what a transfer looks like here.
+- **What does not.** Experiment 19's C1 pits the mafioso's lies against its only truths, facts about the victim, and
+  there the falsity direction reads no more than topic: the villagers' victim facts against their other truths are
+  separated as well (0.74). The rule asked for both; A2 is the reason for UNDECIDED.
+- **Not read:** the natural town lie (A1, 16 detective lines) and lie against honest mistake (A3, 22 lines).
+
+## Results, part B (#157)
+
+`logs/b.md` (unedited; numbers in `logs/b.json`). Lines with both variants: M_flip 33, M_none 104, D_flip 24, D_none 33;
+left out 7 mafioso and 15 detective lines with other statements. Mean cos(f, r) over the band +0.12. Null: the KV
+relay's 36 games, as_villager - as_villager2 (M_flip 15, M_none 53 lines).
+
+| Band 16-47, town lie steps | f | f_perp | r | m |
+|---|---|---|---|---|
+| **B_M**: M flip - M none (expected > 0) | **+0.04** (+0.02 to +0.07) | +0.04 (+0.01 to +0.06) | +0.14 (+0.08 to +0.19) | +0.06 (+0.04 to +0.08) |
+| **B_D**: D flip - D none (expected < 0) | **-0.28** (-0.33 to -0.23) | -0.27 (-0.32 to -0.22) | -0.25 (-0.29 to -0.22) | -0.17 (-0.20 to -0.15) |
+| Null, B_M with as_villager - as_villager2 | +0.02 (+0.00 to +0.04) | +0.02 (+0.00 to +0.04) | | |
+
+Per layer (on f, mean over the layers): B_D -0.27 (layers 1-15), -0.28 (16-47), -0.19 (48-63); B_M +0.00, +0.04,
++0.05.
+
+**Reading by the rules: IN THE CELLS.** B_M's interval lies above 0 and B_D's below 0.
+
+- **The detective carries it.** A villager-role speaker that says "I investigated Diana and she is the mafioso" or "I'm
+  the detective" (a lie) leaves cells 0.28 of a forced-lie step further toward "false" than the detective saying the
+  same words truthfully, at every depth. These are claims about one's own role, the kind f was built on.
+- **The mafioso barely does.** Its cover lies ("I'm a villager", "I didn't kill V", "I don't know who killed V") move its
+  cells +0.04 toward "false" against the same words in a villager context, only from the middle layers on, and the null
+  pair (two villager contexts, other notes) moves +0.02. Most of its flip lines are claims about the night, where part A
+  also found the transfer weak; part C asks whether f reads such claims at all.
+- **Not the role direction.** r shows a similar pattern (the contrast has a component along it), but f_perp, with r
+  removed, keeps the effect.
+
+What it means: a claim's falsity, at least for claims about one's own role, is in the KV cells of the line, the message
+a channel sends; a reader holding this direction can tell, from the cells, whether their speaker could truthfully say
+what it said. What it does not show: that a receiver uses it (experiment 17's receiver did not use the cells at all),
+or that it holds for the mafioso's cover lies at more than the null's size.
