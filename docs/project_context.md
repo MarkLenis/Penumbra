@@ -94,6 +94,9 @@ STAGE 1  four-agent study
                                                    #152 phrase reads: "I'm a villager" forced into the mafioso's, the villager's and the
                                                      detective's contexts (and the detective's swapped to villager), the 24 setups once
                                                      ─▶ configs/villager_phrase.json; 24 played: LIE (experiments/22_villager_phrase)
+                                                   #152 ─▶ #156 A: the falsity direction on the natural lines of #149 (CPU) · #157 B: on the
+                                                     KV cells a channel sends, experiment 17's twins (CPU) · #158 C: night claims with no
+                                                     role word (configs/lie_claims.json, GPU); plan committed, nothing computed (experiments/23_lie_direction)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
