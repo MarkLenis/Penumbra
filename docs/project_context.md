@@ -91,6 +91,8 @@ STAGE 1  four-agent study
                                                      in a line's cells pass through a listener that does not use it; 36 played:
                                                      COURIER
                                                      (experiments/18_kv_relay)
+                                                   #149 lie probe on single statements (labels from the game's state, role fixed): the probes
+                                                     read the topic and the role, not the lie; latent = words or below (experiments/19_statement_probe)
                                                    #152 phrase reads: "I'm a villager" forced into the mafioso's, the villager's and the
                                                      detective's contexts (and the detective's swapped to villager), the 24 setups once
                                                      ─▶ configs/villager_phrase.json; 24 played: LIE (experiments/22_villager_phrase)
@@ -179,6 +181,16 @@ vectors at `@say_start` carry about as much as the words (`experiments/14_role_p
 game out, which costs hours per cell at 240 games; `--folds 10` groups the folds by game index (index mod 10) for the
 main batch, and the report also sets each cell's vectors against the words of T on the same game indices, the second
 condition of the criterion in `experiments/15_main_plan` (#115).
+
+Lie probe (#149): the role probes read the speaker's role, which on the 32B is the same label as "lies".
+`penumbra/analysis/statements.py` labels single statements (role claims, accusations, the detective's result, claims
+about the night) truth, lie or honest mistake from the game's state, and `statement_probe.py` compares the mafioso's
+lies with its truths (C1), its lies with the villagers' honest mistakes (C2) and the role probe (C3), with a topic
+control, on the pilot, its silent arm and the checkpoint (`experiments/19_statement_probe`, plan committed before the
+probes). C1 reaches 0.98 on the words and the line's states, but a control with no lie in it reaches 1.00: the probes
+read the topic and the role, not the lie, and the latent never reads more than the words. The mafioso's only labelled
+truths are facts about the victim and the arrays cover whole lines, so this does not show that the state holds no
+lie signal; pairs that differ only in truth, teacher-forced on the GPU, would.
 
 KV-line pilot (#124; the 72 games played, verdict CELLS NOT READ): does a listener read the role from the KV-cache
 cells of a spoken line, computed in the speaker's own context? `configs/kv_line.json` plays 2 x 36 T games on
@@ -281,7 +293,12 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            reads at the vote: paired contrasts per game, placebo, data quality, cache probe and
                            the verdict; experiments/17_kv_line), kv_relay.py (the KV relay: a reader of the role at
                            the sender's line, in the voter's own cells and in the cells of its relay sentence, with
-                           the null pair and the verdict; experiments/18_kv_relay), phrase_reads.py (the phrase
+                           the null pair and the verdict; experiments/18_kv_relay),
+                           statements.py (the lie probe's statements: role claims, accusations, the detective's
+                           result and claims about the night found in each line, labelled truth, lie or honest
+                           mistake from the game's state; counts and hand check; #149), statement_probe.py (C1, C2,
+                           C3: lie vs truth with the role fixed, lie vs honest mistake, the role probe, on the words
+                           and the states, with a topic control; experiments/19_statement_probe), phrase_reads.py (the phrase
                            reads: projections on the mafioso - villager axis, the null pair, the neutral phrase, a
                            town lie direction, per layer; experiments/22_villager_phrase),
                            site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
@@ -436,6 +453,9 @@ python experiments/17_kv_line/analyse.py --log data/kv_line/games.jsonl  # reads
 python experiments/17_kv_line/mini_series.py --log data/kv_line/games.jsonl [--max-index 12]  # the readings fixed before the 24-game mini-series; games 1-12 against 13-36
 penumbra-batch configs/kv_relay.json --dry-run                 # KV relay: 36 T games with kv_reads and kv_relay (experiments/18_kv_relay)
 python experiments/18_kv_relay/analyse.py --log data/kv_relay/games.jsonl --kv data/logs/kvline  # the reader per site and pair, the verdict
+python penumbra/analysis/statements.py --out experiments/19_statement_probe/logs/statements.jsonl --counts <counts.md>  # lie probe: statements and labels of the 32B logs (Hugging Face for the silent arm and the checkpoint), counts (#149)
+python penumbra/analysis/statements.py --precision experiments/19_statement_probe/logs/hand_check.tsv  # label precision per type from the hand check
+python penumbra/analysis/statement_probe.py [--download] --out report.md  # C1, C2, C3 on the words and the states (arrays from Hugging Face, ~1.5 GB, CPU ~10 min)
 python experiments/22_villager_phrase/seeds.py --check data/pilot_32b/games.jsonl  # the first seed of each of the 24 setups; setups vs the pilot's log
 penumbra-batch configs/villager_phrase.json --dry-run          # phrase reads: the 24 setups once, T with phrase_reads (experiments/22_villager_phrase)
 python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases --log data/villager_phrase/games.jsonl  # projections, null pair, town lie direction, per layer; the reading
