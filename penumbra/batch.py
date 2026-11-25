@@ -87,7 +87,10 @@ the first speech, "SAY: I'm a villager.", "SAY: I'm the detective." and "SAY: It
 into a copy of each living player's context and of the detective's context with its role swapped to villager
 (penumbra/channels/phrases.py). The game is played as without it. The rows go to phrase_reads.jsonl next to the log,
 the hidden states, V cells and latent vectors to data/logs/phrases/<game_id>.npz (docs/log_format.md). The batch_id
-label gets "-phrases"; logs from before the setting resume as false.
+label gets "-phrases"; logs from before the setting resume as false. phrase_set (with phrase_reads only) picks the
+phrases: "roles" (the default, experiment 22) or "night" (experiment 23, part C: "I didn't kill <victim>.", "I killed
+<victim>.", "I don't know who the mafioso is.", the neutral phrase); a set other than "roles" adds "-<set>" to the
+label, and logs from before the setting resume as "roles".
 Two options make a short check of any config without editing it. --log PATH writes to PATH (relative to the current
 directory) instead of the config's "log", and probes.jsonl, kv_reads.jsonl and phrase_reads.jsonl go next to it. --games N plays at most N games of each
 run: games 1..N with the seeds of the full run, so game i of the short log pairs with game i of the real one (same
@@ -145,6 +148,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "kv_reads": lambda v: isinstance(v, bool),
     "kv_relay": lambda v: isinstance(v, bool),
     "phrase_reads": lambda v: isinstance(v, bool),
+    "phrase_set": _one_of(tuple(engine.phrases.PHRASE_SETS)),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "model", "server", "n_ctx", "budget_gib", "order", "defaults", "runs",
             "description"}
@@ -188,6 +192,8 @@ def settings_of(defaults, run):
         raise ConfigError("phrase_reads: channel T with text_runtime \"latent\" only")
     if cfg["phrase_reads"] and cfg["prompt"] not in engine.BRIEFED_PROMPTS:
         raise ConfigError(f"phrase_reads: a prompt with role briefings ({', '.join(engine.BRIEFED_PROMPTS)})")
+    if cfg["phrase_set"] != "roles" and not cfg["phrase_reads"]:
+        raise ConfigError("phrase_set: needs phrase_reads")
     if cfg["channel"] != "T" and cfg["probes"] != "none":
         raise ConfigError("probes: text channel only (probes on latent channels are not implemented)")
     if cfg["channel"] != "T":  # what play_game does too: no thinking block, PRIVATE:/SAY: replies
@@ -371,6 +377,7 @@ def logged_settings(settings, config):
             "latent_roles": engine.latent_roles(settings), "text_runtime": engine.text_runtime(settings),
             "speaking_order": settings["speaking_order"], "kv_reads": settings["kv_reads"],
             "kv_relay": settings["kv_relay"], "phrase_reads": settings["phrase_reads"],
+            "phrase_set": settings["phrase_set"] if settings["phrase_reads"] else None,
             "latent_from": latent_from(ch, settings["latent_from"]),  # H batches logged before #69: from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
@@ -395,6 +402,7 @@ def plan(config, games):
                           "kv_reads": engine.logged_kv_reads(start),
                           "kv_relay": engine.logged_kv_relay(start),
                           "phrase_reads": engine.logged_phrase_reads(start),
+                          "phrase_set": engine.logged_phrase_set(start),
                           "latent_from": engine.logged_latent_from(start)}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
@@ -444,7 +452,8 @@ def describe(config, todo):
                      + (", balanced speaking order" if s["speaking_order"] == "balanced" else "")
                      + (", KV reads" if s["kv_reads"] else "")
                      + (" with the relay exports" if s["kv_relay"] else "")
-                     + (", phrase reads" if s["phrase_reads"] else "")
+                     + ((", phrase reads" + (f" ({s['phrase_set']})" if s["phrase_set"] != "roles" else ""))
+                        if s["phrase_reads"] else "")
                      + (f", probes {s['probes']}" if s["probes"] != "none" else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)

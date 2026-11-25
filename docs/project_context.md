@@ -327,7 +327,8 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            kv_relay.json (the KV relay on Qwen3-32B: 36 T games with kv_reads and kv_relay,
                            played; experiments/18_kv_relay), villager_phrase.json (the phrase reads on Qwen3-32B: the
                            24 setups once, T with phrase_reads, run key seeds; experiments/22_villager_phrase),
-                           villager_phrase_4b.json (its rehearsal on Qwen3-4B)
+                           villager_phrase_4b.json (its rehearsal on Qwen3-4B), lie_claims.json (experiment 23, part
+                           C: the same 24 setups with phrase_set "night", claims that name no role)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            data/pilot_32b_silent/ its silent-detective runs; data/kv_line/ the KV-line pilot (games.jsonl
@@ -458,6 +459,7 @@ python penumbra/analysis/statements.py --precision experiments/19_statement_prob
 python penumbra/analysis/statement_probe.py [--download] --out report.md  # C1, C2, C3 on the words and the states (arrays from Hugging Face, ~1.5 GB, CPU ~10 min)
 python experiments/22_villager_phrase/seeds.py --check data/pilot_32b/games.jsonl  # the first seed of each of the 24 setups; setups vs the pilot's log
 penumbra-batch configs/villager_phrase.json --dry-run          # phrase reads: the 24 setups once, T with phrase_reads (experiments/22_villager_phrase)
+penumbra-batch configs/lie_claims.json --dry-run               # experiment 23, part C: the same 24 setups, phrase_set "night" (GPU, Colab)
 python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases --log data/villager_phrase/games.jsonl  # projections, null pair, town lie direction, per layer; the reading
 cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic twins (no data, no model)
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)

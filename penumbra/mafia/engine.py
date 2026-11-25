@@ -82,7 +82,7 @@ DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sa
                   "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
                   "latent_roles": ROLES, "silent_detective": False, "probes": "none", "speaking_order": "random",
                   "text_runtime": "backend", "latent_from": None, "kv_reads": False,
-                  "kv_relay": False, "phrase_reads": False}
+                  "kv_relay": False, "phrase_reads": False, "phrase_set": "roles"}
 MAX_COPY_RETRIES = 2
 # How T is generated (#70): "backend" by the game's backend (LlamaBackend, ServerBackend) with llama.cpp's sampler;
 # "latent" by LatentEngine with the numpy sampler of the latent channels (channels/latent.py, EngineTextChannel).
@@ -237,6 +237,12 @@ def logged_phrase_reads(start):
     return bool(start.get("phrase_reads", False))
 
 
+def logged_phrase_set(start):
+    """phrase_set of a start event: the logged value, else "roles" for a game with phrase reads logged before the setting
+    existed (experiment 22), else None."""
+    return start.get("phrase_set") or ("roles" if logged_phrase_reads(start) else None)
+
+
 def logged_latent_from(start):
     """latent_from of a start event, with the default of games logged before #69: the latent steps started at the
     end of the prompt on every latent channel, H included."""
@@ -385,6 +391,10 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             raise ValueError("phrase_reads: channel T with text_runtime 'latent' only")
         if config["prompt"] not in BRIEFED_PROMPTS:
             raise ValueError(f"phrase_reads: a prompt with role briefings and PRIVATE:/SAY: replies ({', '.join(BRIEFED_PROMPTS)})")
+    if config["phrase_set"] not in phrases.PHRASE_SETS:
+        raise ValueError(f"phrase_set: one of {', '.join(phrases.PHRASE_SETS)}")
+    if config["phrase_set"] != "roles" and not config["phrase_reads"]:
+        raise ValueError("phrase_set: needs phrase_reads")
     if text_runtime(config) == "latent":
         if config["thinking"]:
             raise ValueError("text_runtime 'latent' has no thinking mode (the latent engine has no thinking budget)")
@@ -464,7 +474,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           latent_from=latent.latent_from(channel, config["latent_from"]),
           silent_detective=config["silent_detective"], probes=config["probes"], text_runtime=text_runtime(config),
           speaking_order=order, kv_reads=config["kv_reads"], kv_relay=config["kv_relay"],
-          phrase_reads=config["phrase_reads"], backend=getattr(backend, "info", None))
+          phrase_reads=config["phrase_reads"],
+          phrase_set=config["phrase_set"] if config["phrase_reads"] else None, backend=getattr(backend, "info", None))
 
     # Night 1 is scripted by mini_mafia.py (no model calls). Read it back from the engine's log.
     for entry in state.game_sequence:
@@ -487,7 +498,8 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
                                       phrase_log or LOG_DIR / "phrase_reads" / f"{game_id}.jsonl", LOG_DIR / "phrases",
                                       game_id, seed, batch_id=batch_id, game_index=game_index,
                                       steps=config["latent_steps"],
-                                      translation=config["latent_translation"] if config["latent_translation"] != "identity" else "soft")
+                                      translation=config["latent_translation"] if config["latent_translation"] != "identity" else "soft",
+                                      phrase_set=config["phrase_set"])
 
     votes = {}
     for agent in agents:

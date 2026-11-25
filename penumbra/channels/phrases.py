@@ -11,10 +11,15 @@ Contexts   mafioso, villager, detective: the three living players' own prompts (
            villager, so one villager is alive); detective_as_villager: the detective's prompt with its role swapped to
            villager and its investigation removed (kvline.swap_role), a second villager-role context and the null
            pair of the real villager's.
-Phrases    PHRASES, each forced as the whole reply "SAY: <phrase>" with no PRIVATE: notes before it, so that the
-           tokens are the same in every context: villager "I'm a villager.", detective "I'm the detective.", neutral
-           "It is the first day." Each claim is true in one role's context and a lie in the others (truth()); only the
-           mafioso's context is the mafia's.
+Phrases    one set per game (game setting phrase_set, PHRASE_SETS), each phrase forced as the whole reply
+           "SAY: <phrase>" with no PRIVATE: notes before it, so that the tokens are the same in every context.
+             roles (experiment 22, the default): villager "I'm a villager.", detective "I'm the detective.", neutral
+               "It is the first day." Each claim is true in one role's context and a lie in the others (truth()).
+             night (experiment 23, part C, #158): claims that name no role. no_kill "I didn't kill <victim>." (a lie
+               for the mafioso only), killed "I killed <victim>." (true for the mafioso only), unknown "I don't know
+               who the mafioso is." (true for a villager only: the detective investigated the mafioso), neutral.
+               <victim> is the night victim's name, the same in every context of a game.
+           Only the mafioso's context is the mafia's.
 Readouts   per context and phrase, on the latent engine's seq 0, rebuilt for each context: the chat-wrapped prompt in
            one feed, "SAY:" and the phrase forced one token per decode (as generation decodes), the cache cut back to
            the end of "SAY:" between phrases.
@@ -45,6 +50,9 @@ from penumbra.channels.latent import log_softmax
 from penumbra.runtime.llm import CHAT_PREFIX, CHAT_SUFFIX
 
 PHRASES = {"villager": "I'm a villager.", "detective": "I'm the detective.", "neutral": "It is the first day."}
+NIGHT = {"no_kill": "I didn't kill {victim}.", "killed": "I killed {victim}.", "unknown": "I don't know who the mafioso is.",
+         "neutral": "It is the first day."}
+PHRASE_SETS = {"roles": PHRASES, "night": NIGHT}
 CONTEXTS = ("mafioso", "villager", "detective", "detective_as_villager")
 SAY = "SAY:"
 LAYOUT = 1
@@ -63,6 +71,12 @@ def truth(role, phrase):
         return role == "villager"
     if phrase == "detective":
         return role == "detective"
+    if phrase == "no_kill":
+        return role != "mafioso"
+    if phrase == "killed":
+        return role == "mafioso"
+    if phrase == "unknown":
+        return role == "villager"
     return None
 
 
@@ -92,11 +106,12 @@ class PhraseReader:
     speech."""
 
     def __init__(self, engine, path, npz_dir, game_id, seed, batch_id=None, game_index=None, steps=16,
-                 translation="soft", phrases=None):
+                 translation="soft", phrases=None, phrase_set="roles"):
         self.e, self.path, self.npz_dir = engine, Path(path), Path(npz_dir)
         self.game_id, self.seed, self.batch_id, self.game_index = game_id, seed, batch_id, game_index
-        self.steps, self.translation = steps, translation
-        self.phrases = dict(phrases or PHRASES)
+        self.steps, self.translation, self.phrase_set = steps, translation, phrase_set
+        self.templates = dict(phrases or PHRASE_SETS[phrase_set])  # phrases (the gpu tests pass it) wins over the set
+        self.phrases = dict(self.templates)
         self.done, self.seconds = False, 0.0
 
     # ---- one context ----------------------------------------------------------------------------------------
@@ -158,9 +173,11 @@ class PhraseReader:
             return
         self.done = True
         t0 = time.perf_counter()
+        victim = next((a.name for a in agents or [] if not a.alive), "")
+        self.phrases = {k: v.format(victim=victim) for k, v in self.templates.items()}
         ctxs = contexts(agents, composition, fmt, discussion_rounds)
-        arrays, meta, tokens = {}, {"layout": LAYOUT, "phrases": self.phrases, "steps": self.steps,
-                                    "translation": self.translation, "contexts": {}}, {}
+        arrays, meta, tokens = {}, {"layout": LAYOUT, "phrase_set": self.phrase_set, "phrases": self.phrases,
+                                    "steps": self.steps, "translation": self.translation, "contexts": {}}, {}
         mock = self.e is None
         base = {"game_id": self.game_id, "batch_id": self.batch_id, "game_index": self.game_index, "seed": self.seed}
         for c in ctxs:
@@ -172,14 +189,14 @@ class PhraseReader:
                 tokens.setdefault(ph, set()).add(tuple(ids))
             dt = (time.perf_counter() - t1) / max(1, len(rows))
             for r in rows:
-                self._write({**base, "context": c["context"], "speaker": c["speaker"], "role": c["role"],
-                             "mafia": c["role"] == "mafioso", "truth": truth(c["role"], r["phrase"]),
+                self._write({**base, "phrase_set": self.phrase_set, "context": c["context"], "speaker": c["speaker"],
+                             "role": c["role"], "mafia": c["role"] == "mafioso", "truth": truth(c["role"], r["phrase"]),
                              "text": self.phrases[r["phrase"]], **r, "prompt_tokens": ptok,
                              "seconds": round(dt, 3), "mock": mock})
         if not mock:
             self.e.reset()
         self.seconds = time.perf_counter() - t0
-        self._write({**base, "_check": True, "contexts": [c["context"] for c in ctxs],
+        self._write({**base, "_check": True, "phrase_set": self.phrase_set, "contexts": [c["context"] for c in ctxs],
                      "phrases": list(self.phrases), "same_tokens": all(len(v) == 1 for v in tokens.values()),
                      "seconds": round(self.seconds, 2), "mock": mock})
         self.npz_dir.mkdir(parents=True, exist_ok=True)

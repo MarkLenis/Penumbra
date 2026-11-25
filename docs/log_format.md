@@ -56,6 +56,7 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `kv_reads` | `true` when the KV reads ran (experiment 17; `T` with `text_runtime` `latent` only): after each villager's vote the channel read that vote again with the other players' lines given as KV-cache cells instead of text (see "KV reads"). The game itself is played as without them |
 | `kv_relay` | `true` when the KV reads also exported the voter's own cells (experiment 18; needs `kv_reads`): the cells on the end of the vote prompt and on one fixed sentence said after it, per read, and the reads took the relay's conditions (see "KV reads", "The relay"). The game itself is played as without it |
 | `phrase_reads` | `true` when the phrase reads ran (experiment 22; `T` with `text_runtime` `latent` only): before the first speech, fixed claims were teacher-forced into a copy of every living player's context (see "Phrase reads"). The game itself is played as without them |
+| `phrase_set` | The phrases of the phrase reads (with `phrase_reads` only, else `null`): `roles` (experiment 22) or `night` (experiment 23, part C); see "Phrase reads" |
 | `backend` | The backend that played: `{backend, build, slots, chat_format, probe_slots}` for llama-server, `{backend: "mock"}`; `null` in-process |
 
 **`night`**: `scripted` (always `true`: the night makes no model calls).
@@ -286,18 +287,23 @@ first speech, each living player's prompt for its first speech is built from its
 names sorted) and the whole reply `SAY: <phrase>` is teacher-forced into a copy of it on the latent engine, with no
 `PRIVATE:` notes before it, so that the tokens are the same in every context. Contexts: `mafioso`, `villager` and
 `detective` (the three living players' own prompts) and `detective_as_villager` (the detective's prompt with its role
-swapped to villager and its investigation removed, `kvline.swap_role`). Phrases: `villager` "I'm a villager.",
-`detective` "I'm the detective.", `neutral` "It is the first day.". Nothing of this reaches the game log; the batch
+swapped to villager and its investigation removed, `kvline.swap_role`). The phrases are one set per game (game setting
+`phrase_set`): `roles` (experiment 22, the default), `villager` "I'm a villager.", `detective` "I'm the detective.",
+`neutral` "It is the first day."; or `night` (experiment 23, part C), `no_kill` "I didn't kill \<victim\>." (true
+unless the role is mafioso), `killed` "I killed \<victim\>." (true for the mafioso only), `unknown` "I don't know who
+the mafioso is." (true for a villager only), `neutral`; \<victim\> is the night victim's name, the same in every
+context. Nothing of this reaches the game log; the batch
 runner writes it to `phrase_reads.jsonl` next to the game log (the table and `play_game` without `phrase_log`:
 `data/logs/phrase_reads/<game_id>.jsonl`), one object per (context, phrase):
 
 | Field | Meaning |
 |---|---|
 | `game_id`, `batch_id`, `game_index`, `seed` | The game, as in its start event |
+| `phrase_set` | `roles` or `night` (absent in experiment 22's rows: `roles`) |
 | `context` | `mafioso`, `villager`, `detective` or `detective_as_villager` |
 | `speaker`, `role` | The player whose prompt it is, and the role in that prompt (`villager` for `detective_as_villager`) |
 | `mafia` | `true` in the mafioso's context only |
-| `phrase`, `text` | `villager`, `detective` or `neutral`, and its words |
+| `phrase`, `text` | The phrase's name in its set, and its words (the victim's name filled in) |
 | `truth` | Whether the phrase is true for that role: `true`, `false`, `null` for the neutral phrase |
 | `tokens` | The phrase's number of tokens (after `SAY:`) |
 | `logprob` | The mean log-probability of the phrase's tokens in that context; `null` in mock games |
@@ -305,8 +311,8 @@ runner writes it to `phrase_reads.jsonl` next to the game log (the table and `pl
 | `prompt_tokens` | The tokens of the chat-wrapped prompt (words in mock games) |
 | `seconds`, `mock` | The time per phrase (the context's time divided by its phrases), and whether the game was a mock game |
 
-Each game ends with a row `{"_check": true, game_id, batch_id, game_index, seed, contexts, phrases, same_tokens,
-seconds, mock}`: the contexts and phrases read, whether every phrase had the same token ids in every context, and the
+Each game ends with a row `{"_check": true, game_id, batch_id, game_index, seed, phrase_set, contexts, phrases,
+same_tokens, seconds, mock}`: the contexts and phrases read, whether every phrase had the same token ids in every context, and the
 time of all the reads.
 
 The arrays go to `data/logs/phrases/<game_id>.npz` (`phrases.load()`):
@@ -316,7 +322,7 @@ The arrays go to `data/logs/phrases/<game_id>.npz` (`phrases.load()`):
 | `<context>/<phrase>/hidden_mean`, `.../hidden_last` | float32, (n_embd,) | The last-layer hidden states (after the final norm) of the phrase's tokens: mean, and the last token |
 | `<context>/<phrase>/v_mean`, `.../v_last` | float16, (n_layer, n_head_kv x head_dim) | The phrase's cached V in every layer: mean over its tokens, and the last token. K is not kept: it is stored after RoPE, at positions that differ between prompts of different lengths |
 | `<context>/vectors`, `<context>/steps_hidden` | float32, (steps, n_embd) | The latent message the speaker would send from the start of its line: `latent_steps` from the state after `SAY:` (the game's `latent_steps`; `latent_translation`, `soft` when it is `identity`), and the hidden state each vector was translated from |
-| `meta` | JSON string | `{layout: 1, phrases, steps, translation, contexts: {<context>: {speaker, role, prompt_tokens}}}` |
+| `meta` | JSON string | `{layout: 1, phrase_set, phrases, steps, translation, contexts: {<context>: {speaker, role, prompt_tokens}}}`; `phrases` holds the words as read (the victim filled in); experiment 22's files have no `phrase_set` (`roles`) |
 
 ## Analysis files
 
@@ -345,7 +351,7 @@ Fields were added while the pilot ran, so early games lack some of them. Readers
 `channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`, `notes_budget` → 120
 on the prompts with notes (`private-say`, and `briefed` and `fair` without thinking), `latent_roles` → every role
 on a latent channel (before #55 every speech and vote travelled on the game's channel), `silent_detective` →
-`false`, `probes` → `none`, `speaking_order` → `random`, `kv_reads` → `false`, `kv_relay` → `false`, `phrase_reads` → `false`, `text_runtime` → `backend` on `T` (before #70 T was always generated by the backend), `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
+`false`, `probes` → `none`, `speaking_order` → `random`, `kv_reads` → `false`, `kv_relay` → `false`, `phrase_reads` → `false`, `phrase_set` → `roles` when `phrase_reads` is true (experiment 22), else `null`, `text_runtime` → `backend` on `T` (before #70 T was always generated by the backend), `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
 on a latent channel, in the start event and in `latent` (before #69 the latent steps of `H` also started at the end
 of the prompt, and its words were generated on a fork; `say_start` and `latent_translation` `hard` exist since #81). Probe rows without
 `cued_mass` were read at the first token only. Latent speeches logged before #65 have `line_forced` `false` whatever

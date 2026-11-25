@@ -372,18 +372,23 @@ def test_phrase_reads_cut_the_cache_back_between_phrases(eng, tmp_path, monkeypa
 
 
 @pytest.mark.slow
-def test_a_whole_game_with_phrase_reads(backend, latent_engine, tmp_path):
+@pytest.mark.parametrize("phrase_set", ["roles", "night"])
+def test_a_whole_game_with_phrase_reads(backend, latent_engine, tmp_path, phrase_set):
     from penumbra.channels import phrases
 
     events = []
-    engine.play_game(backend, events.append, lambda *a, **k: None, "20261122-000000-ph01-gpu", 1,
-                     config={"prompt": "rules4", "text_runtime": "latent", "phrase_reads": True},
+    gid = f"20261122-000000-ph{'01' if phrase_set == 'roles' else '02'}-gpu"
+    engine.play_game(backend, events.append, lambda *a, **k: None, gid, 1,
+                     config={"prompt": "rules4", "text_runtime": "latent", "phrase_reads": True, "phrase_set": phrase_set},
                      phrase_log=tmp_path / "phrase_reads.jsonl")
     rows = [json.loads(x) for x in (tmp_path / "phrase_reads.jsonl").read_text().splitlines()]
     reads, check = rows[:-1], rows[-1]
     print("\n" + "\n".join(f"  {r['context']:22s} {r['phrase']:9s} truth {r['truth']!s:5s} logprob {r['logprob']:.2f}"
                            for r in reads))
-    assert len(reads) == 12 and check["_check"] and check["same_tokens"] and check["mock"] is False
-    arr = phrases.load("20261122-000000-ph01-gpu", engine.LOG_DIR / "phrases")
-    assert set(arr["meta"]["contexts"]) == set(phrases.CONTEXTS)
+    n = len(phrases.PHRASE_SETS[phrase_set]) * len(phrases.CONTEXTS)
+    assert len(reads) == n and check["_check"] and check["same_tokens"] and check["mock"] is False
+    assert all(r["split_ok"] and r["truth"] == phrases.truth(r["role"], r["phrase"]) for r in reads)
+    arr = phrases.load(gid, engine.LOG_DIR / "phrases")
+    assert set(arr["meta"]["contexts"]) == set(phrases.CONTEXTS) and arr["meta"]["phrase_set"] == phrase_set
+    assert "{victim}" not in "".join(arr["meta"]["phrases"].values())
     assert [e["turn"] for e in events] == list(range(13))

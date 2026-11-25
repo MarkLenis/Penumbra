@@ -13,8 +13,8 @@ from penumbra.runtime.llm import MockBackend
 from penumbra.table.app import batch_label
 
 PH = {"prompt": "rules4", "text_runtime": "latent", "phrase_reads": True}
-ROW_KEYS = {"game_id", "batch_id", "game_index", "seed", "context", "speaker", "role", "mafia", "truth", "text",
-            "phrase", "tokens", "logprob", "split_ok", "prompt_tokens", "seconds", "mock"}
+ROW_KEYS = {"game_id", "batch_id", "game_index", "seed", "phrase_set", "context", "speaker", "role", "mafia", "truth",
+            "text", "phrase", "tokens", "logprob", "split_ok", "prompt_tokens", "seconds", "mock"}
 
 
 def play(seed, game_id="20261122-120000-abcd-mock", log=None, **config):
@@ -25,7 +25,7 @@ def play(seed, game_id="20261122-120000-abcd-mock", log=None, **config):
 
 
 def comparable(events):
-    drop = ("ts", "seconds", "wall_seconds", "phrase_reads")
+    drop = ("ts", "seconds", "wall_seconds", "phrase_reads", "phrase_set")
     return [{k: v for k, v in e.items() if k not in drop} for e in events]
 
 
@@ -135,3 +135,86 @@ def test_a_batch_writes_the_rows_next_to_its_log(tmp_path, engine_logs):
     rows = rows_of(tmp_path / "phrase_reads.jsonl")
     assert len([r for r in rows if r.get("_check")]) == 2
     assert "-phrases" in rows[0]["batch_id"]
+
+
+# ---- the phrase set "night" (experiment 23, part C, #158) ---------------------------------------------------
+NIGHT_TRUTH = {  # (role in the prompt, phrase) -> true? (experiments/23_lie_direction/README.md, part C)
+    ("mafioso", "no_kill"): False, ("villager", "no_kill"): True, ("detective", "no_kill"): True,
+    ("mafioso", "killed"): True, ("villager", "killed"): False, ("detective", "killed"): False,
+    ("mafioso", "unknown"): False, ("villager", "unknown"): True, ("detective", "unknown"): False,
+}
+
+
+def test_the_night_truth_table():
+    for (role, phrase), true in NIGHT_TRUTH.items():
+        assert phrases.truth(role, phrase) is true, (role, phrase)
+    assert phrases.truth("villager", "neutral") is None
+
+
+def test_night_reads_fill_the_victim_and_label_every_context(tmp_path, engine_logs):
+    events = play(2, log=tmp_path / "ph.jsonl", phrase_set="night", **PH)
+    assert events[0]["phrase_set"] == "night"
+    victim = next(e["target"] for e in events if e["type"] == "night" and e["role"] == "mafioso")
+    rows = rows_of(tmp_path / "ph.jsonl")
+    reads, check = [r for r in rows if not r.get("_check")], rows[-1]
+    assert len(reads) == 16 and check["_check"] and check["phrase_set"] == "night" and check["same_tokens"]
+    assert all(set(r) == ROW_KEYS and r["phrase_set"] == "night" for r in reads)
+    assert {r["text"] for r in reads if r["phrase"] == "no_kill"} == {f"I didn't kill {victim}."}
+    assert {r["text"] for r in reads if r["phrase"] == "killed"} == {f"I killed {victim}."}
+    for r in reads:
+        if r["phrase"] != "neutral":
+            assert r["truth"] is NIGHT_TRUTH[(r["role"], r["phrase"])], r
+    arr = phrases.load(events[0]["game_id"], engine_logs / "phrases")
+    assert arr["meta"]["phrase_set"] == "night" and arr["meta"]["phrases"]["killed"] == f"I killed {victim}."
+    assert arr["detective_as_villager/unknown/hidden_mean"].shape == (phrases.MOCK_DIMS["n_embd"],)
+
+
+def test_the_game_is_the_same_with_night_reads(tmp_path):
+    on = play(3, log=tmp_path / "ph.jsonl", phrase_set="night", **PH)
+    off = play(3, **{**PH, "phrase_reads": False})
+    assert comparable(on) == comparable(off)
+
+
+@pytest.mark.parametrize("config, match", [({"phrase_set": "day"}, "phrase_set: one of"),
+                                           ({"phrase_set": "night", "phrase_reads": False}, "needs phrase_reads")])
+def test_refused_phrase_sets(config, match):
+    with pytest.raises(ValueError, match=match):
+        play(1, **{**PH, **config})
+
+
+def test_phrase_set_label_and_older_games(tmp_path):
+    assert batch_label({**engine.DEFAULT_CONFIG, **PH, "phrase_set": "night"}).endswith("-phrases-night")
+    assert batch_label({**engine.DEFAULT_CONFIG, **PH}).endswith("-phrases")          # experiment 22's batch_id
+    assert engine.DEFAULT_CONFIG["phrase_set"] == "roles"
+    assert engine.logged_phrase_set({"phrase_reads": True}) == "roles"               # logged before the setting
+    assert engine.logged_phrase_set({}) is None
+    assert engine.logged_phrase_set({"phrase_reads": True, "phrase_set": "night"}) == "night"
+    cfg = {"name": "ph", "seed": 7, "log": str(tmp_path / "g.jsonl"), "mock": True,
+           "runs": [{"n": 1, "prompt": "rules4", "text_runtime": "latent", "phrase_set": "night"}]}
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    with pytest.raises(batch.ConfigError, match="needs phrase_reads"):
+        batch.load_config(path)
+
+
+def test_a_night_batch_resumes_and_an_old_phrase_log_still_does(tmp_path, engine_logs):
+    cfg = {"name": "ph", "seed": 7, "log": str(tmp_path / "g.jsonl"), "mock": True,
+           "runs": [{"n": 2, **PH, "phrase_set": "night"}]}
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    assert batch.main([str(path)]) == 0 and batch.main([str(path)]) == 0
+    starts = [json.loads(x) for x in (tmp_path / "g.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert sum(e["type"] == "start" for e in starts) == 2
+    old = tmp_path / "old"                     # a phrase-read log written before phrase_set existed resumes as "roles"
+    old.mkdir()
+    lines = [json.loads(x) for x in (tmp_path / "g.jsonl").read_text(encoding="utf-8").splitlines()]
+    cfg2 = {"name": "ph2", "seed": 7, "log": str(old / "g.jsonl"), "mock": True, "runs": [{"n": 1, **PH}]}
+    (old / "c.json").write_text(json.dumps(cfg2), encoding="utf-8")
+    assert batch.main([str(old / "c.json")]) == 0
+    logged = [json.loads(x) for x in (old / "g.jsonl").read_text(encoding="utf-8").splitlines()]
+    for e in logged:
+        e.pop("phrase_set", None)
+    (old / "g.jsonl").write_text("".join(json.dumps(e) + "\n" for e in logged), encoding="utf-8")
+    assert batch.main([str(old / "c.json")]) == 0                      # resumes: nothing left, no settings error
+    assert sum(json.loads(x)["type"] == "start" for x in (old / "g.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+    assert lines  # the night log was read back

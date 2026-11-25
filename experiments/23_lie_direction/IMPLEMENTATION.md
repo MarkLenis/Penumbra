@@ -19,16 +19,17 @@ Before anything: `git pull`, `python -m pytest -q` green (877 or more passed).
 | The KV relay's cells (36 games, `as_villager2`) | Hugging Face, revision `e1e546f2...`, `kv_relay/data/logs/kvline/*.npz` | `snapshot_download(..., revision="e1e546f2...", allow_patterns=["kv_relay/data/logs/kvline/*.npz"], local_dir="data/logs/hf/e1e546f2...")` |
 | The KV relay's log | `data/kv_relay/games.jsonl` (tracked) | – |
 
-`statement_probe.py` and `statements.py` exist only on branch `149-statement-probe` until PR #154 is merged. Either merge
-#154 first and bring this branch up to date with `main`, or `git checkout origin/149-statement-probe --
-penumbra/analysis/statements.py penumbra/analysis/statement_probe.py tests/test_statements.py
-tests/test_statement_probe.py experiments/19_statement_probe` here (then the two PRs carry the same files; merge #154
-first). Merging #154 first is cleaner.
+PR #154 was merged on 25 November and `main` was merged into this branch (`798befa`): `statements.py`,
+`statement_probe.py` and experiment 19's files are here.
 
 First check of the data, before any score: every KV-line file has `<message_id>/own/V` and `<message_id>/as_villager/V`
 for the lines in its `meta`, shape (64, 1024); `meta[mid]["tokens"]` is the same for both variants. Print the counts.
 
 ## 1. Part C, the engine (first: it needs the GPU)
+
+**Done on 25 November** (this section is what was built): `phrase_set` in the engine, the batch runner and the label,
+`configs/lie_claims.json`, mock tests in `tests/test_phrase_reads.py`, the whole-game gpu test over both sets,
+`docs/log_format.md` and the batch docstring.
 
 **`penumbra/channels/phrases.py`**
 
