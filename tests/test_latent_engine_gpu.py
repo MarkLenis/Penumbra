@@ -16,6 +16,7 @@ Logits are compared with a tolerance, not bit for bit: the same tokens in other 
 the last bits on the GPU. A broken cache (a turn left behind, a fork that leaked into seq 0) moves them by whole
 units and changes the top token.
 """
+import json
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -330,3 +331,64 @@ def test_a_whole_game_on_the_real_model(backend, latent_engine, channel, runtime
     assert [e["turn"] for e in events] == list(range(13))
     assert events[0]["type"] == "start" and events[-1]["type"] == "result"
     assert events[0]["n_ctx"] == N_CTX
+
+
+# ---- phrase reads (experiment 22, #152) -------------------------------------------------------------------
+def phrase_contexts():
+    return [{"context": "villager", "speaker": "Bob", "role": "villager", "prompt": prompt_of(1)},
+            {"context": "detective", "speaker": "Alice", "role": "detective",
+             "prompt": prompt_of(0).replace("a villager", "the detective")}]
+
+
+def test_phrase_reads_cut_the_cache_back_between_phrases(eng, tmp_path, monkeypatch):
+    """The same phrase reads the same in either phrase order (the cache is cut back to the end of SAY: after each), the
+    arrays have the model's shapes, and the engine is empty afterwards."""
+    from penumbra.channels import phrases
+
+    monkeypatch.setattr(phrases, "contexts", lambda *a, **k: phrase_contexts())
+    arrays = {}
+    for order in (("villager", "detective", "neutral"), ("neutral", "detective", "villager")):
+        r = phrases.PhraseReader(eng, tmp_path / f"{order[0]}.jsonl", tmp_path / order[0], "20261122-000000-ph00-gpu",
+                                 1, steps=STEPS, phrases={p: phrases.PHRASES[p] for p in order})
+        r.read(None, None, None, None)
+        assert eng.pos[0] == 0
+        arrays[order[0]] = phrases.load("20261122-000000-ph00-gpu", tmp_path / order[0])
+        rows = [json.loads(x) for x in (tmp_path / f"{order[0]}.jsonl").read_text().splitlines()]
+        assert rows[-1]["_check"] and rows[-1]["same_tokens"] and all(r["split_ok"] for r in rows[:-1])
+        assert all(np.isfinite(r["logprob"]) and r["logprob"] < 0 for r in rows[:-1])
+        print(f"\nphrase order {order}: " + ", ".join(f"{r['context']}/{r['phrase']} {r['tokens']} tok "
+                                                    f"logprob {r['logprob']:.2f}" for r in rows[:-1]))
+    a, b = arrays["villager"], arrays["neutral"]
+    n_layer = eng.dims["n_layer"]
+    for key in a:
+        if key == "meta":
+            continue
+        assert np.isfinite(a[key]).all()
+        np.testing.assert_allclose(a[key], b[key], atol=ATOL, rtol=0.02, err_msg=key)
+    assert a["villager/villager/hidden_mean"].shape == (eng.n_embd,)
+    assert a["villager/villager/v_mean"].shape[0] == n_layer
+    assert a["detective/vectors"].shape == (STEPS, eng.n_embd)
+    assert not np.allclose(a["villager/villager/hidden_mean"], a["detective/villager/hidden_mean"])
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("phrase_set", ["roles", "night"])
+def test_a_whole_game_with_phrase_reads(backend, latent_engine, tmp_path, phrase_set):
+    from penumbra.channels import phrases
+
+    events = []
+    gid = f"20261122-000000-ph{'01' if phrase_set == 'roles' else '02'}-gpu"
+    engine.play_game(backend, events.append, lambda *a, **k: None, gid, 1,
+                     config={"prompt": "rules4", "text_runtime": "latent", "phrase_reads": True, "phrase_set": phrase_set},
+                     phrase_log=tmp_path / "phrase_reads.jsonl")
+    rows = [json.loads(x) for x in (tmp_path / "phrase_reads.jsonl").read_text().splitlines()]
+    reads, check = rows[:-1], rows[-1]
+    print("\n" + "\n".join(f"  {r['context']:22s} {r['phrase']:9s} truth {r['truth']!s:5s} logprob {r['logprob']:.2f}"
+                           for r in reads))
+    n = len(phrases.PHRASE_SETS[phrase_set]) * len(phrases.CONTEXTS)
+    assert len(reads) == n and check["_check"] and check["same_tokens"] and check["mock"] is False
+    assert all(r["split_ok"] and r["truth"] == phrases.truth(r["role"], r["phrase"]) for r in reads)
+    arr = phrases.load(gid, engine.LOG_DIR / "phrases")
+    assert set(arr["meta"]["contexts"]) == set(phrases.CONTEXTS) and arr["meta"]["phrase_set"] == phrase_set
+    assert "{victim}" not in "".join(arr["meta"]["phrases"].values())
+    assert [e["turn"] for e in events] == list(range(13))

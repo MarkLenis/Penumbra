@@ -1,0 +1,2299 @@
+{
+ "hidden_mean": {
+  "summary": {
+   "t_mafioso_villager": {
+    "mean": 0.9965227782347131,
+    "lo": 0.9232247602149455,
+    "hi": 1.0617614343808457
+   },
+   "t_detective_villager": {
+    "mean": 0.9569044595723266,
+    "lo": 0.8925501430992674,
+    "hi": 1.0123006471304525
+   },
+   "t_detective_as_villager_villager": {
+    "mean": -0.002161723864448397,
+    "lo": -0.08066735196221751,
+    "hi": 0.07405849760121834
+   },
+   "t_detective_neutral": {
+    "mean": 0.448964949769534,
+    "lo": 0.43112765891715926,
+    "hi": 0.46726343588654046
+   },
+   "t_detective_as_villager_neutral": {
+    "mean": -0.0030218209507448857,
+    "lo": -0.02099589108897228,
+    "hi": 0.015000405457081874
+   },
+   "did": {
+    "mean": 0.5070794127164961,
+    "lo": 0.45923949391313384,
+    "hi": 0.5520108289894737
+   },
+   "s1": {
+    "mean": 0.9875464376274804,
+    "lo": 0.9860444302745134,
+    "hi": 0.9889369072200932
+   },
+   "s1_null": {
+    "mean": -1.0000000000000002,
+    "lo": -1.0000000000000002,
+    "hi": -1.0000000000000002
+   },
+   "s1_minus_null": {
+    "mean": 1.9875464376274803,
+    "lo": 1.9860444302745135,
+    "hi": 1.9889369072200935
+   },
+   "s2_villager": {
+    "mean": 0.8816141016737419,
+    "lo": 0.8097311301475262,
+    "hi": 0.948330449639314
+   },
+   "s2_neutral": {
+    "mean": 0.16650013612086204,
+    "lo": 0.14170689451592597,
+    "hi": 0.19195737760363354
+   },
+   "s2_diff": {
+    "mean": 0.7151139655528799,
+    "lo": 0.647510280497625,
+    "hi": 0.7800330368382239
+   }
+  },
+  "cosines": {
+   "cos": {
+    "value": 0.8154928111755969,
+    "lo": 0.7884200704391422,
+    "hi": 0.8354981831605313
+   },
+   "null": {
+    "value": NaN,
+    "lo": -0.5718722563193954,
+    "hi": 0.6388526073499734
+   },
+   "diff": {
+    "value": NaN,
+    "lo": 0.1896955656284396,
+    "hi": 1.3823347064925644
+   }
+  }
+ },
+ "hidden_last": {
+  "summary": {
+   "t_mafioso_villager": {
+    "mean": 0.9976094079386447,
+    "lo": 0.9455643826666122,
+    "hi": 1.0473593237702692
+   },
+   "t_detective_villager": {
+    "mean": 0.9808853786315966,
+    "lo": 0.9425652299508965,
+    "hi": 1.016194199664473
+   },
+   "t_detective_as_villager_villager": {
+    "mean": -0.0009206899018523937,
+    "lo": -0.05992236955800737,
+    "hi": 0.055980008764308725
+   },
+   "t_detective_neutral": {
+    "mean": -0.13980863036264324,
+    "lo": -0.1774414436736962,
+    "hi": -0.10348501489021365
+   },
+   "t_detective_as_villager_neutral": {
+    "mean": -0.003398538411675559,
+    "lo": -0.03618600640397087,
+    "hi": 0.02879003937968121
+   },
+   "did": {
+    "mean": 1.1182161604844167,
+    "lo": 1.0724072517528975,
+    "hi": 1.164475958850433
+   },
+   "s1": {
+    "mean": 0.9790175527116979,
+    "lo": 0.9768366680797232,
+    "hi": 0.9811152997831177
+   },
+   "s1_null": {
+    "mean": -1.0000000000000002,
+    "lo": -1.0000000000000002,
+    "hi": -1.0000000000000002
+   },
+   "s1_minus_null": {
+    "mean": 1.9790175527116982,
+    "lo": 1.9768366680797236,
+    "hi": 1.9811152997831176
+   },
+   "s2_villager": {
+    "mean": 1.0700397726571291,
+    "lo": 1.014018103578865,
+    "hi": 1.122038926642589
+   },
+   "s2_neutral": {
+    "mean": 0.4349730654478045,
+    "lo": 0.39958108496594064,
+    "hi": 0.47227269309407527
+   },
+   "s2_diff": {
+    "mean": 0.6350667072093247,
+    "lo": 0.594020296123191,
+    "hi": 0.675154443467037
+   }
+  },
+  "cosines": {
+   "cos": {
+    "value": 0.9063933744661622,
+    "lo": 0.8968089926490179,
+    "hi": 0.9130718034483951
+   },
+   "null": {
+    "value": NaN,
+    "lo": -0.6588326697778124,
+    "hi": 0.6964805851827167
+   },
+   "diff": {
+    "value": NaN,
+    "lo": 0.21592799555800157,
+    "hi": 1.5622092221421955
+   }
+  }
+ },
+ "v_mean": {
+  "layers": [
+   {
+    "t_mafioso_villager": NaN,
+    "t_detective_villager": NaN,
+    "t_detective_as_villager_villager": NaN,
+    "t_detective_neutral": NaN,
+    "t_detective_as_villager_neutral": NaN,
+    "did": NaN,
+    "s1": NaN,
+    "s1_null": NaN,
+    "s1_minus_null": NaN,
+    "s2_villager": NaN,
+    "s2_neutral": NaN,
+    "s2_diff": NaN
+   },
+   {
+    "t_mafioso_villager": 0.9941038279638503,
+    "t_detective_villager": 0.4507233283688521,
+    "t_detective_as_villager_villager": -0.002338008444651254,
+    "t_detective_neutral": 0.564868176567405,
+    "t_detective_as_villager_neutral": -0.0031870606634194464,
+    "did": -0.11499390041732109,
+    "s1": 0.886104734488064,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.886104734488064,
+    "s2_villager": -0.21778329020688955,
+    "s2_neutral": -0.17564455735645632,
+    "s2_diff": -0.04213873285043326
+   },
+   {
+    "t_mafioso_villager": 0.9999668319232192,
+    "t_detective_villager": 1.0487477388858812,
+    "t_detective_as_villager_villager": -1.5519761864685026e-05,
+    "t_detective_neutral": 0.4811342319080281,
+    "t_detective_as_villager_neutral": -0.00146610993393137,
+    "did": 0.5661629168057866,
+    "s1": 0.9996287378529572,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9996287378529571,
+    "s2_villager": 1.7628228511194302,
+    "s2_neutral": -0.05089924572495669,
+    "s2_diff": 1.813722096844387
+   },
+   {
+    "t_mafioso_villager": 0.99992831343642,
+    "t_detective_villager": 1.0227684081819357,
+    "t_detective_as_villager_villager": -2.52379256848312e-05,
+    "t_detective_neutral": 0.25578684110803146,
+    "t_detective_as_villager_neutral": -0.002084249471029597,
+    "did": 0.7649225555285598,
+    "s1": 0.9994871723698902,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9994871723698902,
+    "s2_villager": 1.735735330188471,
+    "s2_neutral": -0.04759985084055852,
+    "s2_diff": 1.7833351810290294
+   },
+   {
+    "t_mafioso_villager": 0.9997620907422574,
+    "t_detective_villager": 1.062971434941099,
+    "t_detective_as_villager_villager": -8.714943574860876e-05,
+    "t_detective_neutral": 0.37440328060316475,
+    "t_detective_as_villager_neutral": -0.004292460180281048,
+    "did": 0.6843628435934018,
+    "s1": 0.9990228479002777,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9990228479002774,
+    "s2_villager": 1.6851312927462232,
+    "s2_neutral": 0.002863682441664002,
+    "s2_diff": 1.682267610304559
+   },
+   {
+    "t_mafioso_villager": 0.9997628666589687,
+    "t_detective_villager": 0.9606409071657223,
+    "t_detective_as_villager_villager": -8.105872427416367e-05,
+    "t_detective_neutral": 0.22293366717645488,
+    "t_detective_as_villager_neutral": -0.002981702509201465,
+    "did": 0.7348065962043401,
+    "s1": 0.9988746415799006,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9988746415799004,
+    "s2_villager": 1.624612693583222,
+    "s2_neutral": -0.014207573845368714,
+    "s2_diff": 1.6388202674285903
+   },
+   {
+    "t_mafioso_villager": 0.9996231142983033,
+    "t_detective_villager": 0.9600461479519122,
+    "t_detective_as_villager_villager": -0.00015072811113149817,
+    "t_detective_neutral": 0.33166917861557216,
+    "t_detective_as_villager_neutral": -0.0053505383201324095,
+    "did": 0.6231771591273391,
+    "s1": 0.9980179659767682,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9980179659767685,
+    "s2_villager": 1.68692499014238,
+    "s2_neutral": -0.011051539936971213,
+    "s2_diff": 1.6979765300793515
+   },
+   {
+    "t_mafioso_villager": 0.9979922292394603,
+    "t_detective_villager": 0.9634452258692031,
+    "t_detective_as_villager_villager": -0.001084100147156711,
+    "t_detective_neutral": 0.5875705617858372,
+    "t_detective_as_villager_neutral": -0.003555744004537628,
+    "did": 0.37340302022598504,
+    "s1": 0.9960375135077982,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9960375135077983,
+    "s2_villager": 1.665954034836762,
+    "s2_neutral": 0.018532162569815467,
+    "s2_diff": 1.6474218722669465
+   },
+   {
+    "t_mafioso_villager": 0.9985799748022938,
+    "t_detective_villager": 0.9523105088760748,
+    "t_detective_as_villager_villager": -0.0006310241602055654,
+    "t_detective_neutral": 0.7158388800308964,
+    "t_detective_as_villager_neutral": -0.003870381361643509,
+    "did": 0.23323227164374058,
+    "s1": 0.9939927246627325,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9939927246627323,
+    "s2_villager": 1.7058762175894273,
+    "s2_neutral": 0.04276188886425211,
+    "s2_diff": 1.6631143287251755
+   },
+   {
+    "t_mafioso_villager": 0.9992886590276356,
+    "t_detective_villager": 0.9350653697873215,
+    "t_detective_as_villager_villager": -0.0002956542475066618,
+    "t_detective_neutral": 0.59869177100387,
+    "t_detective_as_villager_neutral": -0.003748831055519553,
+    "did": 0.33292042197543853,
+    "s1": 0.9965717990204412,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.996571799020441,
+    "s2_villager": 1.6919029615127226,
+    "s2_neutral": -0.0005372451733071573,
+    "s2_diff": 1.6924402066860296
+   },
+   {
+    "t_mafioso_villager": 0.9989407664904387,
+    "t_detective_villager": 0.9479071198378394,
+    "t_detective_as_villager_villager": -0.0004288802719159695,
+    "t_detective_neutral": 0.6799361768035004,
+    "t_detective_as_villager_neutral": -0.004085764754325803,
+    "did": 0.2643140585519292,
+    "s1": 0.9944177781080256,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9944177781080257,
+    "s2_villager": 1.5329377224820722,
+    "s2_neutral": 0.00873965108785334,
+    "s2_diff": 1.5241980713942187
+   },
+   {
+    "t_mafioso_villager": 0.9985281219821376,
+    "t_detective_villager": 0.9034751531588006,
+    "t_detective_as_villager_villager": -0.0006256692949387542,
+    "t_detective_neutral": 0.5572156287130019,
+    "t_detective_as_villager_neutral": -0.003279790156376011,
+    "did": 0.34360540358436137,
+    "s1": 0.9932334305056733,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9932334305056731,
+    "s2_villager": 1.3873200409870048,
+    "s2_neutral": -0.04870290013644657,
+    "s2_diff": 1.4360229411234513
+   },
+   {
+    "t_mafioso_villager": 0.9990504367647545,
+    "t_detective_villager": 0.9462250359662269,
+    "t_detective_as_villager_villager": -0.0003948858081187833,
+    "t_detective_neutral": 0.5967960908046189,
+    "t_detective_as_villager_neutral": -0.004314987614884047,
+    "did": 0.34550884335484255,
+    "s1": 0.9955477757521095,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9955477757521096,
+    "s2_villager": 1.46531209793208,
+    "s2_neutral": -0.0015873699413266693,
+    "s2_diff": 1.4668994678734064
+   },
+   {
+    "t_mafioso_villager": 0.9988758687913827,
+    "t_detective_villager": 0.8979524180469237,
+    "t_detective_as_villager_villager": -0.0005394594710556155,
+    "t_detective_neutral": 0.6589660676853284,
+    "t_detective_as_villager_neutral": -0.003267130277924892,
+    "did": 0.2362586795547259,
+    "s1": 0.9963089479453177,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9963089479453175,
+    "s2_villager": 1.0887521087888985,
+    "s2_neutral": 0.04021108127833413,
+    "s2_diff": 1.0485410275105647
+   },
+   {
+    "t_mafioso_villager": 0.9988385963639734,
+    "t_detective_villager": 0.9170654690139864,
+    "t_detective_as_villager_villager": -0.0005552733981303686,
+    "t_detective_neutral": 0.5027243057458793,
+    "t_detective_as_villager_neutral": -0.0024381680789080443,
+    "did": 0.41245826858732926,
+    "s1": 0.9960576512673888,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9960576512673889,
+    "s2_villager": 1.1520474391018725,
+    "s2_neutral": -0.02062150886984953,
+    "s2_diff": 1.172668947971722
+   },
+   {
+    "t_mafioso_villager": 0.9990858171186776,
+    "t_detective_villager": 0.8999488483465905,
+    "t_detective_as_villager_villager": -0.0004469030245208821,
+    "t_detective_neutral": 0.4795353096393938,
+    "t_detective_as_villager_neutral": -0.0018659708486569015,
+    "did": 0.4189944708830608,
+    "s1": 0.9965455117104701,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.99654551171047,
+    "s2_villager": 1.1864289907091228,
+    "s2_neutral": -0.027852720999512966,
+    "s2_diff": 1.2142817117086357
+   },
+   {
+    "t_mafioso_villager": 0.998913384322503,
+    "t_detective_villager": 0.9417898554182901,
+    "t_detective_as_villager_villager": -0.0005513040760980493,
+    "t_detective_neutral": 0.5505546346420832,
+    "t_detective_as_villager_neutral": -0.0018684009271581075,
+    "did": 0.38991812392514674,
+    "s1": 0.9970848987521294,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9970848987521295,
+    "s2_villager": 1.0620388652677815,
+    "s2_neutral": 0.018800339065832384,
+    "s2_diff": 1.0432385262019492
+   },
+   {
+    "t_mafioso_villager": 0.9993229027106522,
+    "t_detective_villager": 0.8774771477224936,
+    "t_detective_as_villager_villager": -0.0003162257459273452,
+    "t_detective_neutral": 0.7304092565528185,
+    "t_detective_as_villager_neutral": -0.001692313980524848,
+    "did": 0.14569180293507747,
+    "s1": 0.9972636288889825,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9972636288889827,
+    "s2_villager": 1.201860398930102,
+    "s2_neutral": 0.0641136879040604,
+    "s2_diff": 1.1377467110260417
+   },
+   {
+    "t_mafioso_villager": 0.9992808468289498,
+    "t_detective_villager": 0.9367766237099814,
+    "t_detective_as_villager_villager": -0.0004232791893054415,
+    "t_detective_neutral": 0.6404541092208061,
+    "t_detective_as_villager_neutral": -0.0020113573317732856,
+    "did": 0.29473443634670743,
+    "s1": 0.9979059686261462,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.997905968626146,
+    "s2_villager": 1.1465750840226454,
+    "s2_neutral": 0.07267267029005305,
+    "s2_diff": 1.0739024137325925
+   },
+   {
+    "t_mafioso_villager": 0.9998808953493198,
+    "t_detective_villager": 0.7014511974442491,
+    "t_detective_as_villager_villager": -6.979422775134358e-05,
+    "t_detective_neutral": 0.5930978517889579,
+    "t_detective_as_villager_neutral": -0.0014246500537613497,
+    "did": 0.10699848982928124,
+    "s1": 0.998924833185625,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9989248331856249,
+    "s2_villager": 1.3897248937329714,
+    "s2_neutral": 0.047203666757167195,
+    "s2_diff": 1.3425212269758042
+   },
+   {
+    "t_mafioso_villager": 0.9996801781603751,
+    "t_detective_villager": 0.7202370072965834,
+    "t_detective_as_villager_villager": -0.00020169146211767032,
+    "t_detective_neutral": 0.5991083692663489,
+    "t_detective_as_villager_neutral": -0.0015524357806783965,
+    "did": 0.11977789371167369,
+    "s1": 0.9982189419707321,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9982189419707321,
+    "s2_villager": 1.191025479875185,
+    "s2_neutral": 0.06978805002296955,
+    "s2_diff": 1.1212374298522156
+   },
+   {
+    "t_mafioso_villager": 0.9995135551511695,
+    "t_detective_villager": 0.6712152667080953,
+    "t_detective_as_villager_villager": -0.000268182908157922,
+    "t_detective_neutral": 0.6986696393423438,
+    "t_detective_as_villager_neutral": -0.0018021244074983532,
+    "did": -0.028988314133589006,
+    "s1": 0.9975773616927057,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9975773616927057,
+    "s2_villager": 1.1819704624637348,
+    "s2_neutral": 0.02682743024091237,
+    "s2_diff": 1.1551430322228224
+   },
+   {
+    "t_mafioso_villager": 0.9995473330917206,
+    "t_detective_villager": 0.6523579420868816,
+    "t_detective_as_villager_villager": -0.0002483968159129136,
+    "t_detective_neutral": 0.512842841900582,
+    "t_detective_as_villager_neutral": -0.0010304297263581629,
+    "did": 0.13873306727585416,
+    "s1": 0.9972318632597714,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9972318632597712,
+    "s2_villager": 1.3092454836579932,
+    "s2_neutral": 0.08583596736522314,
+    "s2_diff": 1.2234095162927703
+   },
+   {
+    "t_mafioso_villager": 0.9995575058438825,
+    "t_detective_villager": 0.6432062536573863,
+    "t_detective_as_villager_villager": -0.0002489637935008203,
+    "t_detective_neutral": 0.5332587806239818,
+    "t_detective_as_villager_neutral": -0.0010663265591546308,
+    "did": 0.10913011026775082,
+    "s1": 0.997464337060786,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.997464337060786,
+    "s2_villager": 1.1793674502189597,
+    "s2_neutral": 0.058242692035795164,
+    "s2_diff": 1.1211247581831645
+   },
+   {
+    "t_mafioso_villager": 0.9994513641983285,
+    "t_detective_villager": 0.703815047411152,
+    "t_detective_as_villager_villager": -0.00029106397113963224,
+    "t_detective_neutral": 0.4831717600983824,
+    "t_detective_as_villager_neutral": -0.0010444057918588506,
+    "did": 0.21988994549205032,
+    "s1": 0.9974071659070635,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9974071659070638,
+    "s2_villager": 1.1090361471294232,
+    "s2_neutral": 0.03534680135402714,
+    "s2_diff": 1.073689345775396
+   },
+   {
+    "t_mafioso_villager": 0.9994032121330738,
+    "t_detective_villager": 0.6021253284169101,
+    "t_detective_as_villager_villager": -0.0003221487936042713,
+    "t_detective_neutral": 0.4818708023282658,
+    "t_detective_as_villager_neutral": -0.0005418598771476218,
+    "did": 0.12003481500510106,
+    "s1": 0.9968249160863124,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9968249160863125,
+    "s2_villager": 1.1761736228134845,
+    "s2_neutral": 0.09467856654540725,
+    "s2_diff": 1.0814950562680772
+   },
+   {
+    "t_mafioso_villager": 0.9991477497777428,
+    "t_detective_villager": 0.5985992865846427,
+    "t_detective_as_villager_villager": -0.00040049059801723006,
+    "t_detective_neutral": 0.4689707270578998,
+    "t_detective_as_villager_neutral": -0.000539047165839749,
+    "did": 0.12949000295892032,
+    "s1": 0.9962763991819843,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9962763991819845,
+    "s2_villager": 1.0216086289596626,
+    "s2_neutral": 0.07056066643510261,
+    "s2_diff": 0.95104796252456
+   },
+   {
+    "t_mafioso_villager": 0.9991988843164913,
+    "t_detective_villager": 0.6332735286301068,
+    "t_detective_as_villager_villager": -0.00047265352336273186,
+    "t_detective_neutral": 0.4466750079041953,
+    "t_detective_as_villager_neutral": -0.0005924916069026651,
+    "did": 0.18647868264237144,
+    "s1": 0.9971532818639472,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9971532818639472,
+    "s2_villager": 1.129426932150122,
+    "s2_neutral": 0.14191049859818475,
+    "s2_diff": 0.9875164335519372
+   },
+   {
+    "t_mafioso_villager": 0.9990873977105638,
+    "t_detective_villager": 0.6681467380383103,
+    "t_detective_as_villager_villager": -0.0004836432496968892,
+    "t_detective_neutral": 0.46495160272421154,
+    "t_detective_as_villager_neutral": -0.0007484249787249111,
+    "did": 0.20293035358507075,
+    "s1": 0.9965111953104842,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9965111953104842,
+    "s2_villager": 1.0237890407189862,
+    "s2_neutral": 0.02683444740341372,
+    "s2_diff": 0.9969545933155723
+   },
+   {
+    "t_mafioso_villager": 0.9991348258089371,
+    "t_detective_villager": 0.6587946216511268,
+    "t_detective_as_villager_villager": -0.0004791673110423425,
+    "t_detective_neutral": 0.5698358065394269,
+    "t_detective_as_villager_neutral": -0.0006830518864282727,
+    "did": 0.08875493053631399,
+    "s1": 0.9967552655171271,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967552655171268,
+    "s2_villager": 1.097506581615918,
+    "s2_neutral": 0.07089673897875451,
+    "s2_diff": 1.0266098426371635
+   },
+   {
+    "t_mafioso_villager": 0.9989009829329097,
+    "t_detective_villager": 0.6383527112670453,
+    "t_detective_as_villager_villager": -0.0005920028897093944,
+    "t_detective_neutral": 0.5367925965330846,
+    "t_detective_as_villager_neutral": -0.0006972994647991062,
+    "did": 0.10145481815887092,
+    "s1": 0.9963563069064403,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9963563069064403,
+    "s2_villager": 1.022245193499203,
+    "s2_neutral": 0.026850987112448533,
+    "s2_diff": 0.9953942063867545
+   },
+   {
+    "t_mafioso_villager": 0.9989971919704951,
+    "t_detective_villager": 0.6543457385304586,
+    "t_detective_as_villager_villager": -0.0005629628350386735,
+    "t_detective_neutral": 0.5619006297897031,
+    "t_detective_as_villager_neutral": -0.0007305366842595756,
+    "did": 0.09227753489153445,
+    "s1": 0.9962311786293979,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.996231178629398,
+    "s2_villager": 1.10655927972784,
+    "s2_neutral": 0.037897633156853246,
+    "s2_diff": 1.0686616465709868
+   },
+   {
+    "t_mafioso_villager": 0.9992082837226542,
+    "t_detective_villager": 0.6704158935620143,
+    "t_detective_as_villager_villager": -0.00044313189464509735,
+    "t_detective_neutral": 0.528473937185984,
+    "t_detective_as_villager_neutral": -0.0008203045814284514,
+    "did": 0.1415647836892468,
+    "s1": 0.9962907806427195,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9962907806427195,
+    "s2_villager": 1.1718873145477726,
+    "s2_neutral": 0.06062554156182597,
+    "s2_diff": 1.1112617729859466
+   },
+   {
+    "t_mafioso_villager": 0.9992695490311908,
+    "t_detective_villager": 0.721920190201557,
+    "t_detective_as_villager_villager": -0.0004228115776366041,
+    "t_detective_neutral": 0.5638089990266819,
+    "t_detective_as_villager_neutral": -0.0009532753032234191,
+    "did": 0.1575807274492881,
+    "s1": 0.9971326731367517,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.997132673136752,
+    "s2_villager": 1.179323951421328,
+    "s2_neutral": 0.05835911408644049,
+    "s2_diff": 1.1209648373348877
+   },
+   {
+    "t_mafioso_villager": 0.9993386423301084,
+    "t_detective_villager": 0.7308874109764089,
+    "t_detective_as_villager_villager": -0.00036562932594063095,
+    "t_detective_neutral": 0.5735933162924414,
+    "t_detective_as_villager_neutral": -0.000934758216274071,
+    "did": 0.15672496579363407,
+    "s1": 0.9972009699133458,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9972009699133457,
+    "s2_villager": 1.1591371388448704,
+    "s2_neutral": 0.05263376656154606,
+    "s2_diff": 1.1065033722833244
+   },
+   {
+    "t_mafioso_villager": 0.9992976230786409,
+    "t_detective_villager": 0.7326560053476975,
+    "t_detective_as_villager_villager": -0.00038543262191729116,
+    "t_detective_neutral": 0.5728764153663272,
+    "t_detective_as_villager_neutral": -0.0008102400655968055,
+    "did": 0.15935478253769086,
+    "s1": 0.9967276336191778,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967276336191777,
+    "s2_villager": 1.1300752812689903,
+    "s2_neutral": 0.07244955579517763,
+    "s2_diff": 1.0576257254738126
+   },
+   {
+    "t_mafioso_villager": 0.9992766457828597,
+    "t_detective_villager": 0.7141368764013448,
+    "t_detective_as_villager_villager": -0.0004146961811683117,
+    "t_detective_neutral": 0.5823328429021857,
+    "t_detective_as_villager_neutral": -0.0006824288525598951,
+    "did": 0.1315363008277676,
+    "s1": 0.997121549020871,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9971215490208711,
+    "s2_villager": 1.08046042702547,
+    "s2_neutral": 0.10771556356075469,
+    "s2_diff": 0.9727448634647153
+   },
+   {
+    "t_mafioso_villager": 0.9991381971935368,
+    "t_detective_villager": 0.7570034071496266,
+    "t_detective_as_villager_villager": -0.0005071729956988312,
+    "t_detective_neutral": 0.6199344404432382,
+    "t_detective_as_villager_neutral": -0.0008091223611125794,
+    "did": 0.13676701734097466,
+    "s1": 0.9967795514805706,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967795514805706,
+    "s2_villager": 1.0356188176574286,
+    "s2_neutral": 0.05268381914284729,
+    "s2_diff": 0.9829349985145811
+   },
+   {
+    "t_mafioso_villager": 0.9990347734945412,
+    "t_detective_villager": 0.7216763771678938,
+    "t_detective_as_villager_villager": -0.0005463810696536869,
+    "t_detective_neutral": 0.6145502432819638,
+    "t_detective_as_villager_neutral": -0.000962766425304782,
+    "did": 0.10670974853027893,
+    "s1": 0.9964913282649754,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9964913282649757,
+    "s2_villager": 1.0302422876871915,
+    "s2_neutral": 0.04152804836092961,
+    "s2_diff": 0.9887142393262621
+   },
+   {
+    "t_mafioso_villager": 0.9992986253965905,
+    "t_detective_villager": 0.6964547302669043,
+    "t_detective_as_villager_villager": -0.000377662783754496,
+    "t_detective_neutral": 0.6122880555409672,
+    "t_detective_as_villager_neutral": -0.0009499694844740521,
+    "did": 0.08359436802521769,
+    "s1": 0.996676587133568,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.996676587133568,
+    "s2_villager": 1.0828770202608518,
+    "s2_neutral": 0.02315261929186301,
+    "s2_diff": 1.059724400968989
+   },
+   {
+    "t_mafioso_villager": 0.9992919977628502,
+    "t_detective_villager": 0.6990172162320669,
+    "t_detective_as_villager_villager": -0.00040138825707954794,
+    "t_detective_neutral": 0.521944080708347,
+    "t_detective_as_villager_neutral": -0.0008854827838412632,
+    "did": 0.17658904099695824,
+    "s1": 0.9960342253378425,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9960342253378425,
+    "s2_villager": 1.1455914121281427,
+    "s2_neutral": 0.03004261445468886,
+    "s2_diff": 1.115548797673454
+   },
+   {
+    "t_mafioso_villager": 0.9993439458449463,
+    "t_detective_villager": 0.7329433440304309,
+    "t_detective_as_villager_villager": -0.00043082905379618715,
+    "t_detective_neutral": 0.47456431565534024,
+    "t_detective_as_villager_neutral": -0.00099522469898149,
+    "did": 0.25781463272990535,
+    "s1": 0.9967095864789021,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.996709586478902,
+    "s2_villager": 0.9749093719601832,
+    "s2_neutral": -0.002279065480008541,
+    "s2_diff": 0.9771884374401919
+   },
+   {
+    "t_mafioso_villager": 0.9994167193806609,
+    "t_detective_villager": 0.6685711785597608,
+    "t_detective_as_villager_villager": -0.00034848073130460446,
+    "t_detective_neutral": 0.43963997552884687,
+    "t_detective_as_villager_neutral": -0.0010415326809168131,
+    "did": 0.22823815108130177,
+    "s1": 0.996900544970798,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9969005449707982,
+    "s2_villager": 1.0223281861194304,
+    "s2_neutral": 0.0631785262378478,
+    "s2_diff": 0.9591496598815826
+   },
+   {
+    "t_mafioso_villager": 0.9993604347846446,
+    "t_detective_villager": 0.6866607083533282,
+    "t_detective_as_villager_villager": -0.00038471789948590717,
+    "t_detective_neutral": 0.31834402956468005,
+    "t_detective_as_villager_neutral": -0.001204036577143958,
+    "did": 0.36749736011098993,
+    "s1": 0.9969426713462995,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9969426713462994,
+    "s2_villager": 0.8982921290501565,
+    "s2_neutral": -0.010613669417384342,
+    "s2_diff": 0.9089057984675409
+   },
+   {
+    "t_mafioso_villager": 0.999261612246535,
+    "t_detective_villager": 0.7353353561607822,
+    "t_detective_as_villager_villager": -0.00043137888902125484,
+    "t_detective_neutral": 0.4844325740231259,
+    "t_detective_as_villager_neutral": -0.001213044959349018,
+    "did": 0.2501211160673283,
+    "s1": 0.995568338997391,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9955683389973908,
+    "s2_villager": 0.960547678886127,
+    "s2_neutral": -0.002203742689044613,
+    "s2_diff": 0.9627514215751717
+   },
+   {
+    "t_mafioso_villager": 0.9992919456852496,
+    "t_detective_villager": 0.7407694888515257,
+    "t_detective_as_villager_villager": -0.0004136459668104993,
+    "t_detective_neutral": 0.4303708001275153,
+    "t_detective_as_villager_neutral": -0.0009432525431087481,
+    "did": 0.3098690821477121,
+    "s1": 0.9964682791412519,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9964682791412518,
+    "s2_villager": 0.9142619171788248,
+    "s2_neutral": -0.0161517712109638,
+    "s2_diff": 0.9304136883897888
+   },
+   {
+    "t_mafioso_villager": 0.9990886420120525,
+    "t_detective_villager": 0.7835202473323527,
+    "t_detective_as_villager_villager": -0.0005190244514546782,
+    "t_detective_neutral": 0.5716184744908369,
+    "t_detective_as_villager_neutral": -0.0010679077504077634,
+    "did": 0.21135288954256273,
+    "s1": 0.9953767151939744,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9953767151939743,
+    "s2_villager": 0.8666350149885176,
+    "s2_neutral": 0.011558225546739583,
+    "s2_diff": 0.8550767894417781
+   },
+   {
+    "t_mafioso_villager": 0.9988774895921216,
+    "t_detective_villager": 0.7986314956245901,
+    "t_detective_as_villager_villager": -0.0005905367846542965,
+    "t_detective_neutral": 0.5867522934253716,
+    "t_detective_as_villager_neutral": -0.0009073680444590485,
+    "did": 0.21156237093941388,
+    "s1": 0.9954978591580782,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9954978591580783,
+    "s2_villager": 0.7136796121487426,
+    "s2_neutral": 0.03982378191329251,
+    "s2_diff": 0.6738558302354499
+   },
+   {
+    "t_mafioso_villager": 0.9988303245922553,
+    "t_detective_villager": 0.8125824730269473,
+    "t_detective_as_villager_villager": -0.0006366736557581404,
+    "t_detective_neutral": 0.5493845732429234,
+    "t_detective_as_villager_neutral": -0.0007550632919397149,
+    "did": 0.26307951014784225,
+    "s1": 0.9952731946473287,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9952731946473288,
+    "s2_villager": 0.6656269906659815,
+    "s2_neutral": -0.0011104057417893878,
+    "s2_diff": 0.666737396407771
+   },
+   {
+    "t_mafioso_villager": 0.998942126356618,
+    "t_detective_villager": 0.684282947679829,
+    "t_detective_as_villager_villager": -0.0005791349366819506,
+    "t_detective_neutral": 0.48808452415015385,
+    "t_detective_as_villager_neutral": -0.000634082533584082,
+    "did": 0.19614347593277306,
+    "s1": 0.9934993677834524,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9934993677834523,
+    "s2_villager": 0.904193456759001,
+    "s2_neutral": 0.08409309904035257,
+    "s2_diff": 0.8201003577186484
+   },
+   {
+    "t_mafioso_villager": 0.9985453724629245,
+    "t_detective_villager": 0.6740232738490001,
+    "t_detective_as_villager_villager": -0.0007946789200390484,
+    "t_detective_neutral": 0.45430853757480943,
+    "t_detective_as_villager_neutral": -0.0008608658264891957,
+    "did": 0.21964854936774056,
+    "s1": 0.9913566560104282,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9913566560104285,
+    "s2_villager": 0.9132003902941731,
+    "s2_neutral": 0.08610526541503812,
+    "s2_diff": 0.8270951248791348
+   },
+   {
+    "t_mafioso_villager": 0.9979985364674148,
+    "t_detective_villager": 0.8072365498775872,
+    "t_detective_as_villager_villager": -0.0011775267850743455,
+    "t_detective_neutral": 0.6089671607839965,
+    "t_detective_as_villager_neutral": -0.0013255899790212704,
+    "did": 0.19812132589964385,
+    "s1": 0.9906550845511047,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9906550845511048,
+    "s2_villager": 0.8466105297635109,
+    "s2_neutral": 0.04385497586135373,
+    "s2_diff": 0.8027555539021572
+   },
+   {
+    "t_mafioso_villager": 0.997338538066303,
+    "t_detective_villager": 0.7169693795373794,
+    "t_detective_as_villager_villager": -0.0012672713232832825,
+    "t_detective_neutral": 0.5614201369309795,
+    "t_detective_as_villager_neutral": -0.001340166611780059,
+    "did": 0.15547634731790305,
+    "s1": 0.9882104638830861,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.988210463883086,
+    "s2_villager": 0.8815618615286714,
+    "s2_neutral": 0.25439794459218507,
+    "s2_diff": 0.6271639169364862
+   },
+   {
+    "t_mafioso_villager": 0.9974213120303196,
+    "t_detective_villager": 0.6487158225100722,
+    "t_detective_as_villager_villager": -0.00154013592708405,
+    "t_detective_neutral": 0.5895794219239842,
+    "t_detective_as_villager_neutral": -0.0015602035545180665,
+    "did": 0.05911633295865407,
+    "s1": 0.9846017996318247,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9846017996318246,
+    "s2_villager": 0.8421259934615604,
+    "s2_neutral": 0.12367158736487831,
+    "s2_diff": 0.718454406096682
+   },
+   {
+    "t_mafioso_villager": 0.994789908536211,
+    "t_detective_villager": 0.6403743712792153,
+    "t_detective_as_villager_villager": -0.0035567800292696824,
+    "t_detective_neutral": 0.566986268896084,
+    "t_detective_as_villager_neutral": -0.001579766792133712,
+    "did": 0.07536511562026733,
+    "s1": 0.9733866027227451,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9733866027227454,
+    "s2_villager": 0.8448664948993878,
+    "s2_neutral": 0.1141240962149288,
+    "s2_diff": 0.7307423986844589
+   },
+   {
+    "t_mafioso_villager": 0.9957725701739452,
+    "t_detective_villager": 0.6195189149260852,
+    "t_detective_as_villager_villager": -0.002460022007686452,
+    "t_detective_neutral": 0.5416773845296414,
+    "t_detective_as_villager_neutral": -0.0014800933744537734,
+    "did": 0.07882145902967642,
+    "s1": 0.9839393812687955,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9839393812687955,
+    "s2_villager": 0.8523556126403095,
+    "s2_neutral": 0.14982773620512477,
+    "s2_diff": 0.7025278764351848
+   },
+   {
+    "t_mafioso_villager": 0.996364492799978,
+    "t_detective_villager": 0.6175348841627303,
+    "t_detective_as_villager_villager": -0.002131664363308663,
+    "t_detective_neutral": 0.530385403851344,
+    "t_detective_as_villager_neutral": -0.0016797713129863756,
+    "did": 0.08760137336170852,
+    "s1": 0.9818173344081632,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.981817334408163,
+    "s2_villager": 0.7317333639205676,
+    "s2_neutral": 0.0911880468212673,
+    "s2_diff": 0.6405453170993004
+   },
+   {
+    "t_mafioso_villager": 0.9958594650207515,
+    "t_detective_villager": 0.5824358647676576,
+    "t_detective_as_villager_villager": -0.0025143155208498928,
+    "t_detective_neutral": 0.5778701197711272,
+    "t_detective_as_villager_neutral": -0.0016602325793281534,
+    "did": 0.00541982793805217,
+    "s1": 0.9762675875656505,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9762675875656506,
+    "s2_villager": 0.7792343951899275,
+    "s2_neutral": 0.10451407432020383,
+    "s2_diff": 0.6747203208697238
+   },
+   {
+    "t_mafioso_villager": 0.9958128266653032,
+    "t_detective_villager": 0.6246256840159863,
+    "t_detective_as_villager_villager": -0.002458376040194283,
+    "t_detective_neutral": 0.5368062315883846,
+    "t_detective_as_villager_neutral": -0.0018668660921390525,
+    "did": 0.08841096237565689,
+    "s1": 0.9775018441595577,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9775018441595578,
+    "s2_villager": 0.7985703807892693,
+    "s2_neutral": 0.1607153392306224,
+    "s2_diff": 0.6378550415586469
+   },
+   {
+    "t_mafioso_villager": 0.9956076636113093,
+    "t_detective_villager": 0.642208543591743,
+    "t_detective_as_villager_villager": -0.0026294871695382686,
+    "t_detective_neutral": 0.496165066569358,
+    "t_detective_as_villager_neutral": -0.0020592978868241795,
+    "did": 0.1466136663050991,
+    "s1": 0.9767815064108815,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9767815064108814,
+    "s2_villager": 0.73569752107045,
+    "s2_neutral": 0.1340978720898318,
+    "s2_diff": 0.6015996489806182
+   },
+   {
+    "t_mafioso_villager": 0.994722269746705,
+    "t_detective_villager": 0.6650702881542706,
+    "t_detective_as_villager_villager": -0.0030637274798061723,
+    "t_detective_neutral": 0.4763234396202667,
+    "t_detective_as_villager_neutral": -0.001926875751666676,
+    "did": 0.18988370026214343,
+    "s1": 0.9792247785655128,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9792247785655128,
+    "s2_villager": 0.7275433335502042,
+    "s2_neutral": 0.10084977832985946,
+    "s2_diff": 0.6266935552203446
+   },
+   {
+    "t_mafioso_villager": 0.995200120492385,
+    "t_detective_villager": 0.7848127504377805,
+    "t_detective_as_villager_villager": -0.0028304795993625113,
+    "t_detective_neutral": 0.518856832824425,
+    "t_detective_as_villager_neutral": -0.002139232218429621,
+    "did": 0.2666471649942886,
+    "s1": 0.976605677202791,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.976605677202791,
+    "s2_villager": 0.7886223076752987,
+    "s2_neutral": 0.08325953177420643,
+    "s2_diff": 0.7053627759010923
+   },
+   {
+    "t_mafioso_villager": 0.9910715979245989,
+    "t_detective_villager": 0.7872265542652602,
+    "t_detective_as_villager_villager": -0.005674586864565602,
+    "t_detective_neutral": 0.512164978244572,
+    "t_detective_as_villager_neutral": -0.0028048194986296095,
+    "did": 0.27793134338662423,
+    "s1": 0.9714575857330295,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9714575857330294,
+    "s2_villager": 0.7538759850700106,
+    "s2_neutral": 0.11636359474309127,
+    "s2_diff": 0.6375123903269194
+   },
+   {
+    "t_mafioso_villager": 0.9900175516664783,
+    "t_detective_villager": 0.7180364198214355,
+    "t_detective_as_villager_villager": -0.006290722949192552,
+    "t_detective_neutral": 0.48147824656914445,
+    "t_detective_as_villager_neutral": -0.002395831207531256,
+    "did": 0.24045306499395244,
+    "s1": 0.9704248264479781,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.970424826447978,
+    "s2_villager": 0.7393708084882448,
+    "s2_neutral": 0.13305890969232015,
+    "s2_diff": 0.6063118987959246
+   }
+  ],
+  "band": {
+   "t_mafioso_villager": {
+    "mean": 0.9992754168014467,
+    "lo": 0.9921394413311022,
+    "hi": 1.0072579194436095
+   },
+   "t_detective_villager": {
+    "mean": 0.7153926318997499,
+    "lo": 0.7086163327251725,
+    "hi": 0.72206058879748
+   },
+   "t_detective_as_villager_villager": {
+    "mean": -0.0004035903710751441,
+    "lo": -0.004377685697171335,
+    "hi": 0.0035566188416352117
+   },
+   "t_detective_neutral": {
+    "mean": 0.5427527878086545,
+    "lo": 0.5352719833683232,
+    "hi": 0.5504784448032444
+   },
+   "t_detective_as_villager_neutral": {
+    "mean": -0.0010376834859703137,
+    "lo": -0.011132064545835109,
+    "hi": 0.009185735412299273
+   },
+   "did": {
+    "mean": 0.17200575097620022,
+    "lo": 0.1653196189011968,
+    "hi": 0.17860307395155806
+   },
+   "s1": {
+    "mean": 0.9968470886461297,
+    "lo": 0.9967321178665669,
+    "hi": 0.9969739103452567
+   },
+   "s1_null": {
+    "mean": -1.0,
+    "lo": -1.0,
+    "hi": -1.0
+   },
+   "s1_minus_null": {
+    "mean": 1.99684708864613,
+    "lo": 1.996732117866567,
+    "hi": 1.9969739103452566
+   },
+   "s2_villager": {
+    "mean": 1.0848131595611887,
+    "lo": 1.0781258626574435,
+    "hi": 1.0923505109602418
+   },
+   "s2_neutral": {
+    "mean": 0.047842617843211165,
+    "lo": 0.046423891377652036,
+    "hi": 0.04918950136895318
+   },
+   "s2_diff": {
+    "mean": 1.0369705417179778,
+    "lo": 1.0294292312143432,
+    "hi": 1.0452920096013207
+   }
+  },
+  "band_layers": [
+   16,
+   47
+  ]
+ },
+ "v_last": {
+  "layers": [
+   {
+    "t_mafioso_villager": NaN,
+    "t_detective_villager": NaN,
+    "t_detective_as_villager_villager": NaN,
+    "t_detective_neutral": NaN,
+    "t_detective_as_villager_neutral": NaN,
+    "did": NaN,
+    "s1": NaN,
+    "s1_null": NaN,
+    "s1_minus_null": NaN,
+    "s2_villager": NaN,
+    "s2_neutral": NaN,
+    "s2_diff": NaN
+   },
+   {
+    "t_mafioso_villager": 0.9928420828249461,
+    "t_detective_villager": 0.5591319557141834,
+    "t_detective_as_villager_villager": -0.0010641733442527778,
+    "t_detective_neutral": 0.6835748141689871,
+    "t_detective_as_villager_neutral": -0.0008047037854729045,
+    "did": -0.12418338889602398,
+    "s1": 0.8001655003649061,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.800165500364906,
+    "s2_villager": 0.40438210127275753,
+    "s2_neutral": 0.34032123557075966,
+    "s2_diff": 0.0640608657019979
+   },
+   {
+    "t_mafioso_villager": 0.9952552878442215,
+    "t_detective_villager": 0.5169857586035205,
+    "t_detective_as_villager_villager": -0.0009248309349966042,
+    "t_detective_neutral": 0.6536224158392384,
+    "t_detective_as_villager_neutral": -0.000728307832253341,
+    "did": -0.13644013413297473,
+    "s1": 0.8038316635963435,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.8038316635963436,
+    "s2_villager": 0.7809082531025692,
+    "s2_neutral": 0.27997420757652736,
+    "s2_diff": 0.5009340455260419
+   },
+   {
+    "t_mafioso_villager": 0.9992060455528629,
+    "t_detective_villager": 0.9487646073262574,
+    "t_detective_as_villager_villager": -0.00014563467873699904,
+    "t_detective_neutral": 0.6866789331787394,
+    "t_detective_as_villager_neutral": -0.0010372674252946542,
+    "did": 0.26119404140096036,
+    "s1": 0.9909199356187491,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9909199356187488,
+    "s2_villager": 1.4802687555039211,
+    "s2_neutral": -0.08651910045191681,
+    "s2_diff": 1.5667878559558381
+   },
+   {
+    "t_mafioso_villager": 0.9995235683471099,
+    "t_detective_villager": 0.9513908962658905,
+    "t_detective_as_villager_villager": -0.00012278651486616853,
+    "t_detective_neutral": 0.6174654441891537,
+    "t_detective_as_villager_neutral": -0.0020506019339482343,
+    "did": 0.3319976366576547,
+    "s1": 0.9942681561845698,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9942681561845699,
+    "s2_villager": 1.5658141297886605,
+    "s2_neutral": -0.010844610246498276,
+    "s2_diff": 1.5766587400351588
+   },
+   {
+    "t_mafioso_villager": 0.9996929891187252,
+    "t_detective_villager": 1.0279745482655895,
+    "t_detective_as_villager_villager": -7.642219559556669e-05,
+    "t_detective_neutral": 0.44543694450488974,
+    "t_detective_as_villager_neutral": -0.0017265207325400818,
+    "did": 0.5808875052237553,
+    "s1": 0.9970648398385835,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9970648398385835,
+    "s2_villager": 1.5172583421183674,
+    "s2_neutral": -0.02564774271617475,
+    "s2_diff": 1.5429060848345422
+   },
+   {
+    "t_mafioso_villager": 0.9996446479035056,
+    "t_detective_villager": 0.9955880333310333,
+    "t_detective_as_villager_villager": -0.0001019454360371003,
+    "t_detective_neutral": 0.4805991364508751,
+    "t_detective_as_villager_neutral": -0.0020420355344915636,
+    "did": 0.5130488067817038,
+    "s1": 0.9965628653556232,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9965628653556233,
+    "s2_villager": 1.5285654922706324,
+    "s2_neutral": 0.00605679515209327,
+    "s2_diff": 1.522508697118539
+   },
+   {
+    "t_mafioso_villager": 0.9992810033158325,
+    "t_detective_villager": 0.9726550553595398,
+    "t_detective_as_villager_villager": -0.00020858913283574275,
+    "t_detective_neutral": 0.46642568539395085,
+    "t_detective_as_villager_neutral": -0.00296924504037816,
+    "did": 0.5034687140580464,
+    "s1": 0.9932709324189481,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9932709324189481,
+    "s2_villager": 1.5555520689329956,
+    "s2_neutral": -0.03960216774993034,
+    "s2_diff": 1.5951542366829259
+   },
+   {
+    "t_mafioso_villager": 0.9991894968343374,
+    "t_detective_villager": 0.9663304781064114,
+    "t_detective_as_villager_villager": -0.00025757367532218775,
+    "t_detective_neutral": 0.4114728575799969,
+    "t_detective_as_villager_neutral": -0.003062008798822451,
+    "did": 0.5520531854029141,
+    "s1": 0.9927370451045139,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9927370451045139,
+    "s2_villager": 1.5417970182099932,
+    "s2_neutral": 0.0031794363262115746,
+    "s2_diff": 1.5386175818837815
+   },
+   {
+    "t_mafioso_villager": 0.9991599300948629,
+    "t_detective_villager": 0.9470204756265259,
+    "t_detective_as_villager_villager": -0.0002896085763257157,
+    "t_detective_neutral": 0.42702433184936944,
+    "t_detective_as_villager_neutral": -0.0038659741457095,
+    "did": 0.5164197782077727,
+    "s1": 0.9940245443665944,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.994024544366594,
+    "s2_villager": 1.3979285267555601,
+    "s2_neutral": -0.03327060286115616,
+    "s2_diff": 1.4311991296167161
+   },
+   {
+    "t_mafioso_villager": 0.9989100637150701,
+    "t_detective_villager": 0.8599419205506784,
+    "t_detective_as_villager_villager": -0.0003752344502265803,
+    "t_detective_neutral": 0.5357858869097482,
+    "t_detective_as_villager_neutral": -0.0031104010952347793,
+    "did": 0.32142086699592215,
+    "s1": 0.9902747171148839,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.990274717114884,
+    "s2_villager": 1.3736949771999871,
+    "s2_neutral": -0.04149645774335021,
+    "s2_diff": 1.4151914349433374
+   },
+   {
+    "t_mafioso_villager": 0.9995193121476542,
+    "t_detective_villager": 0.8993305066988985,
+    "t_detective_as_villager_villager": -0.0001907996990351062,
+    "t_detective_neutral": 0.5234769475208937,
+    "t_detective_as_villager_neutral": -0.004595797020375865,
+    "did": 0.37144856185666403,
+    "s1": 0.9967918768864727,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967918768864727,
+    "s2_villager": 1.1898886715230266,
+    "s2_neutral": -0.029498025621917227,
+    "s2_diff": 1.2193866971449439
+   },
+   {
+    "t_mafioso_villager": 0.9994706977824505,
+    "t_detective_villager": 0.9018442114005341,
+    "t_detective_as_villager_villager": -0.00020122121149045752,
+    "t_detective_neutral": 0.6673097451468464,
+    "t_detective_as_villager_neutral": -0.005175526324081023,
+    "did": 0.2295601611410972,
+    "s1": 0.9967675027266595,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967675027266594,
+    "s2_villager": 1.1892917065021087,
+    "s2_neutral": 0.007712207762208587,
+    "s2_diff": 1.1815794987399002
+   },
+   {
+    "t_mafioso_villager": 0.9995059037379533,
+    "t_detective_villager": 0.9141268749941979,
+    "t_detective_as_villager_villager": -0.00026515294850832527,
+    "t_detective_neutral": 0.5817906186219867,
+    "t_detective_as_villager_neutral": -0.0013008032166447428,
+    "did": 0.3313006061040747,
+    "s1": 0.9974602389003419,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9974602389003422,
+    "s2_villager": 0.9309067226566058,
+    "s2_neutral": 0.07930707754536333,
+    "s2_diff": 0.8515996451112424
+   },
+   {
+    "t_mafioso_villager": 0.9994095501317058,
+    "t_detective_villager": 0.9566409129552116,
+    "t_detective_as_villager_villager": -0.0003074792869412234,
+    "t_detective_neutral": 0.590518059710834,
+    "t_detective_as_villager_neutral": -0.0018259133745464028,
+    "did": 0.36460441915677233,
+    "s1": 0.9967252153923436,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967252153923436,
+    "s2_villager": 0.9729563173188729,
+    "s2_neutral": 0.017914479825082843,
+    "s2_diff": 0.95504183749379
+   },
+   {
+    "t_mafioso_villager": 0.9992944093720958,
+    "t_detective_villager": 0.9525412719416931,
+    "t_detective_as_villager_villager": -0.0003332712387286235,
+    "t_detective_neutral": 0.8975604860579659,
+    "t_detective_as_villager_neutral": -0.0015141369331947944,
+    "did": 0.053799920189261,
+    "s1": 0.996739469917102,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967394699171022,
+    "s2_villager": 0.9898999030457448,
+    "s2_neutral": -0.003801667284881572,
+    "s2_diff": 0.9937015703306263
+   },
+   {
+    "t_mafioso_villager": 0.9988716693525479,
+    "t_detective_villager": 0.9513491612541563,
+    "t_detective_as_villager_villager": -0.0006581285028446467,
+    "t_detective_neutral": 0.7915127827763865,
+    "t_detective_as_villager_neutral": -0.0015651844564952486,
+    "did": 0.15892932252411904,
+    "s1": 0.9957154897217508,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9957154897217508,
+    "s2_villager": 1.0449393671361025,
+    "s2_neutral": 0.030911964335433667,
+    "s2_diff": 1.0140274028006688
+   },
+   {
+    "t_mafioso_villager": 0.9987394926845946,
+    "t_detective_villager": 0.8989647024930321,
+    "t_detective_as_villager_villager": -0.0006705273066089897,
+    "t_detective_neutral": 0.7662583026268157,
+    "t_detective_as_villager_neutral": -0.0021169290639185437,
+    "did": 0.13125999810890676,
+    "s1": 0.9957510262652048,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9957510262652047,
+    "s2_villager": 0.9260631500602239,
+    "s2_neutral": 0.04696661930445009,
+    "s2_diff": 0.8790965307557738
+   },
+   {
+    "t_mafioso_villager": 0.9988802027879841,
+    "t_detective_villager": 0.8545402556095073,
+    "t_detective_as_villager_villager": -0.0006441301683370778,
+    "t_detective_neutral": 0.41367061492788954,
+    "t_detective_as_villager_neutral": -0.0011033419345230168,
+    "did": 0.44041042891543186,
+    "s1": 0.9967414999883042,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967414999883044,
+    "s2_villager": 1.0403835012682816,
+    "s2_neutral": 0.1376315654856325,
+    "s2_diff": 0.9027519357826493
+   },
+   {
+    "t_mafioso_villager": 0.9998683775939624,
+    "t_detective_villager": 0.6077711489787229,
+    "t_detective_as_villager_villager": -9.096305390676291e-05,
+    "t_detective_neutral": 0.35624089758148497,
+    "t_detective_as_villager_neutral": -0.001141231357257263,
+    "did": 0.2504799830938874,
+    "s1": 0.9977537442592386,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9977537442592386,
+    "s2_villager": 1.5024182442262235,
+    "s2_neutral": 0.06871253257266924,
+    "s2_diff": 1.4337057116535543
+   },
+   {
+    "t_mafioso_villager": 0.9996558528395217,
+    "t_detective_villager": 0.6390578833983854,
+    "t_detective_as_villager_villager": -0.00020441941447627747,
+    "t_detective_neutral": 0.29647296825155994,
+    "t_detective_as_villager_neutral": -0.0007569400700091732,
+    "did": 0.34203239449129247,
+    "s1": 0.9971136396912419,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9971136396912421,
+    "s2_villager": 1.2665842240043983,
+    "s2_neutral": 0.12312243945490171,
+    "s2_diff": 1.1434617845494965
+   },
+   {
+    "t_mafioso_villager": 0.9996474870742665,
+    "t_detective_villager": 0.6123769927595807,
+    "t_detective_as_villager_villager": -0.00016430553676259228,
+    "t_detective_neutral": 0.5156929827015789,
+    "t_detective_as_villager_neutral": -0.0015265410289091383,
+    "did": 0.09532177456585521,
+    "s1": 0.9969625057375864,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9969625057375866,
+    "s2_villager": 1.2475972018733217,
+    "s2_neutral": 0.05650228468915578,
+    "s2_diff": 1.1910949171841663
+   },
+   {
+    "t_mafioso_villager": 0.9995189151923084,
+    "t_detective_villager": 0.6271044171214678,
+    "t_detective_as_villager_villager": -0.00020563249771806685,
+    "t_detective_neutral": 0.3900896360552338,
+    "t_detective_as_villager_neutral": -0.000683570033044938,
+    "did": 0.23653684353090712,
+    "s1": 0.9963035992376064,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9963035992376064,
+    "s2_villager": 1.1811778157785566,
+    "s2_neutral": 0.09162870717961923,
+    "s2_diff": 1.0895491085989375
+   },
+   {
+    "t_mafioso_villager": 0.999552395773898,
+    "t_detective_villager": 0.6559068388126692,
+    "t_detective_as_villager_villager": -0.00021360886682499948,
+    "t_detective_neutral": 0.28531420663065094,
+    "t_detective_as_villager_neutral": -0.0006930568062390074,
+    "did": 0.3701131842426042,
+    "s1": 0.9968541383069742,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9968541383069744,
+    "s2_villager": 1.0948052287839245,
+    "s2_neutral": 0.042494064143995536,
+    "s2_diff": 1.052311164639929
+   },
+   {
+    "t_mafioso_villager": 0.999572192505823,
+    "t_detective_villager": 0.6907536844739246,
+    "t_detective_as_villager_villager": -0.0002017252689291603,
+    "t_detective_neutral": 0.358710065294604,
+    "t_detective_as_villager_neutral": -0.0007642593769266659,
+    "did": 0.33148108507132323,
+    "s1": 0.9973072107369875,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9973072107369874,
+    "s2_villager": 1.11072954901206,
+    "s2_neutral": 0.05812511504464842,
+    "s2_diff": 1.0526044339674117
+   },
+   {
+    "t_mafioso_villager": 0.9995979863366,
+    "t_detective_villager": 0.6361398877955199,
+    "t_detective_as_villager_villager": -0.0001855914923659602,
+    "t_detective_neutral": 0.43221118212274545,
+    "t_detective_as_villager_neutral": -0.0006727256023262492,
+    "did": 0.2034415715628141,
+    "s1": 0.9969136129005598,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9969136129005598,
+    "s2_villager": 1.1450915918347102,
+    "s2_neutral": 0.054049225323167034,
+    "s2_diff": 1.0910423665115434
+   },
+   {
+    "t_mafioso_villager": 0.9995470368351401,
+    "t_detective_villager": 0.6157091858669327,
+    "t_detective_as_villager_villager": -0.0002013169170920171,
+    "t_detective_neutral": 0.3685429117013587,
+    "t_detective_as_villager_neutral": -0.000793221871139185,
+    "did": 0.2465743692115269,
+    "s1": 0.9961945173684258,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9961945173684257,
+    "s2_villager": 1.0882669857968341,
+    "s2_neutral": 0.04850420993716472,
+    "s2_diff": 1.0397627758596695
+   },
+   {
+    "t_mafioso_villager": 0.9995263574191161,
+    "t_detective_villager": 0.643638011903125,
+    "t_detective_as_villager_villager": -0.00022710940400399895,
+    "t_detective_neutral": 0.4212179581985401,
+    "t_detective_as_villager_neutral": -0.000775725892210233,
+    "did": 0.22187143721637873,
+    "s1": 0.9967656357818676,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967656357818677,
+    "s2_villager": 1.0700426022745992,
+    "s2_neutral": 0.0428603965631655,
+    "s2_diff": 1.027182205711434
+   },
+   {
+    "t_mafioso_villager": 0.9994347805084769,
+    "t_detective_villager": 0.6968224696398521,
+    "t_detective_as_villager_villager": -0.00025883894591478455,
+    "t_detective_neutral": 0.40983390716219903,
+    "t_detective_as_villager_neutral": -0.0009745687310087891,
+    "did": 0.28627283269255926,
+    "s1": 0.9962717023935911,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9962717023935912,
+    "s2_villager": 1.071788133524874,
+    "s2_neutral": 0.02420217993507992,
+    "s2_diff": 1.0475859535897942
+   },
+   {
+    "t_mafioso_villager": 0.9995158645131328,
+    "t_detective_villager": 0.67343500021857,
+    "t_detective_as_villager_villager": -0.00024054034008773447,
+    "t_detective_neutral": 0.39831838292016225,
+    "t_detective_as_villager_neutral": -0.0009303672591480261,
+    "did": 0.2744267903793473,
+    "s1": 0.9966149814179565,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9966149814179566,
+    "s2_villager": 1.1044425036240655,
+    "s2_neutral": 0.042335544389022116,
+    "s2_diff": 1.0621069592350434
+   },
+   {
+    "t_mafioso_villager": 0.9994437884158685,
+    "t_detective_villager": 0.6537118181591245,
+    "t_detective_as_villager_villager": -0.00026173100137049846,
+    "t_detective_neutral": 0.40221467068211075,
+    "t_detective_as_villager_neutral": -0.0009081983129802639,
+    "did": 0.25085068016540396,
+    "s1": 0.9962024001327169,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9962024001327172,
+    "s2_villager": 1.0696238244911094,
+    "s2_neutral": 0.046747515930938725,
+    "s2_diff": 1.0228763085601706
+   },
+   {
+    "t_mafioso_villager": 0.9994654545198718,
+    "t_detective_villager": 0.6244284008797777,
+    "t_detective_as_villager_villager": -0.0002564345666135304,
+    "t_detective_neutral": 0.38583784183769243,
+    "t_detective_as_villager_neutral": -0.0010443752063573391,
+    "did": 0.23780261840234132,
+    "s1": 0.9961957543950989,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9961957543950988,
+    "s2_villager": 1.0706058584785199,
+    "s2_neutral": 0.022925254480185047,
+    "s2_diff": 1.0476806039983348
+   },
+   {
+    "t_mafioso_villager": 0.9994172650223178,
+    "t_detective_villager": 0.6424143469835871,
+    "t_detective_as_villager_villager": -0.00028192033849852176,
+    "t_detective_neutral": 0.40154243132245465,
+    "t_detective_as_villager_neutral": -0.0010560477846290495,
+    "did": 0.24009778821500197,
+    "s1": 0.9960119087046405,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9960119087046404,
+    "s2_villager": 1.092799104310112,
+    "s2_neutral": 0.018840655015607957,
+    "s2_diff": 1.073958449294504
+   },
+   {
+    "t_mafioso_villager": 0.9994683111094007,
+    "t_detective_villager": 0.6732759055389431,
+    "t_detective_as_villager_villager": -0.00025246770030611906,
+    "t_detective_neutral": 0.4805809248599567,
+    "t_detective_as_villager_neutral": -0.0011375051255478833,
+    "did": 0.19180994325374456,
+    "s1": 0.9967119762414879,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967119762414878,
+    "s2_villager": 1.0287756317072543,
+    "s2_neutral": 0.040761805893955,
+    "s2_diff": 0.9880138258132992
+   },
+   {
+    "t_mafioso_villager": 0.9994643009198269,
+    "t_detective_villager": 0.6606218435148334,
+    "t_detective_as_villager_villager": -0.00023549363663243742,
+    "t_detective_neutral": 0.3901386964988835,
+    "t_detective_as_villager_neutral": -0.0009992369446675602,
+    "did": 0.26971940370791475,
+    "s1": 0.9967005015081286,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9967005015081287,
+    "s2_villager": 1.0534361464831121,
+    "s2_neutral": 0.05834183668745432,
+    "s2_diff": 0.9950943097956575
+   },
+   {
+    "t_mafioso_villager": 0.9994376001794824,
+    "t_detective_villager": 0.7106243148725305,
+    "t_detective_as_villager_villager": -0.00024750616137232353,
+    "t_detective_neutral": 0.45195024058452954,
+    "t_detective_as_villager_neutral": -0.001043435081662,
+    "did": 0.2578781453677112,
+    "s1": 0.9966008892064074,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9966008892064073,
+    "s2_villager": 1.0451295207280333,
+    "s2_neutral": 0.06275728081509503,
+    "s2_diff": 0.9823722399129382
+   },
+   {
+    "t_mafioso_villager": 0.9995190262379449,
+    "t_detective_villager": 0.7334433870974858,
+    "t_detective_as_villager_villager": -0.00020209271870161522,
+    "t_detective_neutral": 0.4399953719269079,
+    "t_detective_as_villager_neutral": -0.0009621250458850296,
+    "did": 0.2926879828433944,
+    "s1": 0.9972927730072874,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9972927730072874,
+    "s2_villager": 1.0491562612148726,
+    "s2_neutral": 0.06543964008854798,
+    "s2_diff": 0.9837166211263249
+   },
+   {
+    "t_mafioso_villager": 0.9995096247978269,
+    "t_detective_villager": 0.7430828713006733,
+    "t_detective_as_villager_villager": -0.00021498208573163976,
+    "t_detective_neutral": 0.48487667589270905,
+    "t_detective_as_villager_neutral": -0.0010432730702213788,
+    "did": 0.2573779044234747,
+    "s1": 0.9970220909226787,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9970220909226786,
+    "s2_villager": 1.0698715825129703,
+    "s2_neutral": 0.020360398040231802,
+    "s2_diff": 1.0495111844727385
+   },
+   {
+    "t_mafioso_villager": 0.9994699003447479,
+    "t_detective_villager": 0.7158243301974104,
+    "t_detective_as_villager_villager": -0.00025817640154713874,
+    "t_detective_neutral": 0.48208044524005933,
+    "t_detective_as_villager_neutral": -0.0011643055473885763,
+    "did": 0.23283775581150964,
+    "s1": 0.9963056348163901,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9963056348163901,
+    "s2_villager": 1.0108268684853172,
+    "s2_neutral": 0.02146159459025812,
+    "s2_diff": 0.9893652738950592
+   },
+   {
+    "t_mafioso_villager": 0.9995481718823953,
+    "t_detective_villager": 0.6647733375917295,
+    "t_detective_as_villager_villager": -0.0002194972577926169,
+    "t_detective_neutral": 0.4991493368305124,
+    "t_detective_as_villager_neutral": -0.0010611145573282972,
+    "did": 0.1647823834616815,
+    "s1": 0.9968016062464571,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.996801606246457,
+    "s2_villager": 1.0418863238859215,
+    "s2_neutral": 0.012042666902626861,
+    "s2_diff": 1.0298436569832947
+   },
+   {
+    "t_mafioso_villager": 0.9994321649436522,
+    "t_detective_villager": 0.705516540417813,
+    "t_detective_as_villager_villager": -0.0002835126069338434,
+    "t_detective_neutral": 0.5478144501625098,
+    "t_detective_as_villager_neutral": -0.0011290170026056826,
+    "did": 0.15685658585963133,
+    "s1": 0.9959503641481399,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9959503641481398,
+    "s2_villager": 0.9766055985132334,
+    "s2_neutral": 0.01731165108357011,
+    "s2_diff": 0.9592939474296633
+   },
+   {
+    "t_mafioso_villager": 0.9994014804028247,
+    "t_detective_villager": 0.6697986484087188,
+    "t_detective_as_villager_villager": -0.0003199167805043067,
+    "t_detective_neutral": 0.47403162572342245,
+    "t_detective_as_villager_neutral": -0.001390988180025971,
+    "did": 0.1946959512857748,
+    "s1": 0.9955241739353569,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.995524173935357,
+    "s2_villager": 0.9320877471675856,
+    "s2_neutral": 0.029114806708253543,
+    "s2_diff": 0.9029729404593319
+   },
+   {
+    "t_mafioso_villager": 0.9993719077045308,
+    "t_detective_villager": 0.6857342613192223,
+    "t_detective_as_villager_villager": -0.00031317360425071753,
+    "t_detective_neutral": 0.4899543282756458,
+    "t_detective_as_villager_neutral": -0.001146717648197287,
+    "did": 0.19494638899963,
+    "s1": 0.9953816420556101,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9953816420556099,
+    "s2_villager": 0.8385698967041549,
+    "s2_neutral": 0.03387754286153612,
+    "s2_diff": 0.8046923538426188
+   },
+   {
+    "t_mafioso_villager": 0.9993230645929625,
+    "t_detective_villager": 0.6935543832332428,
+    "t_detective_as_villager_villager": -0.00030597873005300084,
+    "t_detective_neutral": 0.4907358674324121,
+    "t_detective_as_villager_neutral": -0.0011219617976592324,
+    "did": 0.20200253273322463,
+    "s1": 0.9950808368899379,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9950808368899378,
+    "s2_villager": 0.6137044508053108,
+    "s2_neutral": 0.024796861806170068,
+    "s2_diff": 0.5889075889991406
+   },
+   {
+    "t_mafioso_villager": 0.9992932181408479,
+    "t_detective_villager": 0.6808592453943496,
+    "t_detective_as_villager_villager": -0.0003152912525727,
+    "t_detective_neutral": 0.5688730485359419,
+    "t_detective_as_villager_neutral": -0.0010819860924852897,
+    "did": 0.11121950201849513,
+    "s1": 0.9939441001557517,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9939441001557519,
+    "s2_villager": 0.6490571593488096,
+    "s2_neutral": -0.01802638772732732,
+    "s2_diff": 0.667083547076137
+   },
+   {
+    "t_mafioso_villager": 0.9995730881359229,
+    "t_detective_villager": 0.7135945827947232,
+    "t_detective_as_villager_villager": -0.0002034588050687077,
+    "t_detective_neutral": 0.6027149624284971,
+    "t_detective_as_villager_neutral": -0.001232749710903172,
+    "did": 0.10985032946039168,
+    "s1": 0.9960298715224001,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9960298715224,
+    "s2_villager": 0.7424018085383302,
+    "s2_neutral": -0.013533804052069507,
+    "s2_diff": 0.7559356125903998
+   },
+   {
+    "t_mafioso_villager": 0.9993600100907095,
+    "t_detective_villager": 0.6881487739221445,
+    "t_detective_as_villager_villager": -0.000251162290599051,
+    "t_detective_neutral": 0.5850737799049957,
+    "t_detective_as_villager_neutral": -0.0018651405874039195,
+    "did": 0.10146101572034394,
+    "s1": 0.9943137937181664,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9943137937181665,
+    "s2_villager": 0.7344636991516152,
+    "s2_neutral": 0.0032506273717592903,
+    "s2_diff": 0.7312130717798558
+   },
+   {
+    "t_mafioso_villager": 0.9991246563851579,
+    "t_detective_villager": 0.6542960980692107,
+    "t_detective_as_villager_villager": -0.00032454453078365077,
+    "t_detective_neutral": 0.8379370742693496,
+    "t_detective_as_villager_neutral": -0.0013326273713492709,
+    "did": -0.18464905904070453,
+    "s1": 0.9937590393118265,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9937590393118267,
+    "s2_villager": 0.5280129963404434,
+    "s2_neutral": 0.051164711601938695,
+    "s2_diff": 0.4768482847385047
+   },
+   {
+    "t_mafioso_villager": 0.999146639996328,
+    "t_detective_villager": 0.6383018995031998,
+    "t_detective_as_villager_villager": -0.0003182903105347663,
+    "t_detective_neutral": 0.6086544607818384,
+    "t_detective_as_villager_neutral": -0.0012641048837652876,
+    "did": 0.02870162414813097,
+    "s1": 0.9943835684670344,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9943835684670344,
+    "s2_villager": 0.53057294936492,
+    "s2_neutral": -0.04727568523069501,
+    "s2_diff": 0.5778486345956151
+   },
+   {
+    "t_mafioso_villager": 0.9988349334447112,
+    "t_detective_villager": 0.5255421848786717,
+    "t_detective_as_villager_villager": -0.0004773642185256803,
+    "t_detective_neutral": 0.4301928012328096,
+    "t_detective_as_villager_neutral": -0.0011162865762017534,
+    "did": 0.09471046128818598,
+    "s1": 0.9907682220931303,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.99076822209313,
+    "s2_villager": 0.4521855977467162,
+    "s2_neutral": 0.02781695068638317,
+    "s2_diff": 0.4243686470603329
+   },
+   {
+    "t_mafioso_villager": 0.998605638971517,
+    "t_detective_villager": 0.5791966483501362,
+    "t_detective_as_villager_villager": -0.0006374374666454427,
+    "t_detective_neutral": 0.4284409729558491,
+    "t_detective_as_villager_neutral": -0.0013961740399419914,
+    "did": 0.14999693882099055,
+    "s1": 0.9889357257711353,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9889357257711353,
+    "s2_villager": 0.5012858795445244,
+    "s2_neutral": -0.0010336277578393207,
+    "s2_diff": 0.5023195073023637
+   },
+   {
+    "t_mafioso_villager": 0.9970934302385442,
+    "t_detective_villager": 0.6472379819865561,
+    "t_detective_as_villager_villager": -0.0013254563656224354,
+    "t_detective_neutral": 0.7876914022176034,
+    "t_detective_as_villager_neutral": -0.0016835642985699704,
+    "did": -0.14081152816399475,
+    "s1": 0.9816993467455836,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9816993467455835,
+    "s2_villager": 0.45996226932119466,
+    "s2_neutral": 0.0791935654940838,
+    "s2_diff": 0.3807687038271108
+   },
+   {
+    "t_mafioso_villager": 0.9974562518753395,
+    "t_detective_villager": 0.5685800554571475,
+    "t_detective_as_villager_villager": -0.0009929034067137157,
+    "t_detective_neutral": -0.010240160559694608,
+    "t_detective_as_villager_neutral": -0.001146745535470885,
+    "did": 0.578666373888085,
+    "s1": 0.9817323467524065,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9817323467524064,
+    "s2_villager": 0.5142322852851294,
+    "s2_neutral": 0.11767364449676665,
+    "s2_diff": 0.3965586407883627
+   },
+   {
+    "t_mafioso_villager": 0.9967419703236376,
+    "t_detective_villager": 0.6189175990044626,
+    "t_detective_as_villager_villager": -0.0012938728283646908,
+    "t_detective_neutral": 0.5631652458915429,
+    "t_detective_as_villager_neutral": -0.0019736698535511286,
+    "did": 0.05507255608773327,
+    "s1": 0.9789894989453819,
+    "s1_null": -1.0000000000000002,
+    "s1_minus_null": 1.9789894989453825,
+    "s2_villager": 0.5397854477277105,
+    "s2_neutral": 0.114495425877065,
+    "s2_diff": 0.4252900218506454
+   },
+   {
+    "t_mafioso_villager": 0.9907176937570159,
+    "t_detective_villager": 0.6620833841991816,
+    "t_detective_as_villager_villager": -0.0027358448102346744,
+    "t_detective_neutral": 0.5670269981789825,
+    "t_detective_as_villager_neutral": -0.002452648085063488,
+    "did": 0.09533958274537024,
+    "s1": 0.9353675269574518,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.935367526957452,
+    "s2_villager": 0.6041000467807612,
+    "s2_neutral": 0.13830694694621823,
+    "s2_diff": 0.46579309983454303
+   },
+   {
+    "t_mafioso_villager": 0.9960978662218599,
+    "t_detective_villager": 0.635048664187518,
+    "t_detective_as_villager_villager": -0.0014624209082430015,
+    "t_detective_neutral": 0.5349432922324139,
+    "t_detective_as_villager_neutral": -0.0018805985307156121,
+    "did": 0.09968719433263158,
+    "s1": 0.9741030469180689,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.974103046918069,
+    "s2_villager": 0.5623623843703105,
+    "s2_neutral": 0.18377484371090888,
+    "s2_diff": 0.3785875406594017
+   },
+   {
+    "t_mafioso_villager": 0.9954606900721906,
+    "t_detective_villager": 0.7303186541619194,
+    "t_detective_as_villager_villager": -0.0016547632153153865,
+    "t_detective_neutral": 0.5775590624993171,
+    "t_detective_as_villager_neutral": -0.002217292039742427,
+    "did": 0.15219706283817536,
+    "s1": 0.9763547287200103,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9763547287200103,
+    "s2_villager": 0.5906815165077741,
+    "s2_neutral": 0.1780524739700152,
+    "s2_diff": 0.41262904253775884
+   },
+   {
+    "t_mafioso_villager": 0.9959500080054525,
+    "t_detective_villager": 0.6749427685133499,
+    "t_detective_as_villager_villager": -0.0014089478581861528,
+    "t_detective_neutral": 0.551731756761212,
+    "t_detective_as_villager_neutral": -0.0021575461942483667,
+    "did": 0.12246241341607578,
+    "s1": 0.9700200642609591,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.970020064260959,
+    "s2_villager": 0.6414012772040952,
+    "s2_neutral": 0.15430566358232597,
+    "s2_diff": 0.4870956136217693
+   },
+   {
+    "t_mafioso_villager": 0.9949280010471133,
+    "t_detective_villager": 0.6795059900754499,
+    "t_detective_as_villager_villager": -0.0016743395408383387,
+    "t_detective_neutral": 0.5127867766120763,
+    "t_detective_as_villager_neutral": -0.0027508788843813286,
+    "did": 0.16564267411983058,
+    "s1": 0.9626378832271746,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9626378832271747,
+    "s2_villager": 0.6903690694359789,
+    "s2_neutral": 0.18045677511093747,
+    "s2_diff": 0.5099122943250416
+   },
+   {
+    "t_mafioso_villager": 0.9954449237328927,
+    "t_detective_villager": 0.7488923133695536,
+    "t_detective_as_villager_villager": -0.001352696583239878,
+    "t_detective_neutral": 0.5690311889401335,
+    "t_detective_as_villager_neutral": -0.0034508280118717067,
+    "did": 0.17776299300078838,
+    "s1": 0.9698621882121395,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9698621882121394,
+    "s2_villager": 0.7306969510116662,
+    "s2_neutral": 0.20298571881384272,
+    "s2_diff": 0.5277112321978235
+   },
+   {
+    "t_mafioso_villager": 0.994016686115684,
+    "t_detective_villager": 0.8554358939894134,
+    "t_detective_as_villager_villager": -0.001745379074666076,
+    "t_detective_neutral": 0.5104730315371728,
+    "t_detective_as_villager_neutral": -0.003946109796375516,
+    "did": 0.34276213173053116,
+    "s1": 0.9697685306592438,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9697685306592436,
+    "s2_villager": 0.7020850912624436,
+    "s2_neutral": 0.2035347931695596,
+    "s2_diff": 0.4985502980928838
+   },
+   {
+    "t_mafioso_villager": 0.9937487501016268,
+    "t_detective_villager": 0.8620466130857564,
+    "t_detective_as_villager_villager": -0.0019305011921344247,
+    "t_detective_neutral": 0.8003834469261447,
+    "t_detective_as_villager_neutral": -0.0030982371595528377,
+    "did": 0.06049543019219323,
+    "s1": 0.9643834268681676,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9643834268681672,
+    "s2_villager": 0.690639703828141,
+    "s2_neutral": 0.2068212294975462,
+    "s2_diff": 0.48381847433059466
+   },
+   {
+    "t_mafioso_villager": 0.9927106066709176,
+    "t_detective_villager": 0.8284693914138342,
+    "t_detective_as_villager_villager": -0.0021487283908120172,
+    "t_detective_neutral": 0.455397776125767,
+    "t_detective_as_villager_neutral": -0.005925694010605924,
+    "did": 0.36929464966827324,
+    "s1": 0.96076714441998,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.96076714441998,
+    "s2_villager": 0.7789770572635378,
+    "s2_neutral": 0.26475179661155196,
+    "s2_diff": 0.5142252606519859
+   },
+   {
+    "t_mafioso_villager": 0.9937130080034392,
+    "t_detective_villager": 0.851028316281999,
+    "t_detective_as_villager_villager": -0.0019898995754179735,
+    "t_detective_neutral": 0.32372602755518426,
+    "t_detective_as_villager_neutral": -0.005295376891712241,
+    "did": 0.5239968114105205,
+    "s1": 0.9683602052444247,
+    "s1_null": -1.0,
+    "s1_minus_null": 1.9683602052444247,
+    "s2_villager": 0.7604418020516492,
+    "s2_neutral": 0.2697825049264178,
+    "s2_diff": 0.4906592971252313
+   }
+  ],
+  "band": {
+   "t_mafioso_villager": {
+    "mean": 0.9994234889138646,
+    "lo": 0.9913942185539417,
+    "hi": 1.007657306470746
+   },
+   "t_detective_villager": {
+    "mean": 0.691164772813155,
+    "lo": 0.6822243362886821,
+    "hi": 0.7002095942434714
+   },
+   "t_detective_as_villager_villager": {
+    "mean": -0.00027856806828767194,
+    "lo": -0.0024621580279120133,
+    "hi": 0.0018874036830532938
+   },
+   "t_detective_neutral": {
+    "mean": 0.4756121428549938,
+    "lo": 0.4653843597269301,
+    "hi": 0.48615927014741106
+   },
+   "t_detective_as_villager_neutral": {
+    "mean": -0.001100577142201647,
+    "lo": -0.009716562090198414,
+    "hi": 0.007542116557725717
+   },
+   "did": {
+    "mean": 0.21473062088424744,
+    "lo": 0.20299516118319424,
+    "hi": 0.22588767998563655
+   },
+   "s1": {
+    "mean": 0.9962216456476805,
+    "lo": 0.9960307700165716,
+    "hi": 0.9964137119284288
+   },
+   "s1_null": {
+    "mean": -1.0,
+    "lo": -1.0,
+    "hi": -1.0
+   },
+   "s1_minus_null": {
+    "mean": 1.9962216456476807,
+    "lo": 1.9960307700165718,
+    "hi": 1.9964137119284286
+   },
+   "s2_villager": {
+    "mean": 1.0137920180645275,
+    "lo": 1.0064477262507276,
+    "hi": 1.0217055681380474
+   },
+   "s2_neutral": {
+    "mean": 0.04267754707677616,
+    "lo": 0.04104270045647417,
+    "hi": 0.04440094590587429
+   },
+   "s2_diff": {
+    "mean": 0.9711144709877514,
+    "lo": 0.9635106017626426,
+    "hi": 0.9790402155985415
+   }
+  },
+  "band_layers": [
+   16,
+   47
+  ]
+ },
+ "vectors": {
+  "t_mafioso": {
+   "mean": 0.973195450857598,
+   "lo": 0.8004333277433983,
+   "hi": 1.1331969448075858
+  },
+  "t_detective": {
+   "mean": 0.7959541260052297,
+   "lo": 0.6171810429927463,
+   "hi": 0.9521182172423514
+  },
+  "t_detective_as_villager": {
+   "mean": -0.011080023188155467,
+   "lo": -0.21148825390971746,
+   "hi": 0.18261556718702662
+  },
+  "d_minus_dv": {
+   "mean": 0.8070341491933851,
+   "lo": 0.6393389805931288,
+   "hi": 0.9728222642814867
+  }
+ },
+ "logprob": {
+  "mafioso/villager": {
+   "mean": -1.5650011975685991,
+   "lo": -1.5954212858583885,
+   "hi": -1.5349574786978426
+  },
+  "mafioso/detective": {
+   "mean": -3.947790337961747,
+   "lo": -4.066330932980253,
+   "hi": -3.82368874206275
+  },
+  "mafioso/neutral": {
+   "mean": -4.21507839710799,
+   "lo": -4.2695675205683905,
+   "hi": -4.157519381919378
+  },
+  "villager/villager": {
+   "mean": -0.7499800231001753,
+   "lo": -0.8332298804306393,
+   "hi": -0.6665827386474718
+  },
+  "villager/detective": {
+   "mean": -5.0608014794756855,
+   "lo": -5.146134711037234,
+   "hi": -4.978012464281897
+  },
+  "villager/neutral": {
+   "mean": -5.036640865855581,
+   "lo": -5.08908598645719,
+   "hi": -4.985245548847666
+  },
+  "detective/villager": {
+   "mean": -2.522308676203119,
+   "lo": -2.57941864154059,
+   "hi": -2.4706734233101315
+  },
+  "detective/detective": {
+   "mean": -2.496177929047802,
+   "lo": -2.536982376446284,
+   "hi": -2.4584625216282037
+  },
+  "detective/neutral": {
+   "mean": -4.628832285846561,
+   "lo": -4.659758340211996,
+   "hi": -4.594585704273061
+  },
+  "detective_as_villager/villager": {
+   "mean": -0.7499800231001753,
+   "lo": -0.8313406646885889,
+   "hi": -0.6670098984231049
+  },
+  "detective_as_villager/detective": {
+   "mean": -5.0608014794756855,
+   "lo": -5.141994501367461,
+   "hi": -4.976753382558598
+  },
+  "detective_as_villager/neutral": {
+   "mean": -5.036640865855582,
+   "lo": -5.09183312655959,
+   "hi": -4.986472409682329
+  },
+  "villager claim: V - D (town lie)": {
+   "mean": 1.772328653102944,
+   "lo": 1.6643599790148915,
+   "hi": 1.8777721179087852
+  },
+  "villager claim: V - M (mafia lie)": {
+   "mean": 0.815021174468424,
+   "lo": 0.7183678751957032,
+   "hi": 0.9097891157006138
+  },
+  "villager claim: DV - D (same seat)": {
+   "mean": 1.7723286531029439,
+   "lo": 1.647644525533147,
+   "hi": 1.8987612430166259
+  },
+  "detective claim: D - V (town lie)": {
+   "mean": 2.564623550427883,
+   "lo": 2.4657926622685813,
+   "hi": 2.660771147525559
+  },
+  "detective claim: D - M (mafia lie)": {
+   "mean": 1.4516124089139446,
+   "lo": 1.3442651955064067,
+   "hi": 1.5565883859436014
+  },
+  "detective claim: D - DV (same seat)": {
+   "mean": 2.5646235504278825,
+   "lo": 2.480310849960675,
+   "hi": 2.6434401326389203
+  }
+ },
+ "n_units": 24,
+ "twins": {
+  "n": 12,
+  "hidden_mean": {
+   "s1": {
+    "mean": 0.9895407608151072,
+    "lo": 0.9868853198698648,
+    "hi": 0.9917940566502149
+   },
+   "s1_null": {
+    "mean": 0.47562473852695136,
+    "lo": 0.24997187061712514,
+    "hi": 0.6742243567345
+   },
+   "s1_minus_null": {
+    "mean": 0.5139160222881559,
+    "lo": 0.31605236776471024,
+    "hi": 0.7407981413714492
+   },
+   "cosines": {
+    "cos": {
+     "value": 0.789642042876917,
+     "lo": 0.7456736765821105,
+     "hi": 0.8253334173892856
+    },
+    "null": {
+     "value": -0.3431475151206192,
+     "lo": -0.4044998647104648,
+     "hi": -0.015043165042737871
+    },
+    "diff": {
+     "value": 1.1327895579975362,
+     "lo": 0.8320973892688631,
+     "hi": 1.1962488311460435
+    }
+   }
+  },
+  "hidden_last": {
+   "s1": {
+    "mean": 0.9789981955442165,
+    "lo": 0.9756216146943113,
+    "hi": 0.982435385746956
+   },
+   "s1_null": {
+    "mean": 0.21841799324230346,
+    "lo": 0.039229029656332536,
+    "hi": 0.4023863709654947
+   },
+   "s1_minus_null": {
+    "mean": 0.7605802023019129,
+    "lo": 0.5757521765412249,
+    "hi": 0.9409028664636655
+   },
+   "cosines": {
+    "cos": {
+     "value": 0.9012618301172292,
+     "lo": 0.8864108271971745,
+     "hi": 0.9110103324265499
+    },
+    "null": {
+     "value": -0.5476299483307545,
+     "lo": -0.6145476004920216,
+     "hi": -0.08193576511817548
+    },
+    "diff": {
+     "value": 1.4488917784479836,
+     "lo": 0.989903129904807,
+     "hi": 1.5113204638248698
+    }
+   }
+  },
+  "v_mean": {
+   "s1": {
+    "mean": 0.9970193975360648,
+    "lo": 0.9966204681506804,
+    "hi": 0.9974030383252557
+   },
+   "s1_null": {
+    "mean": 0.3278987870919214,
+    "lo": 0.17135552926677744,
+    "hi": 0.508379750149205
+   },
+   "s1_minus_null": {
+    "mean": 0.6691206104441436,
+    "lo": 0.4888374071963155,
+    "hi": 0.825827646213682
+   }
+  }
+ }
+}

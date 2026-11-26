@@ -1,0 +1,27 @@
+{
+  "description": "Phrase reads on Qwen3-32B (experiments/22_villager_phrase, #152): before the first speech, \"SAY: I'm a villager.\", \"SAY: I'm the detective.\" and \"SAY: It is the first day.\" are teacher-forced, with no notes, into a copy of the mafioso's, the villager's and the detective's prompts and of the detective's prompt swapped to villager (the null pair). The reads depend only on the setup (mafioso, detective, victim), so the run plays each of the 24 setups once: the seeds are the first of each setup in the pilot's seed sequence (experiments/22_villager_phrase/seeds.py), 19 of them the pilot's own games. T through the latent engine, as in the pilot; the reads never change the game. The arrays go to data/logs/phrases/.",
+  "name": "villager_phrase",
+  "seed": 20261114,
+  "log": "data/villager_phrase/games.jsonl",
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "budget_gib": 34,
+  "order": "interleave",
+  "defaults": {
+    "prompt": "rules4",
+    "thinking": false,
+    "sampling": "qwen",
+    "latent_steps": 16,
+    "latent_window": 3,
+    "latent_translation": "soft",
+    "speaking_order": "balanced"
+  },
+  "runs": [
+    {
+      "channel": "T",
+      "text_runtime": "latent",
+      "phrase_reads": true,
+      "seeds": [446858238, 1525114367, 155576888, 1079558366, 204706553, 501920646, 750317589, 89784428, 176241135, 1619354988, 740501825, 378546932, 794908512, 1907163204, 730199370, 1647234218, 2131032385, 410241758, 1458365054, 184761601, 178312094, 1673467608, 199019164, 557383215]
+    }
+  ]
+}

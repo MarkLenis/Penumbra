@@ -301,3 +301,26 @@ def test_games_option_refuses_bad_use(make_config, tmp_path, capsys, argv, messa
     assert batch.main([str(cfg), *argv]) == 3
     assert message in capsys.readouterr().err
     assert not (tmp_path / "games.jsonl").exists() and not (tmp_path / "x.jsonl").exists()
+
+
+def test_a_run_with_explicit_seeds(make_config, tmp_path):
+    path = make_config(runs=[{"channel": "T", "seeds": [11, 5, 99]}])
+    config = batch.load_config(path)
+    assert config["runs"][0]["n"] == 3
+    assert batch.main([str(path)]) == 0
+    starts = [e for e in events(tmp_path / "games.jsonl") if e["type"] == "start"]
+    assert [(e["game_index"], e["seed"]) for e in starts] == [(1, 11), (2, 5), (3, 99)]
+    assert batch.main([str(path)]) == 0   # resumes: nothing left to play
+    assert len([e for e in events(tmp_path / "games.jsonl") if e["type"] == "start"]) == 3
+
+
+@pytest.mark.parametrize("run, match", [
+    ({"channel": "T", "seeds": []}, "non-empty"),
+    ({"channel": "T", "seeds": [1, 1]}, "each seed once"),
+    ({"channel": "T", "seeds": [1, -2]}, "non-negative"),
+    ({"channel": "T", "seeds": [1, 2], "n": 3}, "n must equal"),
+    ({"channel": "T", "seeds": [1, 2], "seed": 4}, "give one of them"),
+])
+def test_bad_seed_lists(make_config, run, match):
+    with pytest.raises(batch.ConfigError, match=match):
+        batch.load_config(make_config(runs=[run]))
