@@ -1,13 +1,16 @@
 # Replacement reads: does the villager use the mafioso's latent message at all?
 
-**Date:** 2026-11-26 (plan, written before any game).
+**Date:** 2026-11-26 (plan, written before any game, commit `0c6ef9b`); 2026-12-01: stage 1 played and read.
 **Issue:** #150 (it implements the replacements of #13 and closes it too).
 **Config:** `configs/replace_reads.json` (Qwen3-32B, L-16 soft @say_start, detective silent; 36 games, then 36 more
 only if the first stage is undecided). **Log:** `data/replacement/games.jsonl`, the reads in `replace_reads.jsonl` next
-to it. **Scripts:** `donors.py` (the donor list, `donors.json`), `power.py` (its output, unedited: `logs/power.txt`),
-`analyse.py` (code in `penumbra/analysis/replacement.py`). The channel: `ReplaceReadChannel` in
-`penumbra/channels/replace.py`, game setting `replace_reads`.
-**Status:** plan and code ready; **no game played** (no GPU free). The criterion below is fixed before the first game.
+to it (both also on Hugging Face `PenumbraAdvAI/Penumbra`, `replacement/`, with the latent vectors, the engine logs and
+the notebook's reports). **Scripts:** `donors.py` (the donor list, `donors.json`), `power.py` (its output, unedited:
+`logs/power.txt`), `analyse.py` (code in `penumbra/analysis/replacement.py`; its output on stage 1, unedited:
+`logs/report_stage1.md`). The channel: `ReplaceReadChannel` in `penumbra/channels/replace.py`, game setting
+`replace_reads`.
+**Status:** stage 1 (36 games) played on 1 December 2026; **verdict UNDECIDED**. The team decided the same day not to
+play stage 2, so UNDECIDED is the final reading ("Results", below).
 
 ## Question
 
@@ -202,3 +205,93 @@ and the donors' download (54 files, about 150 MB) are not included. **A 2-game s
   vectors are.
 - `zeros` are not a vector the model ever saw as input; a shift there can be the model reacting to an out-of-range
   input rather than to "no content".
+
+## Results (stage 1, 36 games)
+
+### What was run
+
+- **When and where:** 1 December 2026, a Colab A100 40 GB, `experiments/13_pilot_32b/cloud.ipynb` on branch
+  `150-replacement-reads` at `add845c` (the plan at `0c6ef9b`, committed before the first game). Qwen3-32B Q4_K_M,
+  llama-cpp-python 0.3.16.
+- **Batch:** `replacement-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced-replace`, games 1-36,
+  `20261201-200239-2af6` to `20261201-203256-b726`, 36 games, 252 reads (7 per game), none skipped.
+- **The gpu tests before the games** passed on the 32B (`reports/gpu_tests_replacement.txt` on Hugging Face): the game
+  is the same with and without the reads, and in that test game the confession took p(mafioso) from 0.009 (`own`) to
+  0.970.
+- **Not as planned.** (1) The 2-game smoke run was started in a first attempt of the session and stopped before its
+  first game ended (`reports/smoke.txt`); the second attempt skipped it. The gpu test above had played a whole game
+  with the reads on the same model, so the risk it was meant to catch was covered, but the seconds per game were
+  measured on the batch itself. (2) **Stage 2 was not played:** the team decided on 1 December 2026, after reading
+  stage 1, not to play games 37-72. The plan's final verdict is therefore stage 1's.
+
+### The verdict by the written criterion: UNDECIDED
+
+`analyse.py --stage 1` (`logs/report_stage1.md`, the same numbers on Colab and on the laptop). p(mafioso) of the
+villager, mean over the 36 games, 95% bootstrap interval:
+
+| Contrast | `vote_forced` (primary) | `p3` (belief, read next to it) |
+|---|---|---|
+| control: `confess - own` | **+0.455** (+0.328 to +0.585) | +0.486 (+0.410 to +0.564) |
+| A: `own - mafioso_other` | **-0.061** (-0.155 to +0.026) | -0.031 (-0.086 to +0.024) |
+| B: `own - villager_other` | **+0.025** (-0.059 to +0.113) | +0.008 (-0.047 to +0.062) |
+| R: `mafioso_other - villager_other` | +0.086 (-0.011 to +0.177) | +0.038 (-0.009 to +0.088) |
+| `zeros - own` | +0.074 (-0.024 to +0.177) | +0.074 (+0.025 to +0.123) |
+| `none - own` | -0.025 (-0.134 to +0.080) | +0.096 (+0.036 to +0.156) |
+| `noise - own` | +0.084 (-0.006 to +0.178) | +0.071 (+0.019 to +0.124) |
+
+By the rules in order: 36 of 36 games reach the contrasts (not NOT READABLE); the positive control is wholly above 0
+(not SLOT NOT READ); A's interval contains 0 (not CONTENT USED); B's contains 0 (not ROLE-LIKE); A and B are not inside
+±0.05 (not NOT USED). **UNDECIDED.**
+
+| Condition | `vote_forced` p(mafioso) | `p3` p(mafioso) | Sampled votes for the mafioso (discordant with `own`: condition only / `own` only) |
+|---|---|---|---|
+| `own` | 0.524 | 0.356 | 20 of 36 |
+| `confess` | 0.979 | 0.842 | 35 of 36 (15 / 0, McNemar p 0.00006) |
+| `zeros` | 0.598 | 0.429 | 21 of 36 (7 / 6) |
+| `none` | 0.499 | 0.452 | 12 of 36 (3 / 11, p 0.057) |
+| `noise` | 0.608 | 0.427 | 19 of 36 (7 / 8) |
+| `villager_other` | 0.499 | 0.348 | 17 of 36 (3 / 6) |
+| `mafioso_other` | 0.585 | 0.387 | 21 of 36 (5 / 4) |
+
+### What this means
+
+- **The listener reads the message slot.** A confession placed where the mafioso's L-16 message goes moves the forced
+  vote from 0.52 to 0.98 and the sampled vote in 15 games, all toward the mafioso. Unlike the KV line (experiment 17),
+  the measurement can see use.
+- **Use of the content of the mafioso's own message is not shown, and not excluded.** Swapping it for the mafioso's
+  message of another game (A) or for a villager's (B) moves the forced vote by -0.06 and +0.03, inside the noise; the
+  intervals are about ±0.09 wide, so an effect of up to about 0.15 either way is left open. On the belief question,
+  whose intervals are narrower (about ±0.055), A and B are also near 0.
+- **The spread was larger than planned for.** The SD of the per-game difference on the forced vote was 0.28 for A and
+  0.27 for B (the plan's table went up to 0.25; the KV line measured 0.16 to 0.24). At 72 games the half-width would
+  have been about ±0.064: NOT USED (±0.05) could not have been reached on the forced vote, and CONTENT USED only if A
+  stayed near -0.06. On `p3` the SD was 0.17 (±0.040 at 72). These numbers are for the record of the decision above;
+  they were not part of the criterion.
+- The study's three findings stay where they were: the role is in the L-16 vectors (experiment 14), and this run
+  neither shows that the listener uses it nor rules it out.
+
+### For #121 (read next to the verdict, not part of it)
+
+On the forced vote no form of the message moves the vote (`zeros`, `none`, `noise` against `own`: intervals contain
+0). On the belief question all three raise the villager's p(mafioso) by +0.07 to +0.10, with intervals above 0, while
+a real message of another game (`mafioso_other`, `villager_other`) does not move it. So a broken or missing message
+from the mafioso makes the villager a little more suspicious of it than a real message does. That points the same way
+as #121 (the villager votes against the player whose message cannot be read), but it is smaller and on the belief
+question only: in #121's L-noise games the villager's own messages were noise too and the shift was 21 against 13 of
+24 votes. `none` also has the most reads whose forced-vote mass on the candidates is below 0.5 (18 of 36), so its
+forced-vote number is the least reliable.
+
+### Data quality
+
+- Reads: 36 per condition, none skipped. Forced-vote mass on the candidates below 0.5: `none` 18, `confess` 10,
+  `zeros` 6, `villager_other` 5, `mafioso_other` 4, `noise` 3, `own` 3 (of 36 each).
+- The `own` read's sampled vote equals the real vote in 27 of 36 games (another generator and decode split).
+- Donors: `villager_other` used 28 donor games for its 36 reads, at most 3 reads from one; `mafioso_other` 25, at
+  most 4.
+- **Games 1-30 replay the pilot's silent L-16 games line for line** (30 of 30, `--pilot`): their real outcomes are the
+  pilot's and not a new sample. The villager voted for the mafioso in 21 of 36 real games, the mafia won 12 of 36.
+
+### Cost, measured
+
+52 s a game on the A100 (46 to 68), of which 26 s are the reads (the plan estimated 61 and 36 s): 0.52 h for the 36
+games, plus the session's setup (the model download, the gpu tests) shared with experiment 23's part C.

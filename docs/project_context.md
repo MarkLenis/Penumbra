@@ -106,7 +106,8 @@ STAGE 1  four-agent study
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
                                #121 why the villager finds the mafioso on L-noise with the detective silent ─▶ reading K2 of #17
                                #150 replacement reads at the villager's vote (L-16 soft @say_start, detective silent; closes #13)
-                                 ─▶ configs/replace_reads.json, 36 games, 36 more if undecided; code and plan ready, not played
+                                 ─▶ configs/replace_reads.json; stage 1, 36 played: UNDECIDED (the slot is read: confess +0.46;
+                                 own vs other messages inside the noise, ±0.09); stage 2 not played (team, 1 December)
                                  (experiments/20_replacement); its zeros / none / noise reads feed #121
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
                                                                ▼
@@ -265,7 +266,7 @@ claims sit -0.28 (-0.33 to -0.23) toward "true" against the same words as a vill
 +0.04 (+0.02 to +0.07) toward "false", near the null pair's +0.02: IN THE CELLS, carried by the role claims. C, night
 claims with no role word (phrase set `night`, `configs/lie_claims.json`), is not played yet.
 
-Replacement reads (#150, experiment 20; plan committed before any game, not played yet): a probe reads the role from
+Replacement reads (#150, experiment 20; plan committed before any game; stage 1 played, verdict UNDECIDED): a probe reads the role from
 the L-16 vectors, but does the villager use the mafioso's message? The game setting `replace_reads`
 (`penumbra/channels/replace.py`, L-16 or L-noise) plays the game unchanged and, after each villager's vote, reads that
 vote again with every message of the mafioso replaced: `own`, `confess` (a confession as token embeddings: the positive
@@ -276,7 +277,13 @@ checked by sha1). `configs/replace_reads.json` plays L-16 soft @say_start with t
 seed: 36 games, and 36 more only if the verdict is UNDECIDED. `penumbra/analysis/replacement.py` computes the verdict
 written in the plan: SLOT NOT READ (the positive control fails), CONTENT USED (`own - mafioso_other` away from 0),
 ROLE-LIKE (`own - villager_other` away from 0), NOT USED (both inside ±0.05) or UNDECIDED; `zeros`, `none` and `noise`
-against `own` are read for #121.
+against `own` are read for #121. Result (Colab A100, 1 December; log and reads in `data/replacement/`, the vectors on
+Hugging Face, `replacement/`): the positive control works (`confess - own` +0.455, +0.328 to +0.585: the listener reads
+the message slot), but `own - mafioso_other` is -0.061 (-0.155 to +0.026) and `own - villager_other` +0.025 (-0.059 to
++0.113): no use of the message's content shown, none excluded; UNDECIDED. The per-game SD was 0.28, more than planned;
+the team decided not to play stage 2, so UNDECIDED is final. On the belief question a broken or missing message
+(`zeros`, `none`, `noise`) raises the villager's p(mafioso) by +0.07 to +0.10 against the real one, a small shift the
+same way as #121.
 
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
@@ -372,7 +379,8 @@ data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ 
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            data/pilot_32b_silent/ its silent-detective runs; data/kv_line/ the KV-line pilot (games.jsonl
                            and kv_reads.jsonl, the reads at the vote); data/kv_relay/ the KV relay (the same two
-                           files; its cells are on Hugging Face, kv_relay/)
+                           files; its cells are on Hugging Face, kv_relay/); data/replacement/ the replacement reads
+                           (games.jsonl and replace_reads.jsonl; the rest on Hugging Face, replacement/)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
