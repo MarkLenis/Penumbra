@@ -79,12 +79,13 @@ night set (the victim filled in).
 Then: `python -m pytest -q`, `penumbra-batch configs/lie_claims.json --dry-run` (24 games,
 `lie_claims-T-rules4-nothink-qwen-rtlatent-balanced-phrases-night`), commit, push.
 
-**The run (the user, Colab A100):** `experiments/13_pilot_32b/cloud.ipynb` with `CONFIG = "configs/lie_claims.json"`,
-`BRANCH = "152-villager-phrase"`, `JUDGE = False`, `VALIDATE_JUDGE = False`, `SMOKE_GAMES = 2`, `GPU_TESTS = True`.
-About 40 to 60 minutes with the model download. Step 9 pushes the log and `phrase_reads.jsonl` to branch
-`run-lie_claims`. **Pitfall:** the packed `phrases-lie_claims.tar.gz` holds all of Drive's `data/logs/phrases/`,
-experiment 22's 26 files too: keep only the files of the games in `data/lie_claims/games.jsonl` (and the 2 smoke games,
-not in the log) when uploading.
+**The run (the user, Colab A100):** `experiments/13_pilot_32b/cloud.ipynb` with `"configs/lie_claims.json"` in
+`CONFIGS` (its default since 1 December, next to experiment 20's run), `JUDGE = False`, `SMOKE_GAMES = 2`,
+`GPU_TESTS = True`. About 40 to 60 minutes with the model download. The notebook sends the run to Hugging Face,
+`lie_claims/` (the log, `phrase_reads.jsonl`, the arrays of only this run's games and of its smoke games, the
+reports); on the laptop `python experiments/13_pilot_32b/hf_run.py pull configs/lie_claims.json` puts them in place.
+The pitfall of the packed archive (all of Drive's `data/logs/phrases/`, experiment 22's files too) is gone:
+`hf_run.py` sends only the games of the config's batches.
 
 ## 2. Shared: `penumbra/analysis/lie_direction.py`
 

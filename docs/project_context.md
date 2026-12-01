@@ -141,8 +141,10 @@ I'm Bob…") and the villager voted worse than on L-noise (12/30 against 14/30),
 `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
 for the table and the old logs.
 
-Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays any batch
-config on Colab or a rented GPU of 40 GB or more and keeps the log and `data/logs/` on persistent storage; the config's
+Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays one or more batch
+configs (`CONFIGS`) on Colab or a rented GPU of 40 GB or more, keeps the log and `data/logs/` on persistent storage while
+it plays, and sends every file of each run to Hugging Face, `<config name>/` (`experiments/13_pilot_32b/hf_run.py`;
+`hf_run.py pull <config>` puts a run back in place on the laptop, so nothing is copied by hand); the config's
 top-level `"model"` names the GGUF (default `Qwen3-4B-Q4_K_M.gguf`). `configs/pilot_32b.json` is the pilot of the main
 question, needed after #81 and before #17: T through the latent engine, no `identity`, L-thought or L-full, no
 belief probes (team decisions of 14 November). After the games the notebook runs the reveal judge with the same model
@@ -474,7 +476,8 @@ python experiments/11_aa_runtime/compare.py                    # A/A: paired McN
 penumbra-batch configs/pilot_32b.json --dry-run                # the 32B pilot: 7 runs x 30 games (#83)
 penumbra-batch configs/pilot_32b_silent.json --dry-run         # its silent-detective runs: 3 x 30 games (#71)
 python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --prompt rules4  # section 8: villager vs T-silent, paired
-# experiments/13_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
+# experiments/13_pilot_32b/cloud.ipynb: configs on Colab or a rented GPU (>= 40 GB for the 32B); every run's files to Hugging Face
+python experiments/13_pilot_32b/hf_run.py pull configs/<config>.json  # a cloud run from Hugging Face into place (log, side logs, data/logs/); list: what push sends
 python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
 penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,920 games (#17)

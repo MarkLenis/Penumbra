@@ -38,7 +38,7 @@ penumbra-batch configs/mock.json --games 1 --log data/logs/smoke/mock.jsonl  # f
 ```
 
 Real games need the model in `models/` and `pip install -e ".[runtime]"`. Qwen3-32B does not fit the laptop:
-`experiments/13_pilot_32b/cloud.ipynb` plays a config on Colab or a rented GPU of 40 GB or more.
+`experiments/13_pilot_32b/cloud.ipynb` plays configs on Colab or a rented GPU of 40 GB or more and sends every file of each run to the team's Hugging Face repo; `python experiments/13_pilot_32b/hf_run.py pull configs/<config>.json` brings a run back into place on the laptop.
 
 A bigger MoE model can play the text channel through llama.cpp's `llama-server`, which keeps the expert weights
 in CPU RAM and the rest on the GPU (about 14 GB of free RAM for Qwen3.6-35B-A3B; close large programs first):

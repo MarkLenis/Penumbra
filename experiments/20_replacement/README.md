@@ -170,9 +170,12 @@ and the donors' download (54 files, about 150 MB) are not included. **A 2-game s
    synthetic donors of its width: the reads on the real engine and the game unchanged; needs llama-cpp-python with
    CUDA, **not run yet**: not installed on the machine the plan was written on). The notebook's gpu step runs it on
    the A100 before any game.
-2. Colab A100 with `experiments/13_pilot_32b/cloud.ipynb`, `CONFIG = "configs/replace_reads.json"`, judge off. The
-   notebook downloads the donors' latents (`donors.py --download`, then `--check`) when the config sets
-   `replace_reads`. Smoke run (2 games), check the rows and the seconds per game, then the 36 games.
+2. Colab A100 with `experiments/13_pilot_32b/cloud.ipynb` (`configs/replace_reads.json` is in its default
+   `CONFIGS`, judge off). The notebook downloads the donors' latents (`donors.py --download`, then `--check`) when the
+   config sets `replace_reads`, plays the smoke run (2 games; check the rows and the seconds per game) and the 36
+   games, prints the verdict of stage 1, and sends the run to Hugging Face, `replacement/`. On the laptop: `python
+   experiments/13_pilot_32b/hf_run.py pull configs/replace_reads.json` puts the log and `replace_reads.jsonl` in
+   `data/replacement/`.
 3. CPU: `python experiments/20_replacement/analyse.py --log data/replacement/games.jsonl --stage 1 --pilot
    data/logs/hf/<revision>/pilot_32b_silent/data/pilot_32b_silent/games.jsonl --out
    experiments/20_replacement/logs/report.md`. If UNDECIDED: `n` 72 in the config, the notebook again, `--stage 2`.
