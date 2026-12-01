@@ -99,8 +99,9 @@ STAGE 1  four-agent study
                                                    #152 ─▶ #156 A: the falsity direction on the natural lines of #149 (CPU) · #157 B: on the
                                                      KV cells a channel sends, experiment 17's twins (CPU) · #158 C: night claims with no
                                                      role word (configs/lie_claims.json, GPU); A computed: UNDECIDED (A5 +0.15, A2 fails), B computed:
-                                                     IN THE CELLS (the detective's role claims -0.28; the mafioso +0.04, near the null); C not played
-                                                     (experiments/23_lie_direction)
+                                                     IN THE CELLS (the detective's role claims -0.28; the mafioso +0.04, near the null); C played:
+                                                     FALSITY IN GENERAL, weak (C1 +0.07 on the mean state, +0.60 at the last token, -0.06 in the
+                                                     V cells) (experiments/23_lie_direction)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
@@ -258,7 +259,12 @@ with the same claim kinds), but on #149's C1 it reads no more than the topic con
 B, experiment 17's twins (one line in the speaker's own and in a villager-role context): the detective's true role
 claims sit -0.28 (-0.33 to -0.23) toward "true" against the same words as a villager's lie, the mafioso's cover lies
 +0.04 (+0.02 to +0.07) toward "false", near the null pair's +0.02: IN THE CELLS, carried by the role claims. C, night
-claims with no role word (phrase set `night`, `configs/lie_claims.json`), is not played yet.
+claims with no role word (phrase set `night`, `configs/lie_claims.json`, played on 1 December; log in
+`data/lie_claims/`, arrays on Hugging Face, `lie_claims/`): the detective's "I don't know who the mafioso is" sits
++0.07 (+0.04 to +0.10) of a step along f over the claim's tokens, +0.60 at its last token and -0.06 in the V cells;
+FALSITY IN GENERAL by the rules (the interval is above 0, and also inside the ±0.1 margin of BRIEFING MATCH ONLY, which
+the plan lists second), so f is more than a briefing match, but over a whole night claim and in the sent cells it
+barely reads the lie. The mafioso finds its cover "I didn't kill V" likelier than the villagers do.
 
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
@@ -313,8 +319,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            and the states, with a topic control; experiments/19_statement_probe), phrase_reads.py (the phrase
                            reads: projections on the mafioso - villager axis, the null pair, the neutral phrase, a
                            town lie direction, per layer; experiments/22_villager_phrase), lie_direction.py (experiment
-                           22's falsity direction scored on natural lines and on experiment 17's twin cells, parts A
-                           and B of experiments/23_lie_direction),
+                           22's falsity direction scored on natural lines, on experiment 17's twin cells and on
+                           night claims, parts A, B and C of experiments/23_lie_direction),
                            site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
                            tables and the main batch's log on Hugging Face (--hf) with the functions above;
                            docs/site_design.md)
@@ -342,12 +348,13 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            played; experiments/18_kv_relay), villager_phrase.json (the phrase reads on Qwen3-32B: the
                            24 setups once, T with phrase_reads, run key seeds; experiments/22_villager_phrase),
                            villager_phrase_4b.json (its rehearsal on Qwen3-4B), lie_claims.json (experiment 23, part
-                           C: the same 24 setups with phrase_set "night", claims that name no role)
+                           C: the same 24 setups with phrase_set "night", claims that name no role; played)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            data/pilot_32b_silent/ its silent-detective runs; data/kv_line/ the KV-line pilot (games.jsonl
                            and kv_reads.jsonl, the reads at the vote); data/kv_relay/ the KV relay (the same two
-                           files; its cells are on Hugging Face, kv_relay/)
+                           files; its cells are on Hugging Face, kv_relay/); data/lie_claims/ experiment 23's part C
+                           (games.jsonl and phrase_reads.jsonl; the arrays on Hugging Face, lie_claims/)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -475,6 +482,7 @@ python experiments/22_villager_phrase/seeds.py --check data/pilot_32b/games.json
 penumbra-batch configs/villager_phrase.json --dry-run          # phrase reads: the 24 setups once, T with phrase_reads (experiments/22_villager_phrase)
 penumbra-batch configs/lie_claims.json --dry-run               # experiment 23, part C: the same 24 setups, phrase_set "night" (GPU, Colab)
 python penumbra/analysis/lie_direction.py a --out experiments/23_lie_direction/logs/a.md  # part A: the falsity direction on #149's lines (arrays from Hugging Face)
+python penumbra/analysis/lie_direction.py c --out experiments/23_lie_direction/logs/c.md  # part C: on the night claims (data/lie_claims/; arrays: hf_run.py pull configs/lie_claims.json)
 python penumbra/analysis/lie_direction.py b --out experiments/23_lie_direction/logs/b.md  # part B: on experiment 17's twin cells (kv-line-data, KV relay on Hugging Face)
 python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases --log data/villager_phrase/games.jsonl  # projections, null pair, town lie direction, per layer; the reading
 cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic twins (no data, no model)

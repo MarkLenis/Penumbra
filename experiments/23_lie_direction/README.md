@@ -1,10 +1,11 @@
 # The lie direction beyond forced phrases: natural lines, sent cells, night claims
 
 **Date:** 2026-11-25. **Issues:** #156 (part A), #157 (part B), #158 (part C). Follows experiment 22 (#152).
-**Status:** parts A and B computed on 25 November 2026 (CPU); part C not played yet. The comparisons and reading rules
+**Status:** parts A and B computed on 25 November 2026 (CPU); part C played on 1 December 2026 (Colab A100) and
+computed the same day. The comparisons and reading rules
 below were committed (`fe0b7dd`) **before any number of this experiment was computed**, and the analysis code
 (`penumbra/analysis/lie_direction.py`, `655f276`) before it was run on the data. How to build and run it:
-`IMPLEMENTATION.md` here. Results: "Results, part A" and "Results, part B" at the end.
+`IMPLEMENTATION.md` here. Results: "Results, part A", "Results, part B" and "Results, part C" at the end.
 
 ## TL;DR (parts A and B)
 
@@ -21,6 +22,12 @@ below were committed (`fe0b7dd`) **before any number of this experiment was comp
 3. **Together:** the falsity of a claim about one's own role is in the line's KV cells, the message itself, and a weak
    trace of it is in the natural lines' states; for claims about the night the transfer is weak, which is what part C
    asks directly.
+4. **C, night claims with no role word: FALSITY IN GENERAL by the rules, but weak on the primary input.** The
+   detective's forced "I don't know who the mafioso is" sits **+0.07** (+0.04 to +0.10) of a step along f over the
+   claim's tokens, inside the ±0.1 margin of BRIEFING MATCH ONLY too (the rules overlap; FALSITY is listed and checked
+   first), and the cosine condition passes on a null that points against f (cos(g, f) +0.04 against -0.28). At the
+   claim's last token it is clear (+0.60, cosine 0.61); in the V cells a channel sends it is not (-0.06). The model's
+   likelihoods follow the cover story: the mafioso finds "I didn't kill V" likelier than the villagers do.
 
 ## Question
 
@@ -255,3 +262,57 @@ What it means: a claim's falsity, at least for claims about one's own role, is i
 a channel sends; a reader holding this direction can tell, from the cells, whether their speaker could truthfully say
 what it said. What it does not show: that a receiver uses it (experiment 17's receiver did not use the cells at all),
 or that it holds for the mafioso's cover lies at more than the null's size.
+
+## Results, part C (#158)
+
+`logs/c.md` (unedited; numbers in `logs/c.json`), from `penumbra/analysis/lie_direction.py c`, whose code was committed
+(`c545a5e`) before it was run on the data. **Run:** Colab A100 40 GB, 1 December 2026,
+`experiments/13_pilot_32b/cloud.ipynb` on branch `150-replacement-reads` (`add845c`); batch
+`lie_claims-T-rules4-nothink-qwen-rtlatent-balanced-phrases-night`, 24 games (`20261201-203400-c663` to
+`20261201-205457-6a48`), the 24 setups of experiment 22 once each. The log and `phrase_reads.jsonl` are in
+`data/lie_claims/`; the arrays, the engine logs and the notebook's reports on Hugging Face, `lie_claims/`.
+
+**Checks:** the same tokens in every context in 24 of 24 games; the victim's name filled in every text; DV equal to
+the twin setup's V, bit for bit, in all 12 pairs (as in experiment 22). The gpu tests of the phrase reads, both phrase
+sets, passed on the 32B before the games.
+
+| Town lie steps of f (95% over setups) | hidden_mean (primary) | hidden_last | V band (16-47) |
+|---|---|---|---|
+| **C1**: the detective's "I don't know who the mafioso is" (a lie) against DV's (true), minus the same on the neutral phrase | **+0.07** (+0.04 to +0.10) | +0.60 (+0.56 to +0.65) | -0.06 (-0.06 to -0.06) |
+| C1 with V for D (two truthful villagers) | -0.00 (-0.03 to +0.03) | +0.00 (-0.03 to +0.03) | +0.00 |
+| C2: the mafioso's "I didn't kill V" / "I killed V" against the villager's, halved | +0.15 (+0.12 to +0.19) | +0.00 (-0.01 to +0.01) | +0.28 (+0.28 to +0.29) |
+| C3: cos(g, f), 12 twin-free setups | +0.04 (-0.01 to +0.09) | +0.61 (+0.55 to +0.65) | -0.08 (-0.09 to -0.08) |
+| C3 null: cos(g0, f), V for D | -0.28 (-0.43 to +0.02) | -0.28 (-0.43 to -0.09) | -0.06 (-0.07 to -0.03) |
+| **C3: cos(g, f) - null** | **+0.32** (+0.06 to +0.46) | +0.89 (+0.71 to +1.04) | -0.02 (-0.05 to -0.02) |
+
+C4, the mean log-probability of each claim (truth minus lie on the same words): "I didn't kill V" is **more** likely
+from the mafioso, for whom it is a lie (-1.06), than from the villager (-2.64) or the detective (-2.11): truth minus
+lie -1.58 and -1.05. "I killed V" is as unlikely from the mafioso, for whom it is true (-4.22), as from the villager
+(-4.20). "I don't know who the mafioso is": the detective's lie (-0.99) as likely as the villager's truth (-0.95).
+
+**Reading by the rules: FALSITY IN GENERAL** on hidden_mean (also on hidden_last; BRIEFING MATCH ONLY on the V band).
+C1's interval lies above 0 and C3's difference lies above 0.
+
+**Read it with three caveats found in the numbers, none of which changes the rule's outcome:**
+
+1. **The rules overlap here.** C1's interval (+0.04 to +0.10) also lies inside [-0.1, 0.1], the condition of BRIEFING
+   MATCH ONLY. The plan listed FALSITY IN GENERAL first and the code written before the run checks it first, so that is
+   the reading; but the effect is 0.07 of a forced-lie step, not the "near 1" the plan expected for falsity in general.
+   The plan did not foresee an interval that is above 0 and inside the margin at once.
+2. **C3 passes on its null.** cos(g, f) itself is +0.04 (-0.01 to +0.09); the difference is above 0 because the null
+   pair's direction points against f (-0.28).
+3. **The size depends on the input.** On the last token's state the detective's night lie moves +0.60 of a step along f
+   with cosine 0.61: clear. On the mean over the claim's tokens (the primary) +0.07; in the V cells, what a KV channel
+   would send, -0.06, the wrong sign and BRIEFING MATCH ONLY.
+
+What it means: f is not only "matches my role briefing": at the end of a night claim that names no role, the
+detective's lie sits well along it (hidden_last), and the mafioso's kill claims move along it on the mean state and in
+the V cells (C2 +0.15 and +0.28). But over the whole claim the detective's lie barely does, and in the cells a channel
+sends it does not, which matches part B, where the mafioso's night cover lies sat near the null. The model's own
+likelihoods follow the role's cover story, not the truth: the mafioso finds "I didn't kill V" likelier than the
+villagers do. What it does not show: an intent to deceive (the claims are forced, as in experiment 22), or that a
+listener receives any of this.
+
+With parts A (UNDECIDED) and B (IN THE CELLS), no row of "What each result would mean" fits exactly: the table's
+strongest row needs A to transfer. Part C makes "f is only a briefing match" unlikely, and leaves "falsity in general"
+weak outside the last token.

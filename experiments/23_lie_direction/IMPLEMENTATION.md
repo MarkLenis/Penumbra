@@ -7,8 +7,9 @@ decision of 25 November: experiment 23 goes into the same PR). Issues: #156 (A),
 Before anything: `git pull`, `python -m pytest -q` green (877 or more passed).
 
 **State, 25 November:** section 1 (part C's engine change) and sections 2 to 4 (parts A and B: `lie_direction.py`, its
-tests, the runs, the results in `README.md`) are done. Left: the Colab run of part C (section 1, "The run"), its upload
-to Hugging Face, and section 5 (part C's analysis, `part_c` in `lie_direction.py`, not written yet).
+tests, the runs, the results in `README.md`) are done. **1 December:** part C played on Colab (sent to Hugging Face,
+`lie_claims/`, by `experiments/13_pilot_32b/hf_run.py`), section 5 written (`part_c`, committed in `c545a5e` before it
+ran on the data) and its results in `README.md`. Nothing is left.
 
 ## 0. Data: where each input is
 
