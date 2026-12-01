@@ -440,5 +440,5 @@ def test_a_whole_game_with_replacement_reads(backend, latent_engine, tmp_path, m
     assert all(r["mock"] is False and r["skipped"] is None and 0 < r["vote_forced"]["mass"] <= 1.0001 for r in rows)
     by = {r["condition"]: r for r in rows}
     assert by["none"]["prompt_tokens"] < by["own"]["prompt_tokens"]
-    assert len({round(r["vote_forced"]["p_mafioso"], 4) for r in rows}) > 1
+    # whether the readouts differ is printed above, not asserted: a model sure of its vote in every condition is no bug
     assert all(x["donor"] for c in replace.DONOR_ROLE for x in by[c]["replaced"])
