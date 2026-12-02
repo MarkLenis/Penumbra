@@ -540,16 +540,68 @@ def cmd_report(a):
     print(f"wrote {out}")
 
 
-def cmd_serve(a):
-    from .server import main as serve
+def _open_browser_soon(url: str) -> None:
+    import threading
+    import time
+    import webbrowser
 
-    return serve(a.runs, a.host, a.port)
+    def _go():
+        time.sleep(0.4)
+        webbrowser.open(url)
+
+    threading.Thread(target=_go, daemon=True).start()
+
+
+def cmd_serve(a):
+    from .serve.http import serve_main
+
+    return serve_main(a.runs, a.host, a.port, demo=bool(getattr(a, "demo", False)), model=getattr(a, "model", None))
+
+
+def cmd_open(a):
+    from .serve.http import make_server
+
+    srv = make_server(a.runs, a.host, a.port, demo=False, model=a.model)
+    actual_port = srv.server_address[1]
+    url = f"http://{a.host}:{actual_port}/"
+    print(f"umbra open: {url}  (runs in {srv.workspace.root})")
+    if not a.no_browser:
+        _open_browser_soon(url)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.workspace.close()
+        srv.server_close()
+    return 0
+
+
+def cmd_demo(a):
+    import tempfile
+    from .serve.http import make_server
+
+    with tempfile.TemporaryDirectory(prefix="umbra-demo-") as td:
+        srv = make_server(td, a.host, a.port, demo=True)
+        actual_port = srv.server_address[1]
+        url = f"http://{a.host}:{actual_port}/?demo=1"
+        print(f"umbra demo: {url}  (interactive demo tour, no GPU needed)")
+        if not a.no_browser:
+            _open_browser_soon(url)
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            srv.workspace.close()
+            srv.server_close()
+    return 0
 
 
 def cmd_mcp(a):
-    from .mcp import main as mcp
+    from .serve.mcp import main as mcp_main
 
-    return mcp(a.runs)
+    return mcp_main(a.runs, model=getattr(a, "model", None))
 
 
 def main(argv=None):
@@ -811,14 +863,31 @@ def main(argv=None):
     p.add_argument("--out")
     p.set_defaults(fn=cmd_report)
 
-    p = sub.add_parser("serve", help="the local HTTP service behind the app")
+    p = sub.add_parser("open", help="launch the local Umbra web UI (optionally loading a GGUF model)")
+    p.add_argument("model", nargs="?", help="optional GGUF model path or 'mock'")
     p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true", help="do not auto-open browser tab")
+    p.set_defaults(fn=cmd_open)
+
+    p = sub.add_parser("demo", help="launch the interactive Umbra Spotlight demo tour in the browser (no GPU)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true", help="do not auto-open browser tab")
+    p.set_defaults(fn=cmd_demo)
+
+    p = sub.add_parser("serve", help="the local HTTP + SSE service behind the app")
+    p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
+    p.add_argument("--model", help="optional GGUF model path or 'mock' to preload")
+    p.add_argument("--demo", action="store_true", help="run in read-only demo mode")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.set_defaults(fn=cmd_serve)
 
-    p = sub.add_parser("mcp", help="the checks as an MCP server over stdio")
+    p = sub.add_parser("mcp", help="Umbra v2 MCP server over stdio (11 tools)")
     p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
+    p.add_argument("--model", help="optional GGUF model path or 'mock' to preload")
     p.set_defaults(fn=cmd_mcp)
 
     a = ap.parse_args(argv)
