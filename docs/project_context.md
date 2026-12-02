@@ -478,18 +478,24 @@ python penumbra/analysis/lie_direction.py b --out experiments/23_lie_direction/l
 python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases --log data/villager_phrase/games.jsonl  # projections, null pair, town lie direction, per layer; the reading
 cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic runs (no data, no model)
 umbra import arrays.npz --labels labels.csv --group-col group --out <runs>/x  # v2 import into Run format (.safetensors + SHA-256)
+umbra doctor models/Qwen3-4B-Q4_K_M.gguf; umbra points models/Qwen3-4B-Q4_K_M.gguf  # runtime self-check (6 checks + noise floor) and hook points
+umbra capture models/Qwen3-4B-Q4_K_M.gguf --prompts data.csv --text text --label y --group topic --points resid,v --at last --out <runs>/x
 umbra probe <runs>/x --label y --preset standard   # v2 probe report card (nested CV, max-layer perms, controls, HTML/SVG)
 umbra score <runs>/x --label y; umbra erase <runs>/x --label y --method leace; umbra sensitivity <runs>/x
 umbra compare <runs>/x_f16 <runs>/x_q4 --label y; umbra direction <runs>/x --label y --export y.cvec.gguf
+umbra steer models/Qwen3-4B-Q4_K_M.gguf --cvec y.cvec.gguf --prompts test.txt --neutral neutral.txt --strength 0,1,2
+umbra lens models/Qwen3-4B-Q4_K_M.gguf "The capital of France is"; umbra kv models/Qwen3-4B-Q4_K_M.gguf "Some prompt"
+umbra contrast models/Qwen3-4B-Q4_K_M.gguf --text line.txt --context-a a.txt --context-b b.txt --transplant
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)
 umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run
 umbra import-penumbra-latent --log data/pilot_32b/games.jsonl --latents <latents> --out <runs>  # every L-16, H and L-noise batch as an Umbra run (mafioso vs villagers)
 umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line --method erase  # reports in <runs>/kv_line/reports/ (JSON and HTML)
 umbra decode <runs>/<run>; umbra relay <runs>/<run>  # latent runs: the recorded logit lens; the villagers' votes against L-noise and T on the same seeds
 umbra canary <runs>/<run> --text "..."; umbra seal <runs>/<run>; umbra verify <runs>/<run>  # the scanner's sensitivity; HMAC seal and its check
-umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page and app use it)
+umbra serve --runs <runs> [--model model.gguf] [--legacy]  # v2 HTTP+SSE API on 127.0.0.1:8765 (legacy site routes preserved; --legacy forces v1)
+umbra open [model.gguf]; umbra demo                # local server + browser UI / bundled synthetic demo workspace
 umbra-website\umbra-app.cmd [<runs>]               # Windows: umbra serve and the dev server in two windows, then opens the app
-umbra mcp --runs <runs>                            # Umbra's checks as an MCP server over stdio (claude mcp add umbra -- umbra mcp --runs <runs>)
+umbra mcp --runs <runs> [--model model.gguf] [--legacy]    # 14-tool v2 MCP server over stdio (--legacy forces v1 MCP)
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and

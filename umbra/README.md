@@ -97,7 +97,10 @@ Version 0.2 (Track A) provides a general-purpose offline representation laborato
 | `measure/compare.py` | `compare`: representation drift (cosine, relative L2), cross-run probe transfer, direction cosine, and logits agreement (top-1, KL) |
 | `measure/direction.py` | `extract_directions`, `direction`, `export_cvec_gguf`, `read_cvec_gguf`: per-layer concept vectors with explicit `layer_index_convention` (`l_out`, `layer_inp`, `hf_hidden_states`), `n_embd` guard, and GGUF v3 control vector export |
 | `measure/synthetic.py` | `make_run`: general-purpose synthetic v2 `Run` generator (binary/multiclass, paired/unpaired, non-linear, text confounds) |
-| `view/html.py` | Self-contained zero-JS HTML5 renderer with inline SVG charts for all v0.2 reports (and delegation to `report/html.py` for v0.1 reports) |
+| `runtime/` | Path A `llama-cpp-python==0.3.37` runtime (`backend.py`, `llama_py.py`, `points.py`, `kvcells.py`, `cvec.py`, `doctor.py`, `capture.py`, `gpu.py`, `mock.py`, `tiny_gguf.py`): `cb_eval` + `layer_inp` capture, 6-check `doctor` with `max\|Δlogits\|/std(logits)` noise floor, `GpuWatch` VRAM/spill guard, and tiny Qwen3/Llama3 GGUF builders |
+| `measure/contrast.py`, `steer.py` | Same-token dual-context `contrast` with KV transplant + noise/zero controls, and `steer` control-vector sweep with neutral-prompt KL & pinned-probe side effects |
+| `view/lens.py`, `kv.py`, `html.py` | Lazy disk-cached `float16` logit lens with same-norm random noise control, KV-cache norms & attention sinks, and self-contained zero-JS HTML5/SVG renderer for all v0.2 reports |
+| `serve/` | v2 HTTP+SSE server (`http.py`), FIFO GPU-queued `WorkspaceV2` (`workspace.py`) with `float16` byte-bounded session cache and CSRF/Host protection, legacy `umbra-website/` route compatibility, and 14-tool stdio MCP server (`mcp.py`) |
 | `message.py` | Legacy v0.1 `Message` and `MessageSet` (`messages.jsonl`, `arrays.npz`, `run.json`, `<table>.jsonl`) |
 | `readers/` | Backward-compatible re-export of `measure.readers` |
 | `receiver.py` | The receiver as a reader: its AUROC and paired difference between two conditions of the same message |
@@ -108,8 +111,8 @@ Version 0.2 (Track A) provides a general-purpose offline representation laborato
 | `masks/` | Re-exports `LEACE`, `MeanErase` (`name="erase"`), and `MASKS` from `measure.erase` |
 | `report/certificate.py`, `html.py` | Legacy v0.1 residual-leak certificate (`erase`, `reencode`, `cut`) and HTML renderer |
 | `words.py`, `decode.py`, `relay.py`, `canary.py`, `seal.py` | Legacy v0.1 text baseline, logit-lens decode, relay check, canary sensitivity, and HMAC seal/verify |
-| `cli.py` | The `umbra` command: v2 (`import`, `probe`, `score`, `erase`, `sensitivity`, `compare`, `direction`, `report`) and legacy v0.1 aliases (`synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `serve`, `mcp`) |
-| `service.py`, `mcp.py`, `server.py` | `Workspace` (handles both v1 and v2 runs/reports), `umbra mcp` over stdio, and `umbra serve` HTTP service on `127.0.0.1` |
+| `cli.py` | The `umbra` command: v2 (`doctor`, `points`, `capture`, `import`, `probe`, `score`, `erase`, `sensitivity`, `compare`, `direction`, `steer`, `lens`, `kv`, `contrast`, `report`, `serve`, `open`, `demo`, `mcp`) and legacy v0.1 aliases (`--legacy` on `serve`/`mcp`, `synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`) |
+| `service.py`, `mcp.py`, `server.py` | Legacy v0.1 `Workspace` (also tolerates v2 runs/reports), `umbra mcp --legacy`, and `umbra serve --legacy` |
 | `synthetic.py`, `bench/kv_line.py` | Legacy v0.1 synthetic twins and KV-line benchmark against `sources/kv_reader/results.txt` |
 
 ```
