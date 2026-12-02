@@ -174,6 +174,13 @@ def text_baseline(
     }
 
 
+def _find_embed_point(run: Run) -> str | None:
+    for cand in ("embed", "embd"):
+        if cand in run.tensors and not cand.endswith(".all"):
+            return cand
+    return None
+
+
 def layer0_baseline(
     run: Run,
     label: str,
@@ -183,12 +190,16 @@ def layer0_baseline(
     seed: int = 0,
     boot: int = 500,
 ) -> dict[str, Any]:
-    """Held-out group k-fold ``DiffMeans`` baseline evaluated strictly on layer 0."""
-    if run.n_layers(point) is None:
+    """Held-out group k-fold ``DiffMeans`` baseline on ``embed``/``embd`` if present, else layer 0."""
+    point_name = point or run.primary
+    emb_point = _find_embed_point(run)
+    use_embed = emb_point is not None
+
+    if not use_embed and run.n_layers(point_name) is None:
         return {
             "auroc": None,
             "available": False,
-            "why": "Tensor has no layer axis (2D array).",
+            "why": "Tensor has no layer axis (2D array) and no 'embed'/'embd' point is present.",
         }
 
     sub, y_raw = run.labeled_subset(label)
@@ -203,7 +214,31 @@ def layer0_baseline(
             "why": "Insufficient classes or groups for layer-0 baseline.",
         }
 
-    X0 = sub.layer_X(0, point)
+    if use_embed:
+        assert emb_point is not None
+        stats.validate_finite(sub.tensor(emb_point), point=emb_point, run_name=run.manifest.run)
+        X0 = sub.layer_X(0, emb_point) if sub.n_layers(emb_point) is not None else sub.X(point=emb_point)
+        source = emb_point
+        token_only = True
+        contextualized = False
+        kind = "token_embedding (token-only)"
+    else:
+        stats.validate_finite(sub.tensor(point_name), point=point_name, layers=[0], run_name=run.manifest.run)
+        X0 = sub.layer_X(0, point_name)
+        source = f"{point_name}[0]"
+        conv = (
+            run.manifest.layer_index_convention
+            or str((run.manifest.extra or {}).get("layer_origin") or "")
+        ).strip()
+        if conv in ("layer_inp", "hf_hidden_states"):
+            token_only = True
+            contextualized = False
+            kind = f"embd ({conv}, token-only)"
+        else:
+            token_only = False
+            contextualized = True
+            kind = "layer_0_out (contextualized, not token-only)"
+
     eff_folds = max(2, min(int(folds), int(u_groups.size)))
     fold_list = stats.kfold_groups(g, eff_folds, np.random.default_rng(seed))
     res, _ = readers.cv_oof_scores("diff_means", X0, y_int, g, n_classes, fold_list, boot=boot, seed=seed)
@@ -217,13 +252,20 @@ def layer0_baseline(
                 else "No cross-validation fold contained all classes in training."
             ),
         }
-    return {
+    out = {
         "auroc": res["auroc"],
         "ci": res["ci"],
         "available": True,
         "layer": 0,
+        "source": source,
+        "kind": kind,
+        "token_only": token_only,
+        "contextualized": contextualized,
         "task": "binary" if n_classes == 2 else "multiclass",
         "n_records": res["n_records"],
         "groups": res["groups"],
         "folds": int(len(fold_list)),
     }
+    if not token_only:
+        out["why"] = kind
+    return out

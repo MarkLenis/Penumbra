@@ -8,6 +8,7 @@ import csv
 import json
 import math
 import re
+import struct
 from pathlib import Path
 from typing import Any, Collection, Mapping, Sequence
 
@@ -15,7 +16,7 @@ import numpy as np
 from safetensors.numpy import load_file as st_load_file
 
 from .run import Run
-from .schema import FORMAT_V2, Record, RunManifest
+from .schema import FORMAT_V2, LAYER_INDEX_CONVENTIONS, Record, RunManifest
 
 __all__ = ["NO_GROUP_WARNING", "import_arrays", "load_labels_table"]
 
@@ -146,6 +147,65 @@ def _select_mapping_tensors(
     return {k: np.asarray(mapping[k]) for k in keys}
 
 
+_ST_NUMPY_DTYPES: dict[str, str] = {
+    "BOOL": "?",
+    "U8": "<u1",
+    "I8": "<i1",
+    "U16": "<u2",
+    "I16": "<i2",
+    "U32": "<u4",
+    "I32": "<i4",
+    "U64": "<u8",
+    "I64": "<i8",
+    "F16": "<f2",
+    "F32": "<f4",
+    "F64": "<f8",
+}
+
+
+def _bf16_bytes_to_f32(raw: bytes, shape: tuple[int, ...]) -> np.ndarray:
+    u16 = np.frombuffer(raw, dtype="<u2").reshape(shape)
+    return (u16.astype(np.uint32) << 16).view(np.float32)
+
+
+def _load_safetensors(arrays_path: Path, *, array_key: str | None = None) -> dict[str, np.ndarray]:
+    with open(arrays_path, "rb") as f:
+        hdr_len_bytes = f.read(8)
+        if len(hdr_len_bytes) != 8:
+            raise ValueError(f"{arrays_path}: truncated safetensors header")
+        (hdr_len,) = struct.unpack("<Q", hdr_len_bytes)
+        hdr_bytes = f.read(hdr_len)
+        if len(hdr_bytes) != hdr_len:
+            raise ValueError(f"{arrays_path}: truncated safetensors JSON header")
+        header = json.loads(hdr_bytes.decode("utf-8"))
+        entries = {k: v for k, v in header.items() if k != "__metadata__"}
+        if not any(isinstance(v, dict) and v.get("dtype") == "BF16" for v in entries.values()):
+            return st_load_file(str(arrays_path))
+
+        data_base = 8 + hdr_len
+        keys_to_load = [array_key] if (array_key is not None and array_key in entries) else sorted(entries)
+        out: dict[str, np.ndarray] = {}
+        for k in keys_to_load:
+            meta = entries[k]
+            st_dtype = str(meta["dtype"])
+            shape = tuple(int(d) for d in meta["shape"])
+            start, end = int(meta["data_offsets"][0]), int(meta["data_offsets"][1])
+            f.seek(data_base + start)
+            raw = f.read(end - start)
+            if len(raw) != end - start:
+                raise ValueError(f"{arrays_path}: truncated tensor data for {k!r}")
+            if st_dtype == "BF16":
+                out[k] = _bf16_bytes_to_f32(raw, shape)
+            elif st_dtype in _ST_NUMPY_DTYPES:
+                out[k] = np.frombuffer(raw, dtype=_ST_NUMPY_DTYPES[st_dtype]).reshape(shape).copy()
+            else:
+                raise ValueError(f"{arrays_path}: unsupported safetensors dtype {st_dtype!r} for {k!r}")
+        if array_key is not None and array_key not in entries:
+            for k in sorted(entries):
+                out[k] = np.empty(0)
+        return out
+
+
 def _load_raw_tensors(
     arrays_path: Path,
     *,
@@ -170,7 +230,7 @@ def _load_raw_tensors(
             )
 
     if ext == ".safetensors":
-        loaded = st_load_file(str(arrays_path))
+        loaded = _load_safetensors(arrays_path, array_key=array_key)
         return _select_mapping_tensors(
             loaded,
             sorted(loaded.keys()),
@@ -249,10 +309,15 @@ def import_arrays(
     point_name: str | None = None,
     run_name: str | None = None,
     dtype: str | None = None,
+    layer_origin: str | None = None,
 ) -> Run:
     """Import saved activation arrays (``.npy``, ``.npz``, ``.safetensors``) and optional
     ``.csv`` / ``.jsonl`` labels into an Umbra v2 ``Run``.
     """
+    if layer_origin is not None and layer_origin not in LAYER_INDEX_CONVENTIONS:
+        raise ValueError(
+            f"unknown layer_origin {layer_origin!r}; expected one of {LAYER_INDEX_CONVENTIONS}"
+        )
     arr_path = Path(arrays_path)
     raw_tensors = _load_raw_tensors(arr_path, array_key=array_key, point_name=point_name)
     tensors, n_rows = _validate_and_cast_tensors(raw_tensors, dtype=dtype)
@@ -376,6 +441,7 @@ def import_arrays(
         run=run_name or arr_path.stem,
         source="import",
         primary=primary,
+        layer_index_convention=layer_origin or "",
         tensor_shapes={k: [int(d) for d in v.shape] for k, v in tensors.items()},
         tensor_dtypes={k: str(v.dtype) for k, v in tensors.items()},
         warnings=warnings,

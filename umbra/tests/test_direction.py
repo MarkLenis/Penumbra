@@ -305,3 +305,55 @@ def test_read_cvec_gguf_rejects_invalid_files(tmp_path: Path):
     bad_ver.write_bytes(b"GGUF" + struct.pack("<IQQ", 2, 0, 0))
     with pytest.raises(ValueError, match="unsupported GGUF version"):
         read_cvec_gguf(bad_ver)
+
+
+def test_direction_layer_conventions_n_embd_and_boundary_guards(tmp_path: Path):
+    # 1. layer_origin="layer_inp" (index 0 = embd, index l = l_out-(l-1))
+    run, _ = _make_planted_run(n_layers=5, signal_layers=(2,), signal_strength=4.0, seed=61)
+    run.manifest.layer_index_convention = "layer_inp"
+    run.manifest.model["n_embd"] = 32
+    run.manifest.model["n_layer"] = 4
+
+    rep = direction(
+        run,
+        "concept",
+        folds=6,
+        boot=80,
+        seed=0,
+        layers=[1, 2, 3],
+        export_path=tmp_path / "layer_inp.cvec.gguf",
+    )
+    assert rep["layer_index_convention"] == "layer_inp"
+    assert rep["by_layer"][0]["measured_layer"] == 0
+    assert rep["by_layer"][0]["applied_layer"] is None
+    assert rep["by_layer"][0]["tensor_name"] is None
+    assert rep["by_layer"][2]["measured_layer"] == 2
+    assert rep["by_layer"][2]["applied_layer"] == 2
+    assert rep["export"]["tensor_names"] == ["direction.1", "direction.2", "direction.3"]
+
+    # 2. Reject direction.0 (index 0 under layer_inp / hf_hidden_states or one_based=False with layer 0)
+    with pytest.raises(ValueError, match="direction\\.0"):
+        direction(run, "concept", folds=6, boot=60, layers=[0], export_path=tmp_path / "bad0.cvec.gguf")
+    with pytest.raises(ValueError, match="direction\\.0"):
+        export_cvec_gguf({0: np.ones(32, dtype=np.float32)}, tmp_path / "bad_zero.cvec.gguf", one_based=False)
+
+    # 3. Reject mismatched vector width vs n_embd (e.g. K/V vectors instead of residual stream)
+    run_kv, _ = _make_planted_run(n_layers=4, dim=16, signal_layers=(2,), signal_strength=3.0, seed=62)
+    run_kv.manifest.model["n_embd"] = 64
+    with pytest.raises(ValueError, match="n_embd=64"):
+        direction(run_kv, "concept", folds=6, boot=60, export_path=tmp_path / "kv_bad.cvec.gguf")
+
+    # 4. Warn clearly when last layer (direction.{n_layer}) would be dropped by llama.cpp
+    run_last, _ = _make_planted_run(n_layers=4, dim=32, signal_layers=(2,), signal_strength=3.0, seed=63)
+    run_last.manifest.model["n_layer"] = 4
+    with pytest.warns(UserWarning, match="dropped by llama\\.cpp"):
+        rep_warn = direction(
+            run_last,
+            "concept",
+            folds=6,
+            boot=60,
+            layers=[2, 3],
+            export_path=tmp_path / "warn_last.cvec.gguf",
+        )
+    assert any("dropped by llama.cpp" in w for w in rep_warn["warnings"])
+    assert any("dropped by llama.cpp" in w for w in rep_warn["export"]["warnings"])

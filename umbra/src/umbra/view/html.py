@@ -132,6 +132,8 @@ STATUS_CLASS: dict[str, str] = {
     "weak": "s-weak",
     "does not read": "s-clear",
     "not_read": "s-clear",
+    "not_read_by_this_reader": "s-clear",
+    "scored": "s-clear",
     "clean": "s-clear",
     "clear": "s-clear",
     "not computed": "s-unk",
@@ -487,6 +489,13 @@ def _erase_section(doc: dict[str, Any], *, embedded: bool = False) -> str:
     if not embedded:
         out.append(_verdict_html(doc.get("verdict")))
         out.append(_warnings_html(doc.get("warnings")))
+    if doc.get("post_selection_layer_choice"):
+        sel_l = doc.get("selected_layer")
+        sel_lbl = f"layer {sel_l}" if sel_l is not None else "the selected layer"
+        out.append(
+            f'<p class="muted"><strong>Post-selection layer choice:</strong> evaluated on globally selected '
+            f'{_e(sel_lbl)}; pre-erasure AUROC reflects layer selection.</p>'
+        )
 
     m = doc.get("mask") or {}
     if isinstance(m, dict) and m:
@@ -624,6 +633,13 @@ def _sensitivity_section(doc: dict[str, Any], *, embedded: bool = False) -> str:
     if not embedded:
         out.append(_verdict_html(doc.get("verdict")))
         out.append(_warnings_html(doc.get("warnings")))
+    if doc.get("post_selection_layer_choice"):
+        sel_l = doc.get("selected_layer")
+        sel_lbl = f"layer {sel_l}" if sel_l is not None else "the selected layer"
+        out.append(
+            f'<p class="muted"><strong>Post-selection layer choice:</strong> evaluated on globally selected '
+            f'{_e(sel_lbl)}.</p>'
+        )
     if doc.get("how"):
         out.append(f'<p class="muted">{_e(doc["how"])}</p>')
 
@@ -648,7 +664,7 @@ def _sensitivity_section(doc: dict[str, Any], *, embedded: bool = False) -> str:
             [
                 _num(r.get("strength"), 2),
                 f"{_num(r.get('auroc'))} {_ci(r.get('ci'))}",
-                _status("reads" if r.get("reads") else "not_read"),
+                _status("reads" if r.get("reads") else "not_read_by_this_reader"),
             ]
             for r in rows
             if isinstance(r, dict)
@@ -677,10 +693,29 @@ def _probe_body(doc: dict[str, Any]) -> str:
     if folds is not None:
         denom_txt += f", {folds} folds"
 
+    hl_status = hl.get("status")
+    ci_method = hl.get("ci_method") or "oof_group_bootstrap"
+    ci_label = "OOF group bootstrap (no refit)" if ci_method == "oof_group_bootstrap" else str(ci_method)
+    if hl_status is not None:
+        bl_val = hl.get("best_layer", doc.get("best_layer"))
+        bl_card = f"Layer {bl_val}" if isinstance(bl_val, int) else "2D / single"
+        out.append(
+            _cards(
+                [
+                    ("Headline status", _status(hl_status), f"{_e(doc.get('task', ''))} probe"),
+                    ("Headline AUROC", f"{_num(hl.get('auroc'))}", _e(ci_label)),
+                    ("Selected layer", _e(bl_card), "nested CV" if hl.get("nested_cv") else "single layer"),
+                ]
+            )
+        )
+
     hl_notes: list[str] = [denom_txt] if denom_txt else []
+    hl_notes.append(ci_label)
     nested_cv = hl.get("nested_cv", doc.get("nested_cv"))
     if nested_cv is True:
         hl_notes.append("nested CV")
+    if _is_finite(hl.get("paired_p_value")):
+        hl_notes.append(f"paired permutation p={float(hl['paired_p_value']):.4g}")
     best_l_auc = hl.get("best_layer_auroc", doc.get("best_layer_auroc"))
     if _is_finite(best_l_auc) and (
         nested_cv or not _is_finite(hl.get("auroc")) or abs(float(best_l_auc) - float(hl["auroc"])) > 1e-6
@@ -728,6 +763,8 @@ def _probe_body(doc: dict[str, Any]) -> str:
             note_parts.append(f"{int(cval['n_perm'])} perms")
         if cval.get("reader"):
             note_parts.append(str(cval["reader"]))
+        if cval.get("kind") and cval.get("kind") != cval.get("why"):
+            note_parts.append(str(cval["kind"]))
         if cval.get("why"):
             note_parts.append(str(cval["why"]))
         c_auc = cval.get("auroc")
@@ -787,6 +824,10 @@ def _probe_body(doc: dict[str, Any]) -> str:
     battery = doc.get("battery") or doc.get("readers")
     if isinstance(battery, list) and battery:
         out.append("<h2>Reader battery</h2>")
+        if any(isinstance(r, dict) and r.get("nested_cv") is True for r in battery):
+            out.append(
+                '<p class="muted">Evaluated inside nested grouped CV (selecting the best layer strictly inside each outer training fold); CIs use OOF group bootstrap (no refit).</p>'
+            )
         brows = []
         for r in battery:
             if not isinstance(r, dict):
@@ -806,6 +847,10 @@ def _probe_body(doc: dict[str, Any]) -> str:
     eff = doc.get("efficiency")
     if isinstance(eff, list) and eff:
         out.append("<h2>Sample efficiency curve</h2>")
+        if any(isinstance(r, dict) and r.get("nested_cv") is True for r in eff):
+            out.append(
+                '<p class="muted">Layer selection runs strictly inside each training split (nested CV).</p>'
+            )
         has_examples = any(isinstance(r, dict) and "train_records" in r for r in eff)
         head = ["Train groups"] + (["Train examples"] if has_examples else []) + ["AUROC (mean)", "Min / Max", "Splits"]
         erows = []
@@ -1023,13 +1068,16 @@ def _direction_body(doc: dict[str, Any]) -> str:
         else f"AUROC {_num(doc.get('best_auroc'))}"
     )
 
+    conv = doc.get("layer_index_convention") or doc.get("layer_origin") or "l_out"
+    best_app = doc.get("best_applied_layer")
+    best_sub_extra = f" (direction.{best_app})" if best_app is not None else ""
     out.append(
         _cards(
             [
-                ("Best layer", f"Layer {_e(doc.get('best_layer', '?'))}", best_sub),
+                ("Best layer", f"Layer {_e(doc.get('best_layer', '?'))}{_e(best_sub_extra)}", best_sub),
                 ("Recommended layers", rec_html, "raw AUROC >= 0.70, CI lo > 0.50, within 0.05 of best"),
                 ("Denominator", f"{_e(doc.get('n_pos', '?'))}+ / {_e(doc.get('n_neg', '?'))}-", f"{_e(doc.get('groups', '?'))} groups, {_e(doc.get('folds', '?'))} folds"),
-                ("Vector width", _e(doc.get("dim", "?")), f"normalize={_e(doc.get('normalize', True))}"),
+                ("Vector width", _e(doc.get("dim", "?")), f"normalize={_e(doc.get('normalize', True))}, origin={_e(conv)}"),
             ]
         )
     )
@@ -1041,7 +1089,8 @@ def _direction_body(doc: dict[str, Any]) -> str:
             ["Path", _e(exp.get("path", ""))],
             ["Format", _e(exp.get("format", "gguf_v3_controlvector"))],
             ["Architecture", _e(exp.get("arch", ""))],
-            ["Layers", _e(exp.get("layers", ""))],
+            ["Layer convention", _e(exp.get("layer_index_convention") or exp.get("layer_origin") or conv)],
+            ["Measured layers", _e(exp.get("measured_layers", exp.get("layers", "")))],
             ["One-based naming", _e(exp.get("one_based", True))],
             ["Tensor names", _e(", ".join(str(x) for x in (exp.get("tensor_names") or [])))],
             ["Alignment / bytes", f"{_e(exp.get('alignment', 32))} B / {_e(exp.get('bytes', '?'))} bytes"],
@@ -1074,8 +1123,10 @@ def _direction_body(doc: dict[str, Any]) -> str:
             )
         )
         has_paired = any(_is_finite(r.get("paired_share")) for r in by_layer if isinstance(r, dict))
+        has_applied = any("applied_layer" in r for r in by_layer if isinstance(r, dict))
         head = (
-            ["Layer"]
+            ["Measured layer"]
+            + (["Applied (.cvec)"] if has_applied else [])
             + (["Raw AUROC (95% CI)", "Z-scored AUROC (95% CI)"] if has_raw else ["AUROC (95% CI)"])
             + ["Balanced acc"]
             + (["Paired share"] if has_paired else [])
@@ -1086,6 +1137,9 @@ def _direction_body(doc: dict[str, Any]) -> str:
             lid = int(r["layer"])
             badge = '<span class="pill">recommended</span>' if lid in rec_set else ""
             row = [_e(lid)]
+            if has_applied:
+                tname = r.get("tensor_name")
+                row.append(_e(tname) if tname else '<span class="muted">— (embd)</span>')
             if has_raw:
                 row.append(f"{_num(r.get('raw_auroc'))} {_ci(r.get('raw_ci'))}")
             row.extend([f"{_num(r.get('auroc'))} {_ci(r.get('ci'))}", _num(r.get("acc"))])
@@ -1114,13 +1168,15 @@ def _score_body(doc: dict[str, Any]) -> str:
     if n_groups is None and strength is not None:
         n_groups = strength.get("groups")
 
-    flagged_val = doc.get("flagged", counts.get("flagged", counts.get("reads", "n/a")))
+    reader_status = reader.get("status") if isinstance(reader, dict) else None
+    scored_val = doc.get("flagged", counts.get("scored", counts.get("flagged", counts.get("reads", "n/a"))))
     cards = [
         ("Scorer", _e(reader_txt), _e(doc.get("point", ""))),
         ("Threshold", _num(threshold, 3) if _is_finite(threshold) else "n/a", f"label: {_e(doc.get('label', ''))}"),
-        ("Records scored", _e(n_rec), f"{_e(n_groups)} groups" if n_groups is not None else ""),
-        ("Reads / Flagged", _e(flagged_val), _pct(doc.get("flagged_rate")) if _is_finite(doc.get("flagged_rate")) else ""),
+        ("Records scored", _e(scored_val), f"of {_e(n_rec)}" + (f" ({_e(n_groups)} groups)" if n_groups is not None else "")),
     ]
+    if reader_status is not None:
+        cards.append(("Reader status", _status(reader_status), "probe readability"))
     if strength is not None and _is_finite(strength.get("auroc")):
         cards.append(
             (
@@ -1137,25 +1193,46 @@ def _score_body(doc: dict[str, Any]) -> str:
 
     if isinstance(records, list) and records:
         out.append("<h2>Scored records</h2>")
+        has_pred = any(isinstance(m, dict) and ("predicted" in m or "confidence" in m) for m in records[:50])
         trows = []
         for m in records[:400]:
             if not isinstance(m, dict):
                 continue
             status_val = m.get("status")
-            note = m.get("text") if m.get("text") else (m.get("why") or (f"pred={m['predicted']}" if "predicted" in m else ""))
+            note = m.get("text") if m.get("text") else (m.get("why") or "")
             txt = str(note)
             if len(txt) > 100:
                 txt = txt[:97] + "..."
-            trows.append(
-                [
-                    _e(m.get("id", "")),
-                    _e(m.get("group", "")),
-                    _num(m.get("score"), 3),
-                    _status(status_val) if status_val is not None else "",
-                    _e(txt),
-                ]
-            )
-        out.append(_table(["Record ID", "Group", "Score", "Status", "Note / Text"], trows))
+            if has_pred:
+                pred_txt = _e(m["predicted"]) if m.get("predicted") is not None else '<span class="muted">—</span>'
+                conf_txt = _num(m.get("confidence"), 3) if _is_finite(m.get("confidence")) else '<span class="muted">—</span>'
+                trows.append(
+                    [
+                        _e(m.get("id", "")),
+                        _e(m.get("group", "")),
+                        _num(m.get("score"), 3),
+                        pred_txt,
+                        conf_txt,
+                        _status(status_val) if status_val is not None else "",
+                        _e(txt),
+                    ]
+                )
+            else:
+                trows.append(
+                    [
+                        _e(m.get("id", "")),
+                        _e(m.get("group", "")),
+                        _num(m.get("score"), 3),
+                        _status(status_val) if status_val is not None else "",
+                        _e(txt),
+                    ]
+                )
+        head = (
+            ["Record ID", "Group", "Score", "Predicted", "Confidence", "Status", "Note / Text"]
+            if has_pred
+            else ["Record ID", "Group", "Score", "Status", "Note / Text"]
+        )
+        out.append(_table(head, trows))
         if len(records) > 400:
             out.append(f'<p class="muted">Showing first 400 of {len(records)} records; full data is in the JSON block.</p>')
 

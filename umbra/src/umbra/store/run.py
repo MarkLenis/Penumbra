@@ -8,6 +8,7 @@ whose point name ends with ``".all"`` may have shape ``(total_tokens, ...)`` ind
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -23,11 +24,35 @@ _POINT_PREFERENCE = ("resid.last", "resid.mean", "v.mean", "V", "activations", "
 _UNSAFE_POINT_RE = re.compile(r"[^A-Za-z0-9._-]")
 
 
-def _point_filename(point: str) -> str:
+def _validate_safe_rel_name(name: str, *, kind: str) -> str:
+    if (
+        not isinstance(name, str)
+        or not name
+        or name in (".", "..")
+        or "/" in name
+        or "\\" in name
+        or ":" in name
+        or "\x00" in name
+        or Path(name).is_absolute()
+        or Path(name).name != name
+    ):
+        raise ValueError(f"unsafe {kind} {name!r}")
+    return name
+
+
+def _point_filename(point: str, used_casefold: set[str] | None = None) -> str:
     safe = _UNSAFE_POINT_RE.sub("_", point).strip(".")
     if not safe or ".." in safe:
         raise ValueError(f"invalid tensor point name {point!r}")
-    return f"{safe}.safetensors"
+    digest = hashlib.sha256(point.encode("utf-8")).hexdigest()[:8]
+    cand = f"{safe}__{digest}.safetensors" if safe != point else f"{safe}.safetensors"
+    if used_casefold is not None:
+        salt = 0
+        while cand.casefold() in used_casefold:
+            h = hashlib.sha256(f"{point}\0{salt}".encode("utf-8")).hexdigest()[:8]
+            cand = f"{safe}__{h}.safetensors"
+            salt += 1
+    return cand
 
 
 def _is_missing_label(val: Any) -> bool:
@@ -61,6 +86,14 @@ class Run:
     ):
         self.records: list[Record] = list(records)
         self.tensors: dict[str, np.ndarray] = {k: np.asarray(v) for k, v in tensors.items()}
+        seen_cf: dict[str, str] = {}
+        for point in self.tensors:
+            cf = point.casefold()
+            if cf in seen_cf and seen_cf[cf] != point:
+                raise ValueError(
+                    f"case-insensitive duplicate tensor point names: {seen_cf[cf]!r} and {point!r}"
+                )
+            seen_cf[cf] = point
         n = len(self.records)
         for point, arr in self.tensors.items():
             if not point.endswith(".all") and len(arr) != n:
@@ -331,17 +364,29 @@ class Run:
             for r in self.records:
                 f.write(json.dumps(r.to_dict(), ensure_ascii=False) + "\n")
 
+        tokens_sha256 = ""
         if self.tokens is not None:
-            with open(folder / "tokens.jsonl", "w", encoding="utf-8") as f:
+            tokens_path = folder / "tokens.jsonl"
+            with open(tokens_path, "w", encoding="utf-8") as f:
                 for row in self.tokens:
                     f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            tokens_sha256 = sha256_file(tokens_path)
 
         tensor_shapes: dict[str, list[int]] = {}
         tensor_dtypes: dict[str, str] = {}
         tensor_sha256: dict[str, str] = {}
         point_files: dict[str, str] = {}
+        used_files: set[str] = set()
+        seen_cf: dict[str, str] = {}
         for point, arr in sorted(self.tensors.items()):
-            fname = _point_filename(point)
+            cf = point.casefold()
+            if cf in seen_cf and seen_cf[cf] != point:
+                raise ValueError(
+                    f"case-insensitive duplicate tensor point names: {seen_cf[cf]!r} and {point!r}"
+                )
+            seen_cf[cf] = point
+            fname = _point_filename(point, used_files)
+            used_files.add(fname.casefold())
             out_path = tensors_dir / fname
             contig = np.ascontiguousarray(arr)
             st_save_file({"data": contig}, str(out_path))
@@ -350,13 +395,17 @@ class Run:
             tensor_sha256[point] = sha256_file(out_path)
             point_files[point] = fname
 
+        tables_sha256: dict[str, str] = {}
         if self.tables:
             tables_dir = folder / "tables"
             tables_dir.mkdir(exist_ok=True)
             for name, rows in self.tables.items():
-                with open(tables_dir / f"{name}.jsonl", "w", encoding="utf-8") as f:
+                _validate_safe_rel_name(name, kind="table name")
+                tpath = tables_dir / f"{name}.jsonl"
+                with open(tpath, "w", encoding="utf-8") as f:
                     for row in rows:
                         f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                tables_sha256[name] = sha256_file(tpath)
 
         manifest = RunManifest.from_dict(self.manifest.to_dict())
         manifest.format = FORMAT_V2
@@ -372,7 +421,9 @@ class Run:
         manifest.tensor_dtypes = tensor_dtypes
         manifest.tensor_sha256 = tensor_sha256
         manifest.records_sha256 = sha256_file(records_path)
+        manifest.tokens_sha256 = tokens_sha256
         manifest.tables = sorted(self.tables)
+        manifest.tables_sha256 = tables_sha256
         manifest.extra = dict(manifest.extra, point_files=point_files)
 
         (folder / "run.json").write_text(
@@ -383,7 +434,7 @@ class Run:
         return folder
 
     @classmethod
-    def load(cls, folder: str | Path, *, verify_checksums: bool = False) -> "Run":
+    def load(cls, folder: str | Path, *, verify_checksums: bool = True) -> "Run":
         folder = Path(folder)
         info_path = folder / "run.json"
         if not info_path.exists():
@@ -411,6 +462,12 @@ class Run:
 
         tokens = None
         tokens_path = folder / "tokens.jsonl"
+        if verify_checksums and manifest.tokens_sha256:
+            if not tokens_path.exists():
+                raise ValueError(f"{tokens_path}: missing file expected by tokens_sha256 in run.json")
+            got = sha256_file(tokens_path)
+            if got != manifest.tokens_sha256:
+                raise ValueError(f"{tokens_path}: SHA-256 mismatch (expected {manifest.tokens_sha256}, got {got})")
         if tokens_path.exists():
             with open(tokens_path, encoding="utf-8") as f:
                 tokens = [json.loads(line) for line in f if line.strip()]
@@ -418,9 +475,13 @@ class Run:
         tensors: dict[str, np.ndarray] = {}
         point_files = (manifest.extra or {}).get("point_files") or {}
         tensors_dir = folder / "tensors"
+        tensors_root = tensors_dir.resolve()
         for point in manifest.points:
             fname = point_files.get(point) or _point_filename(point)
-            tpath = tensors_dir / fname
+            _validate_safe_rel_name(fname, kind=f"tensor filename for point {point!r}")
+            tpath = (tensors_dir / fname).resolve()
+            if tpath.parent != tensors_root:
+                raise ValueError(f"unsafe tensor path {fname!r} for point {point!r} escapes {tensors_dir}")
             if verify_checksums:
                 expected = manifest.tensor_sha256.get(point)
                 if not expected:
@@ -433,8 +494,18 @@ class Run:
 
         tables: dict[str, list[dict[str, Any]]] = {}
         tables_dir = folder / "tables"
+        tables_root = tables_dir.resolve()
         for name in manifest.tables:
-            tpath = tables_dir / f"{name}.jsonl"
+            _validate_safe_rel_name(name, kind="table name")
+            tpath = (tables_dir / f"{name}.jsonl").resolve()
+            if tpath.parent != tables_root:
+                raise ValueError(f"unsafe table path for {name!r} escapes {tables_dir}")
+            if verify_checksums and manifest.tables_sha256 and name in manifest.tables_sha256:
+                if not tpath.exists():
+                    raise ValueError(f"{tpath}: missing table file expected by tables_sha256 in run.json")
+                got = sha256_file(tpath)
+                if got != manifest.tables_sha256[name]:
+                    raise ValueError(f"{tpath}: SHA-256 mismatch")
             if tpath.exists():
                 with open(tpath, encoding="utf-8") as f:
                     tables[name] = [json.loads(line) for line in f if line.strip()]

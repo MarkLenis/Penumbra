@@ -13,7 +13,7 @@ from ..store.run import Run
 from . import baselines, erase, readers, sensitivity, stats
 
 READS = "reads"
-NOT_READ = "not_read"
+NOT_READ = "not_read_by_this_reader"
 NOT_CHECKED = "not_checked"
 
 HEADLINE_READ_AT = 0.65
@@ -140,31 +140,65 @@ def _select_best_layer_inner(
     return int(np.argmax(sep))
 
 
-def _nested_cv_diff_means(
+def _compute_fold_best_layers(
     X_layers: np.ndarray,
     y_int: np.ndarray,
     groups: np.ndarray,
     n_classes: int,
     fold_list: list[np.ndarray],
+    seed: int,
+) -> list[int]:
+    """Select the best layer strictly inside each outer training fold."""
+    best_layers: list[int] = []
+    for f_idx, te_groups in enumerate(fold_list):
+        te = np.isin(groups, te_groups)
+        tr = ~te
+        if not te.any() or not tr.any():
+            best_layers.append(-1)
+            continue
+        if n_classes == 2:
+            if not (tr & (y_int == 1)).any() or not (tr & (y_int == 0)).any():
+                best_layers.append(-1)
+                continue
+        elif np.unique(y_int[tr]).size < n_classes:
+            best_layers.append(-1)
+            continue
+        best_layers.append(
+            _select_best_layer_inner(X_layers[tr], y_int[tr], groups[tr], n_classes, seed + 1_009 + f_idx)
+        )
+    return best_layers
+
+
+def _nested_cv_reader(
+    name: str,
+    X_layers: np.ndarray,
+    y_int: np.ndarray,
+    groups: np.ndarray,
+    n_classes: int,
+    fold_list: list[np.ndarray],
+    fold_best_layers: list[int],
     boot: int,
     seed: int,
 ) -> tuple[dict[str, Any], np.ndarray]:
-    """Nested grouped k-fold CV: select best layer strictly inside each outer training fold, score test fold."""
+    """Nested grouped k-fold CV: fit ``name`` on the per-fold inner-selected layer, score outer test fold."""
     n = X_layers.shape[0]
-    rd_proto = readers.DiffMeans()
+    rd_proto = readers.make(name)
+    ovr_kw = {"seed": seed} if name in readers._SEEDED_READERS else {}
 
     if n_classes == 2:
         scores = np.full(n, np.nan, dtype=np.float64)
         for f_idx, te_groups in enumerate(fold_list):
+            best_l = fold_best_layers[f_idx]
+            if best_l < 0:
+                continue
             te = np.isin(groups, te_groups)
             tr = ~te
             tr_p = tr & (y_int == 1)
             tr_n = tr & (y_int == 0)
             if not te.any() or not tr_p.any() or not tr_n.any():
                 continue
-            best_l = _select_best_layer_inner(X_layers[tr], y_int[tr], groups[tr], 2, seed + 1_009 + f_idx)
             X_l = X_layers[:, best_l, :]
-            rd = readers.DiffMeans().fit(X_l[tr_p], X_l[tr_n])
+            rd = readers.make(name, seed=seed).fit(X_l[tr_p], X_l[tr_n])
             scores[te] = rd.score(X_l[te])
         valid = np.isfinite(scores)
         pos_m = valid & (y_int == 1)
@@ -175,13 +209,17 @@ def _nested_cv_diff_means(
         acc = stats.balanced_accuracy(sp, sn)
         return (
             {
-                "reader": "diff_means",
+                "reader": name,
                 "linear": bool(rd_proto.linear),
                 "params": rd_proto.params(),
                 "auroc": float(a),
                 "ci": [float(lo), float(hi)],
+                "ci_method": "oof_group_bootstrap",
+                "nested_cv": True,
                 "acc": float(acc),
                 "n_records": int(valid.sum()),
+                "n_pos": int(pos_m.sum()),
+                "n_neg": int(neg_m.sum()),
                 "groups": int(np.unique(groups[valid]).size) if valid.any() else 0,
             },
             scores,
@@ -189,13 +227,15 @@ def _nested_cv_diff_means(
 
     score_mat = np.full((n, n_classes), np.nan, dtype=np.float64)
     for f_idx, te_groups in enumerate(fold_list):
+        best_l = fold_best_layers[f_idx]
+        if best_l < 0:
+            continue
         te = np.isin(groups, te_groups)
         tr = ~te
         if not te.any() or np.unique(y_int[tr]).size < n_classes:
             continue
-        best_l = _select_best_layer_inner(X_layers[tr], y_int[tr], groups[tr], n_classes, seed + 1_009 + f_idx)
         X_l = X_layers[:, best_l, :]
-        rd = readers.OneVsRestReader("diff_means").fit(X_l[tr], y_int[tr])
+        rd = readers.OneVsRestReader(name, **ovr_kw).fit(X_l[tr], y_int[tr])
         score_mat[te] = rd.score(X_l[te])
     valid = np.all(np.isfinite(score_mat), axis=1)
     cls_idx = list(range(n_classes))
@@ -207,11 +247,13 @@ def _nested_cv_diff_means(
         a, lo, hi, acc = float("nan"), float("nan"), float("nan"), float("nan")
     return (
         {
-            "reader": "diff_means",
+            "reader": name,
             "linear": bool(rd_proto.linear),
             "params": rd_proto.params(),
             "auroc": float(a),
             "ci": [float(lo), float(hi)],
+            "ci_method": "oof_group_bootstrap",
+            "nested_cv": True,
             "acc": float(acc),
             "n_records": int(valid.sum()),
             "groups": int(np.unique(groups[valid]).size) if valid.any() else 0,
@@ -221,16 +263,17 @@ def _nested_cv_diff_means(
 
 
 def _efficiency_curve(
-    X: np.ndarray,
+    X_layers: np.ndarray,
     y_int: np.ndarray,
     groups: np.ndarray,
     n_classes: int,
     seed: int,
     reps: int = 10,
 ) -> list[dict[str, Any]]:
-    """Measure held-out DiffMeans AUROC as a function of the number of training groups."""
+    """Measure held-out DiffMeans AUROC vs number of training groups (nested layer choice when ``n_l > 1``)."""
     u_groups = np.unique(groups)
     n_groups = int(u_groups.size)
+    n_l = int(X_layers.shape[1])
     pure = stats.is_pure_groups(y_int, groups)
     min_train = n_classes if pure else 1
     min_test = n_classes if pure else 1
@@ -240,7 +283,7 @@ def _efficiency_curve(
 
     for n_tr in ns:
         vals: list[float] = []
-        for _ in range(reps):
+        for rep_idx in range(reps):
             tr_g, te_g = stats.stratified_group_split(y_int, groups, 0.5, rng, n_train=n_tr)
             tr = np.isin(groups, tr_g)
             te = np.isin(groups, te_g)
@@ -251,11 +294,27 @@ def _efficiency_curve(
                 te_p, te_n = te & (y_int == 1), te & (y_int == 0)
                 if not tr_p.any() or not tr_n.any() or not te_p.any() or not te_n.any():
                     continue
+                best_l = (
+                    0
+                    if n_l == 1
+                    else _select_best_layer_inner(
+                        X_layers[tr], y_int[tr], groups[tr], 2, seed + 5_000 + n_tr * 100 + rep_idx
+                    )
+                )
+                X = X_layers[:, best_l, :]
                 rd = readers.DiffMeans().fit(X[tr_p], X[tr_n])
                 val = stats.auroc(rd.score(X[te_p]), rd.score(X[te_n]))
             else:
                 if np.unique(y_int[tr]).size < n_classes or np.unique(y_int[te]).size < 2:
                     continue
+                best_l = (
+                    0
+                    if n_l == 1
+                    else _select_best_layer_inner(
+                        X_layers[tr], y_int[tr], groups[tr], n_classes, seed + 5_000 + n_tr * 100 + rep_idx
+                    )
+                )
+                X = X_layers[:, best_l, :]
                 rd = readers.OneVsRestReader("diff_means").fit(X[tr], y_int[tr])
                 val = readers.macro_auroc(rd.score(X[te]), y_int[te], list(range(n_classes)))
             if np.isfinite(val):
@@ -269,6 +328,7 @@ def _efficiency_curve(
                     "min": float(arr.min()),
                     "max": float(arr.max()),
                     "splits": int(arr.size),
+                    "nested_cv": bool(n_l > 1),
                 }
             )
     return curve
@@ -307,9 +367,9 @@ def _probe_verdict(
         )
     else:
         parts.append(
-            f"Not read for {label!r}{layer_str}: held-out linear AUROC {a:.2f} "
+            f"Not read by this reader for {label!r}{layer_str}: held-out linear AUROC {a:.2f} "
             f"(95% group CI [{lo:.2f}, {hi:.2f}], n={n_records} records across {n_groups} groups{p_str}). "
-            f"Not read by the headline linear probe does not prove absence (non-linear or weaker signals may exist)."
+            f"Not read by this reader does not prove absence (non-linear or weaker signals may exist)."
         )
 
     if text_base.get("available"):
@@ -327,13 +387,20 @@ def _probe_verdict(
 
     if layer0_base.get("available") and layer0_base.get("auroc") is not None and np.isfinite(layer0_base["auroc"]):
         l0 = layer0_base["auroc"]
+        l0_kind = "token-only embedding" if layer0_base.get("token_only") else "layer_0_out (contextualized, not token-only)"
         if np.isfinite(a) and l0 >= a - 0.05 and l0 >= HEADLINE_READ_AT:
-            parts.append(
-                f"Caution: layer-0 baseline (AUROC {l0:.2f}) is as high as the best layer; "
-                f"the signal is already present at input/embedding layer 0."
-            )
+            if layer0_base.get("token_only"):
+                parts.append(
+                    f"Caution: layer-0 baseline ({l0_kind}, AUROC {l0:.2f}) is as high as the best layer; "
+                    f"the signal is already present at input/embedding layer 0."
+                )
+            else:
+                parts.append(
+                    f"Caution: layer-0 baseline ({l0_kind}, AUROC {l0:.2f}) is as high as the best layer; "
+                    f"the signal is already present in layer-0 output."
+                )
         else:
-            parts.append(f"Layer-0 baseline AUROC is {l0:.2f}.")
+            parts.append(f"Layer-0 baseline ({l0_kind}) AUROC is {l0:.2f}.")
 
     return " ".join(parts)
 
@@ -363,6 +430,7 @@ def probe(
     n_boot = int(boot if boot is not None else cfg["boot"])
     n_perms = int(perms if perms is not None else cfg["perms"])
     point_name = point or run.primary
+    stats.validate_finite(run.tensor(point_name), point=point_name, run_name=run.manifest.run)
 
     sub, y_raw = run.labeled_subset(label)
     y_int, classes = stats.encode_labels(y_raw)
@@ -446,9 +514,11 @@ def probe(
             "best_layer_auroc": float("nan"),
             "nested_cv": False,
             "ci": [float("nan"), float("nan")],
+            "ci_method": "oof_group_bootstrap",
             "acc": float("nan"),
             "paired_share": None,
-            "sign_flip_p": None,
+            "paired_p_value": None,
+            "paired_test": None,
             "best_layer": None,
             "status": NOT_CHECKED,
             "n_records": n_records,
@@ -477,6 +547,7 @@ def probe(
             "efficiency": None,
             "erase": None,
             "sensitivity": None,
+            "post_selection_layer_choice": None,
             "warnings": warnings_list + [f"Not checked: {reason_not_checked}."],
             "verdict": _probe_verdict(
                 label,
@@ -523,26 +594,30 @@ def probe(
         warnings_list.append(
             f"Best layer (layer {best_l_idx}) was selected from {n_l} layers; "
             f"max-layer permutation correction across all {n_l} layers was applied (p={perm['p_value']:.4g}) "
-            f"and headline metrics use nested CV to avoid post-selection bias."
+            f"and headline/battery/efficiency metrics use nested CV to avoid post-selection bias."
         )
 
-    # Full-CV evaluation at best_l_idx, plus nested-CV headline evaluation when n_l > 1
+    # Full-CV evaluation at best_l_idx, plus nested-CV headline & battery evaluation when n_l > 1
     X_best = X_layers[:, best_l_idx, :]
     fold_list = stats.kfold_groups(groups, eff_folds, np.random.default_rng(seed))
     best_layer_res, best_layer_scores = readers.cv_oof_scores(
         "diff_means", X_best, y_int, groups, n_classes, fold_list, n_boot, seed
     )
+    fold_best_layers: list[int] | None = None
     if n_l > 1:
-        head_res, head_scores = _nested_cv_diff_means(
-            X_layers, y_int, groups, n_classes, fold_list, n_boot, seed
+        fold_best_layers = _compute_fold_best_layers(X_layers, y_int, groups, n_classes, fold_list, seed)
+        head_res, head_scores = _nested_cv_reader(
+            "diff_means", X_layers, y_int, groups, n_classes, fold_list, fold_best_layers, n_boot, seed
         )
         used_nested_cv = True
     else:
         head_res, head_scores = best_layer_res, best_layer_scores
+        head_res = {**head_res, "ci_method": "oof_group_bootstrap", "nested_cv": False}
         used_nested_cv = False
 
     p_share: float | None = None
-    sfp: dict[str, Any] | None = None
+    paired_p_val: float | None = None
+    paired_test: dict[str, Any] | None = None
     if paired and paired_indices is not None and n_classes == 2:
         pos_idx, neg_idx = paired_indices
         sp_pair = head_scores[pos_idx]
@@ -551,12 +626,19 @@ def probe(
         if valid_p.any():
             p_share = float(stats.paired_share(sp_pair[valid_p], sn_pair[valid_p]))
             diffs = sp_pair[valid_p] - sn_pair[valid_p]
-            sfp = stats.sign_flip_p(
-                diffs,
-                groups[pos_idx[valid_p]],
-                n_flips=max(n_boot, 1000),
-                seed=seed,
-            )
+            g_pair = groups[pos_idx[valid_p]]
+            lo_d, hi_d = stats.boot_mean(diffs, g_pair, b=max(200, min(n_boot, stats.BOOT)), seed=seed)
+            paired_p_val = float(perm["p_value"])
+            paired_test = {
+                "mean": float(np.mean(diffs)),
+                "ci": [float(lo_d), float(hi_d)],
+                "ci_method": "oof_group_bootstrap",
+                "p_value": paired_p_val,
+                "method": "paired_group_permutation_layers",
+                "n_groups": int(np.unique(g_pair).size),
+                "n_perm": int(perm["n_perm"]),
+                "corrected_for_layers": int(perm["corrected_for_layers"]),
+            }
 
     a_head = float(head_res["auroc"])
     ci_head = head_res["ci"]
@@ -571,9 +653,11 @@ def probe(
         "best_layer_auroc": float(best_layer_res["auroc"]),
         "nested_cv": used_nested_cv,
         "ci": ci_head,
+        "ci_method": "oof_group_bootstrap",
         "acc": float(head_res["acc"]),
         "paired_share": p_share,
-        "sign_flip_p": sfp,
+        "paired_p_value": paired_p_val,
+        "paired_test": paired_test,
         "best_layer": best_layer_out,
         "status": status,
         "n_records": int(head_res["n_records"]),
@@ -603,30 +687,44 @@ def probe(
         and layer0_base["auroc"] >= a_head - 0.05
         and layer0_base["auroc"] >= HEADLINE_READ_AT
     ):
+        l0_desc = "token-only embedding" if layer0_base.get("token_only") else "layer_0_out (contextualized, not token-only)"
         warnings_list.append(
-            f"Layer-0 baseline (AUROC {layer0_base['auroc']:.2f}) is comparable to the best layer "
+            f"Layer-0 baseline ({l0_desc}, AUROC {layer0_base['auroc']:.2f}) is comparable to the best layer "
             f"(AUROC {a_head:.2f}): the signal is already present at layer 0."
         )
 
-    # Reader battery on X_best
+    # Reader battery: nested CV when n_l > 1 so multi-layer selection cannot inflate battery AUROCs
     battery_rows: list[dict[str, Any]] = []
     for rd_name in cfg["battery"]:
-        if rd_name == "diff_means":
-            battery_rows.append(best_layer_res)
+        if n_l > 1:
+            assert fold_best_layers is not None
+            if rd_name == "diff_means":
+                battery_rows.append(head_res)
+            else:
+                res_r, _ = _nested_cv_reader(
+                    rd_name, X_layers, y_int, groups, n_classes, fold_list, fold_best_layers, n_boot, seed
+                )
+                battery_rows.append(res_r)
         else:
-            res_r, _ = readers.cv_oof_scores(rd_name, X_best, y_int, groups, n_classes, fold_list, n_boot, seed)
-            battery_rows.append(res_r)
+            if rd_name == "diff_means":
+                battery_rows.append(head_res)
+            else:
+                res_r, _ = readers.cv_oof_scores(rd_name, X_best, y_int, groups, n_classes, fold_list, n_boot, seed)
+                battery_rows.append({**res_r, "ci_method": "oof_group_bootstrap", "nested_cv": False})
 
-    # Optional efficiency curve
+    # Optional efficiency curve (selects layer strictly inside each training split when n_l > 1)
     eff_out = (
-        _efficiency_curve(X_best, y_int, groups, n_classes, seed=seed)
+        _efficiency_curve(X_layers, y_int, groups, n_classes, seed=seed)
         if cfg["run_efficiency"]
         else None
     )
 
-    # Optional erasure report
-    erase_out = (
-        erase.erase_report(
+    post_sel_flag = bool(has_layers and n_l > 1)
+
+    # Optional erasure report (runs on selected best_l_idx when multi-layer -> explicitly flagged)
+    erase_out = None
+    if cfg["run_erase"]:
+        erase_out = erase.erase_report(
             sub,
             label,
             method=erase_method,
@@ -638,13 +736,18 @@ def probe(
             seed=seed,
             boot=n_boot,
         )
-        if cfg["run_erase"]
-        else None
-    )
+        erase_out["post_selection_layer_choice"] = post_sel_flag
+        if post_sel_flag:
+            erase_out["selected_layer"] = best_l_idx
+            erase_out["warnings"].append(
+                f"Evaluated on globally selected best layer {best_l_idx} (post_selection_layer_choice): "
+                f"before-erasure AUROC reflects layer selection across {n_l} layers."
+            )
 
-    # Optional sensitivity check
-    sens_out = (
-        sensitivity.sensitivity(
+    # Optional sensitivity check (runs on selected best_l_idx when multi-layer -> explicitly flagged)
+    sens_out = None
+    if cfg["run_sensitivity"]:
+        sens_out = sensitivity.sensitivity(
             sub,
             point=point_name,
             layers=[best_l_idx] if has_layers else None,
@@ -652,9 +755,20 @@ def probe(
             seed=seed,
             boot=n_boot,
         )
-        if cfg["run_sensitivity"]
-        else None
-    )
+        sens_out["post_selection_layer_choice"] = post_sel_flag
+        if post_sel_flag:
+            sens_out["selected_layer"] = best_l_idx
+            sens_out["warnings"].append(
+                f"Evaluated on globally selected best layer {best_l_idx} (post_selection_layer_choice)."
+            )
+
+    post_selection_summary = {
+        "battery": False,
+        "efficiency": False,
+        "erase": bool(erase_out is not None and post_sel_flag),
+        "sensitivity": bool(sens_out is not None and post_sel_flag),
+        "selected_layer": best_layer_out,
+    }
 
     verdict = _probe_verdict(
         label,
@@ -690,6 +804,7 @@ def probe(
         "efficiency": eff_out,
         "erase": erase_out,
         "sensitivity": sens_out,
+        "post_selection_layer_choice": post_selection_summary,
         "warnings": warnings_list,
         "verdict": verdict,
         "cost": {"seconds": round(time.time() - t0, 2)},

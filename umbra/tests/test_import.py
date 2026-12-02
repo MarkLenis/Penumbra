@@ -339,3 +339,63 @@ def test_import_validation_errors(tmp_path: Path):
 
     with pytest.raises(ValueError, match="not supported for single-array .npy"):
         import_arrays(npy_path, array_key="x")
+
+
+def _write_bf16_safetensors(path: Path, tensors: dict[str, tuple[tuple[int, ...], np.ndarray]]) -> Path:
+    """Write a minimal .safetensors file with BF16 and/or F32 tensors without torch."""
+    import json
+    import struct
+
+    header: dict[str, object] = {}
+    chunks: list[bytes] = []
+    offset = 0
+    for name, (st_dtype, arr) in tensors.items():
+        if st_dtype == "BF16":
+            u16 = (np.ascontiguousarray(arr, dtype=np.float32).view(np.uint32) >> 16).astype("<u2")
+            raw = u16.tobytes()
+        else:
+            raw = np.ascontiguousarray(arr, dtype="<f4").tobytes()
+        header[name] = {
+            "dtype": st_dtype,
+            "shape": [int(d) for d in arr.shape],
+            "data_offsets": [offset, offset + len(raw)],
+        }
+        chunks.append(raw)
+        offset += len(raw)
+    hdr_bytes = json.dumps(header, separators=(",", ":")).encode("utf-8")
+    with open(path, "wb") as f:
+        f.write(struct.pack("<Q", len(hdr_bytes)))
+        f.write(hdr_bytes)
+        for ch in chunks:
+            f.write(ch)
+    return path
+
+
+def test_import_bf16_safetensors_without_torch(tmp_path: Path):
+    rng = np.random.default_rng(77)
+    arr_bf16 = rng.normal(size=(4, 3, 8)).astype(np.float32)
+    # Quantize to exact bf16 values for exact comparison
+    arr_q = ((arr_bf16.view(np.uint32) >> 16) << 16).view(np.float32)
+    arr_f32 = rng.normal(size=(4, 8)).astype(np.float32)
+
+    st_path = _write_bf16_safetensors(
+        tmp_path / "bf16_mix.safetensors",
+        {"resid.last": ("BF16", arr_bf16), "embed": ("F32", arr_f32)},
+    )
+    run = import_arrays(st_path, layer_origin="l_out")
+    assert run.manifest.layer_index_convention == "l_out"
+    assert np.array_equal(run.tensor("resid.last"), arr_q)
+    assert np.array_equal(run.tensor("embed"), arr_f32)
+    assert run.tensor("resid.last").dtype == np.float32
+
+    # Save & reload with default checksum verification
+    saved = run.save(tmp_path / "bf16_run")
+    reloaded = Run.load(saved)
+    assert np.array_equal(reloaded.tensor("resid.last"), arr_q)
+
+    # Non-finite BF16 (Inf) is rejected cleanly
+    bad_arr = arr_bf16.copy()
+    bad_arr[1, 2, 0] = np.inf
+    bad_path = _write_bf16_safetensors(tmp_path / "bad_bf16.safetensors", {"x": ("BF16", bad_arr)})
+    with pytest.raises(ValueError, match="NaN or Inf"):
+        import_arrays(bad_path)

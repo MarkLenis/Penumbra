@@ -4,7 +4,7 @@ General v2 commands:
     umbra import arrays.npz --labels labels.csv --group topic --out runs/x
     umbra probe runs/x --label y [--preset quick|standard|thorough]
     umbra score runs/x --label y [--reader diff_means]
-    umbra erase runs/x --label y [--method leace|dom]
+    umbra erase runs/x --label y [--method leace|dom|mean|erase]
     umbra sensitivity runs/x [--text "umbra-sensitivity"]
     umbra compare runs/x_f16 runs/x_q4 [--label y]
     umbra direction runs/x --label y [--export y.cvec.gguf]
@@ -44,10 +44,10 @@ def load(run):
     return MessageSet.load(run)
 
 
-def load_run(run):
+def load_run(run, *, verify_checksums: bool = True):
     from .store import Run
 
-    return Run.load(run)
+    return Run.load(run, verify_checksums=verify_checksums)
 
 
 # ---- v2 general commands -----------------------------------------------------------------
@@ -68,6 +68,7 @@ def cmd_import_arrays(a):
         point_name=a.point,
         run_name=a.name,
         dtype=a.dtype,
+        layer_origin=a.layer_origin,
     )
     out = r.save(a.out)
     print(f"wrote {out}: {len(r)} records, points={r.manifest.points}")
@@ -79,7 +80,7 @@ def cmd_probe(a):
     from .measure.probe import probe
 
     doc = probe(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         a.label,
         point=a.point,
         preset=a.preset,
@@ -97,7 +98,7 @@ def cmd_score(a):
     from .measure.score import score
 
     doc = score(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         a.label,
         point=a.point,
         reader=a.reader,
@@ -106,14 +107,15 @@ def cmd_score(a):
         seed=a.seed,
     )
     write(doc, Path(a.run), f"score_{a.label}", a.out)
-    print("  " + ", ".join(f"{k} {v}" for k, v in doc.get("counts", {}).items()))
+    r_status = (doc.get("reader") or {}).get("status", "")
+    print("  " + ", ".join(f"{k} {v}" for k, v in doc.get("counts", {}).items()) + (f" (reader: {r_status})" if r_status else ""))
 
 
 def cmd_erase(a):
     from .measure.erase import erase_report
 
     doc = erase_report(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         a.label,
         method=a.method,
         k=a.k,
@@ -131,7 +133,7 @@ def cmd_sensitivity(a):
     from .measure.sensitivity import sensitivity
 
     doc = sensitivity(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         point=a.point,
         seed_text=a.text,
         folds=a.folds,
@@ -150,8 +152,8 @@ def cmd_compare(a):
     from .measure.compare import compare
 
     doc = compare(
-        load_run(a.run_a),
-        load_run(a.run_b),
+        load_run(a.run_a, verify_checksums=not a.no_verify),
+        load_run(a.run_b, verify_checksums=not a.no_verify),
         point=a.point,
         label=a.label,
         folds=a.folds,
@@ -168,12 +170,13 @@ def cmd_direction(a):
 
     layers = [int(x) for x in a.layers.split(",")] if a.layers else None
     doc = direction(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         a.label,
         point=a.point,
         folds=a.folds,
         boot=a.boot,
         seed=a.seed,
+        layer_origin=a.layer_origin,
         export_path=a.export,
         arch=a.arch,
         layers=layers,
@@ -693,6 +696,7 @@ def main(argv=None):
     p.add_argument("--point", help="point name to store in run (e.g. resid.last)")
     p.add_argument("--name", help="run name in manifest")
     p.add_argument("--dtype", choices=("float16", "float32"), help="optional dtype cast")
+    p.add_argument("--layer-origin", choices=("l_out", "layer_inp", "hf_hidden_states"), help="layer indexing convention for 3D+ tensors")
     p.add_argument("--out", required=True, help="output run folder")
     p.set_defaults(fn=cmd_import_arrays)
 
@@ -701,15 +705,16 @@ def main(argv=None):
     p.add_argument("--label", required=True, help="label name in records")
     p.add_argument("--point", help="tensor point name (default: primary)")
     p.add_argument("--preset", choices=("quick", "standard", "thorough"), default="standard")
-    p.add_argument("--erase-method", choices=("leace", "dom"), default="leace")
+    p.add_argument("--erase-method", choices=("leace", "dom", "mean", "erase"), default="leace")
     p.add_argument("--folds", type=int)
     p.add_argument("--boot", type=int)
     p.add_argument("--perms", type=int)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out", help="JSON output path (HTML written next to it)")
     p.set_defaults(fn=cmd_probe)
 
-    p = sub.add_parser("score", help="out-of-fold score and 3-way status per record")
+    p = sub.add_parser("score", help="out-of-fold predictions and reader readability status")
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--point")
@@ -717,19 +722,21 @@ def main(argv=None):
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_score)
 
     p = sub.add_parser("erase", help="concept erasure (LEACE or diff-of-means) with residual-leak report")
     p.add_argument("run")
     p.add_argument("--label", required=True)
-    p.add_argument("--method", choices=("leace", "dom"), default="leace")
+    p.add_argument("--method", choices=("leace", "dom", "mean", "erase"), default="leace")
     p.add_argument("--k", type=int, default=1)
     p.add_argument("--point")
     p.add_argument("--reps", type=int, default=6)
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_erase)
 
@@ -740,6 +747,7 @@ def main(argv=None):
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_sensitivity)
 
@@ -751,6 +759,7 @@ def main(argv=None):
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading runs")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_compare)
 
@@ -758,6 +767,7 @@ def main(argv=None):
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--point")
+    p.add_argument("--layer-origin", choices=("l_out", "layer_inp", "hf_hidden_states"), help="layer indexing convention")
     p.add_argument("--export", help="optional path to write GGUF v3 control vector (.cvec.gguf)")
     p.add_argument("--arch", help="architecture metadata for GGUF export (default: from manifest or llama)")
     p.add_argument("--layers", help="comma-separated 0-based layer indices to export (default: all)")
@@ -765,6 +775,7 @@ def main(argv=None):
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_direction)
 
