@@ -33,9 +33,11 @@ def list_points(info: ModelInfo) -> dict[str, Any]:
     """Return available canonical capture points, shapes, arch support, and warnings."""
     L = int(info.n_layer)
     D = int(info.n_embd)
+    H = int(info.n_head)
     Hkv = int(info.n_head_kv)
     hdk = int(info.head_dim_k)
     hdv = int(info.head_dim_v)
+    kqv_dim = H * hdv
     V = int(info.n_vocab)
     supported, warnings = _arch_warnings(info)
 
@@ -97,14 +99,15 @@ def list_points(info: ModelInfo) -> dict[str, Any]:
     ]
 
     for fam, node_prefix in OPTIONAL_LAYER_FAMILIES.items():
+        width = kqv_dim if fam == "kqv_out" else D
         points.append(
             {
                 "name": fam,
                 "indexed": f"{fam}.<0..{L - 1}>",
                 "graph_node": f"{node_prefix}-0..{node_prefix}-{L - 1}",
                 "kind": "graph_node",
-                "shape_last": [L, D],
-                "shape_indexed_last": [D],
+                "shape_last": [L, width],
+                "shape_indexed_last": [width],
                 "optional": True,
             }
         )
@@ -203,14 +206,22 @@ def parse_points(points: Sequence[str], info: ModelInfo) -> dict[str, Any]:
     k_layers = list(range(L)) if want_k_all else sorted(k_explicit)
     v_layers = list(range(L)) if want_v_all else sorted(v_explicit)
 
-    # Assemble ggml graph nodes needed for cb_eval
+    # Assemble ggml graph nodes and expected row widths needed for cb_eval
+    D = int(info.n_embd)
+    kqv_dim = int(info.n_head) * int(info.head_dim_v)
     graph_nodes: set[str] = set()
+    node_widths: dict[str, int] = {}
     if want_embed:
         graph_nodes.add("embd")
+        node_widths["embd"] = D
     for idx in resid_layers:
-        graph_nodes.add(f"l_out-{idx}")
+        node = f"l_out-{idx}"
+        graph_nodes.add(node)
+        node_widths[node] = D
     if want_resid_final and L > 0:
-        graph_nodes.add(f"l_out-{L - 1}")
+        node = f"l_out-{L - 1}"
+        graph_nodes.add(node)
+        node_widths[node] = D
 
     extra_families: dict[str, dict[str, Any]] = {}
     extra_nodes: dict[str, tuple[str, int]] = {}
@@ -223,9 +234,11 @@ def parse_points(points: Sequence[str], info: ModelInfo) -> dict[str, Any]:
             "explicit_layers": sorted(extra_explicit.get(fam, ())),
         }
         prefix = OPTIONAL_LAYER_FAMILIES[fam]
+        width = kqv_dim if fam == "kqv_out" else D
         for idx in layers:
             node = f"{prefix}-{idx}"
             graph_nodes.add(node)
+            node_widths[node] = width
             extra_nodes[node] = (fam, idx)
 
     return {
@@ -246,5 +259,6 @@ def parse_points(points: Sequence[str], info: ModelInfo) -> dict[str, Any]:
         "extra_families": extra_families,
         "extra_nodes": extra_nodes,
         "graph_nodes": graph_nodes,
+        "node_widths": node_widths,
         "warnings": warnings,
     }

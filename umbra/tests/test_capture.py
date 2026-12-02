@@ -4,7 +4,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Sequence
 
 import numpy as np
 import pytest
@@ -252,6 +252,12 @@ def test_capture_multiple_points_and_no_group_warning(tmp_path: Path) -> None:
     assert reloaded.tensor("v.mean").dtype == np.float16
     assert reloaded.tensor("logits.last").shape == (2, 128)
     assert reloaded.tensor("logits.last").dtype == np.float32
+    assert reloaded.manifest.doctor["ok"] is True
+    assert reloaded.manifest.runtime["capture_method"] == "cb_eval"
+    assert reloaded.manifest.runtime["layer_origin"] == "l_out"
+    assert reloaded.manifest.runtime["n_layers_model"] == 3
+    assert reloaded.manifest.runtime["n_layers_captured"] == 3
+    assert "dataset_digest" in reloaded.manifest.runtime
 
     assert [r.group for r in reloaded.records] == [r.id for r in reloaded.records]
     assert NO_GROUP_WARNING in reloaded.manifest.warnings
@@ -337,3 +343,61 @@ def test_capture_to_probe_end_to_end(tmp_path: Path) -> None:
     assert np.isfinite(report["headline"]["auroc"])
     assert 0.0 <= report["headline"]["auroc"] <= 1.0
     assert isinstance(report["verdict"], str) and len(report["verdict"]) > 0
+
+
+def test_capture_rejects_edited_dataset_without_overwrite_and_untested_version(tmp_path: Path) -> None:
+    backend = MockBackend(n_layer=4, n_embd=32, seed=5)
+    out_dir = tmp_path / "cap_edit"
+    prompts_v1 = [
+        {"id": "a", "text": "alpha text", "group": "g0", "y": 1},
+        {"id": "b", "text": "beta text", "group": "g1", "y": 0},
+    ]
+    capture(backend, prompts_v1, out_dir=out_dir, points=("resid",), at="last")
+
+    # Editing labels or texts must raise ValueError unless overwrite=True
+    prompts_v2 = [
+        {"id": "a", "text": "alpha text", "group": "g0", "y": 0},
+        {"id": "b", "text": "beta text", "group": "g1", "y": 1},
+    ]
+    with pytest.raises(ValueError, match="overwrite=True"):
+        capture(backend, prompts_v2, out_dir=out_dir, points=("resid",), at="last")
+
+    rebuilt = capture(backend, prompts_v2, out_dir=out_dir, points=("resid",), at="last", overwrite=True)
+    assert [r.labels["y"] for r in rebuilt.records] == [0, 1]
+
+    # Untested llama-cpp-python version is refused unless allow_untested=True
+    untested_info = ModelInfo(
+        **{**backend.info.to_dict(), "backend_name": "llama_py", "llama_cpp_version": "0.3.16"}
+    )
+
+    class _UntestedProxy(MockBackend):
+        @property
+        def info(self) -> ModelInfo:
+            return untested_info
+
+    proxy = _UntestedProxy(n_layer=4, n_embd=32, seed=5)
+    with pytest.raises(ValueError, match="allow_untested"):
+        capture(proxy, prompts_v1, out_dir=tmp_path / "untested_fail")
+
+    allowed = capture(
+        proxy, prompts_v1, out_dir=tmp_path / "untested_ok", allow_untested=True
+    )
+    assert any("0.3.16" in w for w in allowed.manifest.warnings)
+
+
+def test_umbra_capture_subpackage_does_not_collide_with_capture_run(tmp_path: Path) -> None:
+    from umbra.capture import penumbra_kv
+
+    assert callable(penumbra_kv.load)
+    assert callable(umbra.capture_run)
+    backend = MockBackend(n_layer=3, n_embd=16, seed=0)
+    r = umbra.capture_run(
+        backend,
+        [{"id": "x0", "text": "hello world", "group": "g0", "y": 1}],
+        out_dir=tmp_path / "no_collision",
+        points=("resid",),
+    )
+    assert len(r) == 1
+    from umbra.capture import penumbra_latent
+
+    assert callable(penumbra_latent.import_all)

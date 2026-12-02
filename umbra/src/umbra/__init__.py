@@ -10,7 +10,7 @@ from .measure.probe import PRESETS, probe
 from .measure.score import score, score_records
 from .measure.sensitivity import sensitivity
 from .measure.steer import steer
-from .runtime import MockBackend, capture, doctor, list_points, open_backend
+from .runtime import MockBackend, capture as capture_run, doctor, list_points, open_backend
 from .store import Record, Run, RunManifest, import_arrays
 from .view import kv_summary, lens, render
 
@@ -23,7 +23,7 @@ __all__ = [
     "Run",
     "RunManifest",
     "__version__",
-    "capture",
+    "capture_run",
     "compare",
     "contrast",
     "contrast_dataset",

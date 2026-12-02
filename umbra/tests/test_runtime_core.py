@@ -138,12 +138,29 @@ def test_doctor_passes_all_6_checks_on_mock():
 def test_doctor_accepts_mock_string_and_warns_on_untested_arch():
     rep_str = doctor("mock")
     assert rep_str["ok"] is True
+    assert rep_str["status"] == "pass"
+    assert rep_str["noise_floor"]["unit"] == "max_abs_diff_over_std"
     assert len(rep_str["checks"]) == 6
 
     untested = MockBackend(n_layer=4, n_embd=32, arch="gemma2", seed=1)
     rep_untested = doctor(untested)
     assert rep_untested["ok"] is True
     assert any("gemma2" in w for w in rep_untested["warnings"])
+
+    # Non-mock backend with unverified llama_cpp_version reports status='not_checked'
+    old_ver_info = ModelInfo(
+        **{**untested.info.to_dict(), "backend_name": "llama_py", "llama_cpp_version": "0.3.16"}
+    )
+
+    class _OldVersionProxy(MockBackend):
+        @property
+        def info(self) -> ModelInfo:
+            return old_ver_info
+
+    rep_old = doctor(_OldVersionProxy(n_layer=4, n_embd=32, seed=1))
+    assert rep_old["status"] == "not_checked"
+    assert rep_old["version_verified"] is False
+    assert any("0.3.16" in w for w in rep_old["warnings"])
 
 
 # ---------------------------------------------------------------------------
@@ -184,6 +201,33 @@ def test_points_list_and_parse_supported_and_untested():
     assert "kqv_out-0" in parsed["graph_nodes"]
     assert "attn_norm-3" in parsed["graph_nodes"]
 
+    # kqv_out width uses n_head * head_dim_v (may differ from n_embd, e.g. Qwen3-4B)
+    qwen4b_like = ModelInfo(
+        path="mock://qwen4b-like",
+        sha256="1" * 64,
+        name="qwen4b-like",
+        arch="qwen3",
+        n_layer=4,
+        n_embd=2560,
+        n_head=32,
+        n_head_kv=8,
+        head_dim_k=128,
+        head_dim_v=128,
+        n_vocab=256,
+        rms_eps=1e-6,
+        tied_embeddings=True,
+        quant="Q4_K_M",
+        backend_name="mock",
+        gpu_offload=False,
+        flash_attn=False,
+    )
+    ql4 = list_points(qwen4b_like)
+    kqv_entry = next(p for p in ql4["points"] if p["name"] == "kqv_out")
+    assert kqv_entry["shape_last"] == [4, 4096]
+    assert kqv_entry["shape_indexed_last"] == [4096]
+    parsed4 = parse_points(["kqv_out.1"], qwen4b_like)
+    assert parsed4["node_widths"]["kqv_out-1"] == 4096
+
 
 @pytest.mark.parametrize(
     "bad_point",
@@ -214,27 +258,40 @@ def test_cvec_load_from_gguf_mapping_and_array(tmp_path: Path):
     np.testing.assert_allclose(buf[0], dirs_0based[0] * 2.5, rtol=1e-6, atol=1e-6)
     np.testing.assert_allclose(buf[3], dirs_0based[3] * 2.5, rtol=1e-6, atol=1e-6)
 
-    # 2) Mapping (0-based auto-detected because key 0 is present)
-    buf_m0, s0, e0 = load_cvec_array(dirs_0based, n_layer, n_embd, strength=1.0, layer_start=2, layer_end=3)
+    # 2) Mapping (explicit one_based=False for 0-based keys; default one_based=True rejects key 0)
+    with pytest.raises(ValueError, match="one_based=False"):
+        load_cvec_array(dirs_0based, n_layer, n_embd, strength=1.0)
+    buf_m0, s0, e0 = load_cvec_array(
+        dirs_0based, n_layer, n_embd, strength=1.0, layer_start=2, layer_end=3, one_based=False
+    )
     assert (s0, e0) == (2, 3)
     np.testing.assert_allclose(buf_m0[0], dirs_0based[0], rtol=1e-6)
 
-    # 3) Mapping (1-based keys: {1: v1, 3: v3})
+    # 3) Mapping (explicit 1-based keys: {1: v1, 3: v3})
     v1 = rng.standard_normal(n_embd).astype(np.float32)
     v3 = rng.standard_normal(n_embd).astype(np.float32)
-    buf_m1, _, _ = load_cvec_array({1: v1, 3: v3}, n_layer, n_embd, strength=0.5)
+    buf_m1, _, _ = load_cvec_array({1: v1, 3: v3}, n_layer, n_embd, strength=0.5, one_based=True)
     np.testing.assert_allclose(buf_m1[0], v1 * 0.5, rtol=1e-6)
     np.testing.assert_allclose(buf_m1[1], np.zeros(n_embd, dtype=np.float32))
     np.testing.assert_allclose(buf_m1[2], v3 * 0.5, rtol=1e-6)
 
-    # 4) 2D ndarray of both (n_layer - 1, n_embd) and (n_layer, n_embd)
+    # 4) 2D ndarray of both (n_layer - 1, n_embd) and (n_layer, n_embd) (warns when dropping non-zero last row)
     arr_lm1 = rng.standard_normal((n_layer - 1, n_embd)).astype(np.float32)
     buf_a1, _, _ = load_cvec_array(arr_lm1, n_layer, n_embd, strength=-1.0)
     np.testing.assert_allclose(buf_a1, -arr_lm1, rtol=1e-6)
 
     arr_l = rng.standard_normal((n_layer, n_embd)).astype(np.float32)
-    buf_a2, _, _ = load_cvec_array(arr_l, n_layer, n_embd, strength=1.0)
+    with pytest.warns(UserWarning, match="last layer"):
+        buf_a2, _, _ = load_cvec_array(arr_l, n_layer, n_embd, strength=1.0)
     np.testing.assert_allclose(buf_a2, arr_l[: n_layer - 1], rtol=1e-6)
+
+    # MockBackend.set_cvec matches LlamaPyBackend (1-based il_start/il_end, drops last layer)
+    mb = MockBackend(n_layer=4, n_embd=16, seed=0)
+    with pytest.warns(UserWarning, match="last layer"):
+        mb.set_cvec({4: np.ones(16, dtype=np.float32)}, strength=2.0, one_based=True)
+    assert mb._cvec == {}
+    mb.set_cvec({1: np.ones(16, dtype=np.float32)}, strength=2.0, layer_start=1, layer_end=1, one_based=True)
+    assert list(mb._cvec.keys()) == [0]
 
     with pytest.raises(ValueError):
         load_cvec_array(np.zeros((2, n_embd), dtype=np.float32), n_layer, n_embd)
@@ -367,3 +424,20 @@ def test_gpu_helpers_and_watch():
     assert d["min_free_mib"] == 5500.0
     assert d["delta_used_mib"] == 800.0
     assert d["samples"] == 3
+    assert d["problem"] is None
+
+    # Exceeding budget_gib sets problem
+    over = GpuWatch(
+        budget_gib=2.0,
+        query_fn=lambda: {"name": "FakeGPU", "used_mib": 2500.0, "free_mib": 5500.0, "total_mib": 8000.0, "driver": "550.0"},
+    )
+    over.sample()
+    assert over.problem is not None and "over budget" in over.problem
+    assert over.to_dict()["problem"] == over.problem
+
+    # MockBackend.kv_roundtrip_check genuinely exercises kvcells blob serialization
+    mb = MockBackend(n_layer=4, n_embd=32, seed=0)
+    rt = mb.kv_roundtrip_check(mb.tokenize("hello world roundtrip"))
+    assert rt["ok"] is True
+    assert rt["blob_format"] == "mock-0.3.37"
+    assert rt["n_cells"] >= 2

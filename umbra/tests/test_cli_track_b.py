@@ -5,10 +5,7 @@ import csv
 import json
 from pathlib import Path
 
-import numpy as np
-
 from umbra import cli
-from umbra.measure.direction import export_cvec_gguf
 from umbra.store import Run
 
 
@@ -51,13 +48,63 @@ def test_cli_capture_then_probe_and_direction_then_steer_mock(tmp_path: Path):
     assert cvec_path.is_file()
 
     steer_out = tmp_path / "steer.json"
-    cli.main(["steer", "mock", "--cvec", str(cvec_path), "--prompts", "Hello world", "--strength", "0,2", "--max-tokens", "4", "--out", str(steer_out)])
+    cli.main([
+        "steer",
+        "mock",
+        "--cvec", str(cvec_path),
+        "--prompts", "Hello world",
+        "--strength", "0,2",
+        "--max-tokens", "4",
+        "--probe", str(run_dir),
+        "--probe-label", "y",
+        "--probe-layer", "2",
+        "--out", str(steer_out),
+    ])
     assert steer_out.is_file()
     assert steer_out.with_suffix(".html").is_file()
     sdoc = json.loads(steer_out.read_text(encoding="utf-8"))
     assert sdoc["kind"] == "steer"
+    assert sdoc["probe_layer"] == 2
+    assert sdoc["by_strength"][1]["target_mean_probe_shift"] is not None
     assert len(sdoc["by_strength"]) == 2
     assert "Steering &amp; side-effect report" in steer_out.with_suffix(".html").read_text(encoding="utf-8")
+
+
+def test_cli_capture_at_all_warning_and_overwrite(tmp_path: Path, capsys, monkeypatch):
+    csv_path = tmp_path / "prompts.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "text", "y", "topic"])
+        w.writerow(["r0", "alpha one", 1, "g0"])
+        w.writerow(["r1", "beta two", 0, "g1"])
+
+    # Verify --dry-run prints estimate['warning'] when estimate exceeds 512 MiB
+    import umbra.runtime as rt_mod
+
+    orig_est = rt_mod.estimate_capture_bytes
+
+    def _fake_est(*args, **kwargs):
+        d = orig_est(*args, **kwargs)
+        d["warning"] = "Capture with at='all' is estimated at 600.0 MiB (> 512 MiB)."
+        return d
+
+    monkeypatch.setattr(rt_mod, "estimate_capture_bytes", _fake_est)
+    cli.main(["capture", "mock", "--prompts", str(csv_path), "--out", str(tmp_path / "dry"), "--at", "all", "--dry-run"])
+    out = capsys.readouterr().out
+    assert "warning: Capture with at='all' is estimated at 600.0 MiB" in out
+    monkeypatch.undo()
+
+    # Verify --overwrite rebuilds after CSV edit
+    run_dir = tmp_path / "cap_run"
+    cli.main(["capture", "mock", "--prompts", str(csv_path), "--out", str(run_dir), "--label", "y", "--group", "topic"])
+    with csv_path.open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "text", "y", "topic"])
+        w.writerow(["r0", "alpha one edited", 0, "g0"])
+        w.writerow(["r1", "beta two edited", 1, "g1"])
+    cli.main(["capture", "mock", "--prompts", str(csv_path), "--out", str(run_dir), "--label", "y", "--group", "topic", "--overwrite"])
+    reloaded = Run.load(run_dir, verify_checksums=True)
+    assert [r.labels["y"] for r in reloaded.records] == [0, 1]
 
 
 def test_cli_lens_kv_and_contrast_mock(tmp_path: Path):

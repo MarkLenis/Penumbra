@@ -195,29 +195,48 @@ def gpu_info(device_index: int = 0) -> dict[str, Any] | None:
 
 
 class GpuWatch:
-    """Lightweight context manager and sampler recording peak VRAM used & min free MiB."""
+    """Lightweight context manager and sampler recording peak VRAM used, budget, and spill."""
 
     def __init__(
         self,
         *,
         device_index: int = 0,
+        budget_gib: float = 6.5,
+        spill_mib: float = 256.0,
         poll_interval_s: float = 0.0,
+        pid: int | None = None,
         query_fn: Any | None = None,
     ) -> None:
         self._device_index = int(device_index)
+        self.budget_gib = float(budget_gib)
+        self.spill_mib = float(spill_mib)
+        self.pid = int(pid) if pid is not None else os.getpid()
         self._poll_interval_s = float(poll_interval_s)
+        self._custom_query = query_fn is not None
         self._query_fn = query_fn or (lambda: gpu_info(device_index=self._device_index))
         self.start: dict[str, Any] | None = None
         self.end: dict[str, Any] | None = None
         self.peak_used_mib: float | None = None
         self.min_free_mib: float | None = None
+        self.proc_dedicated_mib: float | None = None
+        self.proc_peak_mib: float | None = None
+        self.shared_mib: float | None = None
+        self.shared_baseline_mib: float | None = None
+        self.problem: str | None = None
         self.samples: int = 0
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._shared_thread: threading.Thread | None = None
+        self._shared_proc: subprocess.Popen[str] | None = None
         self._lock = threading.Lock()
 
+    def mark_loaded(self) -> None:
+        """Baseline Windows shared GPU memory after model load; later growth flags spill."""
+        with self._lock:
+            self.shared_baseline_mib = self.shared_mib
+
     def sample(self) -> dict[str, Any] | None:
-        """Take one VRAM measurement and update peak used / min free trackers."""
+        """Take one VRAM measurement and update peak used, min free, and budget trackers."""
         snap = self._query_fn()
         if snap is None:
             return None
@@ -232,11 +251,95 @@ class GpuWatch:
                 self.peak_used_mib = used
             if self.min_free_mib is None or free < self.min_free_mib:
                 self.min_free_mib = free
+            if (
+                self.proc_dedicated_mib is None
+                and self.budget_gib > 0.0
+                and (used / 1024.0) > self.budget_gib
+                and self.problem is None
+            ):
+                self.problem = (
+                    f"over budget: {used / 1024.0:.2f} GiB used on the GPU > {self.budget_gib:.1f} GiB"
+                )
         return snap
 
     def _poll_loop(self) -> None:
         while not self._stop.wait(self._poll_interval_s):
             self.sample()
+
+    def _poll_shared(self) -> None:
+        pid = self.pid
+        ps = (
+            "while ($true) { try { "
+            f"$s = (Get-Counter '\\GPU Process Memory(pid_{pid}_*)\\Shared Usage',"
+            f"'\\GPU Process Memory(pid_{pid}_*)\\Dedicated Usage' -ErrorAction Stop).CounterSamples; "
+            "$s | ForEach-Object { '{0}|{1}|{2}' -f $_.Path, $_.InstanceName, [int64]$_.CookedValue } ; 'END' "
+            "} catch { 'END' } ; Start-Sleep -Seconds 2 }"
+        )
+        try:
+            proc = subprocess.Popen(
+                ["powershell", "-NoProfile", "-Command", ps],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                creationflags=0x08000000,
+            )
+        except OSError:
+            return
+        self._shared_proc = proc
+        mib = 1024.0 * 1024.0
+        rows: dict[str, dict[str, int]] = {}
+        try:
+            if proc.stdout is None:
+                return
+            for line in proc.stdout:
+                if self._stop.is_set():
+                    break
+                s = line.strip()
+                if s != "END":
+                    parts = s.split("|")
+                    if len(parts) == 3:
+                        path, inst, val = parts
+                        kind = "shared" if "shared usage" in path.lower() else "dedicated"
+                        try:
+                            rows.setdefault(inst, {})[kind] = int(val)
+                        except ValueError:
+                            pass
+                    continue
+                if rows:
+                    nv = max(rows.values(), key=lambda r: r.get("dedicated", 0))
+                    shared_mib = float(nv.get("shared", 0)) / mib
+                    ded_mib = float(nv.get("dedicated", 0)) / mib
+                    with self._lock:
+                        self.shared_mib = round(shared_mib, 2)
+                        if self.shared_baseline_mib is None:
+                            self.shared_baseline_mib = self.shared_mib
+                        self.proc_dedicated_mib = round(ded_mib, 2)
+                        if self.proc_peak_mib is None or ded_mib > self.proc_peak_mib:
+                            self.proc_peak_mib = round(ded_mib, 2)
+                        if (
+                            self.budget_gib > 0.0
+                            and (ded_mib / 1024.0) > self.budget_gib
+                            and self.problem is None
+                        ):
+                            self.problem = (
+                                f"over budget: process uses {ded_mib / 1024.0:.2f} GiB VRAM "
+                                f"> {self.budget_gib:.1f} GiB"
+                            )
+                        if (
+                            self.shared_baseline_mib is not None
+                            and (shared_mib - self.shared_baseline_mib) > self.spill_mib
+                            and self.problem is None
+                        ):
+                            self.problem = (
+                                f"spill: {shared_mib - self.shared_baseline_mib:.0f} MiB moved to "
+                                "shared system RAM (out of VRAM)"
+                            )
+                rows = {}
+        finally:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
 
     def __enter__(self) -> "GpuWatch":
         self._stop.clear()
@@ -244,13 +347,25 @@ class GpuWatch:
         if self._poll_interval_s > 0.0:
             self._thread = threading.Thread(target=self._poll_loop, daemon=True)
             self._thread.start()
+            if sys.platform == "win32" and not self._custom_query:
+                self._shared_thread = threading.Thread(target=self._poll_shared, daemon=True)
+                self._shared_thread.start()
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self._stop.set()
+        if self._shared_proc is not None:
+            try:
+                self._shared_proc.terminate()
+            except Exception:
+                pass
+            self._shared_proc = None
         if self._thread is not None:
-            self._stop.set()
             self._thread.join(timeout=max(0.5, self._poll_interval_s * 2.0))
             self._thread = None
+        if self._shared_thread is not None:
+            self._shared_thread.join(timeout=1.0)
+            self._shared_thread = None
         self.sample()
 
     @property
@@ -259,8 +374,25 @@ class GpuWatch:
             return None
         return round(float(self.end["used_mib"]) - float(self.start["used_mib"]), 2)
 
+    @property
+    def shared_delta_mib(self) -> float | None:
+        if self.shared_baseline_mib is None or self.shared_mib is None:
+            return None
+        return round(float(self.shared_mib - self.shared_baseline_mib), 2)
+
     def to_dict(self) -> dict[str, Any]:
         ref = self.end or self.start
+        spill_detected = bool(self.problem and self.problem.startswith("spill:"))
+        common = {
+            "budget_gib": self.budget_gib,
+            "spill_mib": self.spill_mib,
+            "proc_peak_mib": self.proc_peak_mib,
+            "shared_mib": self.shared_mib,
+            "shared_delta_mib": self.shared_delta_mib,
+            "spill_detected": spill_detected,
+            "problem": self.problem,
+            "samples": self.samples,
+        }
         if ref is None:
             return {
                 "available": False,
@@ -272,7 +404,7 @@ class GpuWatch:
                 "min_free_mib": None,
                 "delta_used_mib": None,
                 "total_mib": None,
-                "samples": self.samples,
+                **common,
             }
         return {
             "available": True,
@@ -284,5 +416,5 @@ class GpuWatch:
             "min_free_mib": self.min_free_mib,
             "delta_used_mib": self.delta_used_mib,
             "total_mib": float(ref["total_mib"]),
-            "samples": self.samples,
+            **common,
         }

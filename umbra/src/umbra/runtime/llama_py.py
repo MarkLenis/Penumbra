@@ -6,7 +6,7 @@ in ``SPIKE_DECISION.md``:
 - Primary capture via ``cb_eval`` + ``ggml_backend_tensor_get`` from bundled ``ggml-base``.
 - Cross-check capture via ``llama_set_embeddings_layer_inp`` for ``lid in 0..n_layer-1``
   (strictly never ``lid == n_layer``), reading ``(n_tokens_in_batch, n_embd)``.
-- Handles both ``flash_attn_type`` (0.3.37) and bool ``flash_attn`` (0.3.16).
+- Targets verified ``llama-cpp-python==0.3.37`` (``flash_attn_type`` enum).
 - Closes ``gguf.GGUFReader`` memmaps cleanly on Windows.
 - Dequantizes and caches ``float16`` unembed matrix to ``<cache_dir>/unembed_<sha[:12]>.f16.npy``.
 """
@@ -26,7 +26,7 @@ from ..store.schema import sha256_file
 from . import cvec as cvec_mod
 from . import kvcells
 from .backend import ForwardResult, GenerationResult, ModelInfo
-from .gpu import add_cuda_dll_dirs
+from .gpu import add_cuda_dll_dirs, gpu_info
 from .points import parse_points
 
 _BACKEND_INITIALIZED = False
@@ -273,6 +273,17 @@ class LlamaPyBackend:
         head_dim_k = gguf_meta["head_dim_k"] or head_dim_default
         head_dim_v = gguf_meta["head_dim_v"] or head_dim_default
 
+        supports_gpu = (
+            bool(L.llama_supports_gpu_offload())
+            if hasattr(L, "llama_supports_gpu_offload")
+            else False
+        )
+        gpu_offload = bool(
+            supports_gpu
+            and (self._n_gpu_layers != 0)
+            and (sys.platform == "darwin" or gpu_info() is not None)
+        )
+
         self._info = ModelInfo(
             path=str(path),
             sha256=model_sha,
@@ -289,7 +300,7 @@ class LlamaPyBackend:
             tied_embeddings=bool(gguf_meta["tied_embeddings"]),
             quant=str(gguf_meta["quant"]),
             backend_name="llama_py",
-            gpu_offload=bool(self._n_gpu_layers != 0),
+            gpu_offload=gpu_offload,
             flash_attn=self._flash_attn,
             kv_type="f16",
             llama_cpp_version=str(getattr(llama_cpp, "__version__", "")),
@@ -300,6 +311,7 @@ class LlamaPyBackend:
         self._capture_active: bool = False
         self._capture_last_only: bool = True
         self._wanted_nodes_bytes: set[bytes] = set()
+        self._wanted_node_widths: dict[bytes, int] = {}
         self._captured_last: dict[bytes, np.ndarray] = {}
         self._captured_all: dict[bytes, list[np.ndarray]] = {}
         self._cb_error: Exception | None = None
@@ -315,7 +327,7 @@ class LlamaPyBackend:
         if self._n_threads is not None:
             cp.n_threads = int(self._n_threads)
             cp.n_threads_batch = int(self._n_threads)
-        # Invariant #3: handle both flash_attn_type (0.3.37) and bool flash_attn (0.3.16).
+        # Handle flash_attn_type enum (0.3.37) with fallback for bool flash_attn.
         if hasattr(cp, "flash_attn_type"):
             cp.flash_attn_type = 1 if self._flash_attn else 0
         elif hasattr(cp, "flash_attn"):
@@ -350,10 +362,10 @@ class LlamaPyBackend:
             if nb <= 0 or ne <= 0:
                 return True
 
-            D = self._info.n_embd
-            row_bytes = D * 4
-            if self._capture_last_only and nb == ne * 4 and nb >= row_bytes and (ne % D == 0):
-                buf = np.empty(D, dtype=np.float32)
+            width = self._wanted_node_widths.get(raw_name, self._info.n_embd)
+            row_bytes = width * 4
+            if self._capture_last_only and nb == ne * 4 and nb >= row_bytes and (ne % width == 0):
+                buf = np.empty(width, dtype=np.float32)
                 self._ggml.ggml_backend_tensor_get(
                     tensor_ptr,
                     buf.ctypes.data_as(ctypes.c_void_p),
@@ -369,7 +381,7 @@ class LlamaPyBackend:
                     0,
                     nb,
                 )
-                arr = buf.reshape(-1, D) if (ne % D == 0) else buf
+                arr = buf.reshape(-1, width) if (ne % width == 0) else buf
                 self._captured_all.setdefault(raw_name, []).append(arr)
             else:
                 raw = np.empty(nb, dtype=np.uint8)
@@ -394,7 +406,7 @@ class LlamaPyBackend:
         self._check_open()
         raw = text.encode("utf-8")
         cap = max(16, len(raw) + 8)
-        buf = (ctypes.c_long * cap)()
+        buf = (ctypes.c_int32 * cap)()
         n = int(
             self._L.llama_tokenize(
                 self._vocab, raw, len(raw), buf, cap, bool(add_bos), bool(special)
@@ -402,7 +414,7 @@ class LlamaPyBackend:
         )
         if n < 0:
             cap = -n
-            buf = (ctypes.c_long * cap)()
+            buf = (ctypes.c_int32 * cap)()
             n = int(
                 self._L.llama_tokenize(
                     self._vocab, raw, len(raw), buf, cap, bool(add_bos), bool(special)
@@ -435,7 +447,7 @@ class LlamaPyBackend:
         if not toks:
             return ""
         if hasattr(self._L, "llama_detokenize"):
-            arr = (ctypes.c_long * len(toks))(*toks)
+            arr = (ctypes.c_int32 * len(toks))(*toks)
             cap = max(64, len(toks) * 8)
             buf = ctypes.create_string_buffer(cap)
             n = int(self._L.llama_detokenize(self._vocab, arr, len(toks), buf, cap, False, False))
@@ -568,7 +580,6 @@ class LlamaPyBackend:
         last_chunk = non_empty[-1]
         last_pos0 = pos
         n_layer = self._info.n_layer
-        D = self._info.n_embd
 
         logits: np.ndarray | None = None
         resid_out: np.ndarray | None = None
@@ -585,15 +596,24 @@ class LlamaPyBackend:
             if (spec["want_resid_all"] or spec["want_resid_final"]) and n_layer > 0:
                 wanted_names.add(f"l_out-{n_layer - 1}")
             self._wanted_nodes_bytes = {n.encode("utf-8") for n in wanted_names}
+            self._wanted_node_widths = {
+                n.encode("utf-8"): int(w) for n, w in spec.get("node_widths", {}).items()
+            }
+            if (spec["want_resid_all"] or spec["want_resid_final"]) and n_layer > 0:
+                self._wanted_node_widths.setdefault(
+                    f"l_out-{n_layer - 1}".encode("utf-8"), self._info.n_embd
+                )
             self._captured_last = {}
             self._captured_all = {}
             self._cb_error = None
             self._capture_last_only = at == "last"
             self._capture_active = bool(self._wanted_nodes_bytes)
             last_layer_suffix = f"-{n_layer - 1}"
-            need_logits_all = (at != "last") and any(
+            needs_last_layer = n_layer > 0 and any(
                 n.endswith(last_layer_suffix) for n in wanted_names
             )
+            need_logits_all = (at != "last") and needs_last_layer
+            need_logits_last = want_logits or (at == "last" and needs_last_layer)
             try:
                 logits = kvcells.decode(
                     L_mod,
@@ -602,12 +622,16 @@ class LlamaPyBackend:
                     last_pos0,
                     tokens=last_chunk,
                     n_batch=self._n_batch,
-                    logits_last=want_logits,
+                    logits_last=need_logits_last,
                     logits_all=need_logits_all,
                 )
+                if not want_logits:
+                    logits = None
             finally:
                 self._capture_active = False
                 self._wanted_nodes_bytes = set()
+                self._wanted_node_widths = {}
+                self._wanted_node_widths = {}
 
             if self._cb_error is not None:
                 err = self._cb_error
@@ -780,6 +804,7 @@ class LlamaPyBackend:
             finally:
                 self._capture_active = False
                 self._wanted_nodes_bytes = set()
+                self._wanted_node_widths = {}
             if self._cb_error is not None:
                 err = self._cb_error
                 self._cb_error = None
@@ -834,6 +859,7 @@ class LlamaPyBackend:
         strength: float = 1.0,
         layer_start: int | None = None,
         layer_end: int | None = None,
+        one_based: bool = True,
     ) -> None:
         self._check_open()
         if vectors is None:
@@ -847,6 +873,7 @@ class LlamaPyBackend:
             strength=strength,
             layer_start=layer_start,
             layer_end=layer_end,
+            one_based=one_based,
         )
         self._cvec_buf = buf
         cvec_mod.apply_cvec(self._L, self._ctx, buf, self._info.n_embd, il_start, il_end)

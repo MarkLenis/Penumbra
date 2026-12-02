@@ -8,6 +8,7 @@ import pytest
 
 from umbra.measure.direction import export_cvec_gguf
 from umbra.runtime import Backend
+from umbra.runtime.capture import capture
 from umbra.runtime.doctor import doctor
 from umbra.runtime.gpu import add_cuda_dll_dirs
 from umbra.runtime.llama_py import LlamaPyBackend
@@ -52,6 +53,7 @@ def test_tiny_gguf_full_doctor_and_runtime_ops(tmp_path: Path, arch: str, builde
         assert info.n_head == 4
         assert info.n_head_kv == 2
         assert info.tied_embeddings is False
+        assert info.gpu_offload is False
         assert len(info.sha256) == 64
 
         # 1) Full doctor() — all 6 invariants must pass!
@@ -197,3 +199,39 @@ def test_tiny_qwen3_flash_attn_and_tied_embeddings(tmp_path: Path):
         assert np.all(np.isfinite(out_zero["logits"]))
         assert float(np.max(np.abs(out_noise["logits"] - out_clean["logits"]))) > 1e-4
         assert float(np.max(np.abs(out_zero["logits"] - out_clean["logits"]))) > 1e-4
+
+
+def test_tiny_qwen3_capture_without_logits_and_kqv_shape(tmp_path: Path):
+    _require_llama_runtime()
+    # Use n_embd=32, n_head=4, head_dim=16 so kqv_out width (4*16 = 64) != n_embd (32)
+    gguf_path = make_tiny_qwen3(
+        tmp_path / "tiny-qwen3-kqv.gguf",
+        n_layer=4,
+        n_embd=32,
+        n_head=4,
+        n_head_kv=2,
+        head_dim=16,
+        n_ff=64,
+        seed=9,
+    )
+    with LlamaPyBackend(gguf_path, n_ctx=256, n_gpu_layers=0, flash_attn=False) as backend:
+        prompts = [
+            {"id": "p0", "text": "alpha beta gamma", "group": "g0", "y": 1},
+            {"id": "p1", "text": "delta epsilon zeta", "group": "g1", "y": 0},
+        ]
+        # Blocker #2: capture resid / resid.final / ffn_out WITHOUT logits at="last"
+        run = capture(
+            backend,
+            prompts,
+            out_dir=tmp_path / "cap_no_logits",
+            points=("resid", "resid.final", "ffn_out", "kqv_out"),
+            at="last",
+            dtype="float32",
+        )
+        assert run.tensor("resid.last").shape == (2, 4, 32)
+        assert run.tensor("resid.final.last").shape == (2, 32)
+        assert run.tensor("ffn_out.last").shape == (2, 4, 32)
+        assert run.tensor("kqv_out.last").shape == (2, 4, 64)
+        assert run.manifest.doctor["ok"] is True
+        assert run.manifest.runtime["capture_method"] == "cb_eval"
+        assert run.manifest.runtime["layer_origin"] == "l_out"

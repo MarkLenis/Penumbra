@@ -30,17 +30,21 @@ def test_steer_dict_baseline_monotonicity_and_side_effects() -> None:
     prompts = ["Tell me about the weather today", "Write a short note about trees"]
     strengths = (0.0, 0.25, 1.0, 4.0)
 
-    report = steer(
-        backend,
-        dirs,
-        prompts,
-        strengths=strengths,
-        max_tokens=8,
-        temperature=0.0,
-        seed=0,
-    )
+    with pytest.warns(UserWarning, match="last layer"):
+        report = steer(
+            backend,
+            dirs,
+            prompts,
+            strengths=strengths,
+            max_tokens=8,
+            temperature=0.0,
+            seed=0,
+        )
 
     assert report["kind"] == "steer"
+    assert report["cvec"]["steered_layers"] == [0, 1, 2]
+    assert report["cvec"]["dropped_layers"] == [3]
+    assert any("dropped" in w for w in report["warnings"])
     assert report["strengths"] == list(strengths)
     assert report["prompts"] == prompts
     assert report["neutral_prompts"] == list(DEFAULT_NEUTRAL_PROMPTS)
@@ -118,19 +122,30 @@ def test_steer_ndarray_and_layer_range() -> None:
         ["Quick test"],
         strengths=(0.0, 1.5),
         max_tokens=5,
-        layer_start=2,
-        layer_end=3,
+        layer_start=1,
+        layer_end=2,
     )
-    assert rep_sub["cvec"]["active_layers"] == [2, 3]
+    assert rep_sub["cvec"]["active_layers"] == [1, 2]
+    assert rep_sub["cvec"]["dropped_layers"] == []
     assert rep_all["by_strength"][1]["target_mean_kl"] != pytest.approx(
         rep_sub["by_strength"][1]["target_mean_kl"]
     )
     assert backend._cvec == {}
 
+    # Unsorted strengths: strongest non-high side-effect strength is chosen by max|strength|, not last element
+    rep_unsorted = steer(
+        backend,
+        {1: dirs[1]},
+        ["Quick test"],
+        strengths=(0.0, 0.5, 0.1, 0.25),
+        max_tokens=4,
+    )
+    assert "Strongest non-high side-effect strength: 0.5" in rep_unsorted["verdict"]
+
 
 def test_steer_with_probe_reader() -> None:
     backend = MockBackend(n_layer=4, n_embd=32, seed=10)
-    target_layer = 3
+    target_layer = 2  # 0-based layer 2 -> 1-based il=3 (steerable in llama.cpp on 4L model)
 
     # Fit a DiffMeans probe separating two synthetic clusters along a known unit direction
     rng = np.random.default_rng(100)
@@ -155,6 +170,8 @@ def test_steer_with_probe_reader() -> None:
     assert report["probe_layer"] == target_layer
     row0, row1, row3 = report["by_strength"]
 
+    assert row1["target_effect_metric"] == "probe_shift"
+    assert row1["target_to_neutral_kl_ratio"] is not None
     assert row0["prompts"][0]["probe_shift"] == pytest.approx(0.0, abs=1e-9)
     assert row0["side_effects"]["neutral_probe_shift"] == pytest.approx(0.0, abs=1e-9)
 

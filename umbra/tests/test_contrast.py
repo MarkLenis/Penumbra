@@ -173,6 +173,9 @@ def test_contrast_transplant_modes_and_verdicts() -> None:
         seed=42,
     )
     assert res_reads["transplant"]["transplant_exceeds_noise_floor"] is True
+    assert res_reads["transplant"]["transplant_differs_from_noise"] is True
+    assert res_reads["transplant"]["transplant_differs_from_zero"] is True
+    assert res_reads["transplant"]["denominator"]["n_pairs"] == 1
     assert res_reads["transplant"]["verdict"] == READS
     assert res_reads["verdict"] == READS
 
@@ -190,6 +193,29 @@ def test_contrast_transplant_modes_and_verdicts() -> None:
     assert res_not_read["transplant"]["transplant_exceeds_noise_floor"] is False
     assert res_not_read["transplant"]["verdict"] == NOT_READ_BY_THIS_READER
     assert res_not_read["verdict"] == NOT_READ_BY_THIS_READER
+
+    # If transplant logits are indistinguishable from the noise control, verdict MUST be NOT_READ_BY_THIS_READER
+    class _NoiseLikeTransplantBackend(MockBackend):
+        def kv_transplant(self, prefix_src, span_tokens, prefix_dst, suffix_tokens, *, mode="transplant", seed=0):
+            eff_mode = "noise" if mode == "transplant" else mode
+            out = super().kv_transplant(prefix_src, span_tokens, prefix_dst, suffix_tokens, mode=eff_mode, seed=seed)
+            out["mode"] = mode
+            return out
+
+    res_ctrl = contrast(
+        _NoiseLikeTransplantBackend(n_layer=4, n_embd=32, seed=5),
+        text="the shared span text",
+        context_a="alpha bravo charlie",
+        context_b="delta echo foxtrot",
+        suffix=" next token",
+        transplant=True,
+        noise_floor=1e-6,
+        seed=42,
+    )
+    assert res_ctrl["transplant"]["transplant_exceeds_noise_floor"] is True
+    assert res_ctrl["transplant"]["transplant_differs_from_noise"] is False
+    assert res_ctrl["transplant"]["verdict"] == NOT_READ_BY_THIS_READER
+    assert res_ctrl["verdict"] == NOT_READ_BY_THIS_READER
     json.dumps(res_reads)
 
 

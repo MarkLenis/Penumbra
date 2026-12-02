@@ -1188,7 +1188,11 @@ def _header_chips(doc: dict[str, Any]) -> str:
 
 
 def _doctor_body(doc: dict[str, Any]) -> str:
-    badge = "PASS" if doc.get("ok") else "FAIL"
+    raw_status = str(doc.get("status") or "").lower()
+    if raw_status == "not_checked":
+        badge = "NOT_CHECKED"
+    else:
+        badge = "PASS" if doc.get("ok") else "FAIL"
     nf = doc.get("noise_floor")
     if isinstance(nf, dict):
         nf = nf.get("max_rel")
@@ -1299,24 +1303,33 @@ def _contrast_body(doc: dict[str, Any]) -> str:
 
 def _steer_body(doc: dict[str, Any]) -> str:
     out = [_verdict_html(doc.get("verdict") or "Steering sweep report"), _warnings_html(doc.get("warnings"))]
+    by_s = doc.get("by_strength") or []
+    has_probe = any(r.get("target_mean_probe_shift") is not None for r in by_s)
     rows = []
-    for r in doc.get("by_strength") or []:
+    for r in by_s:
         se = r.get("side_effects") or {}
         lvl = str(r.get("side_effect_level") or se.get("side_effect_level") or "unknown")
         cls = "s-clear" if lvl == "minimal" else ("s-weak" if lvl == "moderate" else "s-reads")
-        rows.append([
+        row = [
             _num(r.get("strength"), 2),
+            _num(r.get("target_text_change_rate"), 2),
+        ]
+        if has_probe:
+            row.append(_num(r.get("target_mean_probe_shift"), 4))
+        row.extend([
             _num(r.get("target_mean_kl"), 4),
             _num(r.get("target_top1_flip_rate"), 3),
             _num(se.get("mean_kl_from_base"), 4),
             _num(se.get("top1_flip_rate"), 3),
             f'<span class="pill {cls}">{_e(lvl)}</span>',
         ])
+        rows.append(row)
     if rows:
-        out.append(
-            "<h2>Strength sweep &amp; side-effect meter</h2>"
-            + _table(["Strength", "Target KL", "Target flip rate", "Neutral KL", "Neutral flip rate", "Side effects"], rows)
-        )
+        headers = ["Strength", "Target text chg"]
+        if has_probe:
+            headers.append("Target probe shift")
+        headers.extend(["Target KL", "Target flip rate", "Neutral KL", "Neutral flip rate", "Side effects"])
+        out.append("<h2>Strength sweep &amp; side-effect meter</h2>" + _table(headers, rows))
     return "".join(out)
 
 
