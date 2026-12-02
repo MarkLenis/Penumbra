@@ -9,7 +9,7 @@ description = "Inspect latent messages between LLM agents: what a reader reads f
 readme = "README.md"
 requires-python = ">=3.10"
 # The offline core: saved tensors in, numbers out. No model, no GPU.
-dependencies = ["numpy", "scikit-learn"]
+dependencies = ["numpy", "scikit-learn", "safetensors"]
 
 [project.optional-dependencies]
 test = ["pytest"]
