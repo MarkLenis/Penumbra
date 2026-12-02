@@ -65,6 +65,10 @@ def test_cli_import_and_full_v2_pipeline(tmp_path: Path):
     edoc = json.loads((run_a / "reports" / "erase_leace_y.json").read_text(encoding="utf-8"))
     assert edoc["what"] == "erase" and edoc["mask"]["mask"] == "leace"
 
+    assert main(["erase", str(run_a), "--label", "y", "--method", "mean", "--reps", "2", "--boot", "80"]) == 0
+    mdoc = json.loads((run_a / "reports" / "erase_mean_y.json").read_text(encoding="utf-8"))
+    assert mdoc["what"] == "erase" and mdoc["mask"]["mask"] == "erase"
+
     assert main(["sensitivity", str(run_a), "--folds", "5", "--boot", "80"]) == 0
     assert (run_a / "reports" / "sensitivity.html").exists()
 

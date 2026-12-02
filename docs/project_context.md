@@ -63,7 +63,7 @@ tensors. `umbra` does not import `penumbra`. Section 3 of the project explanatio
 `umbra/sources/project_explanation_umbra.md`.
 
 **People and hardware.** Two people: MarkLenis, who owns the repository, and DmytroYolkin. Development
-runs on an 8 GB laptop GPU (RTX 4070) under Windows.
+runs on an 8 GB laptop GPU (RTX 5070) under Windows.
 
 ### Order of work
 
@@ -359,18 +359,17 @@ tests/                     pytest; conftest sends engine logs to tmp_path, `mock
                            test_latent_engine_gpu.py (marker gpu) runs LatentEngine on the real model, never in CI
 third_party/               vendored upstream code, run unmodified (see third_party/README.md)
 tools/                     helper scripts
-umbra/                     Umbra, the product stage: README.md (goal, findings F1-F10, vocabulary, limits, the
+umbra/                     Umbra, the product stage: README.md (goal, findings F1-F11, vocabulary, limits, the
                            package), AGENT_CONTEXT.md (for an agent working on Umbra), PLAN.md (digest of the plan of
                            16 November), PORTING.md (what to carry over from here), sources/ (the plan, the product
                            design and the reader-cost note in Russian, their scratch scripts, section 3 of the project
-                           explanation); pyproject.toml, src/umbra/ and tests/: the package (messages, readers,
-                           receiver, statistics, the importers of the KV-line pilot and of the latent batches,
-                           synthetic twins, bench/kv_line.py that recomputes sources/kv_reader/results.txt; checks/
-                           audit and scan, masks/ erasure,
-                           report/ the residual-leak report and its HTML page, decode.py the recorded logit lens,
-                           relay.py the listener with the message and masked, canary.py the scanner's sensitivity,
-                           seal.py the HMAC seal and its check, cli.py the umbra command, service.py the workspace of
-                           runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
+                           explanation); pyproject.toml, src/umbra/ and tests/: v0.2 Track A offline core (store/
+                           run format v2 with .safetensors, SHA-256 verification, BF16 import, v1 compat; measure/
+                           stats, binary/multiclass readers, baselines, probe, score, exact LEACE + MeanErase,
+                           sensitivity, compare, direction + .cvec.gguf export, synthetic; view/ self-contained
+                           zero-JS HTML5/SVG renderer) alongside legacy v0.1 modules (messages, receiver, checks/
+                           audit and scan, masks/, report/, decode.py, relay.py, canary.py, seal.py, cli.py,
+                           service.py, mcp.py, server.py, bench/kv_line.py), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research: nine scenes, from the question to what the 32B study found so far, #141), Umbra
                            (the product) and one page per scene. Three areas with owners (#137,
@@ -477,7 +476,11 @@ penumbra-batch configs/lie_claims.json --dry-run               # experiment 23, 
 python penumbra/analysis/lie_direction.py a --out experiments/23_lie_direction/logs/a.md  # part A: the falsity direction on #149's lines (arrays from Hugging Face)
 python penumbra/analysis/lie_direction.py b --out experiments/23_lie_direction/logs/b.md  # part B: on experiment 17's twin cells (kv-line-data, KV relay on Hugging Face)
 python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases --log data/villager_phrase/games.jsonl  # projections, null pair, town lie direction, per layer; the reading
-cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic twins (no data, no model)
+cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic runs (no data, no model)
+umbra import arrays.npz --labels labels.csv --group-col group --out <runs>/x  # v2 import into Run format (.safetensors + SHA-256)
+umbra probe <runs>/x --label y --preset standard   # v2 probe report card (nested CV, max-layer perms, controls, HTML/SVG)
+umbra score <runs>/x --label y; umbra erase <runs>/x --label y --method leace; umbra sensitivity <runs>/x
+umbra compare <runs>/x_f16 <runs>/x_q4 --label y; umbra direction <runs>/x --label y --export y.cvec.gguf
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)
 umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run
 umbra import-penumbra-latent --log data/pilot_32b/games.jsonl --latents <latents> --out <runs>  # every L-16, H and L-noise batch as an Umbra run (mafioso vs villagers)
@@ -584,8 +587,9 @@ command lists are concise and factual, not lessons.
   cloud GPU running out raises instead, and `budget_gib` is checked against the whole GPU (34 for the 32B pilot).
 - **Moving a name between modules:** grep `penumbra/` and `tests/` for every import of it. Open PRs that
   still use the old path break `main` once both are merged (this happened with `CHANNELS`, #44).
-- **Where Umbra's code goes.** Python (the package, the service, the MCP server, the CLI) goes in `umbra/`; the
-  frontend goes in `umbra-website/`, and Umbra's pages and components in `umbra-website/src/umbra/` where possible.
+- **Where Umbra's code goes.** Python (the package, the service, the MCP server, the CLI, and the zero-JS
+  self-contained HTML5 report renderer `view/html.py` per v2.1) goes in `umbra/`; the React frontend goes in
+  `umbra-website/`, and Umbra's pages and components in `umbra-website/src/umbra/` where possible.
   `umbra` does not import `penumbra`.
 - Tensors (`*.npz`, `*.npy`, `*.pt`), models and `data/logs/` are git-ignored. Small result files under
   `experiments/*/logs/` are tracked.

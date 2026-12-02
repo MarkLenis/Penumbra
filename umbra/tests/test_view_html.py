@@ -199,6 +199,9 @@ def test_render_probe_from_live_output():
         bl = card["headline"]["best_layer"]
         bla = card["headline"]["best_layer_auroc"]
         assert f"best layer {bl} AUROC {bla:.3f}" in page
+    assert "Headline status" in page
+    assert "OOF group bootstrap (no refit)" in page
+    assert card["headline"]["status"] in page
 
 
 def test_render_erase_highlights_linear_vs_nonlinear():

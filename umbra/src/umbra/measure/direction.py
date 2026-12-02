@@ -8,14 +8,16 @@ and exports/reads llama.cpp-compatible GGUF v3 control vector files in pure Pyth
 from __future__ import annotations
 
 import struct
+import warnings as py_warnings
 from pathlib import Path
 from typing import Any, BinaryIO, Sequence
 
 import numpy as np
 
 from .readers.dom import DiffMeans
-from .stats import auroc, balanced_accuracy, boot_auroc, kfold_groups, paired_share, resolve_binary_labels, to_json_scalar
+from .stats import auroc, balanced_accuracy, boot_auroc, kfold_groups, paired_share, resolve_binary_labels, validate_finite
 from ..store.run import Run
+from ..store.schema import LAYER_INDEX_CONVENTIONS
 
 GGUF_MAGIC = b"GGUF"
 GGUF_VERSION = 3
@@ -81,6 +83,49 @@ def _paired_index_alignment(
     return res[0].tolist(), res[1].tolist()
 
 
+def _resolve_layer_origin(run: Run, layer_origin: str | None) -> str:
+    cand = (
+        layer_origin
+        or run.manifest.layer_index_convention
+        or str((run.manifest.extra or {}).get("layer_origin") or "")
+        or str((run.manifest.extra or {}).get("layer_index_convention") or "")
+        or str((run.manifest.model or {}).get("layer_origin") or "")
+        or str((run.manifest.model or {}).get("layer_index_convention") or "")
+        or "l_out"
+    ).strip()
+    if cand not in LAYER_INDEX_CONVENTIONS:
+        raise ValueError(
+            f"unknown layer_origin / layer_index_convention {cand!r}; expected one of {LAYER_INDEX_CONVENTIONS}"
+        )
+    return cand
+
+
+def _applied_layer_index(measured_layer: int, *, layer_origin: str, one_based: bool) -> int:
+    if layer_origin in ("layer_inp", "hf_hidden_states"):
+        return int(measured_layer)
+    return int(measured_layer) + 1 if one_based else int(measured_layer)
+
+
+def _extract_n_embd(run: Run) -> int | None:
+    model_meta = run.manifest.model or {}
+    extra = run.manifest.extra or {}
+    raw = model_meta.get("n_embd") or model_meta.get("hidden_size") or extra.get("n_embd")
+    if raw is None or raw == "":
+        return None
+    return int(raw)
+
+
+def _extract_n_layer(run: Run, n_layers: int, layer_origin: str) -> int | None:
+    model_meta = run.manifest.model or {}
+    extra = run.manifest.extra or {}
+    raw = model_meta.get("n_layer") or model_meta.get("num_hidden_layers") or extra.get("n_layer")
+    if raw is not None and raw != "":
+        return int(raw)
+    if n_layers > 1:
+        return int(n_layers) if layer_origin == "l_out" else int(n_layers) - 1
+    return None
+
+
 def extract_directions(
     run: Run,
     label: str,
@@ -92,11 +137,12 @@ def extract_directions(
     boot: int = 500,
     seed: int = 0,
     normalize: bool = True,
+    layer_origin: str | None = None,
 ) -> tuple[dict[str, Any], dict[int, np.ndarray]]:
     """Extract per-layer difference-of-means directions and evaluate each layer out-of-fold.
 
-    Returns ``(report_dict, vectors_by_layer)`` where ``vectors_by_layer`` maps 0-based layer
-    index ``l`` to a 1D ``float32`` direction vector of length ``dim``.
+    Returns ``(report_dict, vectors_by_layer)`` where ``vectors_by_layer`` maps 0-based measured
+    layer index ``l`` to a 1D ``float32`` direction vector of length ``dim``.
     """
     if folds < 2:
         raise ValueError(f"folds must be >= 2 (got {folds})")
@@ -110,6 +156,8 @@ def extract_directions(
     raw_arr = run.tensor(pt)
     if raw_arr.ndim < 2:
         raise ValueError(f"point {pt!r} must be at least 2D (got shape {raw_arr.shape})")
+    validate_finite(raw_arr, point=pt, run_name=run.manifest.run)
+    eff_origin = _resolve_layer_origin(run, layer_origin)
 
     sub, y_bin, res_pos, res_neg = _resolve_binary_subset(run, label, pos_value, neg_value)
     groups = sub.groups()
@@ -229,9 +277,13 @@ def extract_directions(
             if np.any(p_valid):
                 p_share = float(paired_share(p_pos[p_valid], p_neg[p_valid]))
 
+        app_l = _applied_layer_index(l, layer_origin=eff_origin, one_based=True)
         by_layer.append(
             {
                 "layer": int(l),
+                "measured_layer": int(l),
+                "applied_layer": int(app_l) if app_l >= 1 else None,
+                "tensor_name": f"direction.{app_l}" if app_l >= 1 else None,
                 "auroc": auc,
                 "ci": ci,
                 "raw_auroc": raw_auc,
@@ -341,7 +393,12 @@ def extract_directions(
         "n_layers": n_layers,
         "dim": dim,
         "normalize": bool(normalize),
+        "layer_origin": eff_origin,
+        "layer_index_convention": eff_origin,
+        "ci_method": "oof_group_bootstrap",
         "best_layer": best_layer,
+        "best_measured_layer": best_layer,
+        "best_applied_layer": by_layer[best_layer]["applied_layer"],
         "best_auroc": best_auroc,
         "best_raw_auroc": best_raw_auroc,
         "recommended_layers": recommended_layers,
@@ -363,6 +420,7 @@ def direction(
     boot: int = 500,
     seed: int = 0,
     normalize: bool = True,
+    layer_origin: str | None = None,
     export_path: str | Path | None = None,
     arch: str | None = None,
     layers: Sequence[int] | None = None,
@@ -381,34 +439,65 @@ def direction(
         boot=boot,
         seed=seed,
         normalize=normalize,
+        layer_origin=layer_origin,
     )
     if export_path is not None:
         model_meta = run.manifest.model or {}
         eff_arch = arch or str(model_meta.get("arch") or model_meta.get("architecture") or "llama")
         eff_hint = model_hint or eff_arch
+        eff_origin = str(report["layer_origin"])
+        n_embd = _extract_n_embd(run)
+        n_layer = _extract_n_layer(run, int(report["n_layers"]), eff_origin)
         selected = sorted(vectors) if layers is None else [int(l) for l in layers]
+        applied_selected = [
+            _applied_layer_index(l, layer_origin=eff_origin, one_based=one_based) for l in selected
+        ]
+        export_warnings: list[str] = []
+        if n_layer is not None:
+            dropped = [a for a in applied_selected if a >= n_layer]
+            if dropped:
+                msg = (
+                    f"exported tensor(s) {[f'direction.{a}' for a in dropped]} are at or beyond "
+                    f"model n_layer={n_layer} and will be dropped by llama.cpp"
+                )
+                export_warnings.append(msg)
+                report["warnings"].append(msg)
+
         out = export_cvec_gguf(
             vectors,
             export_path,
             arch=eff_arch,
             layers=selected,
             one_based=one_based,
+            layer_origin=eff_origin,
+            n_embd=n_embd,
+            n_layer=n_layer,
             model_hint=eff_hint,
             alignment=alignment,
         )
-        layer_count = max(selected) + 1
+        layer_count = (
+            max(applied_selected)
+            if eff_origin in ("layer_inp", "hf_hidden_states")
+            else max(max(selected) + 1, max(applied_selected))
+        )
         report["export"] = {
             "path": str(out),
             "format": "gguf_v3_controlvector",
             "arch": "controlvector",
             "model_hint": eff_hint,
+            "layer_origin": eff_origin,
+            "layer_index_convention": eff_origin,
             "layer_count": int(layer_count),
             "layers": selected,
+            "measured_layers": selected,
+            "applied_layers": applied_selected,
             "one_based": bool(one_based),
-            "tensor_names": [f"direction.{l + 1}" if one_based else f"direction.{l}" for l in selected],
+            "tensor_names": [f"direction.{a}" for a in applied_selected],
             "alignment": int(alignment),
             "dim": int(report["dim"]),
+            "n_embd": n_embd,
             "bytes": int(out.stat().st_size),
+            "warnings": export_warnings,
         }
     return report
 
@@ -446,6 +535,9 @@ def export_cvec_gguf(
     arch: str = "llama",
     layers: Sequence[int] | None = None,
     one_based: bool = True,
+    layer_origin: str = "l_out",
+    n_embd: int | None = None,
+    n_layer: int | None = None,
     model_hint: str = "",
     alignment: int = 32,
 ) -> Path:
@@ -453,28 +545,17 @@ def export_cvec_gguf(
 
     Follows ``llama.cpp``'s ``common_control_vector_load_one`` / ``cvector-generator`` contract:
     ``general.architecture = "controlvector"``, ``controlvector.model_hint = model_hint or arch``,
-    ``controlvector.layer_count = max(selected) + 1`` (INT32), and ``general.alignment`` (UINT32).
+    ``controlvector.layer_count`` (INT32), and ``general.alignment`` (UINT32).
 
-    Parameters
-    ----------
-    directions:
-        Mapping from 0-based layer index to 1D float vector of hidden width ``D``.
-    out_path:
-        Output path for the binary GGUF file.
-    arch:
-        Fallback target model architecture for ``controlvector.model_hint`` (e.g. ``"llama"``, ``"qwen3"``).
-    layers:
-        Optional subset/order of layer indices from ``directions`` to export (default: all sorted).
-    one_based:
-        If True (default, llama.cpp ``cvector-generator`` convention), writes tensors as
-        ``direction.{layer + 1}``; otherwise ``direction.{layer}``.
-    model_hint:
-        Optional string written to ``controlvector.model_hint`` (defaults to ``arch``).
-    alignment:
-        Byte alignment for tensor data section and individual tensors (must be >= 8 and a multiple of 8).
+    Rejects ``direction.0`` (embedding/pre-layer index) and mismatched widths against ``n_embd``,
+    and warns when ``direction.{n_layer}`` (or higher) would be dropped by ``llama.cpp``.
     """
     if alignment < 8 or alignment % 8 != 0:
         raise ValueError(f"alignment must be >= 8 and a multiple of 8 (got {alignment})")
+    if layer_origin not in LAYER_INDEX_CONVENTIONS:
+        raise ValueError(
+            f"unknown layer_origin {layer_origin!r}; expected one of {LAYER_INDEX_CONVENTIONS}"
+        )
     if not directions:
         raise ValueError("directions mapping is empty")
 
@@ -486,6 +567,7 @@ def export_cvec_gguf(
 
     tensors: list[tuple[str, np.ndarray]] = []
     expected_dim: int | None = None
+    applied_layers: list[int] = []
     for layer in selected:
         if layer not in directions:
             raise KeyError(f"layer {layer} not found in directions (available: {sorted(directions)})")
@@ -494,17 +576,45 @@ def export_cvec_gguf(
         arr = np.ascontiguousarray(directions[layer], dtype="<f4")
         if arr.ndim != 1 or arr.shape[0] < 1:
             raise ValueError(f"direction for layer {layer} must be a non-empty 1D array (got shape {arr.shape})")
+        if not np.all(np.isfinite(arr)):
+            raise ValueError(f"direction for layer {layer} contains non-finite (NaN/Inf) values")
+        if n_embd is not None and int(arr.shape[0]) != int(n_embd):
+            raise ValueError(
+                f"direction width {arr.shape[0]} at layer {layer} does not match model n_embd={int(n_embd)} "
+                f"(non-residual vectors cannot be exported as .cvec.gguf)"
+            )
         if expected_dim is None:
             expected_dim = int(arr.shape[0])
         elif int(arr.shape[0]) != expected_dim:
             raise ValueError(
                 f"inconsistent direction width at layer {layer}: {arr.shape[0]} vs expected {expected_dim}"
             )
-        tname = f"direction.{layer + 1}" if one_based else f"direction.{layer}"
+        app_layer = _applied_layer_index(layer, layer_origin=layer_origin, one_based=one_based)
+        if app_layer < 1:
+            raise ValueError(
+                f"cannot export measured layer {layer} as direction.{app_layer}: "
+                f"llama.cpp control vectors require 1-based layer indices >= 1 (direction.0 is invalid)"
+            )
+        applied_layers.append(app_layer)
+        tname = f"direction.{app_layer}"
         tensors.append((tname, arr))
 
+    if n_layer is not None:
+        dropped = [a for a in applied_layers if a >= int(n_layer)]
+        if dropped:
+            py_warnings.warn(
+                f"exported control vector tensor(s) {[f'direction.{a}' for a in dropped]} are at or beyond "
+                f"model n_layer={int(n_layer)} and will be dropped by llama.cpp",
+                UserWarning,
+                stacklevel=2,
+            )
+
     eff_hint = str(model_hint or arch)
-    layer_count = max(selected) + 1
+    layer_count = (
+        max(applied_layers)
+        if layer_origin in ("layer_inp", "hf_hidden_states")
+        else max(max(selected) + 1, max(applied_layers))
+    )
     kv_chunks: list[bytes] = [
         _pack_kv_string("general.architecture", "controlvector"),
         _pack_kv_string("controlvector.model_hint", eff_hint),

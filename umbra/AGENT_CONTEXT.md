@@ -16,9 +16,7 @@ file is meant to become that repository's `CLAUDE.md` (or the file it loads). Up
 - Three functions carry the product: **`scan`** (was this message computed in a context with a secret?),
   **`audit`** (what the receiver, the decode and a trained reader each get), **`mask` with a report** (cut or
   re-encode, then say honestly what still leaks).
-- Version 0.1 (offline audit) is being built in `src/umbra/` (see `README.md`, "The package"). The plan is
-  `PLAN.md`, the product design `sources/umbra_product_design_2026-11-16.ru.md`; what to take from Penumbra is
-  `PORTING.md`.
+- Version 0.2 Track A (general-purpose offline core) is built in `src/umbra/` (`store/`, `measure/`, `view/`, `cli.py`) alongside the legacy v0.1 audit (`README.md`, "The package"). The plan is `PLAN.md`, the product design `sources/umbra_product_design_2026-11-16.ru.md`; what to take from Penumbra is `PORTING.md`.
 
 ## Read first, in this order
 
@@ -48,7 +46,7 @@ file is meant to become that repository's `CLAUDE.md` (or the file it loads). Up
 | Umbra must not help a model hide from probes; dual use is named in the paper | `PLAN.md` |
 | Umbra lives in the Penumbra repository as the folder `umbra/` with its own package, tests and CI job; `umbra` does not import `penumbra`; Penumbra itself does not move into a subfolder | Team, 16 November 2026 (product design, decision 1) |
 | The backend is one light service (`umbra serve`: API and runtime with one job queue), not Django | Team, 16 November 2026 (product design, decision 2) |
-| Python (package, service, MCP server, CLI) goes in `umbra/`; the frontend goes in `umbra-website/`, Umbra's pages in `umbra-website/src/umbra/` where possible | Team, 17 November 2026 |
+| Python (package, service, MCP server, CLI, and zero-JS self-contained HTML5 report renderer `view/html.py`) goes in `umbra/`; the React frontend goes in `umbra-website/`, Umbra's pages in `umbra-website/src/umbra/` where possible | Team, 17 November 2026 & v2.1 |
 
 ## Rules carried over from Penumbra
 
@@ -74,7 +72,7 @@ These worked in Penumbra (`docs/project_context.md` there has the full set); kee
 
 ## Hardware and budget
 
-- Laptop: RTX 4070, 8 GB, Windows. Fits Qwen3-4B Q4_K_M; Qwen3-32B does not fit.
+- Laptop: RTX 5070, 8 GB, Windows. Fits Qwen3-4B Q4_K_M; Qwen3-32B does not fit.
 - Qwen3-32B Q4_K_M runs on a Colab A100 (40 or 80 GB) through `experiments/13_pilot_32b/cloud.ipynb` in Penumbra.
   Rough cost in the project's notes: 12.5 Colab units an hour for an A100; about 105 units were left on 16 November
   (reader-cost note), shared with the Penumbra main batch.
