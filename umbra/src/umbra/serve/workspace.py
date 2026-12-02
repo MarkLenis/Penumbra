@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import queue
 import re
+import shutil
 import threading
 import time
 import traceback
@@ -22,6 +23,7 @@ from ..measure.contrast import contrast
 from ..measure.direction import direction
 from ..measure.erase import erase_report
 from ..measure.probe import probe
+from ..measure.score import score
 from ..measure.sensitivity import sensitivity
 from ..measure.steer import steer
 from ..runtime import Backend, GpuWatch, capture, doctor, gpu_info, open_backend
@@ -32,6 +34,9 @@ from ..view import kv_summary, logit_lens, render
 
 NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 _PRIVATE_V1_KEYS = frozenset({"kv_dir", "latents"})
+MAX_INSPECT_TOKENS = 512
+DEFAULT_MAX_SESSION_BYTES = 64 * 1024 * 1024
+DEFAULT_MAX_JOBS = 100
 
 
 class NotFound(LookupError):
@@ -40,6 +45,23 @@ class NotFound(LookupError):
 
 class BadRequest(ValueError):
     """Raised on invalid client identifiers, parameters, or disallowed operations."""
+
+
+class Conflict(BadRequest):
+    """Raised when an operation would overwrite an existing run without ``overwrite=True``."""
+
+
+class _ClientDisconnected(Exception):
+    """Internal signal used to stop SSE token generation immediately on client disconnect."""
+
+
+def _canonical_model_key(path: str | Path | None) -> str:
+    p_str = str(path or "").strip()
+    if not p_str:
+        return ""
+    if p_str == "mock" or p_str.startswith("mock://"):
+        return p_str
+    return str(Path(p_str).resolve())
 
 
 def validate_name(value: Any, kind: str = "name") -> str:
@@ -224,6 +246,10 @@ def summarize_report(doc: Mapping[str, Any]) -> dict[str, Any]:
         for key in ("n_tokens", "cache_bytes", "bytes_per_token", "attention_sinks"):
             if key in doc:
                 out[key] = doc[key]
+    elif what == "score":
+        for key in ("task", "reader", "counts"):
+            if key in doc:
+                out[key] = doc[key]
     return json_safe(out)
 
 
@@ -238,6 +264,9 @@ def _report_summary_line(doc: Mapping[str, Any]) -> str:
         return f"Sensitivity smallest_read={sr}" if sr is not None else "Sensitivity: no shift reached threshold"
     if what == "doctor":
         return f"Doctor {'PASS' if doc.get('ok') else 'FAIL'}: {doc.get('passed')}/{doc.get('total')} checks"
+    if what == "score":
+        counts = doc.get("counts") or {}
+        return f"Score: reads={counts.get('reads', 0)}, not_read={counts.get('not_read', 0)}"
     return what
 
 
@@ -250,17 +279,22 @@ class WorkspaceV2:
         *,
         demo: bool = False,
         max_sessions: int = 8,
+        max_session_bytes: int = DEFAULT_MAX_SESSION_BYTES,
+        max_jobs: int = DEFAULT_MAX_JOBS,
         cache_dir: str | Path | None = None,
     ) -> None:
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self.demo = bool(demo)
         self.max_sessions = max(1, int(max_sessions))
+        self.max_session_bytes = max(1, int(max_session_bytes))
+        self.max_jobs = max(1, int(max_jobs))
         self.cache_dir = Path(cache_dir) if cache_dir is not None else None
 
         self._gpu_lock = threading.Lock()
         self._backend: Backend | None = None
         self._model_meta: dict[str, Any] | None = None
+        self._model_load_opts: dict[str, Any] | None = None
 
         self._sessions: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._sessions_lock = threading.Lock()
@@ -269,9 +303,71 @@ class WorkspaceV2:
         self._job_subs: dict[str, list[queue.Queue[dict[str, Any] | None]]] = {}
         self._jobs_lock = threading.Lock()
 
+        self._closed = threading.Event()
+        self._gpu_queue: queue.Queue[tuple[Callable[[], None], Callable[[str], None]] | None] = queue.Queue()
+        self._gpu_worker = threading.Thread(target=self._gpu_worker_loop, daemon=True, name="umbra-gpu-worker")
+        self._gpu_worker.start()
+
         self._vram_budget_mib = _detect_vram_budget_mib()
 
+        if self.demo:
+            self._ensure_demo_run()
+
+    def _ensure_demo_run(self) -> None:
+        """Seed a lightweight synthetic run + probe report when demo workspace is empty."""
+        has_runs = any(p.is_dir() and (p / "run.json").is_file() for p in self.root.iterdir())
+        if has_runs:
+            return
+        from ..measure import synthetic as synth_mod
+
+        demo_name = "demo_synthetic"
+        r = synth_mod.make_run(
+            n_groups=8,
+            per_group=4,
+            n_layers=4,
+            width=16,
+            signal=2.5,
+            signal_layers=(2, 3),
+            seed=0,
+            name=demo_name,
+        )
+        r.save(self.root / demo_name)
+        doc = probe(r, "target", preset="quick", folds=4, boot=50, perms=20, seed=0)
+        self._save_report(demo_name, "probe_target", doc)
+
+    def _gpu_worker_loop(self) -> None:
+        while True:
+            item = self._gpu_queue.get()
+            try:
+                if item is None:
+                    return
+                run_fn, cancel_fn = item
+                if self._closed.is_set():
+                    cancel_fn("workspace closed")
+                    continue
+                run_fn()
+            finally:
+                self._gpu_queue.task_done()
+
     def close(self) -> None:
+        self._closed.set()
+        self._gpu_queue.put(None)
+        # Drain any queued GPU jobs that have not started yet so SSE subscribers unblock cleanly
+        while True:
+            try:
+                item = self._gpu_queue.get_nowait()
+            except queue.Empty:
+                break
+            try:
+                if item is not None:
+                    _, cancel_fn = item
+                    cancel_fn("workspace closed")
+            finally:
+                self._gpu_queue.task_done()
+
+        if threading.current_thread() is not self._gpu_worker and self._gpu_worker.is_alive():
+            self._gpu_worker.join(timeout=2.0)
+
         with self._gpu_lock:
             if self._backend is not None:
                 try:
@@ -279,14 +375,60 @@ class WorkspaceV2:
                 finally:
                     self._backend = None
                     self._model_meta = None
+                    self._model_load_opts = None
         with self._sessions_lock:
             self._sessions.clear()
+        with self._jobs_lock:
+            for jid, subs in list(self._job_subs.items()):
+                j = self.jobs.get(jid)
+                if j is not None and j["status"] in ("running", "queued"):
+                    j["status"] = "failed"
+                    j["error"] = "workspace closed"
+                for q in list(subs):
+                    q.put(None)
 
     # ---- model management (single active Backend serialized by _gpu_lock) ----
 
     def _clear_sessions(self) -> None:
         with self._sessions_lock:
             self._sessions.clear()
+
+    def _open_backend_timed(
+        self,
+        path_str: str,
+        *,
+        is_mock: bool,
+        n_gpu_layers: int,
+        n_ctx: int,
+        flash_attn: bool,
+        n_threads: int | None,
+    ) -> tuple[Backend, dict[str, Any]]:
+        t0 = time.perf_counter()
+        if is_mock:
+            be, _ = open_backend(
+                path_str,
+                n_ctx=int(n_ctx),
+                n_gpu_layers=int(n_gpu_layers),
+                flash_attn=bool(flash_attn),
+                n_threads=n_threads,
+            )
+            vram_delta = 0.0
+        else:
+            with GpuWatch() as watch:
+                be, _ = open_backend(
+                    path_str,
+                    n_ctx=int(n_ctx),
+                    n_gpu_layers=int(n_gpu_layers),
+                    flash_attn=bool(flash_attn),
+                    n_threads=n_threads,
+                )
+            vram_delta = float(watch.delta_used_mib) if watch.delta_used_mib is not None else 0.0
+
+        load_seconds = round(time.perf_counter() - t0, 3)
+        meta = be.info.to_dict()
+        meta["load_seconds"] = load_seconds
+        meta["vram_delta_mib"] = vram_delta
+        return be, meta
 
     def _load_model_unlocked(
         self,
@@ -304,41 +446,79 @@ class WorkspaceV2:
         if not is_mock and not Path(p_str).is_file():
             raise BadRequest(f"model file not found: {p_str}")
 
-        if self._backend is not None:
+        canon_path = _canonical_model_key(p_str)
+        prev_backend = self._backend
+        prev_meta = self._model_meta
+        prev_opts = self._model_load_opts
+
+        # Only unload the old backend before loading when both old and new hold GPU VRAM.
+        need_vram_free = (
+            prev_backend is not None
+            and not is_mock
+            and int(n_gpu_layers) != 0
+            and prev_backend.info.backend_name != "mock"
+            and bool(prev_backend.info.gpu_offload)
+        )
+
+        if need_vram_free and prev_backend is not None:
             try:
-                self._backend.close()
+                prev_backend.close()
             finally:
                 self._backend = None
                 self._model_meta = None
-
-        t0 = time.perf_counter()
-        if is_mock:
-            be, _ = open_backend(
-                p_str,
-                n_ctx=int(n_ctx),
-                n_gpu_layers=int(n_gpu_layers),
-                flash_attn=bool(flash_attn),
-                n_threads=n_threads,
-            )
-            vram_delta = 0.0
-        else:
-            with GpuWatch() as watch:
-                be, _ = open_backend(
-                    p_str,
-                    n_ctx=int(n_ctx),
+                self._model_load_opts = None
+            try:
+                be, meta = self._open_backend_timed(
+                    canon_path,
+                    is_mock=is_mock,
                     n_gpu_layers=int(n_gpu_layers),
+                    n_ctx=int(n_ctx),
                     flash_attn=bool(flash_attn),
                     n_threads=n_threads,
                 )
-            vram_delta = float(watch.delta_used_mib) if watch.delta_used_mib is not None else 0.0
-
-        load_seconds = round(time.perf_counter() - t0, 3)
-        meta = be.info.to_dict()
-        meta["load_seconds"] = load_seconds
-        meta["vram_delta_mib"] = vram_delta
+            except Exception:
+                # Best-effort restore of previous model so a failed swap does not leave the workspace broken
+                if prev_opts is not None:
+                    try:
+                        r_be, r_meta = self._open_backend_timed(
+                            prev_opts["path"],
+                            is_mock=bool(prev_opts["is_mock"]),
+                            n_gpu_layers=int(prev_opts["n_gpu_layers"]),
+                            n_ctx=int(prev_opts["n_ctx"]),
+                            flash_attn=bool(prev_opts["flash_attn"]),
+                            n_threads=prev_opts["n_threads"],
+                        )
+                        self._backend = r_be
+                        self._model_meta = r_meta
+                        self._model_load_opts = prev_opts
+                    except Exception:
+                        pass
+                raise
+        else:
+            be, meta = self._open_backend_timed(
+                canon_path,
+                is_mock=is_mock,
+                n_gpu_layers=int(n_gpu_layers),
+                n_ctx=int(n_ctx),
+                flash_attn=bool(flash_attn),
+                n_threads=n_threads,
+            )
+            if prev_backend is not None:
+                try:
+                    prev_backend.close()
+                except Exception:
+                    pass
 
         self._backend = be
         self._model_meta = meta
+        self._model_load_opts = {
+            "path": canon_path,
+            "is_mock": is_mock,
+            "n_gpu_layers": int(n_gpu_layers),
+            "n_ctx": int(n_ctx),
+            "flash_attn": bool(flash_attn),
+            "n_threads": n_threads,
+        }
         self._clear_sessions()
         return dict(meta)
 
@@ -353,6 +533,8 @@ class WorkspaceV2:
     ) -> dict[str, Any]:
         if self.demo:
             raise BadRequest("model loading is disabled in demo mode")
+        if self._closed.is_set():
+            raise BadRequest("workspace is closed")
         with self._gpu_lock:
             return self._load_model_unlocked(
                 path,
@@ -372,6 +554,7 @@ class WorkspaceV2:
                 finally:
                     self._backend = None
                     self._model_meta = None
+                    self._model_load_opts = None
         self._clear_sessions()
 
     def model_state(self) -> dict[str, Any] | None:
@@ -385,6 +568,8 @@ class WorkspaceV2:
         n_gpu_layers: int = -1,
         flash_attn: bool = False,
     ) -> Backend:
+        if self._closed.is_set():
+            raise BadRequest("workspace is closed")
         if model is None or str(model).strip() == "":
             if self._backend is None:
                 raise BadRequest("no model loaded; load a model first or specify 'model'")
@@ -392,7 +577,9 @@ class WorkspaceV2:
         m_str = str(model).strip()
         if self._backend is not None:
             info = self._backend.info
-            if m_str == info.path or (m_str == "mock" and info.backend_name == "mock"):
+            req_key = _canonical_model_key(m_str)
+            cur_key = _canonical_model_key(info.path)
+            if (req_key and req_key == cur_key) or (m_str == "mock" and info.backend_name == "mock"):
                 return self._backend
         self._load_model_unlocked(
             m_str,
@@ -415,7 +602,7 @@ class WorkspaceV2:
 
     def health(self) -> dict[str, Any]:
         with self._jobs_lock:
-            running = sum(1 for j in self.jobs.values() if j["status"] == "running")
+            running = sum(1 for j in self.jobs.values() if j["status"] in ("running", "queued"))
         n_runs = sum(1 for p in self.root.iterdir() if p.is_dir() and (p / "run.json").is_file())
         return {
             "status": "ok",
@@ -425,7 +612,9 @@ class WorkspaceV2:
             "runs_dir": str(self.root),
             "vram_budget_mib": self._vram_budget_mib,
             "n_runs": n_runs,
+            "runs": n_runs,
             "running_jobs": running,
+            "running": running,
             "model": self.model_state(),
         }
 
@@ -470,19 +659,33 @@ class WorkspaceV2:
             points = list(info.get("arrays") or [])
             if not points and info.get("primary"):
                 points = [str(info["primary"])]
+            n_msg = int(info.get("messages", n_records))
+            n_games = int(info.get("games", len(groups_set)))
+            stamp = str(info.get("stamp") or "")
+            pairs_list = sorted((info.get("pairs") or {}).keys())
+            reports = self.reports(d.name)
             return {
                 "run": d.name,
                 "id": d.name,
                 "format_version": FORMAT_V1,
                 "model_name": model_name,
+                "model": model_name,
                 "arch": str(model_raw.get("arch", "")) if isinstance(model_raw, dict) else "",
                 "quant": str(model_raw.get("quant", "")) if isinstance(model_raw, dict) else "",
-                "n_records": int(info.get("messages", n_records)),
-                "groups": int(info.get("games", len(groups_set))),
+                "n_records": n_msg,
+                "messages": n_msg,
+                "groups": n_games,
+                "games": n_games,
                 "labels": labels,
                 "points": points,
-                "reports": self.reports(d.name),
-                "created_at": str(info.get("stamp") or ""),
+                "kinds": info.get("kinds"),
+                "kind": info.get("kind"),
+                "source": info.get("source"),
+                "channel": info.get("channel"),
+                "pairs": pairs_list,
+                "reports": reports,
+                "created_at": stamp,
+                "stamp": stamp,
             }
 
         groups_set = set()
@@ -506,19 +709,35 @@ class WorkspaceV2:
         doc_info = raw.get("doctor") or {}
         nf = doc_info.get("noise_floor")
         nf_val = nf.get("max_rel") if isinstance(nf, dict) else nf
+        model_name = str(model_info.get("name") or raw.get("source") or "")
+        n_rec = int(raw.get("n_records", n_records))
+        n_grp = len(groups_set)
+        pts = list(raw.get("points") or [])
+        created = str(raw.get("created_at") or "")
+        raw_pairs = raw.get("pairs")
+        pairs_list = sorted(raw_pairs.keys()) if isinstance(raw_pairs, Mapping) else list(raw_pairs or [])
         return {
             "run": d.name,
             "id": d.name,
             "format_version": fmt or FORMAT_V2,
-            "model_name": str(model_info.get("name") or raw.get("source") or ""),
+            "model_name": model_name,
+            "model": model_name,
             "arch": str(model_info.get("arch") or ""),
             "quant": str(model_info.get("quant") or ""),
-            "n_records": int(raw.get("n_records", n_records)),
-            "groups": len(groups_set),
+            "n_records": n_rec,
+            "messages": n_rec,
+            "groups": n_grp,
+            "games": n_grp,
             "labels": sorted(labels_set),
-            "points": list(raw.get("points") or []),
+            "points": pts,
+            "kinds": pts,
+            "kind": str(raw.get("kind") or raw.get("source") or "v2"),
+            "source": raw.get("source"),
+            "channel": raw.get("channel"),
+            "pairs": pairs_list,
             "reports": self.reports(d.name),
-            "created_at": str(raw.get("created_at") or ""),
+            "created_at": created,
+            "stamp": created,
             "doctor_ok": doc_info.get("ok") if doc_info else None,
             "noise_floor": float(nf_val) if isinstance(nf_val, (int, float)) else None,
         }
@@ -583,15 +802,26 @@ class WorkspaceV2:
         out_path.with_suffix(".html").write_text(render(doc), encoding="utf-8")
         return out_path
 
-    # ---- inspector session cache (OrderedDict, max 8) ----
+    # ---- inspector session cache (OrderedDict, max_sessions & max_session_bytes) ----
+
+    def _session_bytes_unlocked(self) -> int:
+        return sum(int(s.get("_nbytes") or 0) for s in self._sessions.values())
 
     def _put_session(self, session: dict[str, Any]) -> str:
         sid = str(session.get("session_id") or uuid.uuid4().hex[:12])
         session["session_id"] = sid
+        nbytes = 0
+        for arr_key in ("resid", "k_norms", "v_norms"):
+            arr = session.get(arr_key)
+            if isinstance(arr, np.ndarray):
+                nbytes += int(arr.nbytes)
+        session["_nbytes"] = nbytes
         with self._sessions_lock:
             self._sessions[sid] = session
             self._sessions.move_to_end(sid)
-            while len(self._sessions) > self.max_sessions:
+            while len(self._sessions) > self.max_sessions or (
+                self._session_bytes_unlocked() > self.max_session_bytes and len(self._sessions) > 1
+            ):
                 self._sessions.popitem(last=False)
         return sid
 
@@ -740,6 +970,29 @@ class WorkspaceV2:
             )
         return self.run_summary(rname)
 
+    def _prepare_overwrite_dir(self, dest: Path, *, overwrite: bool, label: str) -> None:
+        if dest.exists() and any(dest.iterdir()):
+            if not overwrite:
+                raise Conflict(f"run '{label}' already exists; pass overwrite=True to replace it")
+
+    def _clean_stale_run_dir(self, dest: Path) -> None:
+        if not dest.exists():
+            return
+        reports_dir = dest / "reports"
+        if reports_dir.exists():
+            shutil.rmtree(reports_dir)
+        tensors_dir = dest / "tensors"
+        if tensors_dir.exists():
+            shutil.rmtree(tensors_dir)
+        for fname in ("run.json", "records.jsonl", "tokens.jsonl", "messages.jsonl", "arrays.npz", "seal.json"):
+            fp = dest / fname
+            if fp.is_file():
+                fp.unlink()
+
+    def check_import_target(self, out_name: str, *, overwrite: bool = False) -> None:
+        rname = validate_name(out_name, "run id")
+        self._prepare_overwrite_dir(self.root / rname, overwrite=overwrite, label=rname)
+
     def run_import(
         self,
         *,
@@ -755,10 +1008,14 @@ class WorkspaceV2:
         array_key: str | None = None,
         point_name: str | None = None,
         dtype: str | None = None,
+        overwrite: bool = False,
     ) -> dict[str, Any]:
         if self.demo:
             raise BadRequest("import is disabled in demo mode")
         rname = validate_name(out_name, "run id")
+        dest = self.root / rname
+        self._prepare_overwrite_dir(dest, overwrite=bool(overwrite), label=rname)
+
         tpath = Path(str(tensors_path or ""))
         if not str(tensors_path or "").strip() or not tpath.is_file():
             raise BadRequest(f"tensors file not found: {tensors_path!r}")
@@ -798,8 +1055,116 @@ class WorkspaceV2:
             run_name=rname,
             dtype=_opt(dtype),
         )
-        run_obj.save(self.root / rname)
+        if overwrite and dest.exists():
+            self._clean_stale_run_dir(dest)
+        run_obj.save(dest)
         return self.run_summary(rname)
+
+    def run_legacy_check(self, check: str, run: str, args: Mapping[str, Any] | None = None) -> dict[str, Any]:
+        """Run a legacy v1 check (audit, scan, mask, decode, relay, canary, seal, verify) via ``umbra.service``."""
+        if self.demo:
+            raise BadRequest(f"{check} is disabled in demo mode")
+        from ..service import BadRequest as LegacyBadRequest
+        from ..service import NotFound as LegacyNotFound
+        from ..service import Workspace as LegacyWorkspace
+
+        rid = validate_name(run, "run id")
+        self.run_dir(rid)
+        legacy_ws = LegacyWorkspace(self.root)
+        try:
+            doc = legacy_ws.check(check, rid, dict(args or {}))
+        except LegacyNotFound as exc:
+            raise NotFound(str(exc)) from exc
+        except LegacyBadRequest as exc:
+            raise BadRequest(str(exc)) from exc
+        return json_safe(doc)
+
+    def check_legacy_import_targets(
+        self,
+        log: str | Path,
+        *,
+        batch: str | None = None,
+        overwrite: bool = False,
+    ) -> list[str]:
+        from ..capture import penumbra_latent
+
+        log_path = Path(str(log or ""))
+        if not str(log or "").strip() or not log_path.is_file():
+            raise BadRequest(f"no event log at {log_path}")
+        only = str(batch).strip() if batch else None
+        targets: list[str] = []
+        for batch_id, info in sorted(penumbra_latent.batches(log_path).items()):
+            if only and only not in batch_id:
+                continue
+            rid = validate_name(penumbra_latent.run_id(info["start"]), "run id")
+            self._prepare_overwrite_dir(self.root / rid, overwrite=overwrite, label=rid)
+            targets.append(rid)
+        return targets
+
+    def run_legacy_import(
+        self,
+        *,
+        log: str | Path,
+        latents: str | Path,
+        batch: str | None = None,
+        overwrite: bool = False,
+    ) -> dict[str, Any]:
+        """Import Penumbra latent batches (L-16, H, L-noise) into the workspace."""
+        if self.demo:
+            raise BadRequest("import is disabled in demo mode")
+        from ..capture import penumbra_latent
+
+        log_path = Path(str(log or ""))
+        lat_path = Path(str(latents or ""))
+        if not str(log or "").strip() or not log_path.is_file():
+            raise BadRequest(f"no event log at {log_path}")
+        if not str(latents or "").strip() or not lat_path.is_dir():
+            raise BadRequest(f"no folder of latents at {lat_path}")
+
+        only = str(batch).strip() if batch else None
+        targets = self.check_legacy_import_targets(log_path, batch=only, overwrite=bool(overwrite))
+        if overwrite:
+            for rid in targets:
+                dest = self.root / rid
+                if dest.exists():
+                    self._clean_stale_run_dir(dest)
+
+        done = penumbra_latent.import_all(log_path, lat_path, self.root, only=only)
+        if not done:
+            raise BadRequest("no L-16, H or L-noise batch of this log has vectors under that folder")
+        runs_out = [{"run": p.name, "batch_id": b, "messages": n} for b, p, n in done]
+        return {"runs": runs_out}
+
+    def run_score(
+        self,
+        run: str,
+        label: str,
+        *,
+        point: str | None = None,
+        reader: str = "diff_means",
+        folds: int = 8,
+        boot: int = 500,
+        seed: int = 0,
+        threshold: float = 0.0,
+    ) -> dict[str, Any]:
+        if self.demo:
+            raise BadRequest("score is disabled in demo mode")
+        if not label or not str(label).strip():
+            raise BadRequest("label is required")
+        r = self.load_run(run)
+        doc = score(
+            r,
+            label,
+            point=point or None,
+            reader=str(reader or "diff_means"),
+            folds=int(folds),
+            boot=int(boot),
+            seed=int(seed),
+            threshold=float(threshold),
+        )
+        safe_label = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(label))[:40] or "label"
+        self._save_report(run, f"score_{safe_label}", doc)
+        return json_safe(doc)
 
     def run_probe(
         self,
@@ -1193,7 +1558,7 @@ class WorkspaceV2:
             idx = int(token_index) if int(token_index) >= 0 else n_tokens + int(token_index)
             if idx < 0 or idx >= n_tokens:
                 raise BadRequest(f"token_index {token_index} out of range for sequence of length {n_tokens}")
-            resid_layers = sess["resid"][idx]
+            resid_layers = np.asarray(sess["resid"][idx], dtype=np.float32)
             with self._gpu_lock:
                 be = self._get_or_load_backend_unlocked(model)
                 W_out = be.get_unembed_matrix(cache_dir=self.cache_dir)
@@ -1323,17 +1688,27 @@ class WorkspaceV2:
         max_tokens: int = 64,
         temperature: float = 0.0,
         seed: int = 0,
-        emit: Callable[[str, dict[str, Any]], None],
+        emit: Callable[[str, dict[str, Any]], bool | None],
     ) -> dict[str, Any]:
         """Run prompt prefill + token streaming generation and cache ``(T, L, D)`` residuals in RAM."""
         if self.demo:
             raise BadRequest("inspector streaming is disabled in demo mode")
+        if self._closed.is_set():
+            raise BadRequest("workspace is closed")
+        req_max = int(max_tokens)
+        if req_max < 0:
+            raise BadRequest("max_tokens must be >= 0")
+        eff_max_tokens = min(req_max, MAX_INSPECT_TOKENS)
         p_txt = str(prompt or "")
         sys_txt = str(system_prompt or "")
         if not p_txt and not sys_txt:
             raise BadRequest("prompt is required")
         full_prompt = f"{sys_txt}\n\n{p_txt}" if sys_txt.strip() else p_txt
         sid = uuid.uuid4().hex[:12]
+
+        def _safe_emit(evt: str, payload: dict[str, Any]) -> None:
+            if emit(evt, payload) is False:
+                raise _ClientDisconnected()
 
         with self._gpu_lock:
             be = self._get_or_load_backend_unlocked(None)
@@ -1342,37 +1717,19 @@ class WorkspaceV2:
                 raise BadRequest("prompt tokenized to 0 tokens")
             prompt_pieces = be.token_pieces(prompt_ids)
 
-            emit(
-                "prompt",
-                {
-                    "type": "prompt",
-                    "session_id": sid,
-                    "n_prompt_tokens": len(prompt_ids),
-                    "prompt": p_txt,
-                    "system_prompt": sys_txt,
-                },
-            )
-            for idx, (tid, piece) in enumerate(zip(prompt_ids, prompt_pieces)):
-                emit(
-                    "token",
+            try:
+                _safe_emit(
+                    "prompt",
                     {
-                        "type": "token",
+                        "type": "prompt",
                         "session_id": sid,
-                        "index": idx,
-                        "token_id": int(tid),
-                        "token": piece,
-                        "is_generated": False,
+                        "n_prompt_tokens": len(prompt_ids),
+                        "prompt": p_txt,
+                        "system_prompt": sys_txt,
                     },
                 )
-
-            gen_ids: list[int] = []
-            gen_pieces: list[str] = []
-            if int(max_tokens) > 0:
-                def _on_tok(tid: int, piece: str) -> None:
-                    idx = len(prompt_ids) + len(gen_ids)
-                    gen_ids.append(int(tid))
-                    gen_pieces.append(piece)
-                    emit(
+                for idx, (tid, piece) in enumerate(zip(prompt_ids, prompt_pieces)):
+                    _safe_emit(
                         "token",
                         {
                             "type": "token",
@@ -1380,18 +1737,39 @@ class WorkspaceV2:
                             "index": idx,
                             "token_id": int(tid),
                             "token": piece,
-                            "is_generated": True,
+                            "is_generated": False,
                         },
                     )
 
-                be.generate(
-                    prompt_ids,
-                    max_tokens=int(max_tokens),
-                    temperature=float(temperature),
-                    seed=int(seed),
-                    capture_resid=False,
-                    on_token=_on_tok,
-                )
+                gen_ids: list[int] = []
+                gen_pieces: list[str] = []
+                if eff_max_tokens > 0:
+                    def _on_tok(tid: int, piece: str) -> None:
+                        idx = len(prompt_ids) + len(gen_ids)
+                        gen_ids.append(int(tid))
+                        gen_pieces.append(piece)
+                        _safe_emit(
+                            "token",
+                            {
+                                "type": "token",
+                                "session_id": sid,
+                                "index": idx,
+                                "token_id": int(tid),
+                                "token": piece,
+                                "is_generated": True,
+                            },
+                        )
+
+                    be.generate(
+                        prompt_ids,
+                        max_tokens=eff_max_tokens,
+                        temperature=float(temperature),
+                        seed=int(seed),
+                        capture_resid=False,
+                        on_token=_on_tok,
+                    )
+            except _ClientDisconnected:
+                return {"type": "aborted", "session_id": sid, "disconnected": True}
 
             all_ids = [int(t) for t in prompt_ids] + gen_ids
             all_pieces = list(prompt_pieces) + gen_pieces
@@ -1419,7 +1797,7 @@ class WorkspaceV2:
                 "token_ids": all_ids,
                 "token_texts": all_pieces,
                 "is_generated": is_gen,
-                "resid": np.asarray(res.resid, dtype=np.float32),
+                "resid": np.asarray(res.resid, dtype=np.float16),
                 "k_norms": k_norms,
                 "v_norms": v_norms,
             }
@@ -1436,10 +1814,18 @@ class WorkspaceV2:
         emit("done", done_payload)
         return done_payload
 
-    # ---- background jobs + SSE subscriptions ----
+    # ---- background jobs + FIFO GPU queue + SSE subscriptions ----
 
     def _job_snapshot(self, job: Mapping[str, Any]) -> dict[str, Any]:
         return {k: v for k, v in job.items() if k != "trace"}
+
+    def _prune_jobs_unlocked(self) -> None:
+        completed = [jid for jid, j in self.jobs.items() if j["status"] in ("done", "failed")]
+        excess = len(completed) - self.max_jobs
+        if excess > 0:
+            for jid in completed[:excess]:
+                self.jobs.pop(jid, None)
+                self._job_subs.pop(jid, None)
 
     def _broadcast_job(self, job_id: str, event_type: str, snap: dict[str, Any]) -> None:
         msg = {"type": event_type, "job": snap}
@@ -1457,15 +1843,22 @@ class WorkspaceV2:
         *,
         run: str | None = None,
         args: Mapping[str, Any] | None = None,
+        report: str | None = None,
+        gpu: bool = False,
     ) -> dict[str, Any]:
+        if self._closed.is_set():
+            raise BadRequest("workspace is closed")
         jid = uuid.uuid4().hex[:12]
-        job = {
+        job: dict[str, Any] = {
             "id": jid,
             "kind": kind,
+            "check": kind,
             "run": run,
+            "report": report,
             "args": dict(args or {}),
             "status": "running",
             "progress": None,
+            "started": time.time(),
             "started_at": utc_now_iso(),
             "seconds": None,
             "error": None,
@@ -1481,15 +1874,35 @@ class WorkspaceV2:
                 snap = self._job_snapshot(job)
             self._broadcast_job(jid, "progress", snap)
 
+        def _cancel(reason: str) -> None:
+            with self._jobs_lock:
+                if job["status"] not in ("done", "failed"):
+                    job["status"] = "failed"
+                    job["error"] = reason
+                    job["seconds"] = 0.0
+                    snap = self._job_snapshot(job)
+                    self._prune_jobs_unlocked()
+                else:
+                    snap = None
+            if snap is not None:
+                self._broadcast_job(jid, "failed", snap)
+
         def _work() -> None:
+            if self._closed.is_set():
+                _cancel("workspace closed")
+                return
             t0 = time.perf_counter()
             try:
                 res = fn(_progress)
                 with self._jobs_lock:
                     job["status"] = "done"
-                    job["result"] = json_safe(res)
+                    safe_res = json_safe(res)
+                    job["result"] = safe_res
+                    if isinstance(safe_res, Mapping) and "runs" in safe_res:
+                        job["runs"] = safe_res["runs"]
                     job["seconds"] = round(time.perf_counter() - t0, 3)
                     snap = self._job_snapshot(job)
+                    self._prune_jobs_unlocked()
                 self._broadcast_job(jid, "done", snap)
             except Exception as exc:  # noqa: BLE001
                 with self._jobs_lock:
@@ -1498,9 +1911,13 @@ class WorkspaceV2:
                     job["trace"] = traceback.format_exc(limit=5)
                     job["seconds"] = round(time.perf_counter() - t0, 3)
                     snap = self._job_snapshot(job)
+                    self._prune_jobs_unlocked()
                 self._broadcast_job(jid, "failed", snap)
 
-        threading.Thread(target=_work, daemon=True).start()
+        if gpu:
+            self._gpu_queue.put((_work, _cancel))
+        else:
+            threading.Thread(target=_work, daemon=True).start()
         return self.job(jid)
 
     def list_jobs(self) -> list[dict[str, Any]]:
@@ -1515,7 +1932,7 @@ class WorkspaceV2:
             return self._job_snapshot(j)
 
     def subscribe_job(self, job_id: str) -> Iterator[dict[str, Any]]:
-        """Yield job status/progress/terminal events for SSE streaming."""
+        """Validate ``job_id`` immediately, register a subscriber, and return an SSE event iterator."""
         q: queue.Queue[dict[str, Any] | None] = queue.Queue()
         with self._jobs_lock:
             j = self.jobs.get(job_id)
@@ -1526,24 +1943,29 @@ class WorkspaceV2:
             if not terminal:
                 self._job_subs.setdefault(job_id, []).append(q)
 
-        yield {"type": snap["status"] if terminal else "status", "job": snap}
-        if terminal:
-            return
+        def _iter() -> Iterator[dict[str, Any]]:
+            yield {"type": snap["status"] if terminal else "status", "job": snap}
+            if terminal:
+                return
 
-        try:
-            while True:
-                try:
-                    item = q.get(timeout=15.0)
-                except queue.Empty:
-                    yield {"type": "ping", "job": self.job(job_id)}
-                    continue
-                if item is None:
-                    break
-                yield item
-                if item.get("type") in ("done", "failed"):
-                    break
-        finally:
-            with self._jobs_lock:
-                subs = self._job_subs.get(job_id)
-                if subs and q in subs:
-                    subs.remove(q)
+            try:
+                while not self._closed.is_set():
+                    try:
+                        item = q.get(timeout=15.0)
+                    except queue.Empty:
+                        if self._closed.is_set():
+                            break
+                        yield {"type": "ping", "job": self.job(job_id)}
+                        continue
+                    if item is None:
+                        break
+                    yield item
+                    if item.get("type") in ("done", "failed"):
+                        break
+            finally:
+                with self._jobs_lock:
+                    subs = self._job_subs.get(job_id)
+                    if subs and q in subs:
+                        subs.remove(q)
+
+        return _iter()

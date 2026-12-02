@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import mimetypes
 import re
@@ -12,11 +13,60 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
-from .workspace import BadRequest, NotFound, WorkspaceV2, json_safe, validate_name
+from ..service import CHECKS as LEGACY_CHECKS
+from ..service import report_name as legacy_report_name
+from .workspace import BadRequest, Conflict, NotFound, WorkspaceV2, json_safe, validate_name
 
-LOCAL_ORIGIN = re.compile(r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$")
+LOCAL_HOST = re.compile(r"^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$", re.IGNORECASE)
+LOCAL_ORIGIN = re.compile(r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$", re.IGNORECASE)
+MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 MAX_BODY = 1024 * 1024
 DEFAULT_STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+
+
+class UnsupportedMediaType(ValueError):
+    """Raised when a JSON endpoint receives a non-JSON Content-Type."""
+
+
+def _fallback_index_html(ws: WorkspaceV2) -> str:
+    mode = html.escape("demo" if ws.demo else "live")
+    runs_dir = html.escape(str(ws.root))
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Umbra Local Server ({mode})</title>
+  <style>
+    body {{ font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 40px auto; padding: 0 20px; line-height: 1.55; color: #18181b; }}
+    code, pre {{ background: #f4f4f5; padding: 2px 6px; border-radius: 4px; font-size: 0.92em; }}
+    pre {{ padding: 12px 14px; overflow-x: auto; }}
+    .tag {{ display: inline-block; padding: 2px 8px; border-radius: 999px; background: #e4e4e7; font-size: 0.85em; }}
+    ul {{ padding-left: 20px; }}
+  </style>
+</head>
+<body>
+  <h1>Umbra Local Server <span class="tag">{mode}</span></h1>
+  <p>Workspace: <code>{runs_dir}</code></p>
+  <p>The bundled web UI in <code>umbra/src/umbra/static/</code> is not built yet. Build <code>umbra/web/</code> or point the frontend dev server here:</p>
+  <pre>cd umbra/web &amp;&amp; npm install &amp;&amp; npm run build</pre>
+  <h2>Available HTTP &amp; SSE Endpoints</h2>
+  <ul>
+    <li><code>GET /api/health</code> — server status, mode, workspace run count, model state</li>
+    <li><code>GET /api/runs</code> — list runs in the workspace (Format v2 &amp; legacy v1)</li>
+    <li><code>GET /api/runs/&lt;id&gt;</code> — run summary, labels, points, reports</li>
+    <li><code>GET /api/runs/&lt;id&gt;/reports</code> / <code>GET /api/reports</code> — list saved reports</li>
+    <li><code>GET /reports/&lt;id&gt;/&lt;name&gt;.html</code> — self-contained HTML report</li>
+    <li><code>POST /api/model/load</code>, <code>POST /api/model/unload</code>, <code>POST /api/model/doctor</code></li>
+    <li><code>POST /api/runs/import</code>, <code>POST /api/runs/capture</code>, <code>POST /api/import</code></li>
+    <li><code>POST /api/runs/&lt;id&gt;/probe|score|erase|sensitivity|direction</code> (and v1 <code>audit|scan|mask|decode|relay|canary|seal|verify</code>)</li>
+    <li><code>POST /api/compare</code>, <code>POST /api/contrast</code>, <code>POST /api/steer</code></li>
+    <li><code>POST /api/inspect/stream</code> (SSE), <code>GET/POST /api/inspect/lens</code>, <code>POST /api/inspect/kv</code></li>
+    <li><code>GET /api/jobs</code>, <code>GET /api/jobs/&lt;id&gt;</code>, <code>GET /api/jobs/&lt;id&gt;/stream</code> (SSE)</li>
+  </ul>
+</body>
+</html>
+"""
 
 _EXTRA_MIME: dict[str, str] = {
     ".js": "application/javascript; charset=utf-8",
@@ -132,21 +182,44 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return False
 
+        def _check_security(self, method: str) -> bool:
+            host_hdr = (self.headers.get("Host") or "").strip()
+            if not host_hdr or not LOCAL_HOST.match(host_hdr):
+                self._send_json(403, {"error": f"forbidden host: {host_hdr!r}"})
+                return False
+            if method in MUTATING_METHODS and "Origin" in self.headers:
+                origin = (self.headers.get("Origin") or "").strip()
+                if not origin or not LOCAL_ORIGIN.match(origin):
+                    self._send_json(403, {"error": f"forbidden origin: {origin!r}"})
+                    return False
+            if method in ("POST", "PUT", "PATCH"):
+                ctype_raw = (self.headers.get("Content-Type") or "").strip()
+                ctype_base = ctype_raw.split(";", 1)[0].strip().lower()
+                if ctype_base != "application/json":
+                    self._send_json(415, {"error": "Content-Type must be application/json"})
+                    return False
+            return True
+
         def _serve_static(self, raw_path: str) -> None:
             decoded = unquote(raw_path)
             if "\x00" in decoded or "\\" in decoded:
                 raise BadRequest("bad static path")
             rel = decoded.lstrip("/")
-            if not static_root.is_dir():
+            segs = [s for s in rel.split("/") if s]
+            if any(s in (".", "..") for s in segs):
+                raise BadRequest("path traversal denied")
+
+            index_file = static_root / "index.html"
+            if not static_root.is_dir() or not index_file.is_file():
+                if not rel or rel == "index.html":
+                    self._send_html(200, _fallback_index_html(ws))
+                    return
                 self._send_json(404, {"error": f"no route GET {raw_path}"})
                 return
 
             if not rel:
-                target = static_root / "index.html"
+                target = index_file
             else:
-                segs = [s for s in rel.split("/") if s]
-                if any(s in (".", "..") for s in segs):
-                    raise BadRequest("path traversal denied")
                 target = (static_root / Path(*segs)).resolve()
                 if not target.is_relative_to(static_root):
                     raise BadRequest("path traversal denied")
@@ -156,9 +229,8 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
 
             if not target.is_file():
                 # SPA history fallback only for extensionless routes when index.html exists
-                index_file = static_root / "index.html"
                 last_seg = rel.rsplit("/", 1)[-1]
-                if index_file.is_file() and "." not in last_seg:
+                if "." not in last_seg:
                     target = index_file
                 else:
                     self._send_json(404, {"error": f"not found: {raw_path}"})
@@ -176,13 +248,15 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
             fn: Callable[[Callable[[dict[str, Any]], None]], Any],
             *,
             run: str | None = None,
+            report: str | None = None,
+            gpu: bool = False,
         ) -> None:
             want_sync = _is_truthy(args.get("sync")) or _is_truthy((query.get("sync") or [""])[0])
             if want_sync:
                 res = fn(lambda _p: None)
                 self._send_json(200, res)
                 return
-            job = ws.start_job(kind, fn, run=run, args=args)
+            job = ws.start_job(kind, fn, run=run, args=args, report=report, gpu=gpu)
             self._send_json(202, job)
 
         def _handle_get(self, path: str, parts: list[str], query: dict[str, list[str]]) -> None:
@@ -220,9 +294,12 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
             if len(parts) == 4 and parts[:2] == ["api", "jobs"] and parts[3] == "stream":
                 sub = ws.subscribe_job(parts[2])
                 self._begin_sse()
-                for evt in sub:
-                    if not self._write_sse(str(evt.get("type") or "status"), evt):
-                        break
+                try:
+                    for evt in sub:
+                        if not self._write_sse(str(evt.get("type") or "status"), evt):
+                            break
+                except Exception as exc:  # noqa: BLE001
+                    self._write_sse("error", {"type": "error", "error": f"{type(exc).__name__}: {exc}"})
                 return
 
             if parts and parts[0] == "api":
@@ -263,12 +340,37 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         n_gpu_layers=int(args.get("n_gpu_layers", -1)),
                         flash_attn=bool(args.get("flash_attn", False)),
                     ),
+                    gpu=True,
                 )
 
             if parts in (["api", "runs", "import"], ["api", "import"]):
                 if ws.demo:
                     raise BadRequest("import is disabled in demo mode")
+                overwrite = _is_truthy(args.get("overwrite"))
+                if parts == ["api", "import"] and ("log" in args or "latents" in args) and "tensors_path" not in args:
+                    log_arg = str(args.get("log") or "")
+                    lat_arg = str(args.get("latents") or "")
+                    batch_arg = args.get("batch")
+                    if not log_arg.strip() or not Path(log_arg).is_file():
+                        raise BadRequest(f"no event log at {log_arg}")
+                    if not lat_arg.strip() or not Path(lat_arg).is_dir():
+                        raise BadRequest(f"no folder of latents at {lat_arg}")
+                    ws.check_legacy_import_targets(log_arg, batch=batch_arg, overwrite=overwrite)
+                    return self._run_or_job(
+                        "import",
+                        args,
+                        query,
+                        lambda _p: ws.run_legacy_import(
+                            log=log_arg,
+                            latents=lat_arg,
+                            batch=batch_arg,
+                            overwrite=overwrite,
+                        ),
+                        run="*",
+                    )
+
                 out_name = validate_name(args.get("out_name"), "run id")
+                ws.check_import_target(out_name, overwrite=overwrite)
                 tpath = str(args.get("tensors_path") or "")
                 if not tpath.strip() or not Path(tpath).is_file():
                     raise BadRequest(f"tensors file not found: {tpath!r}")
@@ -292,6 +394,7 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         array_key=args.get("array_key"),
                         point_name=args.get("point_name"),
                         dtype=args.get("dtype"),
+                        overwrite=overwrite,
                     ),
                     run=out_name,
                 )
@@ -333,6 +436,7 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         on_progress=lambda done, total: prog({"done": done, "total": total}),
                     ),
                     run=out_name,
+                    gpu=True,
                 )
 
             if len(parts) == 4 and parts[:2] == ["api", "runs"]:
@@ -358,6 +462,26 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                             boot=int(args["boot"]) if args.get("boot") is not None else None,
                             perms=int(args["perms"]) if args.get("perms") is not None else None,
                             seed=int(args.get("seed", 0)),
+                        ),
+                        run=run_id,
+                    )
+                if action == "score":
+                    label = str(args.get("label") or "").strip()
+                    if not label:
+                        raise BadRequest("label is required")
+                    return self._run_or_job(
+                        "score",
+                        args,
+                        query,
+                        lambda _p: ws.run_score(
+                            run_id,
+                            label,
+                            point=args.get("point"),
+                            reader=str(args.get("reader") or "diff_means"),
+                            folds=int(args.get("folds", 8)),
+                            boot=int(args.get("boot", 500)),
+                            seed=int(args.get("seed", 0)),
+                            threshold=float(args.get("threshold", 0.0)),
                         ),
                         run=run_id,
                     )
@@ -419,6 +543,16 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         ),
                         run=run_id,
                     )
+                if action in LEGACY_CHECKS:
+                    return self._run_or_job(
+                        action,
+                        args,
+                        query,
+                        lambda _p: ws.run_legacy_check(action, run_id, args),
+                        run=run_id,
+                        report=legacy_report_name(action, args),
+                    )
+                raise BadRequest(f"unknown check: {action!r}")
 
             if parts == ["api", "compare"]:
                 if ws.demo:
@@ -467,6 +601,7 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         model=model_arg,
                         save_run=args.get("save_run"),
                     ),
+                    gpu=True,
                 )
 
             if parts == ["api", "steer"]:
@@ -497,6 +632,7 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         model=model_arg,
                         save_run=args.get("save_run"),
                     ),
+                    gpu=True,
                 )
 
             if parts == ["api", "inspect", "stream"]:
@@ -509,21 +645,26 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                 ws.ensure_model_available(None)
                 sse_started = False
 
-                def _emit(evt: str, payload: dict[str, Any]) -> None:
+                def _emit(evt: str, payload: dict[str, Any]) -> bool:
                     nonlocal sse_started
                     if not sse_started:
                         self._begin_sse()
                         sse_started = True
-                    self._write_sse(evt, payload)
+                    return self._write_sse(evt, payload)
 
-                ws.stream_inspect(
-                    prompt=prompt,
-                    system_prompt=system_prompt,
-                    max_tokens=int(args.get("max_tokens", 64)),
-                    temperature=float(args.get("temperature", 0.0)),
-                    seed=int(args.get("seed", 0)),
-                    emit=_emit,
-                )
+                try:
+                    ws.stream_inspect(
+                        prompt=prompt,
+                        system_prompt=system_prompt,
+                        max_tokens=int(args.get("max_tokens", 64)),
+                        temperature=float(args.get("temperature", 0.0)),
+                        seed=int(args.get("seed", 0)),
+                        emit=_emit,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    if not sse_started:
+                        raise
+                    self._write_sse("error", {"type": "error", "error": f"{type(exc).__name__}: {exc}"})
                 return
 
             if parts == ["api", "inspect", "lens"]:
@@ -552,6 +693,8 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
             parts = [unquote(p) for p in parsed.path.split("/") if p]
             query = parse_qs(parsed.query)
             try:
+                if not self._check_security(method):
+                    return
                 if method == "GET":
                     self._handle_get(parsed.path, parts, query)
                 elif method == "POST":
@@ -560,6 +703,10 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                     self._send_json(405, {"error": f"method {method} not allowed"})
             except NotFound as exc:
                 self._send_json(404, {"error": str(exc)})
+            except Conflict as exc:
+                self._send_json(409, {"error": str(exc)})
+            except UnsupportedMediaType as exc:
+                self._send_json(415, {"error": str(exc)})
             except (BadRequest, ValueError, KeyError) as exc:
                 self._send_json(400, {"error": str(exc)})
             except FileNotFoundError as exc:
@@ -573,7 +720,20 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
         def do_POST(self) -> None:
             self._dispatch("POST")
 
+        def do_PUT(self) -> None:
+            self._dispatch("PUT")
+
+        def do_PATCH(self) -> None:
+            self._dispatch("PATCH")
+
+        def do_DELETE(self) -> None:
+            self._dispatch("DELETE")
+
         def do_OPTIONS(self) -> None:
+            host_hdr = (self.headers.get("Host") or "").strip()
+            if not host_hdr or not LOCAL_HOST.match(host_hdr):
+                self._send_json(403, {"error": f"forbidden host: {host_hdr!r}"})
+                return
             self.send_response(HTTPStatus.NO_CONTENT)
             self._cors()
             self.send_header("Content-Length", "0")

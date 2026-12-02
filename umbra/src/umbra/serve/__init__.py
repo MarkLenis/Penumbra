@@ -3,10 +3,11 @@
 from .http import make_handler, make_server, serve_main
 from .mcp import TOOLS, call, handle, serve
 from .mcp import main as mcp_main
-from .workspace import BadRequest, NotFound, WorkspaceV2, summarize_report
+from .workspace import BadRequest, Conflict, NotFound, WorkspaceV2, summarize_report
 
 __all__ = [
     "BadRequest",
+    "Conflict",
     "NotFound",
     "TOOLS",
     "WorkspaceV2",

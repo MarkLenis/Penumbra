@@ -553,6 +553,10 @@ def _open_browser_soon(url: str) -> None:
 
 
 def cmd_serve(a):
+    if getattr(a, "legacy", False):
+        from .server import main as legacy_serve_main
+
+        return legacy_serve_main(a.runs, a.host, a.port)
     from .serve.http import serve_main
 
     return serve_main(a.runs, a.host, a.port, demo=bool(getattr(a, "demo", False)), model=getattr(a, "model", None))
@@ -599,6 +603,10 @@ def cmd_demo(a):
 
 
 def cmd_mcp(a):
+    if getattr(a, "legacy", False):
+        from .mcp import main as legacy_mcp_main
+
+        return legacy_mcp_main(a.runs)
     from .serve.mcp import main as mcp_main
 
     return mcp_main(a.runs, model=getattr(a, "model", None))
@@ -881,13 +889,15 @@ def main(argv=None):
     p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
     p.add_argument("--model", help="optional GGUF model path or 'mock' to preload")
     p.add_argument("--demo", action="store_true", help="run in read-only demo mode")
+    p.add_argument("--legacy", action="store_true", help="run the legacy v1 HTTP server (umbra.server)")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.set_defaults(fn=cmd_serve)
 
-    p = sub.add_parser("mcp", help="Umbra v2 MCP server over stdio (11 tools)")
+    p = sub.add_parser("mcp", help="Umbra v2 MCP server over stdio (14 tools)")
     p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
     p.add_argument("--model", help="optional GGUF model path or 'mock' to preload")
+    p.add_argument("--legacy", action="store_true", help="run the legacy v1 MCP server (umbra.mcp)")
     p.set_defaults(fn=cmd_mcp)
 
     a = ap.parse_args(argv)

@@ -8,7 +8,7 @@ import sys
 from typing import Any
 
 from .. import __version__
-from .workspace import BadRequest, NotFound, WorkspaceV2, json_safe, summarize_report
+from .workspace import BadRequest, WorkspaceV2, json_safe, summarize_report
 
 NAME = "umbra"
 PROTOCOL = "2025-06-18"
@@ -70,6 +70,30 @@ TOOLS: list[dict[str, Any]] = [
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
     },
     {
+        "name": "import",
+        "description": "Import external arrays (.npy, .npz, .safetensors) and optional labels (.csv, .jsonl) into a Format v2 Run.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["tensors_path", "out_name"],
+            "properties": {
+                "tensors_path": {"type": "string", "description": "path to .npy, .npz, or .safetensors file"},
+                "out_name": {"type": "string", "description": "output run id inside workspace"},
+                "labels_path": {"type": "string", "description": "optional .csv or .jsonl labels table"},
+                "label_col": {"type": "string"},
+                "group_col": {"type": "string"},
+                "text_col": {"type": "string"},
+                "id_col": {"type": "string"},
+                "pair_col": {"type": "string"},
+                "context_col": {"type": "string"},
+                "array_key": {"type": "string"},
+                "point_name": {"type": "string"},
+                "dtype": {"type": "string", "enum": ["float16", "float32"]},
+                "overwrite": {"type": "boolean", "description": "replace existing run if true (default false)"},
+            },
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False},
+    },
+    {
         "name": "probe",
         "description": (
             "Run a grouped-CV probe report card for a label with nested CV, max-layer permutation p-value, "
@@ -87,6 +111,28 @@ TOOLS: list[dict[str, Any]] = [
                 "folds": {"type": "integer"},
                 "boot": {"type": "integer"},
                 "perms": {"type": "integer"},
+                "seed": _SEED,
+            },
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
+    },
+    {
+        "name": "score",
+        "description": (
+            "Compute out-of-fold per-record scores and 3-way statuses ('reads', 'not_read', 'not_checked') "
+            "without leaking across groups. Writes reports/score_<label>.json and .html."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "required": ["run", "label"],
+            "properties": {
+                "run": _RUN,
+                "label": {"type": "string", "description": "label name in records"},
+                "point": {"type": "string", "description": "tensor point (default: primary)"},
+                "reader": {"type": "string", "description": "reader name (default: diff_means)"},
+                "folds": {"type": "integer"},
+                "boot": {"type": "integer"},
+                "threshold": {"type": "number"},
                 "seed": _SEED,
             },
         },
@@ -160,6 +206,32 @@ TOOLS: list[dict[str, Any]] = [
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
     },
     {
+        "name": "steer",
+        "description": (
+            "Sweep control vector (.cvec.gguf) steering strengths with a neutral-prompt side-effect meter "
+            "and automatic steering cleanup."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "required": ["cvec_path"],
+            "properties": {
+                "cvec_path": {"type": "string", "description": "path to .cvec.gguf file"},
+                "prompt": {"type": "string", "description": "single target prompt"},
+                "prompts": {"type": "array", "items": {"type": "string"}, "description": "target prompt strings"},
+                "neutral_prompts": {"type": "array", "items": {"type": "string"}},
+                "strengths": {"type": "array", "items": {"type": "number"}},
+                "max_tokens": {"type": "integer"},
+                "temperature": {"type": "number"},
+                "layer_start": {"type": "integer"},
+                "layer_end": {"type": "integer"},
+                "seed": _SEED,
+                "model": _MODEL,
+                "save_run": {"type": "string", "description": "optional run id to save steer report under"},
+            },
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
+    },
+    {
         "name": "lens",
         "description": "Lazy logit lens across all layers for one token with norm-matched random noise control.",
         "inputSchema": {
@@ -210,7 +282,7 @@ TOOLS: list[dict[str, Any]] = [
                 "save_run": {"type": "string", "description": "optional run id to save contrast report under"},
             },
         },
-        "annotations": {"readOnlyHint": True},
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
     },
     {
         "name": "read_report",
@@ -228,8 +300,10 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
-def call(ws: WorkspaceV2, name: str | None, args: dict[str, Any] | None) -> dict[str, Any]:
+def call(ws: WorkspaceV2, name: str | None, args: Any) -> dict[str, Any]:
     """Dispatch one MCP tool call against ``ws`` with stdout redirected to stderr."""
+    if args is not None and not isinstance(args, dict):
+        return {"error": "arguments must be a JSON object"}
     params = dict(args or {})
     try:
         with contextlib.redirect_stdout(sys.stderr):
@@ -261,6 +335,28 @@ def call(ws: WorkspaceV2, name: str | None, args: dict[str, Any] | None) -> dict
                 )
                 return {"run": run_sum}
 
+            if name == "import":
+                tensors_path = params.get("tensors_path")
+                out_name = params.get("out_name")
+                if not tensors_path or not out_name:
+                    raise BadRequest("tensors_path and out_name are required")
+                run_sum = ws.run_import(
+                    tensors_path=str(tensors_path),
+                    out_name=str(out_name),
+                    labels_path=params.get("labels_path"),
+                    label_col=params.get("label_col"),
+                    group_col=params.get("group_col"),
+                    text_col=params.get("text_col"),
+                    id_col=params.get("id_col"),
+                    pair_col=params.get("pair_col"),
+                    context_col=params.get("context_col"),
+                    array_key=params.get("array_key"),
+                    point_name=params.get("point_name"),
+                    dtype=params.get("dtype"),
+                    overwrite=bool(params.get("overwrite", False)),
+                )
+                return {"run": run_sum}
+
             if name == "probe":
                 run_id = params.get("run")
                 label = params.get("label")
@@ -276,6 +372,23 @@ def call(ws: WorkspaceV2, name: str | None, args: dict[str, Any] | None) -> dict
                     boot=int(params["boot"]) if params.get("boot") is not None else None,
                     perms=int(params["perms"]) if params.get("perms") is not None else None,
                     seed=int(params.get("seed", 0)),
+                )
+                return {"summary": summarize_report(doc), "reports": ws.reports(str(run_id))}
+
+            if name == "score":
+                run_id = params.get("run")
+                label = params.get("label")
+                if not run_id or not label:
+                    raise BadRequest("run and label are required")
+                doc = ws.run_score(
+                    str(run_id),
+                    str(label),
+                    point=params.get("point"),
+                    reader=str(params.get("reader") or "diff_means"),
+                    folds=int(params.get("folds", 8)),
+                    boot=int(params.get("boot", 500)),
+                    seed=int(params.get("seed", 0)),
+                    threshold=float(params.get("threshold", 0.0)),
                 )
                 return {"summary": summarize_report(doc), "reports": ws.reports(str(run_id))}
 
@@ -331,6 +444,26 @@ def call(ws: WorkspaceV2, name: str | None, args: dict[str, Any] | None) -> dict
                 )
                 return {"summary": summarize_report(doc), "reports": ws.reports(str(run_id))}
 
+            if name == "steer":
+                cvec_path = params.get("cvec_path")
+                prompts_val = params.get("prompts") if params.get("prompts") is not None else params.get("prompt")
+                if not cvec_path or not prompts_val:
+                    raise BadRequest("cvec_path and prompt/prompts are required")
+                doc = ws.run_steer(
+                    cvec_path=str(cvec_path),
+                    prompts=prompts_val,
+                    neutral_prompts=params.get("neutral_prompts"),
+                    strengths=params.get("strengths") or (0.0, 1.0, 2.0, 4.0),
+                    max_tokens=int(params.get("max_tokens", 32)),
+                    temperature=float(params.get("temperature", 0.0)),
+                    layer_start=int(params["layer_start"]) if params.get("layer_start") is not None else None,
+                    layer_end=int(params["layer_end"]) if params.get("layer_end") is not None else None,
+                    seed=int(params.get("seed", 0)),
+                    model=params.get("model"),
+                    save_run=params.get("save_run"),
+                )
+                return {"summary": summarize_report(doc)}
+
             if name == "lens":
                 doc = ws.run_lens(
                     session_id=params.get("session_id"),
@@ -375,8 +508,11 @@ def call(ws: WorkspaceV2, name: str | None, args: dict[str, Any] | None) -> dict
                 return json_safe(ws.report(str(run_id), str(rep_name)))
 
             return {"error": f"unknown tool: {name}"}
-    except (BadRequest, NotFound, ValueError, KeyError, FileNotFoundError) as exc:
-        return {"error": str(exc)}
+    except Exception as exc:  # noqa: BLE001
+        msg = str(exc)
+        if isinstance(exc, (BadRequest, LookupError, ValueError, KeyError, FileNotFoundError)):
+            return {"error": msg}
+        return {"error": f"{type(exc).__name__}: {msg}" if msg else type(exc).__name__}
 
 
 def handle(ws: WorkspaceV2, message: Any) -> dict[str, Any] | None:
@@ -390,8 +526,15 @@ def handle(ws: WorkspaceV2, message: Any) -> dict[str, Any] | None:
     if "id" not in message:
         return None
     method = message["method"]
-    params = message.get("params") or {}
     mid = message["id"]
+    raw_params = message.get("params")
+    if raw_params is not None and not isinstance(raw_params, dict):
+        return {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "error": {"code": -32602, "message": "invalid params: params must be a JSON object"},
+        }
+    params: dict[str, Any] = raw_params or {}
 
     def _ok(result: Any) -> dict[str, Any]:
         return {"jsonrpc": "2.0", "id": mid, "result": result}
@@ -426,6 +569,18 @@ def handle(ws: WorkspaceV2, message: Any) -> dict[str, Any] | None:
     return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"method not found: {method}"}}
 
 
+def _safe_handle(ws: WorkspaceV2, message: Any) -> dict[str, Any] | None:
+    try:
+        return handle(ws, message)
+    except Exception as exc:  # noqa: BLE001
+        mid = message.get("id") if isinstance(message, dict) and "id" in message else None
+        return {
+            "jsonrpc": "2.0",
+            "id": mid,
+            "error": {"code": -32603, "message": f"internal error: {type(exc).__name__}: {exc}"},
+        }
+
+
 def serve(ws: WorkspaceV2, stdin: Any, stdout: Any) -> None:
     """Read newline-delimited JSON-RPC 2.0 messages from ``stdin`` and write replies to ``stdout``."""
     for line in stdin:
@@ -437,10 +592,10 @@ def serve(ws: WorkspaceV2, stdin: Any, stdout: Any) -> None:
             reply: Any = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
         else:
             if isinstance(message, list):
-                replies = [r for r in (handle(ws, m) for m in message) if r is not None]
+                replies = [r for r in (_safe_handle(ws, m) for m in message) if r is not None]
                 reply = replies or None
             else:
-                reply = handle(ws, message)
+                reply = _safe_handle(ws, message)
         if reply is not None:
             stdout.write(json.dumps(json_safe(reply), ensure_ascii=False, allow_nan=False) + "\n")
             stdout.flush()
