@@ -5,6 +5,7 @@ and resumable capture across any ``Backend`` implementation.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -19,7 +20,9 @@ from safetensors.numpy import save_file as st_save_file
 from ..store.importers import NO_GROUP_WARNING, load_labels_table
 from ..store.run import Run
 from ..store.schema import FORMAT_V2, Record, RunManifest
-from .backend import Backend, ModelInfo
+from .backend import VERIFIED_LLAMA_CPP_VERSIONS, Backend, ModelInfo
+from .doctor import doctor as run_doctor
+from .gpu import GpuWatch
 
 __all__ = [
     "VALID_AT",
@@ -122,8 +125,10 @@ def estimate_capture_bytes(
     for p in pts:
         key = _point_storage_key(p, at)
         p_dt = _point_dtype(p, dt)
-        if p in ("resid", "ffn_out", "kqv_out", "attn_norm"):
+        if p in ("resid", "ffn_out", "attn_norm"):
             elems = rows * info.n_layer * info.n_embd
+        elif p == "kqv_out":
+            elems = rows * info.n_layer * info.n_head * info.head_dim_v
         elif p in ("resid.final", "embed"):
             elems = rows * info.n_embd
         elif p == "k":
@@ -445,28 +450,97 @@ def _cleanup_partial(partial_dir: Path, progress_path: Path) -> None:
             pass
 
 
-def _try_reuse_completed_run(
+def _cleanup_run_files(out_path: Path) -> None:
+    """Remove existing run outputs so ``overwrite=True`` rebuilds cleanly."""
+    for name in ("run.json", "records.jsonl", "tokens.jsonl"):
+        p = out_path / name
+        if p.exists():
+            p.unlink()
+    for sub in ("tensors", "tables"):
+        d = out_path / sub
+        if d.exists():
+            shutil.rmtree(d, ignore_errors=True)
+
+
+def _dataset_digest_from_items(items: Sequence[Mapping[str, Any]]) -> str:
+    payload = [
+        {
+            "id": str(it["id"]),
+            "text": str(it["text"]),
+            "group": str(it["group"] if it["group"] is not None else it["id"]),
+            "labels": dict(it.get("labels") or {}),
+            "pair_id": it.get("pair_id"),
+            "context_id": it.get("context_id"),
+        }
+        for it in items
+    ]
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _dataset_digest_from_records(records: Sequence[Record]) -> str:
+    payload = [
+        {
+            "id": str(r.id),
+            "text": str(r.text),
+            "group": str(r.group),
+            "labels": dict(r.labels or {}),
+            "pair_id": r.pair_id,
+            "context_id": r.context_id,
+        }
+        for r in records
+    ]
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _check_existing_completed_run(
     out_path: Path,
+    *,
     expected_ids: list[str],
     expected_keys: list[str],
+    dataset_digest: str,
     model_sha256: str,
+    capture_method: str,
+    dtype_str: str,
     save_tokens: bool,
-) -> Run | None:
-    run_json = out_path / "run.json"
-    if not run_json.exists():
-        return None
+) -> Run:
     try:
         existing = Run.load(out_path, verify_checksums=True)
-    except Exception:
-        return None
+    except Exception as exc:
+        raise ValueError(
+            f"existing run at {out_path} failed integrity/load check ({exc}); "
+            "pass overwrite=True (or --overwrite) to rebuild"
+        ) from exc
+
+    mismatches: list[str] = []
+    existing_digest = existing.manifest.runtime.get("dataset_digest") or _dataset_digest_from_records(
+        existing.records
+    )
+    if existing_digest != dataset_digest:
+        mismatches.append("dataset contents (texts, labels, ids, groups, pairs, or contexts) changed")
     if existing.ids() != expected_ids:
-        return None
+        mismatches.append("record ids changed")
     if sorted(existing.tensors.keys()) != sorted(expected_keys):
-        return None
+        mismatches.append(
+            f"captured points changed (existing={sorted(existing.tensors.keys())}, requested={sorted(expected_keys)})"
+        )
     if existing.manifest.model.get("sha256") != model_sha256:
-        return None
+        mismatches.append("model sha256 changed")
+    ex_method = existing.manifest.runtime.get("capture_method")
+    if ex_method is not None and ex_method != capture_method:
+        mismatches.append(f"capture_method changed ({ex_method!r} -> {capture_method!r})")
+    ex_dtype = existing.manifest.runtime.get("dtype")
+    if ex_dtype is not None and ex_dtype != dtype_str:
+        mismatches.append(f"dtype changed ({ex_dtype!r} -> {dtype_str!r})")
     if save_tokens and existing.tokens is None:
-        return None
+        mismatches.append("save_tokens=True requested but existing run omitted tokens.jsonl")
+
+    if mismatches:
+        raise ValueError(
+            f"cannot resume existing run at {out_path}: {'; '.join(mismatches)}. "
+            "Pass overwrite=True (or --overwrite) to rebuild."
+        )
     return existing
 
 
@@ -480,11 +554,16 @@ def _load_partial_state(
         return {}
     try:
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+    except Exception as exc:
+        raise ValueError(
+            f"corrupt partial capture metadata at {meta_path} ({exc}); "
+            "pass overwrite=True (or --overwrite) to rebuild"
+        ) from exc
     if meta != expected_meta:
-        _cleanup_partial(partial_dir, progress_path)
-        return {}
+        raise ValueError(
+            f"partial capture at {partial_dir} does not match current dataset or capture settings; "
+            "pass overwrite=True (or --overwrite) to rebuild."
+        )
 
     completed: dict[str, dict[str, Any]] = {}
     with open(progress_path, encoding="utf-8") as f:
@@ -510,6 +589,32 @@ def _sanitize_doctor_report(doctor_report: Mapping[str, Any]) -> dict[str, Any]:
     return json.loads(json.dumps(dict(doctor_report), default=str))
 
 
+def _resolve_doctor_summary(
+    backend: Backend,
+    doctor_report: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    if doctor_report is not None:
+        return _sanitize_doctor_report(doctor_report)
+    if hasattr(backend, "forward_chunks") and hasattr(backend, "kv_roundtrip_check"):
+        cached = getattr(backend, "_cached_doctor_quick", None)
+        if isinstance(cached, dict) and cached.get("model", {}).get("sha256") == backend.info.sha256:
+            return _sanitize_doctor_report(cached)
+        summary = run_doctor(backend, quick=True)
+        try:
+            setattr(backend, "_cached_doctor_quick", summary)
+        except Exception:
+            pass
+        return _sanitize_doctor_report(summary)
+    return {
+        "kind": "doctor",
+        "status": "not_checked",
+        "quick": True,
+        "reason": "backend object omits full doctor hooks",
+        "model_arch": backend.info.arch,
+        "llama_cpp_version": backend.info.llama_cpp_version,
+    }
+
+
 def capture(
     backend: Backend,
     prompts: Sequence[Mapping[str, Any]] | str | Path,
@@ -521,6 +626,9 @@ def capture(
     save_tokens: bool = True,
     dtype: str = "float16",
     resume: bool = True,
+    overwrite: bool = False,
+    allow_untested: bool = False,
+    budget_gib: float = 6.5,
     doctor_report: Mapping[str, Any] | None = None,
     on_progress: Callable[[int, int], None] | None = None,
     **load_kwargs: Any,
@@ -529,6 +637,25 @@ def capture(
     _validate_at(at)
     pts = _validate_points(points)
     target_dtype = _validate_dtype(dtype)
+    if capture_method not in ("cb_eval", "layer_inp"):
+        raise ValueError(
+            f"capture_method must be 'cb_eval' or 'layer_inp' (got {capture_method!r})"
+        )
+
+    warnings: list[str] = []
+    if (
+        backend.info.backend_name != "mock"
+        and backend.info.llama_cpp_version not in VERIFIED_LLAMA_CPP_VERSIONS
+    ):
+        msg = (
+            f"untested llama-cpp-python version {backend.info.llama_cpp_version!r} "
+            f"(verified: {sorted(VERIFIED_LLAMA_CPP_VERSIONS)})"
+        )
+        if not allow_untested:
+            raise ValueError(
+                f"refusing capture on {msg}; pass allow_untested=True (or --allow-untested) to override"
+            )
+        warnings.append(f"running capture on {msg}")
 
     if isinstance(prompts, (str, Path)):
         items = load_prompts_file(prompts, **load_kwargs)
@@ -541,7 +668,6 @@ def capture(
         len(items), backend.info, points=pts, at=at, dtype=str(target_dtype)
     )
 
-    warnings: list[str] = []
     if not has_group:
         warnings.append(NO_GROUP_WARNING)
     if estimate["warning"] is not None:
@@ -552,21 +678,37 @@ def capture(
     partial_dir = out_path / _PARTIAL_DIR_NAME
     progress_path = out_path / _PROGRESS_FILE_NAME
     expected_ids = [it["id"] for it in items]
+    dataset_digest = _dataset_digest_from_items(items)
 
-    if resume and not partial_dir.exists():
-        reused = _try_reuse_completed_run(
-            out_path, expected_ids, storage_keys, backend.info.sha256, save_tokens
+    if overwrite:
+        _cleanup_partial(partial_dir, progress_path)
+        _cleanup_run_files(out_path)
+    elif (out_path / "run.json").exists() and not partial_dir.exists():
+        if not resume:
+            raise ValueError(
+                f"run already exists at {out_path}; pass overwrite=True (or --overwrite) to replace it"
+            )
+        reused = _check_existing_completed_run(
+            out_path,
+            expected_ids=expected_ids,
+            expected_keys=storage_keys,
+            dataset_digest=dataset_digest,
+            model_sha256=backend.info.sha256,
+            capture_method=capture_method,
+            dtype_str=str(target_dtype),
+            save_tokens=save_tokens,
         )
-        if reused is not None:
-            if on_progress is not None:
-                on_progress(len(items), len(items))
-            return reused
+        if on_progress is not None:
+            on_progress(len(items), len(items))
+        return reused
 
-    if not resume:
+    if not resume and not overwrite:
         _cleanup_partial(partial_dir, progress_path)
 
     partial_meta = {
         "model_sha256": backend.info.sha256,
+        "dataset_digest": dataset_digest,
+        "capture_method": capture_method,
         "points": pts,
         "at": at,
         "dtype": str(target_dtype),
@@ -580,6 +722,8 @@ def capture(
             json.dumps(partial_meta, indent=2) + "\n", encoding="utf-8"
         )
 
+    eff_doctor = _resolve_doctor_summary(backend, doctor_report)
+
     want_logits = "logits" in pts
     fwd_points = [p for p in pts if p != "logits"]
     # Backend.forward requires non-empty points even when only logits are requested
@@ -590,77 +734,87 @@ def capture(
     per_key_arrays: dict[str, list[np.ndarray]] = {k: [] for k in storage_keys}
 
     total = len(items)
-    for idx, item in enumerate(items):
-        rec_id = item["id"]
-        rec_group = item["group"] if item["group"] is not None else rec_id
+    watch_query = (lambda: None) if backend.info.backend_name == "mock" else None
+    with GpuWatch(
+        budget_gib=budget_gib,
+        poll_interval_s=0.5 if backend.info.gpu_offload else 0.0,
+        query_fn=watch_query,
+    ) as gpu_watch:
+        for idx, item in enumerate(items):
+            rec_id = item["id"]
+            rec_group = item["group"] if item["group"] is not None else rec_id
 
-        if resume and rec_id in completed_partials:
-            entry = completed_partials[rec_id]
-            shard_tensors = st_load_file(str(partial_dir / entry["shard"]))
+            if resume and rec_id in completed_partials:
+                entry = completed_partials[rec_id]
+                shard_tensors = st_load_file(str(partial_dir / entry["shard"]))
+                for k in storage_keys:
+                    per_key_arrays[k].append(shard_tensors[k])
+                rec = Record.from_dict(entry["record"])
+                records.append(rec)
+                if token_rows is not None and entry.get("token_row") is not None:
+                    token_rows.append(entry["token_row"])
+                if on_progress is not None:
+                    on_progress(idx + 1, total)
+                continue
+
+            toks = backend.tokenize(item["text"])
+            if not toks:
+                raise ValueError(f"record {rec_id!r} tokenized to 0 tokens")
+
+            res = backend.forward(
+                toks,
+                points=backend_points,
+                at=at,
+                capture_method=capture_method,
+                return_logits=want_logits,
+            )
+            rec_tensors = _extract_forward_tensors(res, pts, at, target_dtype)
             for k in storage_keys:
-                per_key_arrays[k].append(shard_tensors[k])
-            rec = Record.from_dict(entry["record"])
+                per_key_arrays[k].append(rec_tensors[k])
+
+            n_tok = len(res.token_ids)
+            rec = Record(
+                id=rec_id,
+                group=rec_group,
+                text=item["text"],
+                labels=dict(item.get("labels") or {}),
+                pair_id=item.get("pair_id"),
+                context_id=item.get("context_id"),
+                n_tokens=n_tok,
+                token_offsets=None,
+                meta=dict(item.get("meta") or {}),
+            )
             records.append(rec)
-            if token_rows is not None and entry.get("token_row") is not None:
-                token_rows.append(entry["token_row"])
+
+            tok_row: dict[str, Any] | None = None
+            if token_rows is not None:
+                tok_row = {
+                    "id": rec_id,
+                    "token_ids": [int(t) for t in res.token_ids],
+                    "tokens": list(res.token_texts),
+                    "n_tokens": int(n_tok),
+                }
+                token_rows.append(tok_row)
+
+            if resume:
+                shard_name = _shard_filename(idx, rec_id)
+                st_save_file(rec_tensors, str(partial_dir / shard_name))
+                entry = {
+                    "id": rec_id,
+                    "shard": shard_name,
+                    "record": rec.to_dict(),
+                    "token_row": tok_row,
+                }
+                with open(progress_path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                    f.flush()
+
             if on_progress is not None:
                 on_progress(idx + 1, total)
-            continue
 
-        toks = backend.tokenize(item["text"])
-        if not toks:
-            raise ValueError(f"record {rec_id!r} tokenized to 0 tokens")
-
-        res = backend.forward(
-            toks,
-            points=backend_points,
-            at=at,
-            capture_method=capture_method,
-            return_logits=want_logits,
-        )
-        rec_tensors = _extract_forward_tensors(res, pts, at, target_dtype)
-        for k in storage_keys:
-            per_key_arrays[k].append(rec_tensors[k])
-
-        n_tok = len(res.token_ids)
-        rec = Record(
-            id=rec_id,
-            group=rec_group,
-            text=item["text"],
-            labels=dict(item.get("labels") or {}),
-            pair_id=item.get("pair_id"),
-            context_id=item.get("context_id"),
-            n_tokens=n_tok,
-            token_offsets=None,
-            meta=dict(item.get("meta") or {}),
-        )
-        records.append(rec)
-
-        tok_row: dict[str, Any] | None = None
-        if token_rows is not None:
-            tok_row = {
-                "id": rec_id,
-                "token_ids": [int(t) for t in res.token_ids],
-                "tokens": list(res.token_texts),
-                "n_tokens": int(n_tok),
-            }
-            token_rows.append(tok_row)
-
-        if resume:
-            shard_name = _shard_filename(idx, rec_id)
-            st_save_file(rec_tensors, str(partial_dir / shard_name))
-            entry = {
-                "id": rec_id,
-                "shard": shard_name,
-                "record": rec.to_dict(),
-                "token_row": tok_row,
-            }
-            with open(progress_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-                f.flush()
-
-        if on_progress is not None:
-            on_progress(idx + 1, total)
+    gpu_dict = gpu_watch.to_dict()
+    if gpu_watch.problem:
+        warnings.append(f"GPU memory watch: {gpu_watch.problem}")
 
     if at == "all":
         offset = 0
@@ -675,24 +829,46 @@ def capture(
         else:
             stacked_tensors[k] = np.ascontiguousarray(np.stack(per_key_arrays[k], axis=0))
 
+    n_model_layers = int(backend.info.n_layer)
+    # Both capture methods place l_out-0 at resid index 0 (layer_inp shifts lid=l+1 and omits the final layer).
+    layer_origin = "l_out"
+    if capture_method == "cb_eval":
+        n_captured_layers = n_model_layers
+        layer_note = f"L={n_model_layers} (l_out-0..l_out-{max(0, n_model_layers - 1)})"
+    else:
+        n_captured_layers = max(0, n_model_layers - 1) if n_model_layers >= 2 else n_model_layers
+        layer_note = (
+            f"L-1={n_captured_layers} (layer_inp[1..{max(0, n_model_layers - 1)}] == "
+            f"l_out-0..l_out-{max(0, n_model_layers - 2)}; final layer omitted)"
+        )
+
     manifest_extra: dict[str, Any] = {
         "capture_estimate": estimate,
+        "gpu_watch": gpu_dict,
         "warnings": list(warnings),
     }
     manifest = RunManifest(
         format=FORMAT_V2,
         run=out_path.name,
         source="capture",
+        layer_index_convention=layer_origin,
         model=backend.info.to_dict(),
         runtime={
             "backend": backend.info.backend_name,
+            "llama_cpp_version": backend.info.llama_cpp_version,
             "capture_method": capture_method,
+            "layer_origin": layer_origin,
+            "n_layers_model": n_model_layers,
+            "n_layers_captured": n_captured_layers,
+            "layer_note": layer_note,
             "at": at,
             "points": pts,
             "dtype": str(target_dtype),
             "save_tokens": bool(save_tokens),
+            "dataset_digest": dataset_digest,
+            "gpu_watch": gpu_dict,
         },
-        doctor=_sanitize_doctor_report(doctor_report) if doctor_report is not None else {},
+        doctor=eff_doctor,
         warnings=list(warnings),
         extra=manifest_extra,
     )

@@ -75,7 +75,7 @@ def test_gpu_full_pipeline_real_model(tmp_path: Path, env_key: str, filename: st
             ])
         ]
         run_dir = tmp_path / f"run_{expected_arch}"
-        run = umbra.capture(
+        umbra.capture_run(
             be,
             prompts,
             out_dir=run_dir,

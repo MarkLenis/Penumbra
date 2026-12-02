@@ -8,6 +8,7 @@ meter and always clearing steering state in a ``try ... finally`` guard.
 from __future__ import annotations
 
 import re
+import warnings as py_warnings
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -222,14 +223,26 @@ def steer(
 
     lo = 0 if layer_start is None else int(layer_start)
     hi = info.n_layer - 1 if layer_end is None else int(layer_end)
-    active_layers = [l for l in sorted(vectors) if lo <= l <= hi]
+    requested_layers = [l for l in sorted(vectors) if lo <= l <= hi]
+    last_layer_idx = info.n_layer - 1
+    steered_layers = [l for l in requested_layers if l < last_layer_idx]
+    dropped_layers: list[int] = []
+    if last_layer_idx in requested_layers and np.any(vectors[last_layer_idx] != 0.0):
+        dropped_layers.append(last_layer_idx)
+        drop_msg = (
+            f"llama.cpp llama_set_adapter_cvec only steers 0-based layers 0..{max(0, last_layer_idx - 1)} "
+            f"(1-based 1..{last_layer_idx}); non-zero vector on the last layer ({last_layer_idx}) was dropped."
+        )
+        warnings.append(drop_msg)
+        py_warnings.warn(drop_msg, UserWarning, stacklevel=2)
+    active_layers = steered_layers
     if not active_layers:
         warnings.append(
-            f"no cvec layers intersect requested range [{lo}, {hi}]; steering will have no effect"
+            f"no steerable cvec layers intersect requested range [{lo}, {min(hi, max(0, last_layer_idx - 1))}]; "
+            "steering will have no effect"
         )
-    # Build dense (n_layer, n_embd) array with zeros outside [lo, hi] so 0-based indexing
-    # is unambiguous across both MockBackend and LlamaPyBackend (even for sparse layer subsets).
-    dense_cvec = np.zeros((info.n_layer, info.n_embd), dtype=np.float32)
+    # Build dense (n_layer - 1, n_embd) buffer matching llama_set_adapter_cvec (il = 1..n_layer-1).
+    dense_cvec = np.zeros((max(1, info.n_layer - 1), info.n_embd), dtype=np.float32)
     for l in active_layers:
         dense_cvec[l] = vectors[l]
     if not eff_neutral:
@@ -412,16 +425,38 @@ def steer(
                     f"(mean_kl={n_mean_kl:.4f}, top1_flip_rate={n_flip_rate:.2f})"
                 )
 
+            t_mean_kl = _mean_safe(target_kls)
+            t_flip_rate = float(np.mean(target_flips))
+            t_text_chg = float(np.mean(target_text_changes))
+            t_probe_score = _mean_safe(target_probe_scores) if target_probe_scores else None
+            t_probe_shift = _mean_safe(target_probe_shifts) if target_probe_shifts else None
+
+            if t_probe_shift is not None:
+                effect_metric = "probe_shift"
+                effect_value = float(t_probe_shift)
+            else:
+                effect_metric = "text_change_rate"
+                effect_value = float(t_text_chg)
+
+            kl_ratio = (
+                float(t_mean_kl / (n_mean_kl + 1e-12))
+                if (n_mean_kl is not None and np.isfinite(t_mean_kl) and np.isfinite(n_mean_kl))
+                else None
+            )
+
             by_strength.append(
                 {
                     "strength": s,
                     "prompts": target_rows,
-                    "target_mean_kl": _mean_safe(target_kls),
+                    "target_effect_metric": effect_metric,
+                    "target_effect_value": effect_value,
+                    "target_mean_kl": t_mean_kl,
                     "target_max_kl": _max_safe(target_kls),
-                    "target_top1_flip_rate": float(np.mean(target_flips)),
-                    "target_text_change_rate": float(np.mean(target_text_changes)),
-                    "target_mean_probe_score": _mean_safe(target_probe_scores) if target_probe_scores else None,
-                    "target_mean_probe_shift": _mean_safe(target_probe_shifts) if target_probe_shifts else None,
+                    "target_top1_flip_rate": t_flip_rate,
+                    "target_text_change_rate": t_text_chg,
+                    "target_mean_probe_score": t_probe_score,
+                    "target_mean_probe_shift": t_probe_shift,
+                    "target_to_neutral_kl_ratio": kl_ratio,
                     "side_effects": {
                         "mean_kl_from_base": n_mean_kl,
                         "max_kl_from_base": n_max_kl,
@@ -438,21 +473,51 @@ def steer(
 
     nonzero = [row for row in by_strength if row["strength"] != 0.0]
     if nonzero:
-        max_row = max(
-            nonzero,
-            key=lambda r: r["target_mean_kl"] if np.isfinite(r["target_mean_kl"]) else -1.0,
-        )
+        if probe_reader is not None:
+            max_row = max(
+                nonzero,
+                key=lambda r: (
+                    abs(r["target_mean_probe_shift"])
+                    if r["target_mean_probe_shift"] is not None and np.isfinite(r["target_mean_probe_shift"])
+                    else -1.0
+                ),
+            )
+            peak_desc = (
+                f"peak target probe shift {max_row['target_mean_probe_shift']:+.4f} "
+                f"(target text change {max_row['target_text_change_rate']:.2f}, KL {max_row['target_mean_kl']:.4f})"
+                if max_row["target_mean_probe_shift"] is not None
+                else f"peak target KL {max_row['target_mean_kl']:.4f}"
+            )
+        else:
+            max_row = max(
+                nonzero,
+                key=lambda r: (
+                    r["target_text_change_rate"],
+                    r["target_top1_flip_rate"],
+                    r["target_mean_kl"] if np.isfinite(r["target_mean_kl"]) else -1.0,
+                ),
+            )
+            peak_desc = (
+                f"peak target text change {max_row['target_text_change_rate']:.2f} "
+                f"(top-1 flip {max_row['target_top1_flip_rate']:.2f}, target KL {max_row['target_mean_kl']:.4f})"
+            )
+
         safe_rows = [r for r in nonzero if r["side_effect_level"] in ("minimal", "moderate")]
-        safe_note = (
-            f"Strongest non-high side-effect strength: {safe_rows[-1]['strength']:g} "
-            f"(side effects: {safe_rows[-1]['side_effect_level']})."
-            if safe_rows
-            else "All non-zero strengths produced high or unchecked neutral side effects."
-        )
+        if safe_rows:
+            strongest_safe = max(safe_rows, key=lambda r: (abs(r["strength"]), r["strength"]))
+            safe_note = (
+                f"Strongest non-high side-effect strength: {strongest_safe['strength']:g} "
+                f"(side effects: {strongest_safe['side_effect_level']})."
+            )
+        else:
+            safe_note = "All non-zero strengths produced high or unchecked neutral side effects."
+
+        n_kl_peak = (max_row.get("side_effects") or {}).get("mean_kl_from_base")
+        n_kl_txt = f"{n_kl_peak:.4f}" if n_kl_peak is not None else "n/a"
         verdict = (
             f"Steered {len(prompt_list)} prompt(s) across {len(strength_list)} strength(s) "
-            f"(active layers {active_layers}): peak target mean KL {max_row['target_mean_kl']:.4f} "
-            f"at strength {max_row['strength']:g} (neutral side effects: {max_row['side_effect_level']}). "
+            f"(steered layers {active_layers}): {peak_desc} at strength {max_row['strength']:g} "
+            f"(neutral KL: {n_kl_txt}, side effects: {max_row['side_effect_level']}). "
             f"{safe_note}"
         )
     else:
@@ -470,6 +535,8 @@ def steer(
             "layer_start": layer_start,
             "layer_end": layer_end,
             "active_layers": active_layers,
+            "steered_layers": active_layers,
+            "dropped_layers": dropped_layers,
         },
         "probe_layer": eff_probe_layer,
         "strengths": strength_list,

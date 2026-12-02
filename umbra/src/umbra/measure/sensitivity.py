@@ -63,6 +63,7 @@ def sensitivity(
     """Measure the smallest Cohen's ``d`` linear shift detectable by held-out group k-fold ``DiffMeans``."""
     t0 = time.time()
     point_name = point or run.primary
+    stats.validate_finite(run.tensor(point_name), point=point_name, layers=layers, run_name=run.manifest.run)
     X = run.X(point=point_name, layers=layers).astype(np.float64, copy=False)
     g = run.groups()
     u_groups = np.unique(g)

@@ -17,7 +17,7 @@ from typing import Any
 
 import numpy as np
 
-from .backend import Backend, open_backend
+from .backend import VERIFIED_LLAMA_CPP_VERSIONS, Backend, open_backend
 from .gpu import gpu_info
 from .points import list_points
 
@@ -32,6 +32,19 @@ def _rel_l2(a: np.ndarray, b: np.ndarray) -> float:
     a64 = a.astype(np.float64).ravel()
     b64 = b.astype(np.float64).ravel()
     return float(np.linalg.norm(a64 - b64) / (np.linalg.norm(a64) + 1e-12))
+
+
+def _max_rel_std(ref: np.ndarray, alt: np.ndarray) -> float:
+    """Compute ``max|ref - alt| / (std(ref) + 1e-12)`` (matching ``contrast.py`` & ``FEASIBILITY.md``)."""
+    a = np.asarray(ref, dtype=np.float64).ravel()
+    b = np.asarray(alt, dtype=np.float64).ravel()
+    both_neginf = np.isneginf(a) & np.isneginf(b)
+    with np.errstate(invalid="ignore"):
+        raw_diff = np.where(both_neginf, 0.0, np.abs(a - b))
+    max_abs = float(np.max(raw_diff))
+    fin = a[np.isfinite(a)]
+    std_a = float(np.std(fin)) if fin.size > 0 else 0.0
+    return float(max_abs / (std_a + 1e-12)) if np.isfinite(max_abs) else max_abs
 
 
 def _cosine(a: np.ndarray, b: np.ndarray) -> float:
@@ -73,8 +86,9 @@ def doctor(
     flash_attn: bool = False,
     seed: int = 0,
     cache_dir: str | Path | None = None,
+    quick: bool = False,
 ) -> dict[str, Any]:
-    """Run all 6 runtime invariant checks and return a structured JSON-safe report."""
+    """Run runtime invariant checks and return a structured JSON-safe report."""
     backend, owned = open_backend(
         model_or_backend,
         n_ctx=n_ctx,
@@ -85,6 +99,15 @@ def doctor(
         info = backend.info
         pts_info = list_points(info)
         warnings: list[str] = list(pts_info.get("warnings", []))
+        version_verified = (
+            info.backend_name == "mock"
+            or info.llama_cpp_version in VERIFIED_LLAMA_CPP_VERSIONS
+        )
+        if not version_verified:
+            warnings.append(
+                f"llama-cpp-python version {info.llama_cpp_version!r} is not in verified set "
+                f"{sorted(VERIFIED_LLAMA_CPP_VERSIONS)}; reporting status='not_checked'."
+            )
         checks: list[dict[str, Any]] = []
 
         toks, prefix_a, prefix_b, span = _select_probe_tokens(backend, seed=seed)
@@ -113,28 +136,38 @@ def doctor(
         # ------------------------------------------------------------------
         # 2. lens_matches_logits: RMSNorm(resid[-1]) @ W_out.T == logits
         # ------------------------------------------------------------------
-        out_norm = backend.get_output_norm()
-        W_out = backend.get_unembed_matrix(cache_dir=cache_dir)
-        assert r_on.resid is not None
-        last_resid = r_on.resid[-1].astype(np.float32)
-        normed = _rms_norm(last_resid, out_norm, info.rms_eps) if out_norm is not None else last_resid
-        lens_logits = (normed.astype(np.float32) @ W_out.astype(np.float32).T).astype(np.float32)
-        top1_lens = int(np.argmax(lens_logits))
-        top1_model = int(np.argmax(r_on.logits))
-        top1_match = bool(top1_lens == top1_model)
-        lens_cos = _cosine(lens_logits, r_on.logits)
-        lens_ok = bool(top1_match and lens_cos > 0.999)
-        checks.append(
-            {
-                "name": "lens_matches_logits",
-                "ok": lens_ok,
-                "top1_match": top1_match,
-                "top1_lens": top1_lens,
-                "top1_model": top1_model,
-                "cosine": lens_cos,
-                "threshold_cosine": 0.999,
-            }
-        )
+        if quick:
+            checks.append(
+                {
+                    "name": "lens_matches_logits",
+                    "ok": True,
+                    "status": "not_checked",
+                    "detail": "skipped in quick mode (avoids unembed dequantization)",
+                }
+            )
+        else:
+            out_norm = backend.get_output_norm()
+            W_out = backend.get_unembed_matrix(cache_dir=cache_dir)
+            assert r_on.resid is not None
+            last_resid = r_on.resid[-1].astype(np.float32)
+            normed = _rms_norm(last_resid, out_norm, info.rms_eps) if out_norm is not None else last_resid
+            lens_logits = (normed.astype(np.float32) @ W_out.astype(np.float32).T).astype(np.float32)
+            top1_lens = int(np.argmax(lens_logits))
+            top1_model = int(np.argmax(r_on.logits))
+            top1_match = bool(top1_lens == top1_model)
+            lens_cos = _cosine(lens_logits, r_on.logits)
+            lens_ok = bool(top1_match and lens_cos > 0.999)
+            checks.append(
+                {
+                    "name": "lens_matches_logits",
+                    "ok": lens_ok,
+                    "top1_match": top1_match,
+                    "top1_lens": top1_lens,
+                    "top1_model": top1_model,
+                    "cosine": lens_cos,
+                    "threshold_cosine": 0.999,
+                }
+            )
 
         # ------------------------------------------------------------------
         # 3. capture_paths_agree: layer_inp vs cb_eval on embd & l_out-0..L-2
@@ -228,18 +261,25 @@ def doctor(
         r_1 = backend.forward_chunks(chunks_1, points=(), at="last", capture_method="none", return_logits=True)
         assert r_3.logits is not None and r_1.logits is not None
 
-        rel_3 = _rel_l2(r_off.logits, r_3.logits)
-        rel_1 = _rel_l2(r_off.logits, r_1.logits)
+        nf_3 = _max_rel_std(r_off.logits, r_3.logits)
+        nf_1 = _max_rel_std(r_off.logits, r_1.logits)
+        rel_l2_3 = _rel_l2(r_off.logits, r_3.logits)
+        rel_l2_1 = _rel_l2(r_off.logits, r_1.logits)
         argmax_ref = int(np.argmax(r_off.logits))
         argmax_3 = bool(int(np.argmax(r_3.logits)) == argmax_ref)
         argmax_1 = bool(int(np.argmax(r_1.logits)) == argmax_ref)
-        max_rel = max(rel_3, rel_1)
+        max_rel = max(nf_3, nf_1)
         nf_ok = bool(np.isfinite(max_rel) and argmax_3 and argmax_1)
 
         noise_floor = {
-            "rel_3chunk": rel_3,
-            "rel_1by1": rel_1,
+            "rel_3chunk": nf_3,
+            "rel_1by1": nf_1,
             "max_rel": max_rel,
+            "value": max_rel,
+            "unit": "max_abs_diff_over_std",
+            "rel_l2_3chunk": rel_l2_3,
+            "rel_l2_1by1": rel_l2_1,
+            "max_rel_l2": max(rel_l2_3, rel_l2_1),
             "argmax_3chunk": argmax_3,
             "argmax_1by1": argmax_1,
         }
@@ -252,9 +292,13 @@ def doctor(
         )
 
         all_ok = all(bool(c["ok"]) for c in checks)
+        status = "not_checked" if not version_verified else ("pass" if all_ok else "fail")
         return {
             "kind": "doctor",
             "ok": all_ok,
+            "status": status,
+            "quick": bool(quick),
+            "version_verified": version_verified,
             "model": info.to_dict(),
             "gpu": gpu_info(),
             "noise_floor": noise_floor,

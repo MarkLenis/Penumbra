@@ -276,8 +276,41 @@ def _run_kv_transplant(
         noise_floor_defaulted = False
 
     t_rel = float(shifts["transplant"]["rel_diff"])
+    cmp_t_noise = _logit_comparison(modes["transplant"]["logits"], modes["noise"]["logits"], backend)
+    cmp_t_zero = _logit_comparison(modes["transplant"]["logits"], modes["zero"]["logits"], backend)
+    tvn_rel = float(cmp_t_noise["rel_diff"])
+    tvz_rel = float(cmp_t_zero["rel_diff"])
+
     exceeds = bool(np.isfinite(t_rel) and t_rel > eff_floor)
-    verdict = READS if exceeds else NOT_READ_BY_THIS_READER
+    differs_from_noise = bool(np.isfinite(tvn_rel) and tvn_rel > eff_floor)
+    differs_from_zero = bool(np.isfinite(tvz_rel) and tvz_rel > eff_floor)
+    verdict = (
+        READS
+        if (exceeds and differs_from_noise and differs_from_zero)
+        else NOT_READ_BY_THIS_READER
+    )
+
+    denominator = {
+        "n_pairs": 1,
+        "n_text_tokens": len(tok_text),
+        "n_suffix_tokens": len(tok_suffix),
+        "n_vocab": int(clean_logits.size),
+        "n_controls": 2,
+    }
+    transplant_vs_controls = {
+        "noise": {
+            "rel_diff": tvn_rel,
+            "kl": cmp_t_noise["kl_ab"],
+            "top1_changed": cmp_t_noise["top1_changed"],
+            "exceeds_noise_floor": differs_from_noise,
+        },
+        "zero": {
+            "rel_diff": tvz_rel,
+            "kl": cmp_t_zero["kl_ab"],
+            "top1_changed": cmp_t_zero["top1_changed"],
+            "exceeds_noise_floor": differs_from_zero,
+        },
+    }
 
     return {
         "ran": True,
@@ -289,9 +322,14 @@ def _run_kv_transplant(
             for m in ("clean", "transplant", "noise", "zero")
         },
         "shifts": shifts,
+        "transplant_vs_controls": transplant_vs_controls,
         "noise_floor": eff_floor,
         "noise_floor_defaulted": noise_floor_defaulted,
         "transplant_exceeds_noise_floor": exceeds,
+        "transplant_differs_from_noise": differs_from_noise,
+        "transplant_differs_from_zero": differs_from_zero,
+        "denominator": denominator,
+        "ci_note": "single-pair check (n=1 pair; no group CI — use contrast_dataset across >=2 pairs for paired CI)",
         "verdict": verdict,
     }
 
@@ -305,7 +343,7 @@ def contrast(
     suffix: str = "",
     transplant: bool = False,
     points: Sequence[str] = ("resid", "k", "v"),
-    noise_floor: float | None = None,
+    noise_floor: float | Mapping[str, Any] | None = None,
     seed: int = 0,
 ) -> dict[str, Any]:
     """Measure internal representation and logit differences on identical ``text`` in two contexts.
@@ -376,6 +414,15 @@ def contrast(
     if res_a.logits is not None and res_b.logits is not None:
         logits_block = _logit_comparison(res_a.logits, res_b.logits, backend)
 
+    resolved_floor: float | None
+    if isinstance(noise_floor, Mapping):
+        raw_nf = noise_floor.get("max_rel", noise_floor.get("value"))
+        resolved_floor = float(raw_nf) if raw_nf is not None else None
+    elif noise_floor is not None:
+        resolved_floor = float(noise_floor)
+    else:
+        resolved_floor = None
+
     transplant_block: dict[str, Any] | None = None
     if transplant:
         transplant_block = _run_kv_transplant(
@@ -384,7 +431,7 @@ def contrast(
             tok_text,
             tok_b,
             tok_suffix,
-            noise_floor=noise_floor,
+            noise_floor=resolved_floor,
             seed=seed,
             warnings=warnings,
         )
@@ -392,11 +439,17 @@ def contrast(
         t_sh = transplant_block["shifts"]["transplant"]
         n_sh = transplant_block["shifts"]["noise"]
         z_sh = transplant_block["shifts"]["zero"]
+        tvc = transplant_block["transplant_vs_controls"]
+        den = transplant_block["denominator"]
         verdict_detail = (
             f"KV transplant verdict: {verdict} "
-            f"(transplant rel_diff={t_sh['rel_diff']:.4f}, KL={t_sh['kl']:.4f}, "
+            f"(transplant vs clean rel_diff={t_sh['rel_diff']:.4f}, KL={t_sh['kl']:.4f}, "
             f"noise_floor={transplant_block['noise_floor']:.4f}; "
-            f"controls: noise rel_diff={n_sh['rel_diff']:.4f}, zero rel_diff={z_sh['rel_diff']:.4f})."
+            f"controls vs clean: noise rel_diff={n_sh['rel_diff']:.4f}, zero rel_diff={z_sh['rel_diff']:.4f}; "
+            f"transplant vs controls: vs_noise rel_diff={tvc['noise']['rel_diff']:.4f}, "
+            f"vs_zero rel_diff={tvc['zero']['rel_diff']:.4f}; "
+            f"denominator: n={den['n_pairs']} pair, {den['n_text_tokens']} span token(s), "
+            f"{den['n_controls']} controls, no group CI for n=1)."
         )
     else:
         verdict = NOT_CHECKED

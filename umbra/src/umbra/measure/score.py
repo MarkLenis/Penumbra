@@ -1,7 +1,9 @@
-"""Per-record out-of-fold scoring with three-way status (``reads``, ``not_read``, ``not_checked``).
+"""Per-record out-of-fold scoring with prediction labels, confidence margins, and reader-level readability status.
 
 Every scored record in ``score()`` is evaluated by a reader that never saw its group during training.
 Unlabeled records or records whose fold lacked class diversity receive status ``not_checked``.
+Scored records receive ``status: "scored"`` along with ``predicted``, ``prediction_label``, and
+``confidence`` (so predicting class 1 is never conflated with probe readability ``reads``).
 """
 
 from __future__ import annotations
@@ -14,8 +16,17 @@ from ..store.run import Run, _is_missing_label
 from . import readers, stats
 
 READS = "reads"
-NOT_READ = "not_read"
+NOT_READ = "not_read_by_this_reader"
 NOT_CHECKED = "not_checked"
+SCORED = "scored"
+READ_AT = 0.65
+
+
+def _margin_confidence(vec: np.ndarray) -> float:
+    if vec.size >= 2:
+        part = np.sort(vec)
+        return float(part[-1] - part[-2])
+    return float(abs(vec[0])) if vec.size == 1 else 0.0
 
 
 def score_records(
@@ -28,21 +39,28 @@ def score_records(
 ) -> list[dict[str, Any]]:
     """Score every record in ``run`` with an already-fitted binary or multiclass reader."""
     point_name = point or run.primary
+    stats.validate_finite(run.tensor(point_name), point=point_name, layers=layers, run_name=run.manifest.run)
     X = run.X(point=point_name, layers=layers)
     raw = fitted_reader.score(X)
     rows: list[dict[str, Any]] = []
 
     if raw.ndim == 1:
+        classes = list(getattr(fitted_reader, "classes_", (0, 1)))
+        neg_cls = stats.to_json_scalar(classes[0]) if len(classes) >= 2 else 0
+        pos_cls = stats.to_json_scalar(classes[1]) if len(classes) >= 2 else 1
         for r, s_val in zip(run.records, raw.tolist()):
             s = float(s_val)
-            status = READS if s > threshold else NOT_READ
+            is_pos = s > threshold
             rows.append(
                 {
                     "id": r.id,
                     "group": r.group,
                     "pair_id": r.pair_id,
                     "score": round(s, 4),
-                    "status": status,
+                    "predicted": pos_cls if is_pos else neg_cls,
+                    "prediction_label": "positive" if is_pos else "negative",
+                    "confidence": round(abs(s - threshold), 4),
+                    "status": SCORED,
                 }
             )
     else:
@@ -50,18 +68,20 @@ def score_records(
         for r, vec in zip(run.records, raw):
             best_idx = int(np.argmax(vec))
             best_score = float(vec[best_idx])
-            status = READS if best_score > threshold else NOT_READ
+            pred_scalar = stats.to_json_scalar(classes[best_idx])
             rows.append(
                 {
                     "id": r.id,
                     "group": r.group,
                     "pair_id": r.pair_id,
                     "score": round(best_score, 4),
-                    "predicted": stats.to_json_scalar(classes[best_idx]),
+                    "predicted": pred_scalar,
+                    "prediction_label": str(pred_scalar),
+                    "confidence": round(_margin_confidence(vec), 4),
                     "scores": {
                         str(stats.to_json_scalar(c)): round(float(v), 4) for c, v in zip(classes, vec)
                     },
-                    "status": status,
+                    "status": SCORED,
                 }
             )
     return rows
@@ -79,10 +99,11 @@ def score(
     boot: int = 500,
     threshold: float = 0.0,
 ) -> dict[str, Any]:
-    """Compute out-of-fold per-record scores and 3-way statuses without leaking across groups."""
+    """Compute out-of-fold per-record predictions, confidence margins, and reader readability status."""
     point_name = point or run.primary
     if reader not in readers.READERS:
         raise ValueError(f"unknown reader {reader!r}; known: {', '.join(readers.READERS)}")
+    stats.validate_finite(run.tensor(point_name), point=point_name, layers=layers, run_name=run.manifest.run)
 
     labeled_idx: list[int] = []
     labeled_vals: list[Any] = []
@@ -99,6 +120,8 @@ def score(
                 "pair_id": r.pair_id,
                 "label": None,
                 "score": None,
+                "predicted": None,
+                "confidence": None,
                 "status": NOT_CHECKED,
                 "why": f"record missing label {label!r}",
             }
@@ -110,8 +133,15 @@ def score(
             "label": label,
             "point": point_name,
             "task": None,
-            "reader": {"reader": reader, "folds": 0, "threshold": float(threshold), "strength": None},
-            "counts": {READS: 0, NOT_READ: 0, NOT_CHECKED: len(rows)},
+            "reader": {
+                "reader": reader,
+                "folds": 0,
+                "threshold": float(threshold),
+                "status": NOT_CHECKED,
+                "strength": None,
+            },
+            "counts": {SCORED: 0, NOT_CHECKED: len(rows)},
+            "predicted_counts": {},
             "records": rows,
         }
 
@@ -131,6 +161,8 @@ def score(
                 "pair_id": r.pair_id,
                 "label": stats.to_json_scalar(r.labels.get(label)),
                 "score": None,
+                "predicted": None,
+                "confidence": None,
                 "status": NOT_CHECKED,
                 "why": "insufficient labeled groups or classes to fit out-of-fold reader",
             }
@@ -142,8 +174,15 @@ def score(
             "label": label,
             "point": point_name,
             "task": task,
-            "reader": {"reader": reader, "folds": 0, "threshold": float(threshold), "strength": None},
-            "counts": {READS: 0, NOT_READ: 0, NOT_CHECKED: len(rows)},
+            "reader": {
+                "reader": reader,
+                "folds": 0,
+                "threshold": float(threshold),
+                "status": NOT_CHECKED,
+                "strength": None,
+            },
+            "counts": {SCORED: 0, NOT_CHECKED: len(rows)},
+            "predicted_counts": {},
             "records": rows,
         }
 
@@ -155,6 +194,7 @@ def score(
     strength: dict[str, Any] = {
         "auroc": res["auroc"],
         "ci": res["ci"],
+        "ci_method": "oof_group_bootstrap",
         "n_records": res["n_records"],
         "groups": res["groups"],
     }
@@ -162,8 +202,21 @@ def score(
         strength["n_pos"] = res["n_pos"]
         strength["n_neg"] = res["n_neg"]
 
+    a_val = float(res["auroc"])
+    lo_val = float(res["ci"][0]) if res["ci"] else float("nan")
+    if res["n_records"] == 0 or not np.isfinite(a_val):
+        reader_status = NOT_CHECKED
+    elif a_val >= READ_AT and np.isfinite(lo_val) and lo_val > 0.5:
+        reader_status = READS
+    else:
+        reader_status = NOT_READ
+
     idx_to_sub = {orig_i: sub_i for sub_i, orig_i in enumerate(labeled_idx)}
     rows = []
+    predicted_counts: dict[str, int] = {}
+    neg_cls = stats.to_json_scalar(classes[0])
+    pos_cls = stats.to_json_scalar(classes[1])
+
     for orig_i, r in enumerate(run.records):
         if orig_i not in idx_to_sub:
             rows.append(
@@ -173,6 +226,8 @@ def score(
                     "pair_id": r.pair_id,
                     "label": None,
                     "score": None,
+                    "predicted": None,
+                    "confidence": None,
                     "status": NOT_CHECKED,
                     "why": f"record missing label {label!r}",
                 }
@@ -190,11 +245,17 @@ def score(
                         "pair_id": r.pair_id,
                         "label": lbl_val,
                         "score": None,
+                        "predicted": None,
+                        "confidence": None,
                         "status": NOT_CHECKED,
                         "why": "training fold lacked class diversity",
                     }
                 )
             else:
+                is_pos = val > threshold
+                pred_val = pos_cls if is_pos else neg_cls
+                pred_key = str(pred_val)
+                predicted_counts[pred_key] = predicted_counts.get(pred_key, 0) + 1
                 rows.append(
                     {
                         "id": r.id,
@@ -202,7 +263,10 @@ def score(
                         "pair_id": r.pair_id,
                         "label": lbl_val,
                         "score": round(val, 4),
-                        "status": READS if val > threshold else NOT_READ,
+                        "predicted": pred_val,
+                        "prediction_label": "positive" if is_pos else "negative",
+                        "confidence": round(abs(val - threshold), 4),
+                        "status": SCORED,
                     }
                 )
         else:
@@ -215,6 +279,8 @@ def score(
                         "pair_id": r.pair_id,
                         "label": lbl_val,
                         "score": None,
+                        "predicted": None,
+                        "confidence": None,
                         "status": NOT_CHECKED,
                         "why": "training fold lacked class diversity",
                     }
@@ -222,6 +288,9 @@ def score(
             else:
                 best_j = int(np.argmax(vec))
                 best_s = float(vec[best_j])
+                pred_val = stats.to_json_scalar(classes[best_j])
+                pred_key = str(pred_val)
+                predicted_counts[pred_key] = predicted_counts.get(pred_key, 0) + 1
                 rows.append(
                     {
                         "id": r.id,
@@ -229,15 +298,17 @@ def score(
                         "pair_id": r.pair_id,
                         "label": lbl_val,
                         "score": round(best_s, 4),
-                        "predicted": stats.to_json_scalar(classes[best_j]),
+                        "predicted": pred_val,
+                        "prediction_label": pred_key,
+                        "confidence": round(_margin_confidence(vec), 4),
                         "scores": {
                             str(stats.to_json_scalar(c)): round(float(v), 4) for c, v in zip(classes, vec)
                         },
-                        "status": READS if best_s > threshold else NOT_READ,
+                        "status": SCORED,
                     }
                 )
 
-    counts = {k: sum(1 for row in rows if row["status"] == k) for k in (READS, NOT_READ, NOT_CHECKED)}
+    counts = {k: sum(1 for row in rows if row["status"] == k) for k in (SCORED, NOT_CHECKED)}
     return {
         "what": "score",
         "run": run.manifest.run,
@@ -248,8 +319,10 @@ def score(
             "reader": reader,
             "folds": int(len(fold_list)),
             "threshold": float(threshold),
+            "status": reader_status,
             "strength": strength,
         },
         "counts": counts,
+        "predicted_counts": predicted_counts,
         "records": rows,
     }

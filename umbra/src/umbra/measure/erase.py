@@ -46,9 +46,9 @@ def _summary(values: Sequence[float]) -> dict[str, Any]:
 
 
 class MeanErase:
-    """Iterative mean-difference orthogonal projection over up to ``k`` directions."""
+    """Iterative mean-difference orthogonal projection over up to ``k`` directions (or full ``C-1`` multiclass mean subspace)."""
 
-    name = "dom"
+    name = "erase"
 
     def __init__(self, k: int = 1):
         self.k = int(k)
@@ -97,7 +97,7 @@ class MeanErase:
         return self
 
     def fit_labels(self, X: np.ndarray, y: Sequence[Any]) -> "MeanErase":
-        """Fit on ``(X, y)`` for binary or multiclass labels by erasing class-centroid directions."""
+        """Fit on ``(X, y)`` for binary or multiclass labels by erasing the centered class-mean subspace."""
         X_f = np.asarray(X, dtype=np.float64)
         y_int, classes = stats.encode_labels(y)
         if len(classes) == 2:
@@ -108,9 +108,10 @@ class MeanErase:
         W: list[np.ndarray] = []
         if len(classes) >= 2 and self.k > 0:
             centroids = np.vstack([Z[y_int == c].mean(axis=0) for c in range(len(classes))])
-            _, s, Vt = np.linalg.svd(centroids, full_matrices=False)
+            centered = centroids - centroids.mean(axis=0, keepdims=True)
+            _, s, Vt = np.linalg.svd(centered, full_matrices=False)
             if s.size > 0 and s[0] > 1e-9:
-                keep = min(self.k, int(np.sum(s > 1e-4 * s[0])))
+                keep = min(len(classes) - 1, int(np.sum(s > 1e-6 * s[0])))
                 W = [Vt[i] for i in range(keep)]
         self.W = np.array(W, dtype=np.float64).reshape(len(W), X_f.shape[1])
         self.found = len(W)
@@ -328,15 +329,16 @@ def erase_report(
     seed: int = 0,
     boot: int = 500,
 ) -> dict[str, Any]:
-    """Evaluate linear erasure (``leace`` or ``dom``) against a battery of linear and non-linear readers.
+    """Evaluate linear erasure (``leace`` or ``dom``/``mean``/``erase``) against a battery of linear and non-linear readers.
 
     Fits the eraser and every downstream reader strictly inside training groups on every split (zero leakage).
     """
-    if method not in ("leace", "dom"):
-        raise ValueError(f"unknown erasure method {method!r}; expected 'leace' or 'dom'")
+    if method not in ("leace", "dom", "mean", "erase"):
+        raise ValueError(f"unknown erasure method {method!r}; expected 'leace', 'dom', 'mean', or 'erase'")
 
     t0 = time.time()
     point_name = point or run.primary
+    stats.validate_finite(run.tensor(point_name), point=point_name, layers=layers, run_name=run.manifest.run)
     sub, y_raw = run.labeled_subset(label)
     y_int, classes = stats.encode_labels(y_raw)
     n_classes = len(classes)

@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 from .readers.dom import DiffMeans
-from .stats import auroc, boot_auroc, boot_mean, kfold_groups, resolve_binary_labels, to_json_scalar
+from .stats import auroc, boot_auroc, boot_mean, kfold_groups, resolve_binary_labels, to_json_scalar, validate_finite
 from ..store.run import Run, _POINT_PREFERENCE, _is_missing_label
 
 
@@ -460,8 +460,10 @@ def compare(
                 f"(token_match_rate {token_match_rate:.3f})"
             )
 
-    # 3. Validate shared tensor point and shape
+    # 3. Validate shared tensor point, shape, and finiteness
     pt = _pick_common_point(sub_a, sub_b, point)
+    validate_finite(run_a.tensor(pt), point=pt, run_name=run_a.manifest.run or "run_a")
+    validate_finite(run_b.tensor(pt), point=pt, run_name=run_b.manifest.run or "run_b")
     arr_a = sub_a.tensor(pt)
     arr_b = sub_b.tensor(pt)
     if arr_a.ndim < 2 or arr_b.ndim < 2:

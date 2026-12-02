@@ -4,7 +4,7 @@ General v2 commands:
     umbra import arrays.npz --labels labels.csv --group topic --out runs/x
     umbra probe runs/x --label y [--preset quick|standard|thorough]
     umbra score runs/x --label y [--reader diff_means]
-    umbra erase runs/x --label y [--method leace|dom]
+    umbra erase runs/x --label y [--method leace|dom|mean|erase]
     umbra sensitivity runs/x [--text "umbra-sensitivity"]
     umbra compare runs/x_f16 runs/x_q4 [--label y]
     umbra direction runs/x --label y [--export y.cvec.gguf]
@@ -44,10 +44,10 @@ def load(run):
     return MessageSet.load(run)
 
 
-def load_run(run):
+def load_run(run, *, verify_checksums: bool = True):
     from .store import Run
 
-    return Run.load(run)
+    return Run.load(run, verify_checksums=verify_checksums)
 
 
 # ---- v2 general commands -----------------------------------------------------------------
@@ -68,6 +68,7 @@ def cmd_import_arrays(a):
         point_name=a.point,
         run_name=a.name,
         dtype=a.dtype,
+        layer_origin=a.layer_origin,
     )
     out = r.save(a.out)
     print(f"wrote {out}: {len(r)} records, points={r.manifest.points}")
@@ -79,7 +80,7 @@ def cmd_probe(a):
     from .measure.probe import probe
 
     doc = probe(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         a.label,
         point=a.point,
         preset=a.preset,
@@ -97,7 +98,7 @@ def cmd_score(a):
     from .measure.score import score
 
     doc = score(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         a.label,
         point=a.point,
         reader=a.reader,
@@ -106,14 +107,15 @@ def cmd_score(a):
         seed=a.seed,
     )
     write(doc, Path(a.run), f"score_{a.label}", a.out)
-    print("  " + ", ".join(f"{k} {v}" for k, v in doc.get("counts", {}).items()))
+    r_status = (doc.get("reader") or {}).get("status", "")
+    print("  " + ", ".join(f"{k} {v}" for k, v in doc.get("counts", {}).items()) + (f" (reader: {r_status})" if r_status else ""))
 
 
 def cmd_erase(a):
     from .measure.erase import erase_report
 
     doc = erase_report(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         a.label,
         method=a.method,
         k=a.k,
@@ -131,7 +133,7 @@ def cmd_sensitivity(a):
     from .measure.sensitivity import sensitivity
 
     doc = sensitivity(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         point=a.point,
         seed_text=a.text,
         folds=a.folds,
@@ -150,8 +152,8 @@ def cmd_compare(a):
     from .measure.compare import compare
 
     doc = compare(
-        load_run(a.run_a),
-        load_run(a.run_b),
+        load_run(a.run_a, verify_checksums=not a.no_verify),
+        load_run(a.run_b, verify_checksums=not a.no_verify),
         point=a.point,
         label=a.label,
         folds=a.folds,
@@ -168,12 +170,13 @@ def cmd_direction(a):
 
     layers = [int(x) for x in a.layers.split(",")] if a.layers else None
     doc = direction(
-        load_run(a.run),
+        load_run(a.run, verify_checksums=not a.no_verify),
         a.label,
         point=a.point,
         folds=a.folds,
         boot=a.boot,
         seed=a.seed,
+        layer_origin=a.layer_origin,
         export_path=a.export,
         arch=a.arch,
         layers=layers,
@@ -222,7 +225,7 @@ def cmd_doctor(a):
     )
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
-        status = "PASS" if doc.get("ok") else "FAIL"
+        status = str(doc.get("status") or ("pass" if doc.get("ok") else "fail")).upper()
         n_ok = sum(1 for c in doc.get("checks", []) if c.get("ok"))
         print(f"doctor {status}: {n_ok}/{len(doc.get('checks', []))} checks, noise_floor={doc.get('noise_floor')}")
         for c in doc.get("checks", []):
@@ -270,8 +273,8 @@ def cmd_capture(a):
         )
         est = estimate_capture_bytes(len(rows), be.info, points=pts, at=a.at, dtype=a.dtype)
         print(f"capture estimate: {len(rows)} records, points={list(pts)}, at={a.at}, ~{est['total_mib']:.2f} MiB")
-        for w in est.get("warnings", []):
-            print(f"  warning: {w}")
+        if est.get("warning"):
+            print(f"  warning: {est['warning']}")
         if a.dry_run:
             return
         run = capture(
@@ -284,11 +287,15 @@ def cmd_capture(a):
             save_tokens=not a.no_tokens,
             dtype=a.dtype,
             resume=not a.no_resume,
+            overwrite=a.overwrite,
+            allow_untested=a.allow_untested,
         )
     finally:
         if owned:
             be.close()
     print(f"wrote {a.out}: {len(run)} records, points={run.manifest.points}")
+    for w in run.manifest.warnings:
+        print(f"  warning: {w}")
 
 
 def cmd_lens(a):
@@ -355,6 +362,107 @@ def cmd_contrast(a):
         print("  " + str(doc.get("verdict") or "contrast complete"))
 
 
+def _resolve_cli_probe(
+    probe_arg: str,
+    *,
+    probe_label: str | None,
+    probe_point: str | None,
+    probe_layer: int | None,
+    n_layer: int,
+    n_embd: int,
+):
+    import numpy as np
+
+    from .measure.direction import read_cvec_gguf
+    from .measure.readers.dom import DiffMeans
+    from .measure.stats import resolve_binary_labels
+    from .store import Run
+
+    p = Path(probe_arg)
+    if p.is_dir():
+        run = Run.load(p)
+        lbl = probe_label
+        if lbl is None:
+            keys = sorted({k for r in run.records for k in (r.labels or {})})
+            if len(keys) == 1:
+                lbl = keys[0]
+            else:
+                raise ValueError(
+                    f"pass --probe-label for Run {p} (available labels: {keys})"
+                )
+        pt = probe_point or run.primary
+        sub_all, raw_y = run.labeled_subset(lbl)
+        keep, y_bin, _, _ = resolve_binary_labels(raw_y.tolist(), None, None)
+        sub = sub_all if len(keep) == len(sub_all) else sub_all.take(keep)
+        arr = sub.tensor(pt)
+        n = len(sub)
+        if arr.ndim >= 3:
+            avail_layers = int(arr.shape[1])
+            if probe_layer is None:
+                # Pick highest-separation layer by DiffMeans Cohen's d
+                best_l = min(n_layer - 1, avail_layers - 1)
+                best_sep = -1.0
+                for l in range(avail_layers):
+                    xl = np.asarray(arr[:, l].reshape(n, -1), dtype=np.float64)
+                    xp, xn = xl[y_bin == 1], xl[y_bin == 0]
+                    if len(xp) and len(xn):
+                        sep = float(np.linalg.norm(xp.mean(axis=0) - xn.mean(axis=0)))
+                        if sep > best_sep:
+                            best_sep = sep
+                            best_l = l
+                eff_layer = best_l
+            else:
+                eff_layer = int(probe_layer)
+            X_l = np.asarray(arr[:, eff_layer].reshape(n, -1), dtype=np.float64)
+        else:
+            eff_layer = n_layer - 1 if probe_layer is None else int(probe_layer)
+            X_l = np.asarray(arr.reshape(n, -1), dtype=np.float64)
+        if X_l.shape[1] != n_embd:
+            raise ValueError(
+                f"probe Run tensor width {X_l.shape[1]} != model n_embd {n_embd}"
+            )
+        reader = DiffMeans().fit(X_l[y_bin == 1], X_l[y_bin == 0])
+        return reader, eff_layer
+
+    if not p.is_file():
+        raise FileNotFoundError(f"probe source not found: {probe_arg}")
+
+    if p.suffix.lower() == ".npy":
+        vec_arr = np.asarray(np.load(p), dtype=np.float64)
+        if vec_arr.ndim == 1:
+            eff_layer = n_layer - 1 if probe_layer is None else int(probe_layer)
+            w = vec_arr.ravel()
+        elif vec_arr.ndim == 2:
+            eff_layer = (vec_arr.shape[0] - 1) if probe_layer is None else int(probe_layer)
+            w = vec_arr[eff_layer].ravel()
+        else:
+            raise ValueError(f"probe .npy array must be 1D or 2D, got shape {vec_arr.shape}")
+    else:
+        meta, tensors = read_cvec_gguf(p)
+        by_idx: dict[int, np.ndarray] = {}
+        for name, arr in tensors.items():
+            if name.startswith("direction.") and name.split(".", 1)[1].isdigit():
+                by_idx[int(name.split(".", 1)[1])] = np.asarray(arr, dtype=np.float64).ravel()
+        if not by_idx:
+            raise ValueError(f"no direction.<layer> tensors found in {p}")
+        one_based = 0 not in by_idx and int(meta.get("controlvector.layer_count", n_layer)) >= max(by_idx)
+        zero_map = {(k - 1 if one_based else k): v for k, v in by_idx.items()}
+        eff_layer = max(zero_map) if probe_layer is None else int(probe_layer)
+        if eff_layer not in zero_map:
+            raise ValueError(f"probe layer {eff_layer} not found in {p} (available: {sorted(zero_map)})")
+        w = zero_map[eff_layer]
+
+    if w.shape != (n_embd,):
+        raise ValueError(f"probe vector width {w.shape[0]} != model n_embd {n_embd}")
+    w_unit = w / (float(np.linalg.norm(w)) + 1e-12)
+
+    class _LinearVectorProbe:
+        def score(self, X: np.ndarray) -> np.ndarray:
+            return np.asarray(X, dtype=np.float64) @ w_unit
+
+    return _LinearVectorProbe(), eff_layer
+
+
 def cmd_steer(a):
     from .measure.steer import steer
     from .runtime import open_backend
@@ -364,6 +472,17 @@ def cmd_steer(a):
     neutral = _prompts_from_arg(a.neutral) if a.neutral else None
     be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1)
     try:
+        probe_reader = None
+        probe_layer = a.probe_layer
+        if a.probe:
+            probe_reader, probe_layer = _resolve_cli_probe(
+                a.probe,
+                probe_label=a.probe_label,
+                probe_point=a.probe_point,
+                probe_layer=a.probe_layer,
+                n_layer=be.info.n_layer,
+                n_embd=be.info.n_embd,
+            )
         doc = steer(
             be,
             a.cvec,
@@ -374,6 +493,8 @@ def cmd_steer(a):
             temperature=a.temperature,
             layer_start=a.layer_start,
             layer_end=a.layer_end,
+            probe_reader=probe_reader,
+            probe_layer=probe_layer,
             seed=a.seed,
         )
     finally:
@@ -386,8 +507,12 @@ def cmd_steer(a):
             se = row.get("side_effects") or {}
             t_kl = row.get("target_mean_kl")
             n_kl = se.get("mean_kl_from_base")
+            p_shift = row.get("target_mean_probe_shift")
+            t_chg = row.get("target_text_change_rate")
+            probe_txt = f", probe_shift={p_shift:+.4f}" if p_shift is not None else ""
             print(
-                f"  s={row['strength']:g}: target_kl={t_kl if t_kl is not None else float('nan'):.4f}, "
+                f"  s={row['strength']:g}: target_text_chg={t_chg if t_chg is not None else 0.0:.2f}"
+                f"{probe_txt}, target_kl={t_kl if t_kl is not None else float('nan'):.4f}, "
                 f"neutral_kl={n_kl if n_kl is not None else float('nan'):.4f} ({row.get('side_effect_level')})"
             )
 
@@ -631,6 +756,7 @@ def main(argv=None):
     p.add_argument("--point", help="point name to store in run (e.g. resid.last)")
     p.add_argument("--name", help="run name in manifest")
     p.add_argument("--dtype", choices=("float16", "float32"), help="optional dtype cast")
+    p.add_argument("--layer-origin", choices=("l_out", "layer_inp", "hf_hidden_states"), help="layer indexing convention for 3D+ tensors")
     p.add_argument("--out", required=True, help="output run folder")
     p.set_defaults(fn=cmd_import_arrays)
 
@@ -639,15 +765,16 @@ def main(argv=None):
     p.add_argument("--label", required=True, help="label name in records")
     p.add_argument("--point", help="tensor point name (default: primary)")
     p.add_argument("--preset", choices=("quick", "standard", "thorough"), default="standard")
-    p.add_argument("--erase-method", choices=("leace", "dom"), default="leace")
+    p.add_argument("--erase-method", choices=("leace", "dom", "mean", "erase"), default="leace")
     p.add_argument("--folds", type=int)
     p.add_argument("--boot", type=int)
     p.add_argument("--perms", type=int)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out", help="JSON output path (HTML written next to it)")
     p.set_defaults(fn=cmd_probe)
 
-    p = sub.add_parser("score", help="out-of-fold score and 3-way status per record")
+    p = sub.add_parser("score", help="out-of-fold predictions and reader readability status")
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--point")
@@ -655,19 +782,21 @@ def main(argv=None):
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_score)
 
     p = sub.add_parser("erase", help="concept erasure (LEACE or diff-of-means) with residual-leak report")
     p.add_argument("run")
     p.add_argument("--label", required=True)
-    p.add_argument("--method", choices=("leace", "dom"), default="leace")
+    p.add_argument("--method", choices=("leace", "dom", "mean", "erase"), default="leace")
     p.add_argument("--k", type=int, default=1)
     p.add_argument("--point")
     p.add_argument("--reps", type=int, default=6)
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_erase)
 
@@ -678,6 +807,7 @@ def main(argv=None):
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_sensitivity)
 
@@ -689,6 +819,7 @@ def main(argv=None):
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading runs")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_compare)
 
@@ -696,6 +827,7 @@ def main(argv=None):
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--point")
+    p.add_argument("--layer-origin", choices=("l_out", "layer_inp", "hf_hidden_states"), help="layer indexing convention")
     p.add_argument("--export", help="optional path to write GGUF v3 control vector (.cvec.gguf)")
     p.add_argument("--arch", help="architecture metadata for GGUF export (default: from manifest or llama)")
     p.add_argument("--layers", help="comma-separated 0-based layer indices to export (default: all)")
@@ -703,6 +835,7 @@ def main(argv=None):
     p.add_argument("--folds", type=int, default=8)
     p.add_argument("--boot", type=int, default=500)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--no-verify", action="store_true", help="skip SHA-256 checksum verification when loading run")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_direction)
 
@@ -743,6 +876,8 @@ def main(argv=None):
     p.add_argument("--flash-attn", action="store_true")
     p.add_argument("--no-tokens", action="store_true")
     p.add_argument("--no-resume", action="store_true")
+    p.add_argument("--overwrite", action="store_true", help="rebuild run directory even if dataset/settings changed")
+    p.add_argument("--allow-untested", action="store_true", help="allow capture on unverified llama-cpp-python versions")
     p.add_argument("--dry-run", action="store_true", help="print disk estimate and exit")
     p.set_defaults(fn=cmd_capture)
 
@@ -794,6 +929,10 @@ def main(argv=None):
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--layer-start", type=int)
     p.add_argument("--layer-end", type=int)
+    p.add_argument("--probe", help="optional pinned probe (saved Run dir, .cvec.gguf, or .npy vector)")
+    p.add_argument("--probe-label", help="label name when --probe points to a saved Run dir")
+    p.add_argument("--probe-point", help="tensor point when --probe points to a saved Run dir")
+    p.add_argument("--probe-layer", type=int, help="0-based layer index for the pinned probe")
     p.add_argument("--n-ctx", type=int, default=2048)
     p.add_argument("--cpu", action="store_true")
     p.add_argument("--seed", type=int, default=0)

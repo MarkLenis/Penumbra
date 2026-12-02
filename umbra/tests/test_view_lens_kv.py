@@ -81,7 +81,7 @@ def test_logit_lens_chunked_exactness_and_memmap(tmp_path: Path) -> None:
         ref_top5 = np.argsort(-z)[:5]
 
         assert [t["token_id"] for t in c_layer["top"]] == [int(i) for i in ref_top5]
-        for rank, entry in enumerate(c_layer["top"]):
+        for entry in c_layer["top"]:
             tid = entry["token_id"]
             assert np.isclose(entry["logit"], z[tid], rtol=1e-5, atol=1e-5)
             assert np.isclose(entry["prob"], p[tid], rtol=1e-5, atol=1e-6)

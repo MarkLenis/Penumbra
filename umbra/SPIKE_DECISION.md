@@ -28,7 +28,9 @@ pip install "llama-cpp-python==0.3.37" --extra-index-url https://abetlen.github.
 
 ---
 
-## Measured Numbers (RTX 5070 Laptop GPU, 8 GB VRAM)
+## Measured Numbers (Spike ran on RTX 5070 Laptop GPU, 8 GB VRAM)
+
+> **Noise-floor unit (`rel`):** throughout this document, `doctor.py`, `contrast.py`, and `FEASIBILITY.md`, `noise_floor` / `rel` is **`max|Δlogits| / std(logits)`**, where `std(logits)` is computed over finite logit entries of the reference pass (not L2 relative error `||Δ||₂/||ref||₂`).
 
 | Metric | Qwen3-4B (`Q4_K_M`, 36L × 2560) | Llama-3.2-3B-Instruct (`Q4_K_M`, 28L × 3072) |
 |---|---|---|
@@ -62,17 +64,17 @@ Track B (`umbra/runtime/`) **must** follow these six invariants verified against
    - `layer_inp[0]` equals graph node `embd`; `layer_inp[l]` equals `l_out-(l-1)` for `1 <= l < n_layer`.
 
 3. **Graph Node Names & `flash_attn_type` (`runtime/points.py`, `runtime/llama_py.py`):**
-   - `llama_context_params` in `0.3.37` replaces bool `flash_attn` with enum `flash_attn_type`: `-1 = auto`, `0 = disabled`, `1 = enabled`. Handle both fields for 0.3.16–0.3.37 compatibility.
-   - Input embedding graph node name is `"embd"` (not `"inp_embd"`). Residual outputs are `"l_out-0"`..`"l_out-(L-1)"`. Extra hookable nodes available on both Qwen3 and Llama 3: `"ffn_out-L"`, `"kqv_out-L"`, `"attn_norm-L"`, `"Kcur-L"`, `"Vcur-L"`.
+   - `llama-cpp-python==0.3.37` is the verified runtime (pinned in `pyproject.toml [runtime]`; `0.3.16` lacks `llama_set_embeddings_layer_inp` and `llama_set_adapter_cvec` and is flagged `status="not_checked"` by `umbra doctor` / refused by `umbra capture` unless `--allow-untested`). `llama_context_params` in `0.3.37` uses enum `flash_attn_type`: `-1 = auto`, `0 = disabled`, `1 = enabled`.
+   - Input embedding graph node name is `"embd"` (not `"inp_embd"`). Residual outputs are `"l_out-0"`..`"l_out-(L-1)"`. Extra hookable nodes available on both Qwen3 and Llama 3: `"ffn_out-L"`, `"kqv_out-L"`, `"attn_norm-L"`, `"Kcur-L"`, `"Vcur-L"`. Note: `kqv_out` has width `n_head * head_dim_v` (e.g. `4096` on Qwen3-4B where `n_embd = 2560`), not `n_embd`.
    - `ggml_backend_tensor_get`, `ggml_get_name`, `ggml_nbytes`, `ggml_nelements` live in `llama_cpp/lib/ggml-base.dll` (sibling of `llama.dll`).
 
 4. **KV Cache State Blob Format in `0.3.37` (`runtime/kvcells.py`):**
    - `llama_kv_self_update` was removed in `0.3.37`. Guard with `if hasattr(L, "llama_kv_self_update"): L.llama_kv_self_update(ctx)`.
    - Position shifts via `llama_memory_seq_add` apply K-rotation **lazily on the next `llama_decode`** (verified: layer-0 K matches to `rel < 0.0041` after decode, not before).
    - Binary format of `llama_state_seq_get_data` changed in `0.3.37`:
-     - Prepends an 8-byte header `<2I` = `(0xAF1470D8, seq_id)` before `u32 n_stream`.
-     - Inserts 8 bytes `<2I` = `(0, 0)` immediately after `(u32 v_trans, u32 n_layer)`.
-     - `parse_state()` must support both `0.3.16` and `0.3.37` layouts cleanly (with strict total-byte verification). Note: restoring a blob saved from `seq A` into `seq B` updates `seq_id` in the header/cell metadata while keeping K/V tensors and positions identical.
+     - Prepends an 8-byte header `<2I` = `(magic, seq_id)` before `u32 n_stream`, where observed magic values are `0xAF143CD8` and `0xAF1470D8` (e.g. across stream/state variants).
+     - Inserts 8 bytes `<2I` = `(n_rot_k, n_rot_v)` immediately after `(u32 v_trans, u32 n_layer)` (often `(0, 0)` when no RoPE dims are folded/split there, rather than anonymous padding).
+     - `parse_state()` supports both legacy `0.3.16` KV blobs and `0.3.37` layouts cleanly (with strict total-byte verification). Note: restoring a blob saved from `seq A` into `seq B` updates `seq_id` in the header/cell metadata while keeping K/V tensors and positions identical.
 
 5. **Control Vector API (`runtime/cvec.py`):**
    - Use `llama_set_adapter_cvec(ctx, data_ptr, len_floats, n_embd, il_start, il_end)` (`llama_apply_adapter_cvec` is a deprecated alias).

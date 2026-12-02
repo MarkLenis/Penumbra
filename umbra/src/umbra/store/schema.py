@@ -17,6 +17,7 @@ from .. import __version__
 
 FORMAT_V1 = 1
 FORMAT_V2 = 2
+LAYER_INDEX_CONVENTIONS: tuple[str, ...] = ("l_out", "layer_inp", "hf_hidden_states")
 
 
 def utc_now_iso() -> str:
@@ -79,7 +80,10 @@ class RunManifest:
     tensor_dtypes: dict[str, str] = field(default_factory=dict)
     tensor_sha256: dict[str, str] = field(default_factory=dict)
     records_sha256: str = ""
+    tokens_sha256: str = ""
     tables: list[str] = field(default_factory=list)
+    tables_sha256: dict[str, str] = field(default_factory=dict)
+    layer_index_convention: str = ""
     model: dict[str, Any] = field(default_factory=dict)
     runtime: dict[str, Any] = field(default_factory=dict)
     doctor: dict[str, Any] = field(default_factory=dict)

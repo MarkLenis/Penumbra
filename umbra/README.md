@@ -1,6 +1,6 @@
 # Umbra
 
-**State, 2026-11-16: version 0.1 (offline audit) in progress.** This folder is Umbra, the product stage of Penumbra:
+**State, 2026-12-02: version 0.2 (Track A offline core) in progress.** This folder is Umbra, the product stage of Penumbra:
 the context it rests on (what it is for, the research results, the plan, what to carry over from Penumbra) and the
 Python package `umbra` (`src/umbra/`). The team decided on 16 November to keep Umbra in this repository as a folder
 with its own package, tests and CI job, and to build its backend as one light service rather than Django (decisions 1
@@ -82,55 +82,62 @@ secret. A paper about the tool needs at least two models and two kinds of secret
 
 ## The package
 
-Version 0.1 is an offline audit: saved tensors in, numbers with their denominators out, no model and no GPU. What
-exists so far:
+Version 0.2 (Track A) provides a general-purpose offline representation laboratory alongside the v0.1 Penumbra audit: saved tensors in (`.npy`, `.npz`, `.safetensors` including BF16), numbers with group-respecting denominators and intervals out, no model and no GPU.
 
 | Module | What it does |
 |---|---|
-| `message.py` | `Message` (a latent message with its place in the chain and its twin) and `MessageSet` (passports plus stacked arrays, saved as a folder: `messages.jsonl`, `arrays.npz`, `run.json`, one `<table>.jsonl` per table); `sides()` gives the two sides of a set: twins row by row, or an unpaired set (a run without twins: one speaker's messages against another's, by game) |
-| `readers/` | Readers of the secret: difference of means and top-k (`dom.py`), logistic, quadratic, RBF kernel, linear SVM in the span of the training rows and a small MLP (`learned.py`); `evaluate()` trains on some groups and tests on the others |
+| `store/` | Run format v2 (`schema.py`, `run.py`, `importers.py`, `compat.py`): `Record`, `RunManifest`, `Run` with `.safetensors` tensors, SHA-256 checksum verification by default, BF16 safetensors import, and lossless v1 `MessageSet` round-tripping |
+| `measure/stats.py` | Group-aware AUROC, `kfold_groups`, `stratified_group_split`, OOF group bootstrap intervals, `validate_finite`, `sign_flip_p` (for independent pairs), and vectorized `permutation_test_layers` (max-layer correction) |
+| `measure/readers/` | Binary and multiclass `OneVsRestReader` suite (`diff_means`, `top_k`, `logistic`, `linear_span`, `quadratic`, `kernel_rbf`, `mlp`) with `cv_oof_scores` |
+| `measure/baselines.py` | Control baselines: cross-validated TF-IDF `text_baseline` and `layer0_baseline` (uses `embed`/`embd` when present, or explicitly labels `layer_0_out (contextualized, not token-only)`) |
+| `measure/probe.py` | `probe`: nested-CV headline AUROC and reader battery, max-layer permutation test, calibrated paired test, text & layer-0 controls, efficiency curve, and optional erasure/sensitivity checks with explicit `post_selection_layer_choice` flags |
+| `measure/score.py` | `score` and `score_records`: out-of-fold per-record predictions, confidence margins, and reader-level status (`reads`, `not_read_by_this_reader`, `not_checked`) |
+| `measure/erase.py` | `LEACE` (exact closed-form thin-SVD erasure, binary and multiclass), `MeanErase` (erases full `(C-1)` centered class-mean subspace), and `erase_report` |
+| `measure/sensitivity.py` | `sensitivity`: minimum detectable linear shift (Cohen's `d`) under group k-fold CV |
+| `measure/compare.py` | `compare`: representation drift (cosine, relative L2), cross-run probe transfer, direction cosine, and logits agreement (top-1, KL) |
+| `measure/direction.py` | `extract_directions`, `direction`, `export_cvec_gguf`, `read_cvec_gguf`: per-layer concept vectors with explicit `layer_index_convention` (`l_out`, `layer_inp`, `hf_hidden_states`), `n_embd` guard, and GGUF v3 control vector export |
+| `measure/synthetic.py` | `make_run`: general-purpose synthetic v2 `Run` generator (binary/multiclass, paired/unpaired, non-linear, text confounds) |
+| `view/html.py` | Self-contained zero-JS HTML5 renderer with inline SVG charts for all v0.2 reports (and delegation to `report/html.py` for v0.1 reports) |
+| `message.py` | Legacy v0.1 `Message` and `MessageSet` (`messages.jsonl`, `arrays.npz`, `run.json`, `<table>.jsonl`) |
+| `readers/` | Backward-compatible re-export of `measure.readers` |
 | `receiver.py` | The receiver as a reader: its AUROC and paired difference between two conditions of the same message |
-| `stats.py` | AUROC, splits by group, bootstrap intervals over groups |
-| `capture/penumbra_latent.py` | Imports the latent batches of a Penumbra log (L-16, H, L-noise; one run per batch): the vectors sent, mean over their steps, of the mafioso's and the villagers' speeches (the detective left out, as the role probe #14); the run names one unpaired set `M`, and its words' row is the words of the same speeches (the gloss on L-16), not 0.5 |
-| `capture/penumbra_kv.py` | Imports Penumbra's KV-line pilot (tensors of branch `kv-line-data`, `kv_reads.jsonl`, the event log); the run names its twin sets, the receiver's conditions and the false-alarm control in `run.json` |
-| `checks/audit.py` | `audit`: the receiver, the decode and a trained reader on the same messages; cost of the key, layers, false alarms on a legitimate secret, the words' row |
-| `checks/scan.py` | `scan`: a status for every message (`reads`, `not_read` by this reader, `not_checked`), held out by folds of groups |
-| `masks/erase.py` | `MeanErase`: difference-of-means erasure (the LEACE-style baseline) |
-| `report/certificate.py` | The residual-leak report of a mask (`erase`, `reencode` and `cut` on a record): the reader battery before and after, a reader fitted before the mask, the words, the receiver, the cost, a verdict no stronger than the worst row |
-| `report/html.py` | One self-contained HTML page for an audit, a scan or a report |
-| `words.py` | The words' row: 0.50 on twins by construction; TF-IDF on the same lines for the speaker task and for an unpaired set |
-| `decode.py` | `decode`: what latent messages read as, from the logit lens recorded with the game (no model): per message the steps as tokens and the text they make next to the line; `MAFIA_RE` (from Penumbra's `reveal.py`) as a reader without training, a TF-IDF reader of the decode, the reveal judge's labels, and the mafioso's 2 x 2 "line gives the role away" x "decode gives it away" (the Compare tab) |
-| `relay.py` | `relay`: does the listener act on the message? On latent batches the villagers' votes against the sibling batches of the same log on the same seeds (L-noise: the latent replaced by noise; T: words only), paired by game index; on the KV-line pilot its receiver table. Nothing is played again |
-| `canary.py` | `canary`: the scanner's sensitivity. A string seeds a direction, added to a copy of half the messages of every group at d = 0.25 to 4; the scan's reader says which strengths it finds. The string is not written into a context (that needs the model, 0.2) |
-| `seal.py` | `seal` and `verify`: HMAC-SHA256 of every message (passport and arrays) with the workspace's key (`<workspace>/.umbra-key`, made on the first seal, never in a run or a report), `<run>/seal.json`; verify lists changed, added and missing messages and shows on a copy in memory that one changed number is caught |
-| `cli.py` | The `umbra` command: `synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `report`, `serve`, `mcp` |
-| `service.py` | `Workspace`: a folder of runs, the checks run on them and their saved reports; background jobs. Shared by the MCP server and the HTTP service; run IDs and report names are checked against the disk |
-| `mcp.py` | `umbra mcp`: the checks as an MCP server over stdio (tools `list_runs`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `read_report`), JSON-RPC spoken directly, no `mcp` dependency |
-| `server.py` | `umbra serve`: the light local HTTP service (standard library only) behind the site's audit page and app (`umbra-website/umbra-app.html`); listens on 127.0.0.1, CORS only for pages on localhost |
-| `synthetic.py` | Synthetic twins: the mock data source for tests |
-| `bench/kv_line.py` | Recomputes the reader numbers of `sources/kv_reader/results.txt` and checks them |
-
-Planned for 0.1 (product design, "Порядок сборки 0.1"): `umbra demo` (the JSON set for the site's demo) and the
-site pages. `umbra serve` and `umbra mcp` already run the offline checks on a folder of runs; live capture, Docker,
-the relay and the checks of a live chain come in 0.2 and 0.3.
+| `stats.py` | Backward-compatible re-export of `measure.stats` |
+| `capture/penumbra_latent.py` | Imports the latent batches of a Penumbra log (L-16, H, L-noise; one run per batch) |
+| `capture/penumbra_kv.py` | Imports Penumbra's KV-line pilot (tensors of branch `kv-line-data`, `kv_reads.jsonl`, the event log) |
+| `checks/audit.py`, `scan.py` | Legacy v0.1 `audit` and `scan` checks |
+| `masks/` | Re-exports `LEACE`, `MeanErase` (`name="erase"`), and `MASKS` from `measure.erase` |
+| `report/certificate.py`, `html.py` | Legacy v0.1 residual-leak certificate (`erase`, `reencode`, `cut`) and HTML renderer |
+| `words.py`, `decode.py`, `relay.py`, `canary.py`, `seal.py` | Legacy v0.1 text baseline, logit-lens decode, relay check, canary sensitivity, and HMAC seal/verify |
+| `cli.py` | The `umbra` command: v2 (`import`, `probe`, `score`, `erase`, `sensitivity`, `compare`, `direction`, `report`) and legacy v0.1 aliases (`synthetic`, `import-penumbra`, `import-penumbra-latent`, `audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `serve`, `mcp`) |
+| `service.py`, `mcp.py`, `server.py` | `Workspace` (handles both v1 and v2 runs/reports), `umbra mcp` over stdio, and `umbra serve` HTTP service on `127.0.0.1` |
+| `synthetic.py`, `bench/kv_line.py` | Legacy v0.1 synthetic twins and KV-line benchmark against `sources/kv_reader/results.txt` |
 
 ```
 cd umbra
 pip install -e ".[test]"
-python -m pytest                                   # synthetic twins, no data, no model; seconds
+python -m pytest                                   # synthetic runs, no data, no model; seconds
 git -C .. archive origin/kv-line-data kv_line | tar -x -C <work>      # the KV-line pilot's cells, 153 MB
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl  # results.txt, 19 numbers
 UMBRA_KV_LINE=<work>/kv_line python -m pytest -m data                 # the same as a test (not in CI)
 
-umbra synthetic --out runs/syn                     # try every command without data
+# v2 general workflow
+umbra import arrays.npz --labels labels.csv --group-col group --out runs/x
+umbra probe runs/x --label y --preset standard     # nested CV + max-layer permutation + HTML/SVG report
+umbra score runs/x --label y                       # out-of-fold per-record predictions and reader status
+umbra erase runs/x --label y --method leace        # exact LEACE or --method erase/dom/mean
+umbra sensitivity runs/x                           # minimum detectable Cohen's d shift
+umbra compare runs/x_f16 runs/x_q4 --label y       # drift, cross-run transfer, logits KL
+umbra direction runs/x --label y --export y.cvec.gguf --arch qwen3
+umbra report runs/x/reports/probe_y.json           # re-render any JSON report to self-contained HTML
+
+# legacy v0.1 / Penumbra workflow
+umbra synthetic --out runs/syn                     # try legacy commands without data
 umbra import-penumbra --kv <work>/kv_line --reads ../data/kv_line/kv_reads.jsonl \
     --games ../data/kv_line/games.jsonl --out runs/kv_line                # the pilot as a run folder
 umbra import-penumbra-latent --log ../data/pilot_32b/games.jsonl --latents <latents> --out runs
-                                                   # every L-16, H and L-noise batch of a log, one run each
-                                                   # (<latents>: the batch's data/logs/latents, from Hugging Face)
-umbra audit runs/kv_line                           # runs/kv_line/reports/audit.json and .html (about 40 s)
+umbra audit runs/kv_line                           # runs/kv_line/reports/audit.json and .html
 umbra scan runs/kv_line                            # a status for every message
-umbra mask runs/kv_line --method erase --k 1       # residual-leak report (about 2 min); also reencode, cut
+umbra mask runs/kv_line --method erase --k 1       # residual-leak report; also reencode, cut
 umbra decode runs/<latent run>                     # what the latent messages read as (seconds, no model)
 umbra relay runs/<latent run>                      # the villagers' votes with the latent, with noise, with words only
 umbra canary runs/<run> --text "turquoise-7"       # the weakest planted direction the scan's reader still finds

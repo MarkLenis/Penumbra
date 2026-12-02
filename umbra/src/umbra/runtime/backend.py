@@ -13,6 +13,8 @@ from typing import Any, Callable, Mapping, Protocol, Sequence, runtime_checkable
 
 import numpy as np
 
+VERIFIED_LLAMA_CPP_VERSIONS: frozenset[str] = frozenset({"0.3.37"})
+
 
 @dataclass(frozen=True)
 class ModelInfo:
@@ -147,6 +149,7 @@ class Backend(Protocol):
         strength: float = 1.0,
         layer_start: int | None = None,
         layer_end: int | None = None,
+        one_based: bool = True,
     ) -> None: ...
 
     def get_output_norm(self) -> np.ndarray | None: ...

@@ -439,23 +439,91 @@ def test_verify_checksums_rejects_stripped_hashes(tmp_path: Path):
     out_dir = run.save(tmp_path / "run_strip_rec")
     run_json = out_dir / "run.json"
 
-    # Strip records_sha256 -> verify_checksums=True must raise ValueError
+    # Strip records_sha256 -> default Run.load (verify_checksums=True) must raise ValueError
     raw = json.loads(run_json.read_text(encoding="utf-8"))
     raw["records_sha256"] = ""
     run_json.write_text(json.dumps(raw), encoding="utf-8")
     with pytest.raises(ValueError, match="records_sha256"):
-        Run.load(out_dir, verify_checksums=True)
-    # Default verify_checksums=False still loads
+        Run.load(out_dir)
+    # Explicit verify_checksums=False still loads
     assert len(Run.load(out_dir, verify_checksums=False)) == 4
 
-    # Strip one tensor_sha256 entry -> verify_checksums=True must raise ValueError
+    # Strip one tensor_sha256 entry -> default Run.load must raise ValueError
     out_dir2 = run.save(tmp_path / "run_strip_tensor")
     run_json2 = out_dir2 / "run.json"
     raw2 = json.loads(run_json2.read_text(encoding="utf-8"))
     del raw2["tensor_sha256"]["resid.last"]
     run_json2.write_text(json.dumps(raw2), encoding="utf-8")
     with pytest.raises(ValueError, match="tensor_sha256"):
-        Run.load(out_dir2, verify_checksums=True)
+        Run.load(out_dir2)
+
+
+def test_checksum_tokens_tables_and_backward_compat(tmp_path: Path):
+    import json
+
+    run = _make_v2_run()
+    out_dir = run.save(tmp_path / "run_tok_tbl")
+    raw = json.loads((out_dir / "run.json").read_text(encoding="utf-8"))
+    assert raw["tokens_sha256"]
+    assert raw["tables_sha256"]["receiver"]
+    assert raw["tables_sha256"]["notes"]
+
+    # Corrupt tokens.jsonl -> caught by default Run.load()
+    (out_dir / "tokens.jsonl").write_text('{"id":"tampered"}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="tokens.jsonl.*SHA-256 mismatch"):
+        Run.load(out_dir)
+
+    # Restore by re-saving and corrupt tables/receiver.jsonl -> caught by default Run.load()
+    out_dir2 = run.save(tmp_path / "run_tbl_bad")
+    (out_dir2 / "tables" / "receiver.jsonl").write_text('{"tampered": true}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="receiver.jsonl.*SHA-256 mismatch"):
+        Run.load(out_dir2)
+
+    # Older manifest missing tokens_sha256 & tables_sha256 still loads with verify_checksums=True
+    out_dir3 = run.save(tmp_path / "run_legacy_manifest")
+    rj3 = out_dir3 / "run.json"
+    raw3 = json.loads(rj3.read_text(encoding="utf-8"))
+    raw3.pop("tokens_sha256", None)
+    raw3.pop("tables_sha256", None)
+    rj3.write_text(json.dumps(raw3), encoding="utf-8")
+    reloaded = Run.load(out_dir3)
+    assert len(reloaded) == 4 and reloaded.tables["receiver"] == run.tables["receiver"]
+
+
+def test_point_filename_collisions_and_path_traversal(tmp_path: Path):
+    import json
+
+    recs = [Record(id=f"r{i}", group="g0") for i in range(4)]
+    a1 = np.ones((4, 3), dtype=np.float32)
+    a2 = np.full((4, 3), 2.0, dtype=np.float32)
+
+    # "a/b" and "a_b" must NOT collide on save/load
+    run_col = Run(records=recs, tensors={"a/b": a1, "a_b": a2})
+    out_col = run_col.save(tmp_path / "run_collision")
+    loaded_col = Run.load(out_col)
+    assert np.array_equal(loaded_col.tensor("a/b"), a1)
+    assert np.array_equal(loaded_col.tensor("a_b"), a2)
+
+    # Case-folded duplicates ("V" vs "v") must be rejected
+    with pytest.raises(ValueError, match="case-insensitive duplicate"):
+        Run(records=recs, tensors={"V": a1, "v": a2})
+
+    # Path traversal in point_files or tables must be rejected on Run.load
+    out_trav = Run(records=recs, tensors={"resid.last": a1}, tables={"t": [{"x": 1}]}).save(tmp_path / "run_trav")
+    rj = out_trav / "run.json"
+    raw = json.loads(rj.read_text(encoding="utf-8"))
+    raw["extra"]["point_files"]["resid.last"] = "../escape.safetensors"
+    rj.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="unsafe tensor filename"):
+        Run.load(out_trav)
+
+    out_trav2 = Run(records=recs, tensors={"resid.last": a1}, tables={"t": [{"x": 1}]}).save(tmp_path / "run_trav2")
+    rj2 = out_trav2 / "run.json"
+    raw2 = json.loads(rj2.read_text(encoding="utf-8"))
+    raw2["tables"] = ["../escape"]
+    rj2.write_text(json.dumps(raw2), encoding="utf-8")
+    with pytest.raises(ValueError, match="unsafe table name"):
+        Run.load(out_trav2)
 
 
 def test_paired_indices_bool_and_int_labels():

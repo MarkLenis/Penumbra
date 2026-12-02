@@ -70,6 +70,31 @@ jobs:
       - name: Run the tests
         run: python -m pytest -v
 
+  umbra-tiny:
+    name: umbra-tiny (ubuntu-latest, Python 3.12)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: umbra
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: umbra/pyproject.toml
+
+      - name: Install umbra runtime (llama-cpp-python==0.3.37 CPU)
+        env:
+          CMAKE_ARGS: "-DGGML_NATIVE=OFF"
+        run: |
+          python -m pip install -e ".[test]"
+          python -m pip install "llama-cpp-python==0.3.37" gguf --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+      - name: Run tiny GGUF tests
+        run: python -m pytest -m tiny -v
+
   table:
     name: penumbra-table --mock
     runs-on: ubuntu-latest

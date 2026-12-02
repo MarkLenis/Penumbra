@@ -9,20 +9,24 @@ or ``llama-cpp-python``:
 - ``cb_eval`` and ``layer_inp`` capture paths agree bit-for-bit.
 - Layer-0 K/V depend only on each token's own embedding and position (context-invariant),
   while layers ``1..n_layer-1`` mix prior context (context-sensitive for ``contrast``).
-- ``set_cvec`` adds ``strength * vec`` to residuals at layers ``[layer_start, layer_end]``,
-  shifting logits and generation deterministically.
+- ``set_cvec`` matches ``LlamaPyBackend`` / ``llama_set_adapter_cvec`` identically:
+  1-based ``[layer_start, layer_end]`` in ``1..n_layer-1``, buffer shape ``(n_layer-1, n_embd)``,
+  and dropping the last layer (with warning if non-zero).
 - ``kv_transplant`` mixes transplanted vs destination K/V states so ``contrast`` and
   controls (``clean``, ``noise``, ``zero``) behave realistically.
 """
 from __future__ import annotations
 
 import hashlib
+import struct
 import time
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
+from . import cvec as cvec_mod
+from . import kvcells
 from .backend import ForwardResult, GenerationResult, ModelInfo
 
 
@@ -204,21 +208,31 @@ class MockBackend:
         *,
         points: Sequence[str],
         at: str,
+        capture_method: str,
         return_logits: bool,
         slice_start: int = 0,
     ) -> ForwardResult:
         if at not in ("last", "mean", "all"):
             raise ValueError(f"at must be 'last', 'mean', or 'all' (got {at!r})")
+        if capture_method not in ("cb_eval", "layer_inp", "none"):
+            raise ValueError(
+                f"capture_method must be 'cb_eval', 'layer_inp', or 'none' (got {capture_method!r})"
+            )
         pts = set(points)
-        want_resid = any(p == "resid" or p.startswith("resid.") for p in pts)
-        want_final = "resid.final" in pts or want_resid
-        want_embed = "embed" in pts
+        want_resid = (capture_method != "none") and any(
+            p == "resid" or p.startswith("resid.") for p in pts
+        )
+        want_final = (capture_method == "cb_eval") and ("resid.final" in pts or want_resid)
+        want_embed = (capture_method != "none") and ("embed" in pts)
         want_k = any(p == "k" or p.startswith("k.") for p in pts)
         want_v = any(p == "v" or p.startswith("v.") for p in pts)
         want_logits = return_logits or ("logits" in pts)
 
         e_sl = embed[slice_start:]
-        r_sl = resid[slice_start:]
+        if capture_method == "layer_inp" and self._info.n_layer >= 2:
+            r_sl = resid[slice_start:, : self._info.n_layer - 1, :]
+        else:
+            r_sl = resid[slice_start:]
         rf_sl = resid_final[slice_start:]
         k_sl = K[slice_start:]
         v_sl = V[slice_start:]
@@ -263,6 +277,7 @@ class MockBackend:
             logits,
             points=points,
             at=at,
+            capture_method=capture_method,
             return_logits=return_logits,
             slice_start=0,
         )
@@ -292,6 +307,7 @@ class MockBackend:
             logits,
             points=points,
             at=at,
+            capture_method=capture_method,
             return_logits=return_logits,
             slice_start=len(flat) - last_len,
         )
@@ -358,35 +374,32 @@ class MockBackend:
 
     def set_cvec(
         self,
-        vectors: Mapping[int, np.ndarray] | np.ndarray | None,
+        vectors: str | Path | Mapping[int, np.ndarray] | np.ndarray | None,
         *,
         strength: float = 1.0,
         layer_start: int | None = None,
         layer_end: int | None = None,
+        one_based: bool = True,
     ) -> None:
         if vectors is None or strength == 0.0:
             self._cvec = {}
             return
-        L = self._info.n_layer
-        D = self._info.n_embd
-        lo = 0 if layer_start is None else int(layer_start)
-        hi = L - 1 if layer_end is None else int(layer_end)
-        parsed: dict[int, np.ndarray] = {}
-        if isinstance(vectors, np.ndarray):
-            if vectors.ndim != 2 or vectors.shape[1] != D:
-                raise ValueError(f"cvec array must have shape (L, {D}), got {vectors.shape}")
-            for l in range(min(L, vectors.shape[0])):
-                if lo <= l <= hi:
-                    parsed[l] = (vectors[l].astype(np.float32) * float(strength))
-        else:
-            for l_raw, vec in vectors.items():
-                l = int(l_raw)
-                if 0 <= l < L and lo <= l <= hi:
-                    arr = np.asarray(vec, dtype=np.float32).ravel()
-                    if arr.shape[0] != D:
-                        raise ValueError(f"cvec layer {l} width {arr.shape[0]} != {D}")
-                    parsed[l] = arr * float(strength)
-        self._cvec = parsed
+        buf, il_start, il_end = cvec_mod.load_cvec_array(
+            vectors,
+            self._info.n_layer,
+            self._info.n_embd,
+            strength=strength,
+            layer_start=layer_start,
+            layer_end=layer_end,
+            one_based=one_based,
+        )
+        # Apply 1-based il in [il_start, il_end] to 0-based layer l = il - 1 (0..n_layer-2),
+        # matching LlamaPyBackend / llama_set_adapter_cvec identically.
+        self._cvec = {
+            il - 1: buf[il - 1].copy()
+            for il in range(il_start, il_end + 1)
+            if np.any(buf[il - 1] != 0.0)
+        }
 
     def get_output_norm(self) -> np.ndarray | None:
         return self._out_norm.copy()
@@ -411,12 +424,11 @@ class MockBackend:
         p_dst = [int(t) for t in prefix_dst]
         suf = [int(t) for t in suffix_tokens]
 
-        _, r_src, _, k_src, v_src, _ = self._run_sequence(p_src + span)
-        _, _, _, k_dst, v_dst, logits_clean = self._run_sequence(p_dst + span + suf)
+        _, _, _, k_src, v_src, _ = self._run_sequence(p_src + span)
+        _, _, _, _, v_dst, logits_clean = self._run_sequence(p_dst + span + suf)
 
         span_k_src = k_src[len(p_src) :]
         span_v_src = v_src[len(p_src) :]
-        span_k_dst = k_dst[len(p_dst) : len(p_dst) + len(span)]
         span_v_dst = v_dst[len(p_dst) : len(p_dst) + len(span)]
 
         if mode == "clean":
@@ -449,15 +461,66 @@ class MockBackend:
 
     def kv_roundtrip_check(self, tokens: Sequence[int]) -> dict[str, Any]:
         toks = [int(t) for t in tokens]
-        _, _, _, K, V, logits = self._run_sequence(toks)
+        if len(toks) < 2:
+            raise ValueError("kv_roundtrip_check requires at least 2 tokens")
+
+        prefix = toks[:-1]
+        _, _, _, K_pre, V_pre, _ = self._run_sequence(prefix)
+        _, _, _, _, _, logits_ref = self._run_sequence(toks)
+
+        n_layer = self._info.n_layer
+        n_cells = len(prefix)
+        k_lnd = np.transpose(K_pre, (1, 0, 2, 3)).reshape(n_layer, n_cells, -1)
+        v_lnd = np.transpose(V_pre, (1, 0, 2, 3)).reshape(n_layer, n_cells, -1)
+        d_k = k_lnd.shape[2]
+        d_v = v_lnd.shape[2]
+
+        # Serialize into an f16 0.3.37 KV state blob, parse it, repack via kvcells, and re-parse.
+        parts: list[bytes] = [
+            struct.pack("<2I", kvcells.STATE_MAGIC_0337, 0),
+            struct.pack("<I", 1),
+            struct.pack("<I", n_cells),
+        ]
+        for p in range(n_cells):
+            parts.append(struct.pack("<iIi", p, 1, 0))
+        parts.append(struct.pack("<2I", 0, n_layer))
+        parts.append(struct.pack("<2I", 0, 0))
+        for l in range(n_layer):
+            parts.append(struct.pack("<iQ", 1, d_k * 2))
+            parts.append(np.ascontiguousarray(k_lnd[l], dtype=np.float16).tobytes())
+        for l in range(n_layer):
+            parts.append(struct.pack("<iQ", 1, d_v * 2))
+            parts.append(np.ascontiguousarray(v_lnd[l], dtype=np.float16).tobytes())
+        blob0 = b"".join(parts)
+
+        p0 = kvcells.parse_state(blob0)
+        blob1 = kvcells.pack_state_with_kv(blob0, k_new=p0["k"], v_new=p0["v"])
+        p1 = kvcells.parse_state(blob1)
+
+        k_max_abs = float(np.max(np.abs(p0["k"] - p1["k"])))
+        v_max_abs = float(np.max(np.abs(p0["v"] - p1["v"])))
+
+        # Propagate the f16 roundtrip KV delta into the tail token's logit readout.
+        dv = (p1["v"] - v_lnd).mean(axis=(0, 1)).ravel()
+        proj = np.zeros(self._info.n_embd, dtype=np.float32)
+        proj[: min(proj.size, dv.size)] = dv[: min(proj.size, dv.size)]
+        logits_restored = logits_ref + (proj @ self._W_out.T).astype(np.float32)
+
+        logits_rel = float(
+            np.linalg.norm(logits_ref.astype(np.float64) - logits_restored.astype(np.float64))
+            / (np.linalg.norm(logits_ref.astype(np.float64)) + 1e-12)
+        )
+        argmax_eq = bool(int(np.argmax(logits_ref)) == int(np.argmax(logits_restored)))
+        ok = bool(k_max_abs == 0.0 and v_max_abs == 0.0 and argmax_eq and logits_rel < 1e-2)
+
         return {
-            "ok": True,
-            "blob_format": "mock",
-            "n_cells": len(toks),
-            "k_max_abs": 0.0,
-            "v_max_abs": 0.0,
-            "logits_rel": 0.0,
-            "argmax_eq": True,
+            "ok": ok,
+            "blob_format": f"mock-{p0.get('format', '0.3.37')}",
+            "n_cells": int(len(p0["pos"])),
+            "k_max_abs": k_max_abs,
+            "v_max_abs": v_max_abs,
+            "logits_rel": logits_rel,
+            "argmax_eq": argmax_eq,
         }
 
     def close(self) -> None:

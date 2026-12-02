@@ -221,9 +221,10 @@ def _detect_format(blob: bytes) -> tuple[str, int, int | None]:
 def parse_state(blob: bytes) -> dict[str, Any]:
     """Parse ``save()`` bytes from either ``llama-cpp-python 0.3.16`` or ``0.3.37``.
 
-    Auto-detects the ``0.3.37`` 8-byte ``(0xAF1470D8, seq_id)`` prefix and the
-    8-byte ``(pad0, pad1)`` trailer after ``(v_trans, n_layer)``. Performs strict
-    ``off == len(blob)`` verification and raises ``ValueError`` on quantized KV types.
+    Auto-detects the ``0.3.37`` 8-byte ``(magic, seq_id)`` prefix (observed magics
+    ``0xAF143CD8`` / ``0xAF1470D8``) and the 8-byte ``(n_rot_k, n_rot_v)`` fields
+    immediately after ``(v_trans, n_layer)``. Performs strict ``off == len(blob)``
+    verification and raises ``ValueError`` on quantized KV types.
 
     Returns ``{"pos": (n,), "k": (n_layer, n, d_k), "v": (n_layer, n, d_v),
     "v_trans": bool, "k_type": int, "v_type": int, "format": str, "seq_id": int | None}``
@@ -259,7 +260,7 @@ def parse_state(blob: bytes) -> dict[str, Any]:
             off += skip
         v_trans, n_layer = rd("<I"), rd("<I")
         if is_0337:
-            _pad0, _pad1 = rd("<2I")
+            _n_rot_k, _n_rot_v = rd("<2I")
         ks: list[np.ndarray] = []
         vs: list[np.ndarray] = []
         k_type = -1
@@ -360,7 +361,7 @@ def pack_state_with_kv(
 
         v_trans, n_layer = rd("<I"), rd("<I")
         if is_0337:
-            _pad0, _pad1 = rd("<2I")
+            _n_rot_k, _n_rot_v = rd("<2I")
 
         if k_new is not None:
             k_arr = np.asarray(k_new, dtype=np.float32)

@@ -20,6 +20,40 @@ def to_json_scalar(val: Any) -> Any:
     return val.item() if isinstance(val, np.generic) else val
 
 
+def validate_finite(
+    arr: np.ndarray,
+    *,
+    point: str,
+    layers: Sequence[int] | None = None,
+    run_name: str | None = None,
+) -> None:
+    """Raise ``ValueError`` with point/layer context if ``arr`` contains any NaN or Inf values."""
+    checked = np.asarray(arr)
+    if layers is not None and checked.ndim >= 3:
+        orig_layers = [int(l) for l in layers]
+        checked = checked[:, orig_layers]
+    elif checked.ndim >= 3:
+        orig_layers = list(range(int(checked.shape[1])))
+    else:
+        orig_layers = []
+
+    if np.all(np.isfinite(checked)):
+        return
+
+    n_bad = int(checked.size - np.count_nonzero(np.isfinite(checked)))
+    run_ctx = f" in run {run_name!r}" if run_name else ""
+    if checked.ndim >= 3:
+        bad_layers = [
+            orig_l for pos, orig_l in enumerate(orig_layers) if not np.all(np.isfinite(checked[:, pos]))
+        ]
+        raise ValueError(
+            f"tensor point {point!r}{run_ctx} contains {n_bad} non-finite (NaN/Inf) value(s) at layer(s) {bad_layers}"
+        )
+    raise ValueError(
+        f"tensor point {point!r}{run_ctx} contains {n_bad} non-finite (NaN/Inf) value(s)"
+    )
+
+
 def _label_eq(val: Any, target: Any) -> bool:
     v = to_json_scalar(val)
     t = to_json_scalar(target)
@@ -384,10 +418,14 @@ def sign_flip_p(
     seed: int = 0,
     two_sided: bool = True,
 ) -> dict[str, Any]:
-    """Paired group-level sign-flip randomization test on paired score differences.
+    """Paired group-level sign-flip randomization test on independent paired score differences.
 
     All pairs belonging to the same group receive the same random ``+1``/``-1`` sign flip simultaneously,
     preserving within-group dependence.
+
+    Note: assumes group-level score differences are independent/exchangeable under the null. Do NOT apply
+    directly to out-of-fold scores from cross-validated readers (shared fold models induce dependence and
+    inflate false positives); use :func:`permutation_test_layers` with ``paired_indices`` instead.
     """
     diffs = np.asarray(diffs, dtype=np.float64)
     groups = np.asarray(groups)

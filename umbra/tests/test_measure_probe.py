@@ -7,7 +7,7 @@ import json
 import numpy as np
 import pytest
 
-from umbra.measure import baselines, probe, readers, score, sensitivity
+from umbra.measure import baselines, probe, readers, score, sensitivity, stats
 from umbra.measure.synthetic import make_run
 from umbra.store.run import Run
 from umbra.store.schema import Record
@@ -81,15 +81,16 @@ def test_probe_binary_strong_signal_and_null():
     # Must be JSON-serializable
     json.dumps(rep_sig)
 
-    # (b) Binary null signal -> "not_read"
+    # (b) Binary null signal -> "not_read_by_this_reader"
     run_null = make_run(n_groups=16, per_group=4, n_layers=8, width=24, signal=0.0, signal_layers=(), seed=11)
     rep_null = probe.probe(run_null, "target", preset="quick", seed=0)
-    assert rep_null["headline"]["status"] == "not_read"
-    assert "Not read" in rep_null["verdict"]
+    assert rep_null["headline"]["status"] == "not_read_by_this_reader"
+    assert rep_null["headline"]["ci_method"] == "oof_group_bootstrap"
+    assert "Not read by this reader" in rep_null["verdict"]
 
 
 def test_probe_paired_twins():
-    # (c) Paired twins -> paired=True, text.auroc == 0.5, sign_flip_p populated
+    # (c) Paired twins -> paired=True, text.auroc == 0.5, calibrated paired_test populated
     run_pair = make_run(n_groups=14, per_group=4, n_layers=6, width=24, signal=2.8, signal_layers=(3, 4), paired=True, seed=12)
     rep = probe.probe(run_pair, "target", preset="quick", seed=0)
     assert rep["paired"] is True
@@ -98,8 +99,10 @@ def test_probe_paired_twins():
     assert rep["baselines"]["text"]["by_construction"] is True
     assert rep["headline"]["status"] == "reads"
     assert rep["headline"]["paired_share"] > 0.80
-    assert rep["headline"]["sign_flip_p"] is not None
-    assert rep["headline"]["sign_flip_p"]["p_value"] < 0.01
+    assert rep["headline"]["paired_test"] is not None
+    assert rep["headline"]["paired_test"]["method"] == "paired_group_permutation_layers"
+    assert rep["headline"]["paired_p_value"] < 0.01
+    assert "sign_flip_p" not in rep["headline"]
 
 
 def test_probe_multiclass_and_2d():
@@ -157,12 +160,17 @@ def test_probe_thorough_preset_runs_all_sections():
     assert rep["headline"]["status"] == "reads"
     assert rep["efficiency"] is not None and len(rep["efficiency"]) > 0
     assert rep["erase"] is not None and rep["erase"]["what"] == "erase"
+    assert rep["erase"]["post_selection_layer_choice"] is True
     assert rep["sensitivity"] is not None and rep["sensitivity"]["what"] == "sensitivity"
+    assert rep["sensitivity"]["post_selection_layer_choice"] is True
+    assert rep["post_selection_layer_choice"]["erase"] is True
+    assert rep["post_selection_layer_choice"]["sensitivity"] is True
+    assert rep["post_selection_layer_choice"]["battery"] is False
 
 
 def test_score_out_of_fold_and_score_records():
     base_run = make_run(n_groups=12, per_group=4, n_layers=None, width=20, signal=3.0, seed=19)
-    # Add two unlabeled records to verify all three statuses ("reads", "not_read", "not_checked")
+    # Add two unlabeled records to verify "scored" vs "not_checked" (never conflating predicted class 1 with "reads")
     rng = np.random.default_rng(19)
     extra_recs = [
         Record(id="unlabeled:0", group="g_extra", text="neutral pebble river", labels={}),
@@ -175,9 +183,13 @@ def test_score_out_of_fold_and_score_records():
     assert res["what"] == "score"
     assert sum(res["counts"].values()) == len(run)
     assert res["counts"]["not_checked"] == 2
-    assert res["counts"]["reads"] > 0
-    assert res["counts"]["not_read"] > 0
+    assert res["counts"]["scored"] == len(base_run)
+    assert "reads" not in res["counts"]
+    assert res["reader"]["status"] == "reads"
     assert res["reader"]["strength"]["auroc"] > 0.90
+    scored_rows = [r for r in res["records"] if r["status"] == "scored"]
+    assert all(r["predicted"] in (0, 1) and r["confidence"] >= 0.0 for r in scored_rows)
+    assert all(r["prediction_label"] in ("positive", "negative") for r in scored_rows)
 
     # score_records with pre-fitted binary and multiclass readers
     X_l = base_run.X()
@@ -185,16 +197,18 @@ def test_score_out_of_fold_and_score_records():
     rd_bin = readers.DiffMeans().fit(X_l[y_l == 1], X_l[y_l == 0])
     scored = score.score_records(rd_bin, base_run)
     assert len(scored) == len(base_run)
-    assert all(row["status"] in ("reads", "not_read") for row in scored)
+    assert all(row["status"] == "scored" for row in scored)
+    assert all(row["prediction_label"] in ("positive", "negative") and row["confidence"] >= 0.0 for row in scored)
 
     run_mc = make_run(n_groups=10, per_group=6, n_layers=None, width=16, signal=3.0, n_classes=3, seed=20)
     res_mc = score.score(run_mc, "target", reader="diff_means", folds=4, seed=0, boot=100)
     assert res_mc["task"] == "multiclass"
+    assert res_mc["reader"]["status"] == "reads"
     assert res_mc["reader"]["strength"]["auroc"] > 0.85
     ovr = readers.OneVsRestReader("diff_means").fit(run_mc.X(), [r.labels["target"] for r in run_mc])
     scored_mc = score.score_records(ovr, run_mc)
     assert len(scored_mc) == len(run_mc)
-    assert all("predicted" in row and "scores" in row for row in scored_mc)
+    assert all("predicted" in row and "scores" in row and row["status"] == "scored" for row in scored_mc)
 
 
 def test_probe_standard_preset_string_labels_and_layer0_warning():
@@ -235,7 +249,7 @@ def test_probe_nested_cv_eliminates_32_layer_null_post_selection_bias():
     """P0-3 regression: 32-layer pure null paired run must stay near 0.50 under nested CV, not >0.60."""
     nested_aurocs = []
     naive_aurocs = []
-    sfp_sig_pos = 0
+    perm_sig = 0
     for s in range(8):
         run_null = make_run(
             n_groups=16,
@@ -250,17 +264,17 @@ def test_probe_nested_cv_eliminates_32_layer_null_post_selection_bias():
         rep = probe.probe(run_null, "target", preset="quick", folds=5, boot=100, perms=40, seed=s)
         hl = rep["headline"]
         assert hl["nested_cv"] is True
-        assert hl["status"] == "not_read"
+        assert hl["status"] == "not_read_by_this_reader"
         assert any("nested CV" in w for w in rep["warnings"])
         nested_aurocs.append(hl["auroc"])
         naive_aurocs.append(hl["best_layer_auroc"])
-        if hl["sign_flip_p"]["p_value"] < 0.05 and hl["sign_flip_p"]["mean"] > 0:
-            sfp_sig_pos += 1
+        if hl["paired_p_value"] <= 0.05:
+            perm_sig += 1
 
     # Naive best_layer_auroc suffers post-selection inflation (>0.57 on 32 layers), whereas nested CV stays near 0.50
     assert float(np.mean(naive_aurocs)) > 0.57
     assert 0.42 <= float(np.mean(nested_aurocs)) <= 0.56
-    assert sfp_sig_pos <= 2
+    assert perm_sig <= 2
 
     # Strong signal on 32 layers still reads cleanly with nested CV (> 0.90)
     run_sig = make_run(
@@ -273,17 +287,151 @@ def test_probe_nested_cv_eliminates_32_layer_null_post_selection_bias():
         paired=True,
         seed=77,
     )
-    rep_sig = probe.probe(run_sig, "target", preset="quick", folds=5, boot=100, perms=80, seed=0)
+    rep_sig = probe.probe(run_sig, "target", preset="quick", folds=5, boot=100, perms=100, seed=0)
     assert rep_sig["headline"]["nested_cv"] is True
     assert rep_sig["headline"]["auroc"] > 0.90
     assert rep_sig["headline"]["status"] == "reads"
-    assert rep_sig["headline"]["sign_flip_p"]["p_value"] < 0.01
+    assert rep_sig["headline"]["paired_p_value"] < 0.01
 
     # 2D / single-layer run sets nested_cv=False and auroc == best_layer_auroc
     run_1l = make_run(n_groups=12, per_group=4, n_layers=None, width=20, signal=2.5, seed=78)
     rep_1l = probe.probe(run_1l, "target", preset="quick", folds=4, boot=50, perms=40, seed=0)
     assert rep_1l["headline"]["nested_cv"] is False
     assert rep_1l["headline"]["auroc"] == pytest.approx(rep_1l["headline"]["best_layer_auroc"], abs=1e-12)
+
+
+def test_probe_adversarial_36_layer_null_battery_and_paired_calibration():
+    """Adversarial null: 36-layer pure noise must NOT inflate reader battery or paired p-values."""
+    battery_fp = 0
+    paired_fp = 0
+    battery_aurocs: dict[str, list[float]] = {"diff_means": [], "logistic": [], "kernel_rbf": []}
+    n_seeds = 8
+    for s in range(n_seeds):
+        run_null = make_run(
+            n_groups=12,
+            per_group=4,
+            n_layers=36,
+            width=24,
+            signal=0.0,
+            signal_layers=(),
+            paired=True,
+            seed=500 + s,
+        )
+        rep = probe.probe(run_null, "target", preset="quick", folds=4, boot=80, perms=40, seed=s)
+        assert rep["headline"]["status"] == "not_read_by_this_reader"
+        if rep["headline"]["paired_p_value"] <= 0.05:
+            paired_fp += 1
+        any_row_fp = False
+        for row in rep["battery"]:
+            assert row["nested_cv"] is True
+            battery_aurocs[row["reader"]].append(row["auroc"])
+            if row["auroc"] >= 0.65 and row["ci"][0] > 0.50:
+                any_row_fp = True
+        if any_row_fp:
+            battery_fp += 1
+
+    # Previously 60-71% of 36-layer null runs triggered battery >= 0.65 & CI lo > 0.5; nested CV keeps it near chance
+    for rd_name, vals in battery_aurocs.items():
+        assert 0.40 <= float(np.mean(vals)) <= 0.58, f"{rd_name} inflated: {vals}"
+    assert battery_fp <= 1
+    assert paired_fp <= 1
+
+
+def test_probe_adversarial_signal_only_in_group_confound():
+    """Adversarial group confound: pure groups with unique group offsets and no shared direction stay at chance."""
+    aurocs = []
+    for s in range(4):
+        rng = np.random.default_rng(910 + s)
+        n_groups, per_group, n_layers, width = 24, 4, 4, 16
+        recs = []
+        vecs = []
+        for gi in range(n_groups):
+            cls = gi % 2
+            # Huge group-specific offset (unrelated across groups -> leaky record CV would memorize, group CV stays near chance)
+            group_sig = 10.0 * rng.normal(size=(n_layers, width))
+            for ri in range(per_group):
+                recs.append(
+                    Record(
+                        id=f"grp_{gi}_{ri}",
+                        group=f"g{gi:02d}",
+                        text="neutral pebble canyon",
+                        labels={"target": cls},
+                    )
+                )
+                vecs.append(group_sig + 0.5 * rng.normal(size=(n_layers, width)))
+        run = Run(records=recs, tensors={"resid.last": np.stack(vecs, axis=0).astype(np.float32)})
+        rep = probe.probe(run, "target", preset="quick", folds=4, boot=60, perms=30, seed=s)
+        assert rep["headline"]["status"] == "not_read_by_this_reader"
+        aurocs.append(rep["headline"]["auroc"])
+    assert 0.35 <= float(np.mean(aurocs)) <= 0.62
+
+    # Demonstrate that without group boundaries (one group per record), non-linear reader memorizes groups (>0.90)
+    rng_leak = np.random.default_rng(910)
+    recs_leak = []
+    vecs_leak = []
+    for gi in range(24):
+        cls = gi % 2
+        group_sig = 10.0 * rng_leak.normal(size=(16,))
+        for ri in range(4):
+            rid = f"leak_{gi}_{ri}"
+            recs_leak.append(Record(id=rid, group=rid, text="neutral pebble canyon", labels={"target": cls}))
+            vecs_leak.append(group_sig + 0.3 * rng_leak.normal(size=(16,)))
+    run_leak = Run(records=recs_leak, tensors={"resid.last": np.stack(vecs_leak, axis=0).astype(np.float32)})
+    fold_list = stats.kfold_groups(run_leak.groups(), 4, np.random.default_rng(0))
+    y_leak = np.array([r.labels["target"] for r in run_leak], dtype=np.int64)
+    res_leak, _ = readers.cv_oof_scores("kernel_rbf", run_leak.X(), y_leak, run_leak.groups(), 2, fold_list, boot=40, seed=0)
+    assert res_leak["auroc"] > 0.90
+
+
+def test_layer0_baseline_embed_vs_contextualized_l_out():
+    run = make_run(n_groups=12, per_group=4, n_layers=4, width=16, signal=2.5, signal_layers=(2,), seed=33)
+    # Without embed point: layer 0 is l_out-0 (contextualized, not token-only)
+    l0_out = baselines.layer0_baseline(run, "target", folds=4, seed=0, boot=60)
+    assert l0_out["available"] is True
+    assert l0_out["token_only"] is False
+    assert l0_out["contextualized"] is True
+    assert l0_out["kind"] == "layer_0_out (contextualized, not token-only)"
+
+    # With explicit embed point: uses embed (token-only)
+    rng = np.random.default_rng(34)
+    emb = rng.normal(size=(len(run), 16)).astype(np.float32)
+    run_with_emb = Run(
+        records=run.records,
+        tensors={"resid.last": run.tensor("resid.last"), "embed": emb},
+        manifest=run.manifest,
+    )
+    l0_emb = baselines.layer0_baseline(run_with_emb, "target", folds=4, seed=0, boot=60)
+    assert l0_emb["available"] is True
+    assert l0_emb["token_only"] is True
+    assert l0_emb["contextualized"] is False
+    assert l0_emb["source"] == "embed"
+
+
+def test_nan_inf_rejected_across_measure_functions():
+    from umbra.measure import compare, direction, erase
+
+    run = make_run(n_groups=8, per_group=4, n_layers=3, width=12, signal=2.0, signal_layers=(1,), seed=44)
+    run_clean = make_run(n_groups=8, per_group=4, n_layers=3, width=12, signal=2.0, signal_layers=(1,), seed=45)
+    for bad_val in (np.nan, np.inf):
+        bad_run = Run(
+            records=run.records,
+            tensors={"resid.last": run.tensor("resid.last").copy()},
+            manifest=run.manifest,
+        )
+        bad_run.tensors["resid.last"][0, 2, 0] = bad_val
+
+        with pytest.raises(ValueError, match="resid.last.*layer\\(s\\) \\[2\\]"):
+            probe.probe(bad_run, "target", preset="quick")
+        with pytest.raises(ValueError, match="resid.last.*layer\\(s\\) \\[2\\]"):
+            erase.erase_report(bad_run, "target", reps=2)
+        with pytest.raises(ValueError, match="resid.last.*layer\\(s\\) \\[2\\]"):
+            score.score(bad_run, "target")
+        with pytest.raises(ValueError, match="resid.last.*layer\\(s\\) \\[2\\]"):
+            direction.direction(bad_run, "target")
+        with pytest.raises(ValueError, match="resid.last.*layer\\(s\\) \\[2\\]"):
+            compare.compare(bad_run, run_clean)
+        with pytest.raises(ValueError, match="resid.last.*layer\\(s\\) \\[2\\]"):
+            sensitivity.sensitivity(bad_run)
 
 
 def test_probe_partial_pairs_does_not_short_circuit_text_baseline():

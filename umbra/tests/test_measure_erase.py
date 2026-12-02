@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from umbra.measure import erase, readers, stats
+from umbra.measure import erase
 from umbra.measure.synthetic import make_run
 
 
@@ -136,25 +136,26 @@ def test_leace_leaves_nonlinear_signal_readable_by_rbf_and_quadratic():
 def test_mean_erase_dom_report_and_neutral_passport():
     me = erase.MeanErase(k=1)
     pp = me.passport()
-    assert pp["mask"] == "dom"
+    assert pp["mask"] == "erase"
     assert "secret" not in pp["guarantee"].lower()
     assert "mafia" not in pp["guarantee"].lower()
 
     run = make_run(n_groups=16, per_group=4, n_layers=6, width=20, signal=3.0, signal_layers=(3, 4), seed=5)
-    rep = erase.erase_report(
-        run,
-        "target",
-        method="dom",
-        layers=[3],
-        battery=("diff_means", "logistic"),
-        reps=4,
-        seed=0,
-        boot=100,
-    )
-    assert rep["mask"]["mask"] == "dom"
-    assert rep["before"]["diff_means"]["auroc"] > 0.85
-    assert rep["after"]["diff_means"]["auroc"] < 0.62
-    assert rep["cost"]["seconds_per_record"] >= 0.0
+    for m_alias in ("dom", "mean", "erase"):
+        rep = erase.erase_report(
+            run,
+            "target",
+            method=m_alias,
+            layers=[3],
+            battery=("diff_means", "logistic"),
+            reps=4,
+            seed=0,
+            boot=100,
+        )
+        assert rep["mask"]["mask"] == "erase"
+        assert rep["before"]["diff_means"]["auroc"] > 0.85
+        assert rep["after"]["diff_means"]["auroc"] < 0.62
+        assert rep["cost"]["seconds_per_record"] >= 0.0
 
 
 def test_leace_idempotence_and_combined_linear_plus_nonlinear():
@@ -258,4 +259,34 @@ def test_erase_multiclass_skips_incomplete_training_splits():
     assert rep["task"] == "multiclass"
     assert rep["before"]["diff_means"]["splits"] > 0
     assert rep["after"]["diff_means"]["auroc"] < 0.70
+
+
+def test_mean_erase_multiclass_equalizes_all_class_means():
+    rng = np.random.default_rng(707)
+    # Imbalanced 4-class dataset: class counts 30, 20, 15, 10
+    counts = [30, 20, 15, 10]
+    d = 24
+    y = np.concatenate([np.full(c, i, dtype=np.int64) for i, c in enumerate(counts)])
+    X = rng.normal(size=(len(y), d))
+    dirs = rng.normal(size=(4, d))
+    for i in range(4):
+        X[y == i] += 3.0 * dirs[i]
+
+    # Default k=1 must erase the full (C - 1) = 3-dimensional centered class-mean subspace
+    me = erase.MeanErase(k=1).fit_labels(X, y)
+    assert me.found == 3
+    Xe = me.transform(X).astype(np.float64)
+    class_means = np.vstack([Xe[y == i].mean(axis=0) for i in range(4)])
+    max_diff = float(np.max(np.abs(class_means - class_means.mean(axis=0, keepdims=True))))
+    assert max_diff < 1e-5
+
+    # Multiclass erase_report with MeanErase drops diff_means to chance
+    run_mc = make_run(n_groups=16, per_group=6, n_layers=None, width=20, signal=3.2, n_classes=3, seed=8)
+    rep = erase.erase_report(
+        run_mc, "target", method="dom", k=1, battery=("diff_means", "logistic"), reps=4, seed=0, boot=80
+    )
+    assert rep["before"]["diff_means"]["auroc"] > 0.90
+    assert rep["after"]["diff_means"]["auroc"] < 0.62
+    assert rep["mask"]["directions_found"] == 2
+
 
