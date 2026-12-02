@@ -79,15 +79,23 @@ def test_steer_dict_baseline_monotonicity_and_side_effects() -> None:
     assert '"kind": "steer"' in dumped
 
 
-@pytest.mark.parametrize("one_based", [True, False])
-def test_steer_from_cvec_gguf_matches_dict(tmp_path: Path, one_based: bool) -> None:
+def test_steer_from_cvec_gguf_matches_dict(tmp_path: Path) -> None:
     backend = MockBackend(n_layer=4, n_embd=32, seed=7)
     dirs = _make_unit_directions(backend.info.n_layer, backend.info.n_embd, seed=21)
+    # 0-based export with layer 0 (direction.0) is rejected by llama.cpp contract.
+    with pytest.raises(ValueError, match="direction\\.0"):
+        export_cvec_gguf(
+            dirs,
+            tmp_path / "concept_0b.cvec.gguf",
+            arch=backend.info.arch,
+            one_based=False,
+        )
+
     cvec_path = export_cvec_gguf(
         dirs,
-        tmp_path / f"concept_{'1b' if one_based else '0b'}.cvec.gguf",
+        tmp_path / "concept_1b.cvec.gguf",
         arch=backend.info.arch,
-        one_based=one_based,
+        one_based=True,
     )
 
     prompts = ["Hello world from umbra"]
@@ -98,7 +106,7 @@ def test_steer_from_cvec_gguf_matches_dict(tmp_path: Path, one_based: bool) -> N
     rep_gguf = steer(backend, cvec_path, prompts, neutral_prompts=neutral, strengths=strengths, max_tokens=6)
 
     assert rep_gguf["cvec"]["source"] == "gguf"
-    assert rep_gguf["cvec"]["one_based"] is one_based
+    assert rep_gguf["cvec"]["one_based"] is True
     assert rep_gguf["cvec"]["layers"] == [0, 1, 2, 3]
 
     for rd, rg in zip(rep_dict["by_strength"], rep_gguf["by_strength"]):

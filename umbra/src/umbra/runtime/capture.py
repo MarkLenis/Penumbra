@@ -830,12 +830,12 @@ def capture(
             stacked_tensors[k] = np.ascontiguousarray(np.stack(per_key_arrays[k], axis=0))
 
     n_model_layers = int(backend.info.n_layer)
+    # Both capture methods place l_out-0 at resid index 0 (layer_inp shifts lid=l+1 and omits the final layer).
+    layer_origin = "l_out"
     if capture_method == "cb_eval":
-        layer_origin = "l_out"
         n_captured_layers = n_model_layers
         layer_note = f"L={n_model_layers} (l_out-0..l_out-{max(0, n_model_layers - 1)})"
     else:
-        layer_origin = "layer_inp"
         n_captured_layers = max(0, n_model_layers - 1) if n_model_layers >= 2 else n_model_layers
         layer_note = (
             f"L-1={n_captured_layers} (layer_inp[1..{max(0, n_model_layers - 1)}] == "
@@ -851,6 +851,7 @@ def capture(
         format=FORMAT_V2,
         run=out_path.name,
         source="capture",
+        layer_index_convention=layer_origin,
         model=backend.info.to_dict(),
         runtime={
             "backend": backend.info.backend_name,
