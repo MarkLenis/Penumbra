@@ -12,6 +12,7 @@ requires-python = ">=3.10"
 dependencies = ["numpy", "scikit-learn", "safetensors"]
 
 [project.optional-dependencies]
+runtime = ["llama-cpp-python", "gguf", "jinja2"]
 test = ["pytest"]
 
 [project.scripts]
@@ -24,7 +25,9 @@ where = ["src"]
 testpaths = ["tests"]
 # The regression against the KV-line pilot needs its tensors (branch kv-line-data, 153 MB): run with -m data and
 # UMBRA_KV_LINE=<folder with tensors/>. Not run in CI.
-addopts = ["-m", "not data"]
+addopts = ["-m", "not data and not gpu"]
 markers = [
     "data: needs the saved cells of Penumbra's KV-line pilot (UMBRA_KV_LINE); not run in CI",
+    "tiny: runs llama-cpp-python on tiny random-weights Qwen3 and Llama 3 GGUFs on CPU",
+    "gpu: runs on real GGUF models on GPU (RTX 5070 / Colab); not run in CPU CI",
 ]

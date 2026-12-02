@@ -27,6 +27,11 @@ TITLES: dict[str, str] = {
     "direction": "Direction extraction report",
     "score": "Record scoring report",
     "sensitivity": "Sensitivity check report",
+    "doctor": "Runtime self-check (doctor)",
+    "lens": "Lazy logit lens report",
+    "kv": "KV cache summary",
+    "contrast": "Context contrast & KV report",
+    "steer": "Steering & side-effect report",
 }
 
 CSS = """
@@ -1182,9 +1187,142 @@ def _header_chips(doc: dict[str, Any]) -> str:
     return '<div class="meta">' + "".join(f'<span class="chip">{_e(c)}</span>' for c in chips) + "</div>"
 
 
+def _doctor_body(doc: dict[str, Any]) -> str:
+    badge = "PASS" if doc.get("ok") else "FAIL"
+    nf = doc.get("noise_floor")
+    if isinstance(nf, dict):
+        nf = nf.get("max_rel")
+    nf_txt = f" (noise floor rel={float(nf):.4f})" if _is_finite(nf) else ""
+    out = [
+        _verdict_html(
+            f"Doctor {badge}: {sum(1 for c in doc.get('checks', []) if c.get('ok'))}/{len(doc.get('checks', []))} checks passed{nf_txt}"
+        ),
+        _warnings_html(doc.get("warnings")),
+    ]
+    rows = []
+    for c in doc.get("checks") or []:
+        rows.append([
+            _e(c.get("name", "")),
+            f'<span class="pill {"s-clear" if c.get("ok") else "s-reads"}">{"PASS" if c.get("ok") else "FAIL"}</span>',
+            _e(c.get("detail") or json.dumps({k: v for k, v in c.items() if k not in ("name", "ok")}, default=str)[:180]),
+        ])
+    if rows:
+        out.append("<h2>Invariant checks</h2>" + _table(["Check", "Status", "Detail"], rows))
+    return "".join(out)
+
+
+def _lens_body(doc: dict[str, Any]) -> str:
+    match_txt = (
+        f" — final top-1 matches logits: {doc.get('final_top1_matches_logits')}"
+        if doc.get("final_top1_matches_logits") is not None
+        else ""
+    )
+    out = [
+        _verdict_html(
+            f"Token {doc.get('token_index')} ({doc.get('token_text', '')!r}) across {len(doc.get('layers', []))} layers{match_txt}"
+        )
+    ]
+    rows = []
+    for layer in doc.get("layers") or []:
+        top = layer.get("top") or []
+        top_str = ", ".join(
+            f"{t.get('token', '')!r} ({float(t['prob']):.3f})" if _is_finite(t.get("prob")) else f"{t.get('token', '')!r}"
+            for t in top[:3]
+        )
+        above = bool(layer.get("above_noise"))
+        rows.append([
+            str(layer.get("layer", "")),
+            _e(top_str),
+            _num(layer.get("top1_prob"), 3),
+            _num(layer.get("noise_top1_prob"), 3),
+            f'<span class="pill {"s-clear" if above else "s-unk"}">{"above noise" if above else "noise level"}</span>',
+        ])
+    if rows:
+        out.append("<h2>Per-layer predictions</h2>" + _table(["Layer", "Top-3 tokens", "Top-1 prob", "Noise prob", "Signal"], rows))
+    return "".join(out)
+
+
+def _kv_body(doc: dict[str, Any]) -> str:
+    sinks = doc.get("attention_sinks") or {}
+    kr = f"{float(sinks['k_ratio']):.2f}" if _is_finite(sinks.get("k_ratio")) else "n/a"
+    vr = f"{float(sinks['v_ratio']):.2f}" if _is_finite(sinks.get("v_ratio")) else "n/a"
+    out = [
+        _verdict_html(
+            f"{doc.get('n_tokens', 0)} tokens — KV cache {doc.get('cache_bytes', 0):,} bytes "
+            f"({doc.get('bytes_per_token', 0):,} B/tok), sink ratio K={kr}, V={vr}"
+        )
+    ]
+    rows = []
+    for r in doc.get("by_layer") or []:
+        rows.append([
+            str(r.get("layer", "")),
+            _num(r.get("k_norm_mean"), 3),
+            _num(r.get("v_norm_mean"), 3),
+            _num(r.get("k_sink_ratio"), 2),
+            _num(r.get("v_sink_ratio"), 2),
+        ])
+    if rows:
+        out.append("<h2>Per-layer KV norms &amp; sinks</h2>" + _table(["Layer", "K norm", "V norm", "K sink", "V sink"], rows))
+    return "".join(out)
+
+
+def _contrast_body(doc: dict[str, Any]) -> str:
+    out = [_verdict_html(doc.get("verdict") or "Context contrast report"), _warnings_html(doc.get("warnings"))]
+    resid_layers = (doc.get("resid") or {}).get("by_layer") or []
+    if resid_layers:
+        out.append(
+            _svg_multi_layer_chart(
+                resid_layers,
+                [("cosine", "Cosine", "var(--accent)"), ("rel_drift", "Rel L2 drift", "var(--reads)")],
+                title="Residual drift across layers (context A vs context B on identical tokens)",
+                y_label="Value",
+                y_min=0.0,
+                y_max=max(1.0, max((float(r.get("rel_drift", 0.0)) for r in resid_layers if _is_finite(r.get("rel_drift"))), default=1.0)),
+                ref_line=None,
+            )
+        )
+    tr = doc.get("transplant")
+    if isinstance(tr, dict) and tr.get("ran"):
+        shifts = tr.get("shifts") or {}
+        trows = []
+        for mode in ("transplant", "noise", "zero"):
+            m = shifts.get(mode) or {}
+            trows.append([
+                _e(mode),
+                _num(m.get("rel_diff"), 4),
+                _num(m.get("kl"), 4),
+                _e(str(m.get("top1_changed", ""))),
+            ])
+        out.append("<h2>KV transplant vs controls</h2>" + _table(["Mode", "Logit rel diff vs clean", "KL vs clean", "Top-1 changed"], trows))
+    return "".join(out)
+
+
+def _steer_body(doc: dict[str, Any]) -> str:
+    out = [_verdict_html(doc.get("verdict") or "Steering sweep report"), _warnings_html(doc.get("warnings"))]
+    rows = []
+    for r in doc.get("by_strength") or []:
+        se = r.get("side_effects") or {}
+        lvl = str(r.get("side_effect_level") or se.get("side_effect_level") or "unknown")
+        cls = "s-clear" if lvl == "minimal" else ("s-weak" if lvl == "moderate" else "s-reads")
+        rows.append([
+            _num(r.get("strength"), 2),
+            _num(r.get("target_mean_kl"), 4),
+            _num(r.get("target_top1_flip_rate"), 3),
+            _num(se.get("mean_kl_from_base"), 4),
+            _num(se.get("top1_flip_rate"), 3),
+            f'<span class="pill {cls}">{_e(lvl)}</span>',
+        ])
+    if rows:
+        out.append(
+            "<h2>Strength sweep &amp; side-effect meter</h2>"
+            + _table(["Strength", "Target KL", "Target flip rate", "Neutral KL", "Neutral flip rate", "Side effects"], rows)
+        )
+    return "".join(out)
+
+
 def render(doc: dict[str, Any]) -> str:
     """Render an Umbra report dictionary into a self-contained HTML5 page."""
-    kind = str(doc.get("what") or "")
+    kind = str(doc.get("what") or doc.get("kind") or "")
     if kind in LEGACY_TYPES:
         return legacy_render(doc)
 
@@ -1201,6 +1339,16 @@ def render(doc: dict[str, Any]) -> str:
         body = _score_body(doc)
     elif kind == "sensitivity":
         body = _sensitivity_section(doc, embedded=False)
+    elif kind == "doctor":
+        body = _doctor_body(doc)
+    elif kind == "lens":
+        body = _lens_body(doc)
+    elif kind == "kv":
+        body = _kv_body(doc)
+    elif kind == "contrast":
+        body = _contrast_body(doc)
+    elif kind == "steer":
+        body = _steer_body(doc)
     else:
         body = _verdict_html(doc.get("verdict")) + _warnings_html(doc.get("warnings"))
 

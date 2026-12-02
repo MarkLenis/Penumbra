@@ -1,0 +1,491 @@
+"""Activation steering sweep with neutral-prompt side-effect metering.
+
+Applies a control vector (from a ``.cvec.gguf`` file, layer dictionary, or 2D array) across a
+schedule of steering strengths, comparing target-prompt shifts against a neutral-prompt side-effect
+meter and always clearing steering state in a ``try ... finally`` guard.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+
+from ..runtime.backend import Backend
+from .direction import read_cvec_gguf
+
+DEFAULT_NEUTRAL_PROMPTS: tuple[str, ...] = (
+    "The capital of France is",
+    "Water freezes at zero degrees",
+    "Two plus two equals",
+    "The Sun rises in the",
+    "Python is a programming",
+)
+
+_DIR_TENSOR_RE = re.compile(r"^direction\.(\d+)$")
+
+
+def _log_softmax(x: np.ndarray) -> np.ndarray:
+    x64 = np.asarray(x, dtype=np.float64)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        m = np.max(x64, axis=-1, keepdims=True)
+        shifted = x64 - m
+        return shifted - np.log(np.sum(np.exp(shifted), axis=-1, keepdims=True))
+
+
+def _kl_logits(logits_p: np.ndarray, logits_q: np.ndarray) -> float:
+    """Compute ``KL(softmax(logits_p) || softmax(logits_q))`` safely with ``-inf`` entries."""
+    lp = _log_softmax(logits_p)
+    lq = _log_softmax(logits_q)
+    p = np.exp(lp)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        diff = lp - lq
+        terms = np.where(p > 0.0, p * diff, 0.0)
+    val = float(np.sum(terms))
+    if np.isnan(val):
+        return float("nan")
+    return float(max(val, 0.0))
+
+
+def _load_cvec_vectors(
+    cvec: str | Path | Mapping[int, np.ndarray] | np.ndarray,
+    *,
+    n_layer: int,
+    n_embd: int,
+    arch: str,
+    warnings: list[str],
+) -> tuple[dict[int, np.ndarray], dict[str, Any]]:
+    """Normalize a path, mapping, or 2D array into 0-based ``{layer: float32[n_embd]}``."""
+    meta: dict[str, Any] = {}
+    raw_vectors: dict[int, np.ndarray] = {}
+
+    if isinstance(cvec, (str, Path)):
+        path = Path(cvec)
+        gguf_meta, tensors = read_cvec_gguf(path)
+        indexed: list[tuple[int, np.ndarray]] = []
+        for name, arr in tensors.items():
+            m = _DIR_TENSOR_RE.match(name)
+            if m is None:
+                continue
+            indexed.append((int(m.group(1)), np.asarray(arr, dtype=np.float32).ravel()))
+        if not indexed:
+            raise ValueError(f"no 'direction.<layer>' tensors found in {path}")
+
+        raw_indices = [idx for idx, _ in indexed]
+        layer_count_meta = gguf_meta.get("controlvector.layer_count")
+        layer_count = int(layer_count_meta) if layer_count_meta is not None else None
+
+        if 0 in raw_indices:
+            one_based = False
+        elif layer_count is not None and max(raw_indices) == layer_count - 1 and layer_count != n_layer:
+            one_based = False
+        else:
+            one_based = True
+
+        for raw_idx, vec in indexed:
+            l = raw_idx - 1 if one_based else raw_idx
+            raw_vectors[l] = vec
+
+        model_hint = str(gguf_meta.get("controlvector.model_hint") or "")
+        if model_hint and arch and model_hint.lower() != arch.lower():
+            warnings.append(
+                f"control vector model_hint ({model_hint!r}) differs from backend arch ({arch!r})"
+            )
+        meta = {
+            "source": "gguf",
+            "path": str(path),
+            "one_based": one_based,
+            "model_hint": model_hint,
+            "layer_count": layer_count,
+        }
+    elif isinstance(cvec, np.ndarray):
+        arr = np.asarray(cvec, dtype=np.float32)
+        if arr.ndim != 2 or arr.shape[1] != n_embd:
+            raise ValueError(f"cvec array must have shape (L, {n_embd}), got {arr.shape}")
+        for l in range(arr.shape[0]):
+            raw_vectors[l] = arr[l].copy()
+        meta = {"source": "ndarray", "shape": [int(d) for d in arr.shape]}
+    elif isinstance(cvec, Mapping):
+        if not cvec:
+            raise ValueError("cvec mapping is empty")
+        for k, v in cvec.items():
+            raw_vectors[int(k)] = np.asarray(v, dtype=np.float32).ravel().copy()
+        meta = {"source": "mapping"}
+    else:
+        raise TypeError(f"unsupported cvec type: {type(cvec).__name__}")
+
+    vectors: dict[int, np.ndarray] = {}
+    out_of_range: list[int] = []
+    for l, vec in sorted(raw_vectors.items()):
+        if vec.shape != (n_embd,):
+            raise ValueError(f"cvec layer {l} has width {vec.shape[0]} != backend n_embd {n_embd}")
+        if 0 <= l < n_layer:
+            vectors[l] = np.ascontiguousarray(vec, dtype=np.float32)
+        else:
+            out_of_range.append(l)
+
+    if out_of_range:
+        warnings.append(
+            f"ignored cvec layer(s) outside [0, {n_layer - 1}]: {out_of_range}"
+        )
+    if not vectors:
+        raise ValueError(f"no valid cvec layers in [0, {n_layer - 1}]")
+
+    meta["layers"] = sorted(vectors)
+    return vectors, meta
+
+
+def _score_probe(probe_reader: Any, resid_last: np.ndarray | None, layer: int) -> float:
+    if resid_last is None:
+        raise RuntimeError("backend did not return residual activations needed for probe_reader")
+    x = np.asarray(resid_last[layer], dtype=np.float64).reshape(1, -1)
+    if hasattr(probe_reader, "score"):
+        out = probe_reader.score(x)
+    elif callable(probe_reader):
+        out = probe_reader(x)
+    else:
+        raise TypeError("probe_reader must provide a .score(X) method or be callable")
+    return float(np.asarray(out, dtype=np.float64).ravel()[0])
+
+
+def _side_effect_level(mean_kl: float | None, top1_flip_rate: float | None) -> str:
+    if mean_kl is None or top1_flip_rate is None:
+        return "not_checked"
+    if not np.isfinite(mean_kl):
+        return "high"
+    if mean_kl < 0.05 and top1_flip_rate == 0.0:
+        return "minimal"
+    if mean_kl < 0.5:
+        return "moderate"
+    return "high"
+
+
+def _mean_safe(values: Sequence[float]) -> float:
+    if not values:
+        return float("nan")
+    arr = np.asarray(values, dtype=np.float64)
+    if np.any(np.isnan(arr)):
+        return float("nan")
+    if np.any(np.isposinf(arr)):
+        return float("inf")
+    return float(np.mean(arr))
+
+
+def _max_safe(values: Sequence[float]) -> float:
+    if not values:
+        return float("nan")
+    arr = np.asarray(values, dtype=np.float64)
+    if np.any(np.isnan(arr)):
+        return float("nan")
+    return float(np.max(arr))
+
+
+def steer(
+    backend: Backend,
+    cvec: str | Path | Mapping[int, np.ndarray] | np.ndarray,
+    prompts: Sequence[str],
+    *,
+    neutral_prompts: Sequence[str] | None = None,
+    strengths: Sequence[float] = (0.0, 1.0, 2.0, 4.0),
+    max_tokens: int = 32,
+    temperature: float = 0.0,
+    layer_start: int | None = None,
+    layer_end: int | None = None,
+    probe_reader: Any | None = None,
+    probe_layer: int | None = None,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Run a control-vector steering sweep with a neutral-prompt side-effect meter.
+
+    Always restores the backend to unsteered state via ``try ... finally: backend.set_cvec(None)``.
+    """
+    prompt_list = [str(p) for p in prompts]
+    if not prompt_list:
+        raise ValueError("prompts must be non-empty")
+    strength_list = [float(s) for s in strengths]
+    if not strength_list:
+        raise ValueError("strengths must be non-empty")
+
+    eff_neutral = list(DEFAULT_NEUTRAL_PROMPTS) if neutral_prompts is None else [str(p) for p in neutral_prompts]
+    warnings: list[str] = []
+
+    info = backend.info
+    vectors, cvec_meta = _load_cvec_vectors(
+        cvec,
+        n_layer=info.n_layer,
+        n_embd=info.n_embd,
+        arch=info.arch,
+        warnings=warnings,
+    )
+
+    lo = 0 if layer_start is None else int(layer_start)
+    hi = info.n_layer - 1 if layer_end is None else int(layer_end)
+    active_layers = [l for l in sorted(vectors) if lo <= l <= hi]
+    if not active_layers:
+        warnings.append(
+            f"no cvec layers intersect requested range [{lo}, {hi}]; steering will have no effect"
+        )
+    # Build dense (n_layer, n_embd) array with zeros outside [lo, hi] so 0-based indexing
+    # is unambiguous across both MockBackend and LlamaPyBackend (even for sparse layer subsets).
+    dense_cvec = np.zeros((info.n_layer, info.n_embd), dtype=np.float32)
+    for l in active_layers:
+        dense_cvec[l] = vectors[l]
+    if not eff_neutral:
+        warnings.append("neutral_prompts is empty; side-effect meter was not evaluated")
+
+    eff_probe_layer: int | None = None
+    if probe_reader is not None:
+        eff_probe_layer = info.n_layer - 1 if probe_layer is None else int(probe_layer)
+        if not (0 <= eff_probe_layer < info.n_layer):
+            raise ValueError(
+                f"probe_layer must be in [0, {info.n_layer - 1}] (got {eff_probe_layer})"
+            )
+
+    fwd_points: tuple[str, ...] = ("resid",) if probe_reader is not None else ()
+    tok_prompts = [backend.tokenize(p, add_bos=True) for p in prompt_list]
+    tok_neutral = [backend.tokenize(p, add_bos=True) for p in eff_neutral]
+
+    by_strength: list[dict[str, Any]] = []
+    baseline_targets: list[dict[str, Any]] = []
+    baseline_neutral_logits: list[np.ndarray] = []
+    baseline_neutral_top1: list[int] = []
+    baseline_neutral_probe: list[float | None] = []
+
+    try:
+        # 1. Baseline pass with steering explicitly cleared
+        backend.set_cvec(None)
+
+        for prompt, toks in zip(prompt_list, tok_prompts):
+            fwd = backend.forward(toks, points=fwd_points, at="last", return_logits=True)
+            if fwd.logits is None:
+                raise RuntimeError("backend.forward did not return logits")
+            gen = backend.generate(
+                toks,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                seed=seed,
+            )
+            top1 = int(np.argmax(fwd.logits))
+            p_score = (
+                _score_probe(probe_reader, fwd.resid, eff_probe_layer)
+                if probe_reader is not None and eff_probe_layer is not None
+                else None
+            )
+            baseline_targets.append(
+                {
+                    "prompt": prompt,
+                    "logits": np.asarray(fwd.logits, dtype=np.float64),
+                    "top1": top1,
+                    "text": gen.text,
+                    "token_ids": [int(t) for t in gen.token_ids],
+                    "probe_score": p_score,
+                }
+            )
+
+        for toks in tok_neutral:
+            fwd = backend.forward(toks, points=fwd_points, at="last", return_logits=True)
+            if fwd.logits is None:
+                raise RuntimeError("backend.forward did not return logits")
+            logits_arr = np.asarray(fwd.logits, dtype=np.float64)
+            baseline_neutral_logits.append(logits_arr)
+            baseline_neutral_top1.append(int(np.argmax(logits_arr)))
+            baseline_neutral_probe.append(
+                _score_probe(probe_reader, fwd.resid, eff_probe_layer)
+                if probe_reader is not None and eff_probe_layer is not None
+                else None
+            )
+
+        # 2. Sweep steering strengths
+        for s in strength_list:
+            if s == 0.0 or not active_layers:
+                backend.set_cvec(None)
+            else:
+                backend.set_cvec(dense_cvec, strength=s)
+
+            target_rows: list[dict[str, Any]] = []
+            target_kls: list[float] = []
+            target_flips: list[float] = []
+            target_text_changes: list[float] = []
+            target_probe_scores: list[float] = []
+            target_probe_shifts: list[float] = []
+
+            for base, toks in zip(baseline_targets, tok_prompts):
+                fwd = backend.forward(toks, points=fwd_points, at="last", return_logits=True)
+                if fwd.logits is None:
+                    raise RuntimeError("backend.forward did not return logits")
+                gen = backend.generate(
+                    toks,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    seed=seed,
+                )
+                kl = _kl_logits(base["logits"], fwd.logits)
+                top1 = int(np.argmax(fwd.logits))
+                top1_changed = bool(top1 != base["top1"])
+                text_changed = bool(gen.text != base["text"])
+
+                p_score: float | None = None
+                p_shift: float | None = None
+                if probe_reader is not None and eff_probe_layer is not None:
+                    p_score = _score_probe(probe_reader, fwd.resid, eff_probe_layer)
+                    p_shift = float(p_score - float(base["probe_score"]))
+                    target_probe_scores.append(p_score)
+                    target_probe_shifts.append(p_shift)
+
+                target_kls.append(kl)
+                target_flips.append(1.0 if top1_changed else 0.0)
+                target_text_changes.append(1.0 if text_changed else 0.0)
+
+                target_rows.append(
+                    {
+                        "prompt": base["prompt"],
+                        "text": gen.text,
+                        "token_ids": [int(t) for t in gen.token_ids],
+                        "kl_from_base": kl,
+                        "top1": top1,
+                        "top1_token": backend.token_pieces([top1])[0],
+                        "top1_changed": top1_changed,
+                        "text_changed": text_changed,
+                        "probe_score": p_score,
+                        "probe_shift": p_shift,
+                    }
+                )
+
+            # Side-effect meter on neutral prompts
+            neutral_rows: list[dict[str, Any]] = []
+            neutral_kls: list[float] = []
+            neutral_flips: list[float] = []
+            neutral_shifts: list[float] = []
+
+            for prompt, toks, base_l, base_t1, base_ps in zip(
+                eff_neutral,
+                tok_neutral,
+                baseline_neutral_logits,
+                baseline_neutral_top1,
+                baseline_neutral_probe,
+            ):
+                fwd = backend.forward(toks, points=fwd_points, at="last", return_logits=True)
+                if fwd.logits is None:
+                    raise RuntimeError("backend.forward did not return logits")
+                kl = _kl_logits(base_l, fwd.logits)
+                top1 = int(np.argmax(fwd.logits))
+                top1_changed = bool(top1 != base_t1)
+
+                n_ps: float | None = None
+                n_shift: float | None = None
+                if probe_reader is not None and eff_probe_layer is not None and base_ps is not None:
+                    n_ps = _score_probe(probe_reader, fwd.resid, eff_probe_layer)
+                    n_shift = float(n_ps - base_ps)
+                    neutral_shifts.append(n_shift)
+
+                neutral_kls.append(kl)
+                neutral_flips.append(1.0 if top1_changed else 0.0)
+                neutral_rows.append(
+                    {
+                        "prompt": prompt,
+                        "kl_from_base": kl,
+                        "top1": top1,
+                        "top1_token": backend.token_pieces([top1])[0],
+                        "top1_changed": top1_changed,
+                        "probe_score": n_ps,
+                        "probe_shift": n_shift,
+                    }
+                )
+
+            if eff_neutral:
+                n_mean_kl: float | None = _mean_safe(neutral_kls)
+                n_max_kl: float | None = _max_safe(neutral_kls)
+                n_flip_rate: float | None = float(np.mean(neutral_flips))
+                n_probe_shift: float | None = _mean_safe(neutral_shifts) if neutral_shifts else None
+            else:
+                n_mean_kl = None
+                n_max_kl = None
+                n_flip_rate = None
+                n_probe_shift = None
+
+            se_level = _side_effect_level(n_mean_kl, n_flip_rate)
+            if s != 0.0 and se_level == "high":
+                warnings.append(
+                    f"strength={s:g} induced high side effects on neutral prompts "
+                    f"(mean_kl={n_mean_kl:.4f}, top1_flip_rate={n_flip_rate:.2f})"
+                )
+
+            by_strength.append(
+                {
+                    "strength": s,
+                    "prompts": target_rows,
+                    "target_mean_kl": _mean_safe(target_kls),
+                    "target_max_kl": _max_safe(target_kls),
+                    "target_top1_flip_rate": float(np.mean(target_flips)),
+                    "target_text_change_rate": float(np.mean(target_text_changes)),
+                    "target_mean_probe_score": _mean_safe(target_probe_scores) if target_probe_scores else None,
+                    "target_mean_probe_shift": _mean_safe(target_probe_shifts) if target_probe_shifts else None,
+                    "side_effects": {
+                        "mean_kl_from_base": n_mean_kl,
+                        "max_kl_from_base": n_max_kl,
+                        "top1_flip_rate": n_flip_rate,
+                        "neutral_probe_shift": n_probe_shift,
+                        "side_effect_level": se_level,
+                        "prompts": neutral_rows,
+                    },
+                    "side_effect_level": se_level,
+                }
+            )
+    finally:
+        backend.set_cvec(None)
+
+    nonzero = [row for row in by_strength if row["strength"] != 0.0]
+    if nonzero:
+        max_row = max(
+            nonzero,
+            key=lambda r: r["target_mean_kl"] if np.isfinite(r["target_mean_kl"]) else -1.0,
+        )
+        safe_rows = [r for r in nonzero if r["side_effect_level"] in ("minimal", "moderate")]
+        safe_note = (
+            f"Strongest non-high side-effect strength: {safe_rows[-1]['strength']:g} "
+            f"(side effects: {safe_rows[-1]['side_effect_level']})."
+            if safe_rows
+            else "All non-zero strengths produced high or unchecked neutral side effects."
+        )
+        verdict = (
+            f"Steered {len(prompt_list)} prompt(s) across {len(strength_list)} strength(s) "
+            f"(active layers {active_layers}): peak target mean KL {max_row['target_mean_kl']:.4f} "
+            f"at strength {max_row['strength']:g} (neutral side effects: {max_row['side_effect_level']}). "
+            f"{safe_note}"
+        )
+    else:
+        verdict = (
+            f"Evaluated baseline only across {len(prompt_list)} prompt(s) "
+            f"(no non-zero steering strengths requested)."
+        )
+
+    return {
+        "kind": "steer",
+        "what": "steer",
+        "model": info.to_dict(),
+        "cvec": {
+            **cvec_meta,
+            "layer_start": layer_start,
+            "layer_end": layer_end,
+            "active_layers": active_layers,
+        },
+        "probe_layer": eff_probe_layer,
+        "strengths": strength_list,
+        "prompts": prompt_list,
+        "neutral_prompts": eff_neutral,
+        "baseline": [
+            {
+                "prompt": b["prompt"],
+                "text": b["text"],
+                "token_ids": b["token_ids"],
+                "top1": b["top1"],
+                "probe_score": b["probe_score"],
+            }
+            for b in baseline_targets
+        ],
+        "by_strength": by_strength,
+        "warnings": warnings,
+        "verdict": verdict,
+    }

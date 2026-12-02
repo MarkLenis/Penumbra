@@ -183,6 +183,215 @@ def cmd_direction(a):
     print("  " + doc["verdict"])
 
 
+def _text_or_file(val: str) -> str:
+    p = Path(val)
+    if len(val) < 260 and p.is_file():
+        return p.read_text(encoding="utf-8")
+    return val
+
+
+def _prompts_from_arg(val: str) -> list[str]:
+    p = Path(val)
+    if len(val) < 260 and p.is_file():
+        return [line.strip() for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [val]
+
+
+def _emit_doc(doc: dict, out: str | None, *, as_json: bool = False) -> None:
+    if out:
+        from .view import render
+
+        path = Path(out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        path.with_suffix(".html").write_text(render(doc), encoding="utf-8")
+        print(f"wrote {path} and {path.with_suffix('.html')}")
+    elif as_json:
+        print(json.dumps(doc, indent=2, ensure_ascii=False))
+
+
+def cmd_doctor(a):
+    from .runtime import doctor
+
+    doc = doctor(
+        a.model,
+        n_ctx=a.n_ctx,
+        n_gpu_layers=0 if a.cpu else -1,
+        flash_attn=a.flash_attn,
+        seed=a.seed,
+    )
+    _emit_doc(doc, a.out, as_json=a.json)
+    if not a.json:
+        status = "PASS" if doc.get("ok") else "FAIL"
+        n_ok = sum(1 for c in doc.get("checks", []) if c.get("ok"))
+        print(f"doctor {status}: {n_ok}/{len(doc.get('checks', []))} checks, noise_floor={doc.get('noise_floor')}")
+        for c in doc.get("checks", []):
+            print(f"  [{'PASS' if c.get('ok') else 'FAIL'}] {c.get('name')}")
+        for w in doc.get("warnings", []):
+            print(f"  warning: {w}")
+    if not doc.get("ok"):
+        sys.exit(1)
+
+
+def cmd_points(a):
+    from .runtime import list_points, open_backend
+
+    be, owned = open_backend(a.model, n_ctx=512, n_gpu_layers=0 if a.cpu else -1)
+    try:
+        doc = list_points(be.info)
+    finally:
+        if owned:
+            be.close()
+    _emit_doc(doc, a.out, as_json=a.json)
+    if not a.json:
+        print(f"{be.info.name} (arch={be.info.arch}, supported={doc['supported']}, L={be.info.n_layer}, D={be.info.n_embd})")
+        for p in doc["points"]:
+            tag = " [optional]" if p.get("optional") else ""
+            print(f"  {p['name']:14s} shape={p['shape_last']}{tag}")
+        for w in doc.get("warnings", []):
+            print(f"  warning: {w}")
+
+
+def cmd_capture(a):
+    from .runtime import capture, estimate_capture_bytes, load_prompts_file, open_backend
+
+    pts = tuple(x.strip() for x in a.points.split(",") if x.strip())
+    label_cols = [x.strip() for x in a.label.split(",") if x.strip()] if a.label else None
+    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1, flash_attn=a.flash_attn)
+    try:
+        rows = load_prompts_file(
+            a.prompts,
+            text_col=a.text,
+            label_cols=label_cols,
+            group_col=a.group,
+            id_col=a.id_col,
+            pair_col=a.pair,
+            context_col=a.context,
+        )
+        est = estimate_capture_bytes(len(rows), be.info, points=pts, at=a.at, dtype=a.dtype)
+        print(f"capture estimate: {len(rows)} records, points={list(pts)}, at={a.at}, ~{est['total_mib']:.2f} MiB")
+        for w in est.get("warnings", []):
+            print(f"  warning: {w}")
+        if a.dry_run:
+            return
+        run = capture(
+            be,
+            rows,
+            out_dir=a.out,
+            points=pts,
+            at=a.at,
+            capture_method=a.method,
+            save_tokens=not a.no_tokens,
+            dtype=a.dtype,
+            resume=not a.no_resume,
+        )
+    finally:
+        if owned:
+            be.close()
+    print(f"wrote {a.out}: {len(run)} records, points={run.manifest.points}")
+
+
+def cmd_lens(a):
+    from .runtime import open_backend
+    from .view import lens
+
+    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1)
+    try:
+        doc = lens(be, a.prompt, token_index=a.token, top_k=a.top_k, seed=a.seed)
+    finally:
+        if owned:
+            be.close()
+    _emit_doc(doc, a.out, as_json=a.json)
+    if not a.json:
+        print(f"lens token[{doc['token_index']}]={doc['token_text']!r} (final_top1_matches_logits={doc.get('final_top1_matches_logits')})")
+        for layer in doc["layers"]:
+            t0 = layer["top"][0] if layer["top"] else {}
+            mark = "*" if layer.get("above_noise") else " "
+            print(f"  L{layer['layer']:02d} {mark} {t0.get('token', '')!r:14s} p={t0.get('prob', 0.0):.3f} (noise={layer.get('noise_top1_prob', 0.0):.3f})")
+
+
+def cmd_kv(a):
+    from .runtime import open_backend
+    from .view import kv_summary
+
+    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1)
+    try:
+        doc = kv_summary(be, a.prompt)
+    finally:
+        if owned:
+            be.close()
+    _emit_doc(doc, a.out, as_json=a.json)
+    if not a.json:
+        sinks = doc.get("attention_sinks") or {}
+        print(
+            f"kv: {doc['n_tokens']} tokens, cache={doc['cache_bytes']:,} B ({doc['bytes_per_token']:,} B/tok), "
+            f"sinks K={sinks.get('k_ratio')} V={sinks.get('v_ratio')}"
+        )
+
+
+def cmd_contrast(a):
+    from .measure.contrast import contrast
+    from .runtime import open_backend
+
+    pts = tuple(x.strip() for x in a.points.split(",") if x.strip())
+    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1, flash_attn=a.flash_attn)
+    try:
+        doc = contrast(
+            be,
+            _text_or_file(a.text),
+            _text_or_file(a.context_a),
+            _text_or_file(a.context_b),
+            suffix=_text_or_file(a.suffix) if a.suffix else "",
+            transplant=a.transplant,
+            points=pts,
+            noise_floor=a.noise_floor,
+            seed=a.seed,
+        )
+    finally:
+        if owned:
+            be.close()
+    _emit_doc(doc, a.out, as_json=a.json)
+    if not a.json:
+        print("  " + str(doc.get("verdict") or "contrast complete"))
+
+
+def cmd_steer(a):
+    from .measure.steer import steer
+    from .runtime import open_backend
+
+    strengths = [float(x) for x in a.strength.split(",") if x.strip()]
+    prompts = _prompts_from_arg(a.prompts)
+    neutral = _prompts_from_arg(a.neutral) if a.neutral else None
+    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1)
+    try:
+        doc = steer(
+            be,
+            a.cvec,
+            prompts,
+            neutral_prompts=neutral,
+            strengths=strengths,
+            max_tokens=a.max_tokens,
+            temperature=a.temperature,
+            layer_start=a.layer_start,
+            layer_end=a.layer_end,
+            seed=a.seed,
+        )
+    finally:
+        if owned:
+            be.close()
+    _emit_doc(doc, a.out, as_json=a.json)
+    if not a.json:
+        print("  " + str(doc.get("verdict") or "steer complete"))
+        for row in doc.get("by_strength", []):
+            se = row.get("side_effects") or {}
+            t_kl = row.get("target_mean_kl")
+            n_kl = se.get("mean_kl_from_base")
+            print(
+                f"  s={row['strength']:g}: target_kl={t_kl if t_kl is not None else float('nan'):.4f}, "
+                f"neutral_kl={n_kl if n_kl is not None else float('nan'):.4f} ({row.get('side_effect_level')})"
+            )
+
+
 # ---- legacy v0.1 / Penumbra commands -----------------------------------------------------
 
 def cmd_synthetic(a):
@@ -436,6 +645,101 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out")
     p.set_defaults(fn=cmd_direction)
+
+    # ---- v2 runtime commands (Track B) ----
+    p = sub.add_parser("doctor", help="run 6 capture/KV/lens self-checks and measure batch-shape noise floor")
+    p.add_argument("model", help="GGUF model path or 'mock'")
+    p.add_argument("--n-ctx", type=int, default=2048)
+    p.add_argument("--cpu", action="store_true", help="force CPU (n_gpu_layers=0)")
+    p.add_argument("--flash-attn", action="store_true")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--out", help="optional JSON (+HTML) output path")
+    p.set_defaults(fn=cmd_doctor)
+
+    p = sub.add_parser("points", help="list available capture points for a model")
+    p.add_argument("model", help="GGUF model path or 'mock'")
+    p.add_argument("--cpu", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--out")
+    p.set_defaults(fn=cmd_points)
+
+    p = sub.add_parser("capture", help="capture activations/KV from a GGUF model into a Format v2 Run")
+    p.add_argument("model", help="GGUF model path or 'mock'")
+    p.add_argument("--prompts", required=True, help="CSV, JSONL, or TXT file of prompts")
+    p.add_argument("--out", required=True, help="output Run directory")
+    p.add_argument("--points", default="resid", help="comma-separated points (e.g. resid,v,logits)")
+    p.add_argument("--at", choices=("last", "mean", "all"), default="last")
+    p.add_argument("--text", default="text", help="text column name in CSV/JSONL")
+    p.add_argument("--label", help="comma-separated label column names")
+    p.add_argument("--group", help="group column name")
+    p.add_argument("--id-col", help="record id column name")
+    p.add_argument("--pair", help="pair_id column name")
+    p.add_argument("--context", help="context_id column name")
+    p.add_argument("--method", choices=("cb_eval", "layer_inp"), default="cb_eval")
+    p.add_argument("--dtype", choices=("float16", "float32"), default="float16")
+    p.add_argument("--n-ctx", type=int, default=4096)
+    p.add_argument("--cpu", action="store_true")
+    p.add_argument("--flash-attn", action="store_true")
+    p.add_argument("--no-tokens", action="store_true")
+    p.add_argument("--no-resume", action="store_true")
+    p.add_argument("--dry-run", action="store_true", help="print disk estimate and exit")
+    p.set_defaults(fn=cmd_capture)
+
+    p = sub.add_parser("lens", help="lazy logit lens across all layers for one token with noise control")
+    p.add_argument("model", help="GGUF model path or 'mock'")
+    p.add_argument("prompt")
+    p.add_argument("--token", type=int, default=-1, help="token index (default: -1, last token)")
+    p.add_argument("--top-k", type=int, default=5)
+    p.add_argument("--n-ctx", type=int, default=2048)
+    p.add_argument("--cpu", action="store_true")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--out")
+    p.set_defaults(fn=cmd_lens)
+
+    p = sub.add_parser("kv", help="inspect per-layer/per-head KV norms and attention sinks")
+    p.add_argument("model", help="GGUF model path or 'mock'")
+    p.add_argument("prompt")
+    p.add_argument("--n-ctx", type=int, default=2048)
+    p.add_argument("--cpu", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--out")
+    p.set_defaults(fn=cmd_kv)
+
+    p = sub.add_parser("contrast", help="compare identical tokens in two contexts with optional KV transplant")
+    p.add_argument("model", help="GGUF model path or 'mock'")
+    p.add_argument("--text", required=True, help="shared text string or file path")
+    p.add_argument("--context-a", required=True, help="context A string or file path")
+    p.add_argument("--context-b", required=True, help="context B string or file path")
+    p.add_argument("--suffix", default="", help="optional suffix decoded after shared text")
+    p.add_argument("--points", default="resid,k,v")
+    p.add_argument("--transplant", action="store_true", help="also test KV cell transplant vs clean/noise/zero controls")
+    p.add_argument("--noise-floor", type=float)
+    p.add_argument("--n-ctx", type=int, default=2048)
+    p.add_argument("--cpu", action="store_true")
+    p.add_argument("--flash-attn", action="store_true")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--out")
+    p.set_defaults(fn=cmd_contrast)
+
+    p = sub.add_parser("steer", help="sweep control vector steering strengths with neutral-prompt side-effect meter")
+    p.add_argument("model", help="GGUF model path or 'mock'")
+    p.add_argument("--cvec", required=True, help="path to .cvec.gguf file")
+    p.add_argument("--prompts", required=True, help="prompt string or newline-separated prompt file")
+    p.add_argument("--neutral", help="optional newline-separated neutral control prompt file")
+    p.add_argument("--strength", default="0,1,2,4", help="comma-separated steering strengths")
+    p.add_argument("--max-tokens", type=int, default=32)
+    p.add_argument("--temperature", type=float, default=0.0)
+    p.add_argument("--layer-start", type=int)
+    p.add_argument("--layer-end", type=int)
+    p.add_argument("--n-ctx", type=int, default=2048)
+    p.add_argument("--cpu", action="store_true")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--out")
+    p.set_defaults(fn=cmd_steer)
 
     # ---- legacy v0.1 / Penumbra commands ----
     p = sub.add_parser("synthetic", help="write a legacy v1 run of synthetic twins")
