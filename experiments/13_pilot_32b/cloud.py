@@ -294,8 +294,11 @@ def build_llama_server(arch, root, tag=LLAMA_CPP_TAG, out=print):
         src = Path(tmp) / "llama.cpp"
         steps = [(["git", "clone", "-q", "--depth", "1", "--branch", tag, "https://github.com/ggml-org/llama.cpp",
                    str(src)], tmp),
+                 # no web UI: the judges use the API only, and a shallow clone has build number 1, so the UI's
+                 # download asks for version "b1" and fails (llama.cpp scripts/ui-assets.cmake)
                  (["cmake", "-B", "build", "-DGGML_CUDA=ON", f"-DCMAKE_CUDA_ARCHITECTURES={arch}", "-DLLAMA_CURL=OFF",
-                   "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_BUILD_TYPE=Release"], src),
+                   "-DLLAMA_BUILD_UI=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF", "-DBUILD_SHARED_LIBS=OFF",
+                   "-DCMAKE_BUILD_TYPE=Release"], src),
                  (["cmake", "--build", "build", "--target", "llama-server", "-j", str(os.cpu_count() or 4)], src)]
         for cmd, cwd in steps:
             _logged(cmd, cwd, env, log, out)
