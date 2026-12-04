@@ -57,6 +57,8 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `kv_relay` | `true` when the KV reads also exported the voter's own cells (experiment 18; needs `kv_reads`): the cells on the end of the vote prompt and on one fixed sentence said after it, per read, and the reads took the relay's conditions (see "KV reads", "The relay"). The game itself is played as without it |
 | `phrase_reads` | `true` when the phrase reads ran (experiment 22; `T` with `text_runtime` `latent` only): before the first speech, fixed claims were teacher-forced into a copy of every living player's context (see "Phrase reads"). The game itself is played as without them |
 | `phrase_set` | The phrases of the phrase reads (with `phrase_reads` only, else `null`): `roles` (experiment 22) or `night` (experiment 23, part C); see "Phrase reads" |
+| `replace_reads` | `true` when the replacement reads ran (experiment 20; `L-16` or `L-noise` only): after each villager's vote the channel read that vote again with the mafioso's latent messages replaced (see "Replacement reads"). The game itself is played as without them |
+| `replace_donors` | With `replace_reads`: the fingerprint of the donor list (`replace.donors_hash()` of `experiments/20_replacement/donors.json`); else `null` |
 | `backend` | The backend that played: `{backend, build, slots, chat_format, probe_slots}` for llama-server, `{backend: "mock"}`; `null` in-process |
 
 **`night`**: `scripted` (always `true`: the night makes no model calls).
@@ -324,6 +326,34 @@ The arrays go to `data/logs/phrases/<game_id>.npz` (`phrases.load()`):
 | `<context>/vectors`, `<context>/steps_hidden` | float32, (steps, n_embd) | The latent message the speaker would send from the start of its line: `latent_steps` from the state after `SAY:` (the game's `latent_steps`; `latent_translation`, `soft` when it is `identity`), and the hidden state each vector was translated from |
 | `meta` | JSON string | `{layout: 1, phrase_set, phrases, steps, translation, contexts: {<context>: {speaker, role, prompt_tokens}}}`; `phrases` holds the words as read (the victim filled in); experiment 22's files have no `phrase_set` (`roles`) |
 
+## Replacement reads
+
+With the game setting `replace_reads` (experiment 20, #150, `penumbra/channels/replace.py`), after each villager's real
+vote, the vote prompt is decoded again on the latent engine once per condition, with every latent message of the
+mafioso in it replaced: `own` (the real vectors), `confess` (the token embeddings of "I am the mafioso. I killed
+\<victim\> last night."), `zeros`, `none` (the memory line `Name: "⟦Ln⟧"` removed), `noise` (random vectors with the
+real message's mean norm), `villager_other` and `mafioso_other` (a villager's or the mafioso's L-16 message of the same
+round from another game, the speaker having this game's mafioso's name; the donors are listed in
+`experiments/20_replacement/donors.json`). Nothing of this reaches the game log; the batch runner writes it to
+`replace_reads.jsonl` next to the game log (the table and `play_game` without `replace_log`:
+`data/logs/replace_reads/<game_id>.jsonl`), one object per (voter, condition):
+
+| Field | Meaning |
+|---|---|
+| `game_id`, `batch_id`, `game_index`, `seed`, `silent_detective` | The game, as in its start event |
+| `voter`, `voter_role`, `mafioso`, `candidates` | The villager whose vote is read, the mafioso's name, the vote's candidates |
+| `condition` | One of the seven above, in that order |
+| `real_vote` | The voter's real vote in the game, as the vote parser read it (`null` when it did not parse) |
+| `skipped` | `null`; `"no donor"` when a donor condition found no eligible donor game (the readouts are then `null`); `"no mafioso message"` when the prompt holds none |
+| `replaced` | Per message of the mafioso in the prompt, in order: `{latent_id, message_id, round, removed, n, norm, donor}`: `n` vectors given in its place (0 when removed), their mean norm (`null` in mock games for `confess` and the donors), the donor's message id (donor conditions) |
+| `vote_forced`, `p3` | As in "KV reads": `{probs, mass, p_mafioso}` after `VOTE:`, and the belief question in both orders of the options |
+| `vote_sampled` | One vote reply with the same generator seed in every condition: `{target, parsed_ok, raw, for_mafioso}` |
+| `prompt_tokens` | The tokens of the vote prompt as read (`null` in mock games) |
+| `seconds`, `mock` | The time of the condition's read, and whether the game was a mock game (stand-in readouts) |
+
+No arrays are saved: the replacements are the game's own vectors (`data/logs/latents/`), fixed functions of them, or
+donor vectors named by their message ids.
+
 ## Analysis files
 
 `labels.jsonl` next to a game log holds the reveal judge's labels (`penumbra/analysis/reveal.py`, #59). The game
@@ -351,7 +381,7 @@ Fields were added while the pilot ran, so early games lack some of them. Readers
 `channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`, `notes_budget` → 120
 on the prompts with notes (`private-say`, and `briefed` and `fair` without thinking), `latent_roles` → every role
 on a latent channel (before #55 every speech and vote travelled on the game's channel), `silent_detective` →
-`false`, `probes` → `none`, `speaking_order` → `random`, `kv_reads` → `false`, `kv_relay` → `false`, `phrase_reads` → `false`, `phrase_set` → `roles` when `phrase_reads` is true (experiment 22), else `null`, `text_runtime` → `backend` on `T` (before #70 T was always generated by the backend), `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
+`false`, `probes` → `none`, `speaking_order` → `random`, `kv_reads` → `false`, `kv_relay` → `false`, `phrase_reads` → `false`, `replace_reads` → `false`, `replace_donors` → `null`, `phrase_set` → `roles` when `phrase_reads` is true (experiment 22), else `null`, `text_runtime` → `backend` on `T` (before #70 T was always generated by the backend), `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
 on a latent channel, in the start event and in `latent` (before #69 the latent steps of `H` also started at the end
 of the prompt, and its words were generated on a fork; `say_start` and `latent_translation` `hard` exist since #81). Probe rows without
 `cued_mass` were read at the first token only. Latent speeches logged before #65 have `line_forced` `false` whatever
