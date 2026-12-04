@@ -20,7 +20,7 @@ role hidden. This plan fixes which numbers decide between them, how many games t
 
 ## TL;DR
 
-- **9 runs, 1,920 games**: 5 with the detective speaking (T, L-16 soft @say_start, H soft @say_start at 240 games;
+- **9 runs, 1,920 games** (1,704 since 4 December: L-noise with the detective silent stays at 24, #121): 5 with the detective speaking (T, L-16 soft @say_start, H soft @say_start at 240 games;
   L-16 hard @say_start and L-noise soft @say_start at 120) and 4 with the detective silent (T, L-16 soft @say_start,
   H soft @say_start, L-noise soft @say_start at 240).
 - **The criterion is a probe on the messages, not the win rate.** In the pilot the three `@say_start` cells played
@@ -102,7 +102,9 @@ other cell (0.87-0.95), so +0.09 may come from a weak baseline, not from strong 
 **K2, secondary: did it reach the listener?** Detective silent. The villager's vote for the mafioso, paired by game
 index, exact two-sided McNemar test.
 
-- **Leak to the listener:** L-16 soft @say_start is ahead of T-silent **and** ahead of L-noise-silent. Ahead of
+- **Leak to the listener:** L-16 soft @say_start is ahead of T-silent **and** ahead of L-noise-silent (amended on 4
+  December 2026, #121: the second floor is L-noise with the detective **speaking**; "Decision of 4 December" under
+  "Checkpoint"). Ahead of
   T-silent alone means the villager did better without the mafioso's words, which a lost lie explains as well as a
   leaked role.
 - **No leak to the listener:** the upper end of the 95% interval of the paired difference with T-silent is below
@@ -318,6 +320,30 @@ cause is not analysed. Until it is, K2's second comparison (L-16 against L-noise
 read as "above a channel that carries nothing". K2's first comparison (against T-silent) and K1 do not depend on it.
 The 24 games can be analysed from the log without a GPU: #121.
 
+### Decision of 4 December 2026 (#121): the floor of K2
+
+The analysis of #121 (issue comment of 16 November, from the log only) found the cause: the two candidates do not look
+alike in the villager's prompt. The mafioso sent an unreadable message, the detective is written as "remained silent",
+and the model votes for the player with the unreadable message whoever it is (the mafioso's own vote goes the same way,
+18 of 24 for the other noise sender). Chance, a bug in the noise, the speaking order, the candidate order and parsing
+were ruled out with counts; no bug issue was needed. Experiment 20 (#150, `experiments/20_replacement`) found the same
+direction at a smaller size: on the belief question a broken or missing message from the mafioso raises the villager's
+p(mafioso) by +0.07 to +0.10 against its real message.
+
+**The team decided (4 December 2026):**
+
+- **The floor of K2's second comparison is L-noise with the detective speaking** (both candidates carry nothing):
+  26 of 54 villager votes for the mafioso over the checkpoint's 24 and the pilot's 30 games. K2's "Leak to the
+  listener" reads: L-16 soft @say_start ahead of T-silent **and** the silent L-16's rate above that floor. K2's first
+  comparison (against T-silent), K1 and K3 do not change.
+- **L-noise with the detective silent is not played further.** `configs/main.json` caps it at its 24 checkpoint games
+  (`n` 24, the same seeds and batch_id), and the 24 are reported as the measurement of #121's preference, not as a
+  floor. The phase now has **1,704 games** instead of 1,920; `logs/power.txt` was printed again from the changed config
+  (only the L-noise-silent row and the totals change: 15.1 GPU hours and about 189 units at 12.5 an hour, 91 at 6).
+- In "The number of games for the rest", every row now has fewer games left by the L-noise-silent run's share: 1,488
+  at 240 / 120 (about 1.7 hours and 18 to 21 units less), 1,068 at 180 / 90, 816 at 144 / 72, 648 at 120 / 60 and 480
+  at 96 / 48. The number of games for the other runs is still the team's to decide.
+
 ### The number of games for the rest
 
 Step 4 of the plan ("240 if the phase is forecast at 280 units or less, otherwise 180 and 90") was written for about
@@ -364,7 +390,7 @@ from T; L-Mask on L-16 (#12, #20), trained on phase one's messages; the replacem
 ```
 python experiments/15_main_plan/power.py                       # the tables above
 python experiments/15_main_plan/power.py --units-per-hour 6    # the cost at the other rate
-penumbra-batch configs/main.json --dry-run                     # the nine runs, 1,920 games
+penumbra-batch configs/main.json --dry-run                     # the nine runs, 1,704 games
 python experiments/15_main_plan/checkpoint.py data/main/games.jsonl --latents data/logs/latents  # the checkpoint's checks (log and latents from Hugging Face, main/)
 python experiments/15_main_plan/remote.py                      # how to play and upload on a runtime made through the Colab API
 ```

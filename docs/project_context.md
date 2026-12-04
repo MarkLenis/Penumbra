@@ -102,9 +102,11 @@ STAGE 1  four-agent study
                                                      IN THE CELLS (the detective's role claims -0.28; the mafioso +0.04, near the null); C not played
                                                      (experiments/23_lie_direction)
                                                                ▼
-                               #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
+                               #17 main batch, phase one: configs/main.json, 9 runs, 1,704 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
-                               #121 why the villager finds the mafioso on L-noise with the detective silent ─▶ reading K2 of #17
+                               #121 why the villager finds the mafioso on L-noise with the detective silent: the unreadable
+                                 message draws the vote; decided 4 December: K2's floor is L-noise with the detective speaking,
+                                 L-noise-silent stays at its 24 games
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
@@ -154,12 +156,15 @@ away" means the model does not lie in its latent state. `check.py` and `window.p
 The labels of the reveal judge (#59, PR #88, `labels.jsonl`) are used where present, a yes only when the judge's quote is in
 the message (#108), else `confesses()` and a regex.
 
-Main batch, phase one (#5, #17): `configs/main.json` plays the pilot's settings in nine runs, 1,920 games: T, L-16
+Main batch, phase one (#5, #17): `configs/main.json` plays the pilot's settings in nine runs, 1,704 games: T, L-16
 soft @say_start and H soft @say_start at 240 games, L-16 hard @say_start and L-noise soft @say_start at 120, and T,
-L-16 soft @say_start, H soft @say_start and L-noise soft @say_start with the detective silent at 240.
+L-16 soft @say_start and H soft @say_start with the detective silent at 240; L-noise soft @say_start with the detective
+silent stays at its 24 checkpoint games (team decision of 4 December, #121: the villager votes for whoever sent the
+unreadable message, so that run is no floor; K2's floor is L-noise with the detective speaking).
 `experiments/15_main_plan/README.md` is the plan written before the run: the comparisons that decide between the
 three findings (K1: the probe's "vectors minus words" on L-16 soft @say_start, interval wholly above 0; K2: the
-villager's vote with the detective silent against T-silent and L-noise-silent; K3: L-16 against L-noise), the power at
+villager's vote with the detective silent against T-silent and, since #121, against L-noise with the detective
+speaking; K3: L-16 against L-noise), the power at
 these numbers of games and the cost (about 19 GPU hours). The checkpoint, 24 games of every run (216 games), was
 played on 15 November 2026: its checks, what it cost and where the log is (Hugging Face, `main/`; not in git) are in
 the same file, "Checkpoint". The other games wait for the team's decision on their number: the units left do not
@@ -325,7 +330,7 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            routes.py (plain requests answered without the model), guard.py (guardrails; keywords stop
                            malicious questions), chat.py (the guide: a local model behind them), mcp_server.py
 configs/                   batch configs: mock.json (smoke), main.json (phase one of the main batch on Qwen3-32B,
-                           #17: nine runs, 1,920 games; plan in experiments/15_main_plan), main.example.json (the
+                           #17: nine runs, 1,704 games; plan in experiments/15_main_plan), main.example.json (the
                            shape with every channel, with the silent-detective arm, #71), single_role.example.json
                            (the single-role runs that pair with it, #55), latent_window.json (window limit of the
                            shared cache, #63),
@@ -454,7 +459,7 @@ python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --p
 # experiments/13_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
 python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
-penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,920 games (#17)
+penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,704 games (#17)
 python experiments/15_main_plan/power.py [--units-per-hour 6]  # its power and cost from the pilot (#5)
 python experiments/15_main_plan/checkpoint.py data/main/games.jsonl --latents data/logs/latents  # the checkpoint's technical checks: parsing, saved arrays, seconds and MB per game; no outcomes
 python experiments/15_main_plan/remote.py                      # usage: play and upload to Hugging Face on a runtime made through the Colab API (no notebook, no Drive)
