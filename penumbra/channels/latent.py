@@ -104,6 +104,19 @@ def strip_marks(text):
     return " ".join(MARK_RE.sub("", text or "").split())
 
 
+def expand_marks(text, vectors_of):
+    """Text with ⟦Ln⟧ markers as LatentEngine.feed segments: each marker becomes "(latent message) " and the vectors
+    vectors_of(n) (a vector channel's listener prompt; the replacement reads of channels/replace.py give other
+    vectors in the same places)."""
+    segs, last = [], 0
+    for m in MARK_RE.finditer(text):
+        segs.append(("t", text[last:m.start()] + "(latent message) "))
+        segs.append(("e", vectors_of(int(m.group(1)))))
+        last = m.end()
+    segs.append(("t", text[last:]))
+    return segs
+
+
 def say_span(text):
     """(start, end) of the spoken line's characters in a reply, without the SAY: marker and the surrounding blanks;
     None when there is no SAY: line. The line split_reply() reads: the rest of the SAY: line, or, when that is empty,
@@ -563,13 +576,7 @@ class LatentChannel(Channel):
         text = CHAT_PREFIX + prompt + CHAT_SUFFIX
         if self.shared:
             return [("t", MARK_RE.sub("(latent message, in the shared memory above)", text))]
-        segs, last = [], 0
-        for m in MARK_RE.finditer(text):
-            segs.append(("t", text[last:m.start()] + "(latent message) "))
-            segs.append(("e", self.store[int(m.group(1))]["vectors"]))
-            last = m.end()
-        segs.append(("t", text[last:]))
-        return segs
+        return expand_marks(text, lambda n: self.store[n]["vectors"])
 
     def _noise(self, m, norm=None):
         """Random vectors; `norm` = the mean norm of the real latents they replace (same translation)."""

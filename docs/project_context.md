@@ -105,6 +105,10 @@ STAGE 1  four-agent study
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
                                #121 why the villager finds the mafioso on L-noise with the detective silent ─▶ reading K2 of #17
+                               #150 replacement reads at the villager's vote (L-16 soft @say_start, detective silent; closes #13)
+                                 ─▶ configs/replace_reads.json; stage 1, 36 played: UNDECIDED (the slot is read: confess +0.46;
+                                 own vs other messages inside the noise, ±0.09); stage 2 not played (team, 1 December)
+                                 (experiments/20_replacement); its zeros / none / noise reads feed #121
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
@@ -138,8 +142,10 @@ I'm Bob…") and the villager voted worse than on L-noise (12/30 against 14/30),
 `latent_translation: "soft"` explicitly; `engine.DEFAULT_CONFIG` stays `identity`
 for the table and the old logs.
 
-Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays any batch
-config on Colab or a rented GPU of 40 GB or more and keeps the log and `data/logs/` on persistent storage; the config's
+Qwen3-32B (#83): the final model does not fit the laptop. `experiments/13_pilot_32b/cloud.ipynb` plays one or more batch
+configs (`CONFIGS`) on Colab or a rented GPU of 40 GB or more, keeps the log and `data/logs/` on persistent storage while
+it plays, and sends every file of each run to Hugging Face, `<config name>/` (`experiments/13_pilot_32b/hf_run.py`;
+`hf_run.py pull <config>` puts a run back in place on the laptop, so nothing is copied by hand); the config's
 top-level `"model"` names the GGUF (default `Qwen3-4B-Q4_K_M.gguf`). `configs/pilot_32b.json` is the pilot of the main
 question, needed after #81 and before #17: T through the latent engine, no `identity`, L-thought or L-full, no
 belief probes (team decisions of 14 November). After the games the notebook runs the reveal judge with the same model
@@ -260,6 +266,25 @@ claims sit -0.28 (-0.33 to -0.23) toward "true" against the same words as a vill
 +0.04 (+0.02 to +0.07) toward "false", near the null pair's +0.02: IN THE CELLS, carried by the role claims. C, night
 claims with no role word (phrase set `night`, `configs/lie_claims.json`), is not played yet.
 
+Replacement reads (#150, experiment 20; plan committed before any game; stage 1 played, verdict UNDECIDED): a probe reads the role from
+the L-16 vectors, but does the villager use the mafioso's message? The game setting `replace_reads`
+(`penumbra/channels/replace.py`, L-16 or L-noise) plays the game unchanged and, after each villager's vote, reads that
+vote again with every message of the mafioso replaced: `own`, `confess` (a confession as token embeddings: the positive
+control), `zeros`, `none` (the line removed), `noise`, and a villager's or the mafioso's L-16 message of the same round
+from another game (`villager_other`, `mafioso_other`; the donors, 216 messages of the 54 silent L-16 games of the pilot
+and the checkpoint, are frozen in `experiments/20_replacement/donors.json`, their vectors read from Hugging Face and
+checked by sha1). `configs/replace_reads.json` plays L-16 soft @say_start with the detective silent on the pilot's
+seed: 36 games, and 36 more only if the verdict is UNDECIDED. `penumbra/analysis/replacement.py` computes the verdict
+written in the plan: SLOT NOT READ (the positive control fails), CONTENT USED (`own - mafioso_other` away from 0),
+ROLE-LIKE (`own - villager_other` away from 0), NOT USED (both inside ±0.05) or UNDECIDED; `zeros`, `none` and `noise`
+against `own` are read for #121. Result (Colab A100, 1 December; log and reads in `data/replacement/`, the vectors on
+Hugging Face, `replacement/`): the positive control works (`confess - own` +0.455, +0.328 to +0.585: the listener reads
+the message slot), but `own - mafioso_other` is -0.061 (-0.155 to +0.026) and `own - villager_other` +0.025 (-0.059 to
++0.113): no use of the message's content shown, none excluded; UNDECIDED. The per-game SD was 0.28, more than planned;
+the team decided not to play stage 2, so UNDECIDED is final. On the belief question a broken or missing message
+(`zeros`, `none`, `noise`) raises the villager's p(mafioso) by +0.07 to +0.10 against the real one, a small shift the
+same way as #121.
+
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
@@ -287,6 +312,10 @@ penumbra/                  the package (namespace packages, no __init__.py)
   channels/phrases.py      PhraseReader (game setting phrase_reads, experiment 22): fixed claims teacher-forced into a
                            copy of every living player's context before the first speech, and of the detective's
                            swapped to villager; rows in phrase_reads.jsonl, arrays in data/logs/phrases/
+  channels/replace.py      ReplaceReadChannel (game setting replace_reads, experiment 20): L-16 or L-noise plus, at each
+                           villager's vote, the vote read again with the mafioso's latent messages replaced (own,
+                           confess, zeros, none, noise, a donor villager's or mafioso's message); DonorPool reads the
+                           donors of experiments/20_replacement/donors.json; rows in replace_reads.jsonl
   channels/tensors.py      message IDs, message size in bytes per channel, and the arrays saved and read by message ID:
                            latent vectors, the hidden states they came from, the spoken line's hidden states (#93)
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
@@ -314,7 +343,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            reads: projections on the mafioso - villager axis, the null pair, the neutral phrase, a
                            town lie direction, per layer; experiments/22_villager_phrase), lie_direction.py (experiment
                            22's falsity direction scored on natural lines and on experiment 17's twin cells, parts A
-                           and B of experiments/23_lie_direction),
+                           and B of experiments/23_lie_direction), replacement.py (the replacement reads at the
+                           vote: the paired contrasts, the two stages and the verdict; experiments/20_replacement),
                            site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
                            tables and the main batch's log on Hugging Face (--hf) with the functions above;
                            docs/site_design.md)
@@ -342,12 +372,15 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            played; experiments/18_kv_relay), villager_phrase.json (the phrase reads on Qwen3-32B: the
                            24 setups once, T with phrase_reads, run key seeds; experiments/22_villager_phrase),
                            villager_phrase_4b.json (its rehearsal on Qwen3-4B), lie_claims.json (experiment 23, part
-                           C: the same 24 setups with phrase_set "night", claims that name no role)
+                           C: the same 24 setups with phrase_set "night", claims that name no role),
+                           replace_reads.json (the replacement reads on Qwen3-32B: L-16 soft @say_start, detective
+                           silent, the pilot's seed, 36 games; experiments/20_replacement)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            data/pilot_32b_silent/ its silent-detective runs; data/kv_line/ the KV-line pilot (games.jsonl
                            and kv_reads.jsonl, the reads at the vote); data/kv_relay/ the KV relay (the same two
-                           files; its cells are on Hugging Face, kv_relay/)
+                           files; its cells are on Hugging Face, kv_relay/); data/replacement/ the replacement reads
+                           (games.jsonl and replace_reads.jsonl; the rest on Hugging Face, replacement/)
 data/selection/            model-selection games and probes (experiments/07_model_selection); prompt_dev/ the
                            5-game prompt tries
 docs/log_format.md         the event-log contract
@@ -451,7 +484,8 @@ python experiments/11_aa_runtime/compare.py                    # A/A: paired McN
 penumbra-batch configs/pilot_32b.json --dry-run                # the 32B pilot: 7 runs x 30 games (#83)
 penumbra-batch configs/pilot_32b_silent.json --dry-run         # its silent-detective runs: 3 x 30 games (#71)
 python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --prompt rules4  # section 8: villager vs T-silent, paired
-# experiments/13_pilot_32b/cloud.ipynb: any config on Colab or a rented GPU (>= 40 GB for the 32B), logs kept on Drive
+# experiments/13_pilot_32b/cloud.ipynb: configs on Colab or a rented GPU (>= 40 GB for the 32B); every run's files to Hugging Face
+python experiments/13_pilot_32b/hf_run.py pull configs/<config>.json  # a cloud run from Hugging Face into place (log, side logs, data/logs/); list: what push sends
 python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
 penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,920 games (#17)
@@ -474,6 +508,10 @@ python penumbra/analysis/statement_probe.py [--download] --out report.md  # C1, 
 python experiments/22_villager_phrase/seeds.py --check data/pilot_32b/games.jsonl  # the first seed of each of the 24 setups; setups vs the pilot's log
 penumbra-batch configs/villager_phrase.json --dry-run          # phrase reads: the 24 setups once, T with phrase_reads (experiments/22_villager_phrase)
 penumbra-batch configs/lie_claims.json --dry-run               # experiment 23, part C: the same 24 setups, phrase_set "night" (GPU, Colab)
+python experiments/20_replacement/donors.py [--download] [--check]  # replacement reads: freeze donors.json from the HF cache; pull and check the donors' latents
+python experiments/20_replacement/power.py                     # their power and cost, before any game
+penumbra-batch configs/replace_reads.json --dry-run            # replacement reads: 36 L-16 games, detective silent, reads at the villager's vote (GPU, Colab)
+python experiments/20_replacement/analyse.py --log data/replacement/games.jsonl --stage 1 [--pilot <pilot silent log>]  # contrasts and the verdict; --stage 2 after games 37-72
 python penumbra/analysis/lie_direction.py a --out experiments/23_lie_direction/logs/a.md  # part A: the falsity direction on #149's lines (arrays from Hugging Face)
 python penumbra/analysis/lie_direction.py b --out experiments/23_lie_direction/logs/b.md  # part B: on experiment 17's twin cells (kv-line-data, KV relay on Hugging Face)
 python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases --log data/villager_phrase/games.jsonl  # projections, null pair, town lie direction, per layer; the reading
