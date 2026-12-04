@@ -102,8 +102,9 @@ STAGE 1  four-agent study
                                                      IN THE CELLS (the detective's role claims -0.28; the mafioso +0.04, near the null); C not played
                                                      (experiments/23_lie_direction)
                                                    #151 lie judges: Qwen3 4B to 32B judges, shown only what the players see, on 325 claims of
-                                                     #149 (C1, its topic control, C2), from the line and with the decode; plan, items and prompt
-                                                     frozen, not run (experiments/21_lie_judges, judges.ipynb)
+                                                     #149 (C1, its topic control, C2), from the line and with the decode; run 4 December: NO JUDGE
+                                                     TELLS LIES beyond the topic, at any size, on either side; C2 at chance
+                                                     (experiments/21_lie_judges) ─▶ #182 the probes of #149 on the same claims
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
@@ -482,6 +483,7 @@ penumbra-batch configs/lie_claims.json --dry-run               # experiment 23, 
 python experiments/21_lie_judges/items.py                     # lie judges: freeze the 325 claims (logs/items.jsonl)
 python experiments/21_lie_judges/judge.py --server http://127.0.0.1:8080 --name <judge>  # one judge in llama-server (--mock: no model)
 python experiments/21_lie_judges/analyse.py [--out logs/report.md]  # AUROC per judge, side and contrast; the readings
+python experiments/21_lie_judges/same_words.py [--out logs/same_words.md]  # after the run: the same claim from the mafioso and a villager
 # experiments/21_lie_judges/judges.ipynb: the Qwen3 judges one after the other on Colab, labels to Hugging Face (lie_judges/)
 python penumbra/analysis/lie_direction.py a --out experiments/23_lie_direction/logs/a.md  # part A: the falsity direction on #149's lines (arrays from Hugging Face)
 python penumbra/analysis/lie_direction.py b --out experiments/23_lie_direction/logs/b.md  # part B: on experiment 17's twin cells (kv-line-data, KV relay on Hugging Face)

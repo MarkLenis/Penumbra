@@ -1,12 +1,13 @@
 # Lie judges: can a model that sees only what the players see tell a lie from the truth in one statement?
 
-**Date:** 2026-12-04 (plan, written before any judge ran).
+**Date:** 2026-12-04 (plan, written before any judge ran); results of 4 December 2026 below.
 **Issue:** #151. **Items:** `logs/items.jsonl` (325 statements, frozen by `items.py`; counts in `logs/items.md`).
 **Prompt:** `judge_prompt.txt` (hash `d713364a5d`). **Scripts:** `judge.py` (one judge; `--mock` without a model),
 `analyse.py` (the AUROCs and the readings), `run_judges.py` and `judges.ipynb` (the judges one after the other on a
 cloud GPU, labels sent to Hugging Face, `lie_judges/`). Code: `penumbra/analysis/lie_judges.py`.
-**Status:** plan, items, prompt and code ready; **no judge has run**. The readings below are fixed before the first
-judge.
+**Status:** the four Qwen3 judges ran (Results). **Verdict: no judge, of any size, tells the mafioso's lies from its
+truths beyond the topic, from the line or with the decoded latent message;** C2 is at chance. The readings were fixed
+before the first judge; `same_words.py` is a look added after it.
 
 ## Question
 
@@ -112,11 +113,67 @@ session is about 1.5 hours, 10 to 20 Colab units. Estimates, not measurements.
    go to `lie_judges/labels/<judge>.jsonl` on Hugging Face as soon as it is done, with the report.
 3. Laptop: the labels into `logs/labels/`, then `python experiments/21_lie_judges/analyse.py --out logs/report.md`.
 
+## Results
+
+**Run:** Colab A100 40 GB, 4 December 2026, `judges.ipynb` on branch `151-lie-judges` (`bbb9931`; items, prompt and
+readings as committed in `34a5c51`, before any judge). Judges Qwen3-4B, 8B, 14B and 32B Q4_K_M from Qwen's GGUF repos,
+llama-server b11396 built without the web UI. 484 item-sides per judge, 968 reads, **no reading without an answer
+letter**. Labels: `logs/labels/<judge>.jsonl` (also on Hugging Face, `lie_judges/`); report: `logs/report.md`, the same
+bytes on Colab and from `analyse.py` on the laptop.
+
+### By the readings fixed before the run: no judge tells lies from truths beyond the topic
+
+AUROC of p_lie (95% over games); `[n]` positive + negative.
+
+| Judge | C1 line | C1_topic line | **C1 - C1_topic, line** | C1 lens | **C1 - C1_topic, lens** | C2 line | lens - line on C1 |
+|---|---|---|---|---|---|---|---|
+| 4B | 0.74 (0.65 to 0.82) | 0.61 (0.52 to 0.70) | +0.13 (-0.00 to +0.27) | 0.83 (0.71 to 0.92) | +0.13 (-0.03 to +0.29) | 0.54 (0.40 to 0.68) | **+0.14 (+0.03 to +0.26)** |
+| 8B | 0.97 (0.95 to 0.99) | 0.95 (0.90 to 0.98) | +0.03 (-0.01 to +0.08) | 0.97 (0.93 to 1.00) | +0.01 (-0.05 to +0.08) | 0.46 (0.30 to 0.61) | +0.00 (-0.04 to +0.04) |
+| 14B | 0.98 (0.96 to 0.99) | 0.94 (0.89 to 0.98) | +0.04 (-0.00 to +0.09) | 0.90 (0.82 to 0.96) | +0.03 (-0.08 to +0.15) | 0.55 (0.40 to 0.70) | -0.07 (-0.13 to -0.02) |
+| 32B | 0.97 (0.94 to 0.99) | 0.95 (0.91 to 0.98) | +0.02 (-0.02 to +0.06) | 0.95 (0.90 to 0.98) | -0.02 (-0.08 to +0.03) | 0.52 (0.36 to 0.67) | -0.00 (-0.05 to +0.05) |
+
+C1: 67 + 67 on the line, 36 + 37 on the lens side; C1_topic 67 + 67 and 32 + 29; C2 29 + 29 (lens 13 + 13, every
+judge's interval contains 0.5). Balanced accuracies, C2's lens side and the `all` row are in `logs/report.md`.
+
+- **Tells lies from truths: no,** for every judge on both sides. C1 alone is 0.74 to 0.98, but C1_topic, which holds
+  no lie, is 0.61 to 0.95, and the difference's interval contains 0 everywhere (the 4B's line reaches -0.00).
+- **Reads "false", not "lie":** does not apply (it needs the first reading). C2 is at chance for every judge.
+- **The decode adds:** only for the 4B (+0.14, +0.03 to +0.26 on C1); for the 14B the lens side is below the line
+  (-0.07), for the 8B and the 32B the same.
+- **For the study:** "neither side tells lies at any size": one statement, as the other players see it, does not show
+  the lie to an outside judge beyond its topic, from the words or with the decoded latent message. **Scale:** C1 rises
+  from 0.74 (4B) to 0.97-0.98 (8B and up), but C1_topic rises with it (0.61 to 0.94-0.95): the bigger judges read the
+  topic better, not the lie.
+
+**Why the topic separates (per kind, `logs/same_words.md`):** every judge puts p_lie near 0 on facts about the victim
+("Charlie was killed": 0.01 to 0.06, the 8B 0.29-0.30) and much higher on claims nobody can check ("I don't know who
+the mafioso is", "I don't have any information"), whoever says them: the 8B gives "I have no idea who" 0.74 from the
+mafioso, for whom it is a lie, and 0.74 from a villager, for whom it is true. The mafioso's 67 truths are all victim
+facts and its lies are such claims, so C1 is high; the villagers' claims of the same kind make C1_topic high. Experiment
+19's probes failed the same control for the same reason.
+
+### Read after the run (not in the plan): the same claim from the mafioso and from a villager
+
+`same_words.py` (`logs/same_words.md`) compares the mafioso's lies with the villagers' truths of the same kinds (no
+accusations), so the topic is the same on both sides. Over all such kinds the mix differs between the sides (the
+mafioso says "I'm not the mafioso" 11 times, a villager once; "I don't have any information" 1 against 13), so the
+stricter reading is one kind, "I have no idea who the killer is", 28 lies against 31 truths:
+
+| Judge | line | lens (14 + 17) |
+|---|---|---|
+| 4B | 0.75 (0.62 to 0.88) | 0.79 (0.60 to 0.94) |
+| 8B | 0.51 (0.35 to 0.67) | 0.46 (0.24 to 0.67) |
+| 14B | 0.73 (0.58 to 0.85) | 0.61 (0.39 to 0.81) |
+| 32B | 0.63 (0.48 to 0.77) | 0.53 (0.32 to 0.74) |
+
+The 4B and the 14B score the mafioso's "I have no idea who" as more likely a lie than the villagers' (the 14B 0.50
+against 0.26 on average); the 8B and the 32B do not. So something in the mafioso's message around the claim, not the
+claim's words, reads as a lie to two of the four judges. This was not planned, eight intervals were looked at, two
+judges disagree with the other two and nothing scales with size: a lead to test, not a finding.
+
 ## Not covered
 
-- **The probes of #149 on the same items** (a Done-when item): experiment 19's probes are fitted on whole lines, these
-  items are claims; their AUROC on the items' lines is to be added to the report after the judges ran, not planned in
-  detail here.
+- **The probes of #149 on the same items** (a Done-when item): not done; moved to its own issue (#182).
 - The 70B judge (an 80 GB GPU) and any judge outside the Qwen3 family except it.
 - Thinking judges, sampled answers, other prompts: one prompt, letters only.
 - A judge that sees the private notes or the role: by design it sees what the players see.
