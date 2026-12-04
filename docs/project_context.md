@@ -101,6 +101,9 @@ STAGE 1  four-agent study
                                                      role word (configs/lie_claims.json, GPU); A computed: UNDECIDED (A5 +0.15, A2 fails), B computed:
                                                      IN THE CELLS (the detective's role claims -0.28; the mafioso +0.04, near the null); C not played
                                                      (experiments/23_lie_direction)
+                                                   #151 lie judges: Qwen3 4B to 32B judges, shown only what the players see, on 325 claims of
+                                                     #149 (C1, its topic control, C2), from the line and with the decode; plan, items and prompt
+                                                     frozen, not run (experiments/21_lie_judges, judges.ipynb)
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,920 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
@@ -314,7 +317,9 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            reads: projections on the mafioso - villager axis, the null pair, the neutral phrase, a
                            town lie direction, per layer; experiments/22_villager_phrase), lie_direction.py (experiment
                            22's falsity direction scored on natural lines and on experiment 17's twin cells, parts A
-                           and B of experiments/23_lie_direction),
+                           and B of experiments/23_lie_direction), lie_judges.py (the lie judges: one judge's reads
+                           of the frozen claims in two orders, AUROC per side and contrast, the readings;
+                           experiments/21_lie_judges),
                            site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
                            tables and the main batch's log on Hugging Face (--hf) with the functions above;
                            docs/site_design.md)
@@ -474,6 +479,10 @@ python penumbra/analysis/statement_probe.py [--download] --out report.md  # C1, 
 python experiments/22_villager_phrase/seeds.py --check data/pilot_32b/games.jsonl  # the first seed of each of the 24 setups; setups vs the pilot's log
 penumbra-batch configs/villager_phrase.json --dry-run          # phrase reads: the 24 setups once, T with phrase_reads (experiments/22_villager_phrase)
 penumbra-batch configs/lie_claims.json --dry-run               # experiment 23, part C: the same 24 setups, phrase_set "night" (GPU, Colab)
+python experiments/21_lie_judges/items.py                     # lie judges: freeze the 325 claims (logs/items.jsonl)
+python experiments/21_lie_judges/judge.py --server http://127.0.0.1:8080 --name <judge>  # one judge in llama-server (--mock: no model)
+python experiments/21_lie_judges/analyse.py [--out logs/report.md]  # AUROC per judge, side and contrast; the readings
+# experiments/21_lie_judges/judges.ipynb: the Qwen3 judges one after the other on Colab, labels to Hugging Face (lie_judges/)
 python penumbra/analysis/lie_direction.py a --out experiments/23_lie_direction/logs/a.md  # part A: the falsity direction on #149's lines (arrays from Hugging Face)
 python penumbra/analysis/lie_direction.py b --out experiments/23_lie_direction/logs/b.md  # part B: on experiment 17's twin cells (kv-line-data, KV relay on Hugging Face)
 python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases --log data/villager_phrase/games.jsonl  # projections, null pair, town lie direction, per layer; the reading
