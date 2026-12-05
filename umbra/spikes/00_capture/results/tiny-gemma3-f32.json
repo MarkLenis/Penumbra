@@ -1,0 +1,288 @@
+{
+ "model": "tiny-gemma3-f32.gguf",
+ "arch": "gemma3",
+ "quant": "f32",
+ "n_layer": 6,
+ "n_embd": 256,
+ "n_head_kv": 2,
+ "C1": {
+  "layer_inp_supported": false,
+  "cb_eval_shape": [
+   7,
+   20,
+   256
+  ],
+  "pass": true,
+  "note": "no layer_inp on this architecture: cb_eval only"
+ },
+ "C2": {
+  "modes": [
+   "plain",
+   "cb_eval"
+  ],
+  "tokens_plain": [
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10
+  ],
+  "cb_eval": {
+   "same_tokens": true,
+   "logits_rel": 0.0,
+   "logits_bit_identical": true
+  },
+  "pass": true
+ },
+ "C3": {
+  "f32_nofa": {
+   "bytes": 61976,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0,
+   "v_rel_max": 0.0,
+   "v_trans_expected": true,
+   "pass": true
+  },
+  "f32_fa": {
+   "bytes": 61976,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0,
+   "v_rel_max": 0.0,
+   "v_trans_expected": false,
+   "pass": true
+  },
+  "f16_nofa": {
+   "bytes": 31256,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0003165091318515683,
+   "v_rel_max": 0.00039386543865837977,
+   "v_trans_expected": true,
+   "pass": true
+  },
+  "f16_fa": {
+   "bytes": 31256,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.00031791175241998963,
+   "v_rel_max": 0.00039386543865837977,
+   "v_trans_expected": false,
+   "pass": true
+  },
+  "pass": true
+ },
+ "C4": {
+  "f32_nofa": {
+   "rel_same_seq": 2.4236684473268986e-07,
+   "rel_other_seq": 2.4236684473268986e-07,
+   "bit_identical": false,
+   "pass": true
+  },
+  "f16_nofa": {
+   "rel_same_seq": 1.6831611069027596e-07,
+   "rel_other_seq": 1.6831611069027596e-07,
+   "bit_identical": false,
+   "pass": true
+  },
+  "f16_fa": {
+   "rel_same_seq": 0.0,
+   "rel_other_seq": 0.0,
+   "bit_identical": true,
+   "pass": true
+  },
+  "pass": true
+ },
+ "C5": {
+  "layer0": {
+   "k": 0.0,
+   "positions": 8,
+   "v": 0.0
+  },
+  "layer1": {
+   "k": 0.8437791197841009,
+   "positions": 8,
+   "v": 0.8118097511350287
+  },
+  "pass": true
+ },
+ "C6": {
+  "tied": true,
+  "output_weight_type": "F32",
+  "positions": 20,
+  "top1_agree": 20,
+  "logits_rel": 9.872343098907573e-08,
+  "pass": true
+ },
+ "C7": {
+  "file_seen_by_ggml": {
+   "arch": "controlvector",
+   "tensors": [
+    [
+     "direction.2",
+     0
+    ]
+   ]
+  },
+  "steered_layer_l_out": 2,
+  "moved_max_per_l_out": [
+   0.0,
+   0.0,
+   1.6257193088531494,
+   1.9495983123779297,
+   2.717697858810425,
+   2.851184844970703
+  ],
+  "delta_rel_to_vector": 2.933084392683978e-07,
+  "direction_n_layer_moves_anything": false,
+  "pass": true
+ },
+ "batch_noise": {
+  "rel_per_layer_input": [
+   0.0,
+   3.230916669382241e-05,
+   6.582423114392597e-05,
+   0.0001070576281479809,
+   0.00018640151297535294,
+   0.0001600285903888627,
+   0.0002109325542041911
+  ]
+ },
+ "bytes_per_token": {
+  "resid_all_layers_f32": 7168,
+  "kv_all_layers_f16": 3072
+ },
+ "timing": {
+  "none": {
+   "prompt_tok_s": 8801.788468362034,
+   "gen_tok_s": 2221.3944442638926,
+   "prompt_vs_none": 1.0,
+   "gen_vs_none": 1.0
+  },
+  "cb_eval_resid": {
+   "prompt_tok_s": 11712.941784990631,
+   "gen_tok_s": 1341.9507258318954,
+   "prompt_vs_none": 1.330745657782247,
+   "gen_vs_none": 0.6041028549869178
+  },
+  "cb_eval_resid_kv": {
+   "prompt_tok_s": 10432.088975291748,
+   "gen_tok_s": 890.1464185141313,
+   "prompt_vs_none": 1.1852237772800174,
+   "gen_vs_none": 0.4007151547590643
+  }
+ },
+ "layer_inp_abort_probe": [
+  {
+   "layer_id": 0,
+   "returncode": -6,
+   "aborted": true,
+   "stderr_tail": [
+    "warning: Loadable section \".dynstr\" outside of ELF segments",
+    "  in /usr/local/bin/python3.13",
+    "warning: 30\t../sysdeps/unix/sysv/linux/wait4.c: No such file or directory"
+   ]
+  }
+ ],
+ "pass": true
+}

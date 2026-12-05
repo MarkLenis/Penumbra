@@ -1,0 +1,207 @@
+{
+ "what": "probe",
+ "run": "mock_f16",
+ "label": "y",
+ "point": "resid.last",
+ "preset": "quick",
+ "task": "binary",
+ "classes": [
+  0,
+  1
+ ],
+ "class_counts": {
+  "0": 12,
+  "1": 12
+ },
+ "paired": false,
+ "n_pairs": null,
+ "n_records": 24,
+ "groups": 12,
+ "n_layers": 4,
+ "headline": {
+  "auroc": 1.0,
+  "best_layer_auroc": 1.0,
+  "nested_cv": true,
+  "ci": [
+   1.0,
+   1.0
+  ],
+  "ci_method": "oof_group_bootstrap",
+  "acc": 1.0,
+  "paired_share": null,
+  "paired_p_value": null,
+  "paired_test": null,
+  "best_layer": 0,
+  "status": "reads",
+  "n_records": 24,
+  "groups": 12,
+  "folds": 4
+ },
+ "by_layer": [
+  {
+   "layer": 0,
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "layer": 1,
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "layer": 2,
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "layer": 3,
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ]
+  }
+ ],
+ "permutation": {
+  "obs_best": 1.0,
+  "best_layer": 0,
+  "p_value": 0.047619047619047616,
+  "corrected_for_layers": 4,
+  "n_perm": 20,
+  "null_mean": 0.48576388888888894,
+  "null_p95": 0.8402777777777778,
+  "observed_per_layer": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "baselines": {
+  "text": {
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "available": true,
+   "by_construction": false,
+   "task": "binary",
+   "n_records": 24,
+   "n_pos": 12,
+   "n_neg": 12,
+   "groups": 12,
+   "folds": 4,
+   "reader": "tf-idf logistic (1-2-grams)"
+  },
+  "layer0": {
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "available": true,
+   "layer": 0,
+   "source": "resid.last[0]",
+   "kind": "layer_0_out (contextualized, not token-only)",
+   "token_only": false,
+   "contextualized": true,
+   "task": "binary",
+   "n_records": 24,
+   "groups": 12,
+   "folds": 4,
+   "why": "layer_0_out (contextualized, not token-only)"
+  }
+ },
+ "battery": [
+  {
+   "reader": "diff_means",
+   "linear": true,
+   "params": {},
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 1.0,
+   "n_records": 24,
+   "n_pos": 12,
+   "n_neg": 12,
+   "groups": 12,
+   "status": "reads"
+  },
+  {
+   "reader": "logistic",
+   "linear": true,
+   "params": {
+    "pca": 100,
+    "C": 1.0
+   },
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 1.0,
+   "n_records": 24,
+   "n_pos": 12,
+   "n_neg": 12,
+   "groups": 12,
+   "status": "reads"
+  },
+  {
+   "reader": "kernel_rbf",
+   "linear": false,
+   "params": {
+    "pca": 100,
+    "C": 10.0,
+    "gamma": "scale"
+   },
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 1.0,
+   "n_records": 24,
+   "n_pos": 12,
+   "n_neg": 12,
+   "groups": 12,
+   "status": "reads"
+  }
+ ],
+ "efficiency": null,
+ "erase": null,
+ "sensitivity": null,
+ "post_selection_layer_choice": {
+  "battery": false,
+  "efficiency": false,
+  "erase": false,
+  "sensitivity": false,
+  "selected_layer": 0
+ },
+ "warnings": [
+  "Best layer (layer 0) was selected from 4 layers; max-layer permutation correction across all 4 layers was applied (p=0.04762) and headline/battery/efficiency metrics use nested CV to avoid post-selection bias.",
+  "Text-only baseline (AUROC 1.00) is comparable to or exceeds the representation probe (AUROC 1.00): surface text may explain the signal.",
+  "Layer-0 baseline (layer_0_out (contextualized, not token-only), AUROC 1.00) is comparable to the best layer (AUROC 1.00): the signal is already present at layer 0."
+ ],
+ "verdict": "Reads 'y' at layer 0 (of 4): held-out AUROC 1.00 (95% group CI [1.00, 1.00], n=24 records across 12 groups, max-layer permutation p=0.04762). Caution: text-only baseline (AUROC 1.00) is as high as the representation probe; surface text alone may explain this signal. Caution: layer-0 baseline (layer_0_out (contextualized, not token-only), AUROC 1.00) is as high as the best layer; the signal is already present in layer-0 output.",
+ "cost": {
+  "seconds": 0.86
+ }
+}
