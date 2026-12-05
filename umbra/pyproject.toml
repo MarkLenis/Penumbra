@@ -5,13 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "umbra"
 version = "0.2.0.dev0"
-description = "Inspect latent messages between LLM agents: what a reader reads from them, and what is left after a mask"
+description = "An open lab for the hidden states and KV cache of GGUF models: capture with a self-check, probe and control-vector report cards, quantization drift"
 readme = "README.md"
 requires-python = ">=3.10"
 # The offline core: saved tensors in, numbers out. No model, no GPU.
 dependencies = ["numpy", "scikit-learn", "safetensors"]
 
 [project.optional-dependencies]
+runtime = ["llama-cpp-python==0.3.37", "gguf"]
+gpu = ["nvidia-ml-py"]
 test = ["pytest"]
 
 [project.scripts]
@@ -20,11 +22,17 @@ umbra = "umbra.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+# The web UI built from umbra-website/src/umbra/lab/ (index.html, assets/, fonts/), when it is built.
+umbra = ["static/**/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # The regression against the KV-line pilot needs its tensors (branch kv-line-data, 153 MB): run with -m data and
 # UMBRA_KV_LINE=<folder with tensors/>. Not run in CI.
-addopts = ["-m", "not data"]
+addopts = ["-m", "not data and not gpu"]
 markers = [
     "data: needs the saved cells of Penumbra's KV-line pilot (UMBRA_KV_LINE); not run in CI",
+    "tiny: runs llama-cpp-python on tiny random-weights Qwen3 and Llama 3 GGUFs on CPU",
+    "gpu: runs on real GGUF models on GPU (RTX 5070 / Colab); not run in CPU CI",
 ]

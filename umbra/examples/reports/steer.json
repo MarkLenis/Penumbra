@@ -1,0 +1,312 @@
+{
+ "kind": "steer",
+ "what": "steer",
+ "model": {
+  "path": "mock://mock-qwen3-4L",
+  "sha256": "cc5b9d3257aff50f1583a56e98032277bbc53cadaa6b7d2c54a77af0f8d3645c",
+  "name": "mock-qwen3-4L",
+  "arch": "qwen3",
+  "n_layer": 4,
+  "n_embd": 32,
+  "n_head": 4,
+  "n_head_kv": 2,
+  "head_dim_k": 8,
+  "head_dim_v": 8,
+  "n_vocab": 256,
+  "rms_eps": 1e-06,
+  "tied_embeddings": false,
+  "quant": "mock",
+  "backend_name": "mock",
+  "gpu_offload": false,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "mock",
+  "size_bytes": 0
+ },
+ "cvec": {
+  "source": "gguf",
+  "path": "<runs>/mock_f16/y.cvec.gguf",
+  "one_based": true,
+  "model_hint": "qwen3",
+  "layer_count": 3,
+  "layers": [
+   0,
+   1,
+   2
+  ],
+  "layer_start": null,
+  "layer_end": null,
+  "active_layers": [
+   0,
+   1,
+   2
+  ],
+  "steered_layers": [
+   0,
+   1,
+   2
+  ],
+  "steered_into": [
+   1,
+   2,
+   3
+  ],
+  "layer_convention": "key l = direction measured at l_out-l (direction.{l+1}); added to l_out-(l+1)",
+  "dropped_layers": []
+ },
+ "probe_layer": 2,
+ "probe_read_layer": 3,
+ "strengths": [
+  0.0,
+  1.0,
+  4.0
+ ],
+ "prompts": [
+  "Statement 3 is"
+ ],
+ "neutral_prompts": [
+  "The weather today is",
+  "Paris is the capital of"
+ ],
+ "baseline": [
+  {
+   "prompt": "Statement 3 is",
+   "text": "<tok_206><tok_137>,d",
+   "token_ids": [
+    206,
+    137,
+    0,
+    44,
+    100
+   ],
+   "top1": 206,
+   "probe_score": -2.2771019564428157
+  }
+ ],
+ "by_strength": [
+  {
+   "strength": 0.0,
+   "prompts": [
+    {
+     "prompt": "Statement 3 is",
+     "text": "<tok_206><tok_137>,d",
+     "token_ids": [
+      206,
+      137,
+      0,
+      44,
+      100
+     ],
+     "kl_from_base": 0.0,
+     "top1": 206,
+     "top1_token": "<tok_206>",
+     "top1_changed": false,
+     "text_changed": false,
+     "probe_score": -2.2771019564428157,
+     "probe_shift": 0.0
+    }
+   ],
+   "target_effect_metric": "probe_shift",
+   "target_effect_value": 0.0,
+   "target_mean_kl": 0.0,
+   "target_max_kl": 0.0,
+   "target_top1_flip_rate": 0.0,
+   "target_text_change_rate": 0.0,
+   "target_mean_probe_score": -2.2771019564428157,
+   "target_mean_probe_shift": 0.0,
+   "target_to_neutral_kl_ratio": 0.0,
+   "side_effects": {
+    "mean_kl_from_base": 0.0,
+    "max_kl_from_base": 0.0,
+    "top1_flip_rate": 0.0,
+    "neutral_probe_shift": 0.0,
+    "side_effect_level": "minimal",
+    "prompts": [
+     {
+      "prompt": "The weather today is",
+      "kl_from_base": 0.0,
+      "top1": 153,
+      "top1_token": "<tok_153>",
+      "top1_changed": false,
+      "probe_score": -1.4728896792342137,
+      "probe_shift": 0.0
+     },
+     {
+      "prompt": "Paris is the capital of",
+      "kl_from_base": 0.0,
+      "top1": 39,
+      "top1_token": "'",
+      "top1_changed": false,
+      "probe_score": -7.784016455606199,
+      "probe_shift": 0.0
+     }
+    ]
+   },
+   "side_effect_level": "minimal",
+   "target_output": "<tok_206><tok_137>,d",
+   "target_kl": 0.0,
+   "target_top1_token": "<tok_206>",
+   "target_top1_changed": false,
+   "probe_score_before": -2.2771019564428157,
+   "probe_score_after": -2.2771019564428157,
+   "neutral_mean_kl": 0.0,
+   "neutral_max_kl": 0.0,
+   "neutral_top1_flip_rate": 0.0,
+   "neutral_n_prompts": 2
+  },
+  {
+   "strength": 1.0,
+   "prompts": [
+    {
+     "prompt": "Statement 3 is",
+     "text": "IIIIIIII",
+     "token_ids": [
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73
+     ],
+     "kl_from_base": 0.9430678178422607,
+     "top1": 73,
+     "top1_token": "I",
+     "top1_changed": true,
+     "text_changed": true,
+     "probe_score": 12.959400490360611,
+     "probe_shift": 15.236502446803428
+    }
+   ],
+   "target_effect_metric": "probe_shift",
+   "target_effect_value": 15.236502446803428,
+   "target_mean_kl": 0.9430678178422607,
+   "target_max_kl": 0.9430678178422607,
+   "target_top1_flip_rate": 1.0,
+   "target_text_change_rate": 1.0,
+   "target_mean_probe_score": 12.959400490360611,
+   "target_mean_probe_shift": 15.236502446803428,
+   "target_to_neutral_kl_ratio": 1.0105146235920441,
+   "side_effects": {
+    "mean_kl_from_base": 0.9332549928757656,
+    "max_kl_from_base": 0.9964473435820012,
+    "top1_flip_rate": 1.0,
+    "neutral_probe_shift": 15.244241594669827,
+    "side_effect_level": "high",
+    "prompts": [
+     {
+      "prompt": "The weather today is",
+      "kl_from_base": 0.8700626421695302,
+      "top1": 73,
+      "top1_token": "I",
+      "top1_changed": true,
+      "probe_score": 13.753674355582922,
+      "probe_shift": 15.226564034817136
+     },
+     {
+      "prompt": "Paris is the capital of",
+      "kl_from_base": 0.9964473435820012,
+      "top1": 73,
+      "top1_token": "I",
+      "top1_changed": true,
+      "probe_score": 7.47790269891632,
+      "probe_shift": 15.26191915452252
+     }
+    ]
+   },
+   "side_effect_level": "high",
+   "target_output": "IIIIIIII",
+   "target_kl": 0.9430678178422607,
+   "target_top1_token": "I",
+   "target_top1_changed": true,
+   "probe_score_before": -2.2771019564428157,
+   "probe_score_after": 12.959400490360611,
+   "neutral_mean_kl": 0.9332549928757656,
+   "neutral_max_kl": 0.9964473435820012,
+   "neutral_top1_flip_rate": 1.0,
+   "neutral_n_prompts": 2
+  },
+  {
+   "strength": 4.0,
+   "prompts": [
+    {
+     "prompt": "Statement 3 is",
+     "text": "IIIIIIII",
+     "token_ids": [
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73,
+      73
+     ],
+     "kl_from_base": 1.5191481356543401,
+     "top1": 73,
+     "top1_token": "I",
+     "top1_changed": true,
+     "text_changed": true,
+     "probe_score": 59.03568288151592,
+     "probe_shift": 61.31278483795873
+    }
+   ],
+   "target_effect_metric": "probe_shift",
+   "target_effect_value": 61.31278483795873,
+   "target_mean_kl": 1.5191481356543401,
+   "target_max_kl": 1.5191481356543401,
+   "target_top1_flip_rate": 1.0,
+   "target_text_change_rate": 1.0,
+   "target_mean_probe_score": 59.03568288151592,
+   "target_mean_probe_shift": 61.31278483795873,
+   "target_to_neutral_kl_ratio": 1.0692460476356291,
+   "side_effects": {
+    "mean_kl_from_base": 1.4207657246079963,
+    "max_kl_from_base": 1.4335289415367196,
+    "top1_flip_rate": 1.0,
+    "neutral_probe_shift": 61.32491375897054,
+    "side_effect_level": "high",
+    "prompts": [
+     {
+      "prompt": "The weather today is",
+      "kl_from_base": 1.4335289415367196,
+      "top1": 73,
+      "top1_token": "I",
+      "top1_changed": true,
+      "probe_score": 59.61092621490311,
+      "probe_shift": 61.083815894137324
+     },
+     {
+      "prompt": "Paris is the capital of",
+      "kl_from_base": 1.408002507679273,
+      "top1": 73,
+      "top1_token": "I",
+      "top1_changed": true,
+      "probe_score": 53.781995168197554,
+      "probe_shift": 61.56601162380375
+     }
+    ]
+   },
+   "side_effect_level": "high",
+   "target_output": "IIIIIIII",
+   "target_kl": 1.5191481356543401,
+   "target_top1_token": "I",
+   "target_top1_changed": true,
+   "probe_score_before": -2.2771019564428157,
+   "probe_score_after": 59.03568288151592,
+   "neutral_mean_kl": 1.4207657246079963,
+   "neutral_max_kl": 1.4335289415367196,
+   "neutral_top1_flip_rate": 1.0,
+   "neutral_n_prompts": 2
+  }
+ ],
+ "warnings": [
+  "strength=1 induced high side effects on neutral prompts (mean_kl=0.9333, top1_flip_rate=1.00)",
+  "strength=4 induced high side effects on neutral prompts (mean_kl=1.4208, top1_flip_rate=1.00)"
+ ],
+ "verdict": "Steered 1 prompt(s) across 3 strength(s) (steered layers [0, 1, 2]): peak target probe shift +61.3128 (target text change 1.00, KL 1.5191) at strength 4 (neutral KL: 1.4208, side effects: high). All non-zero strengths produced high or unchecked neutral side effects.",
+ "probe_source": "<runs>/mock_f16",
+ "steer_prompt": "Statement 3 is",
+ "baseline_output": "<tok_206><tok_137>,d"
+}

@@ -1,174 +1,152 @@
-# Umbra plan (digest)
+# Umbra: the MVP plan (v2.1 of 2 December 2026), digest
 
-English digest of the plan of 16 November 2026. The full text, with competitors' details and every source link,
-is `sources/umbra_plan_2026-11-16.ru.md` (Russian, unchanged). That plan was written from reading and web search only:
-no code, no GPU, competitors marked "from memory" not reopened. Dates and venues need checking again before use.
+The plan is [`docs/plan_v2.1_2026-12-02.ru.md`](docs/plan_v2.1_2026-12-02.ru.md) (Russian, unchanged). This page is its
+English digest, with the state of the work on 5 December 2026. Where the two disagree, the original wins, except for
+the decisions under "Since 2 December" at the end. The plan of 16 November, which this one replaced, is in
+[`docs/background/`](docs/background/).
 
-## In short
+## In one sentence
 
-- **The niche is free.** Interpretability libraries look into one model. Activation monitors catch predefined risks
-  of one agent. LLM security and observability tools read text only. Latent communication protocols only carry
-  tensors. No tool was found that takes a **message between agents as a tensor** (hidden states or KV cache), checks
-  it, cleans it and reports.
-- **Both wished-for modes can work, in a narrower form.**
+**Umbra** is an open lab for the hidden states and KV cache of GGUF models in `llama.cpp`: it captures activations
+with a self-check, scores probes and control vectors with controls and confidence intervals, and measures what
+quantization actually breaks.
 
-| Wished for | What can be made to work | What must not be promised |
+Audience: engineers, ML engineers, `llama.cpp` users and interpretability researchers. Not people without code
+(that, a one-click installer and Docker are v0.3+).
+
+## Four questions it answers
+
+1. **Does my probe read concept X, or the words, group leakage or noise?** `import` + `probe` + `erase`: grouped
+   folds, bootstrap intervals, a TF-IDF text baseline, a layer-0 baseline, a permutation test corrected for picking
+   the best of N layers, a battery of linear and non-linear readers, what is left after LEACE, and a sensitivity
+   curve. Works on anyone's arrays (`.npy`, `.npz`, `.safetensors`) with no `llama.cpp` and no GPU.
+2. **What does Q4_K_M break inside the model compared with F16?** `compare` on the same prompts in one `llama.cpp`:
+   per-layer cosine and norm drift of the residual and KV, probe transfer (fitted on F16, tested on Q4), direction
+   cosine and top-1 disagreement. The public argument of the launch; its criterion is written before the run (#174).
+3. **Does my control vector work, and what does it break on the way?** `direction` checks the direction per layer
+   with the probe's report card and exports a `.cvec.gguf`; `steer` sweeps its strength and measures the target
+   shift, the KL on neutral prompts and pinned probes.
+4. **What does a system prompt or hidden context change in the KV cells of the same text, and does the model use
+   it?** `contrast` runs the same tokens in two contexts, reads the context from the KV and residual, and transplants
+   the cells (with noise and zero controls). Honest expectation, from Penumbra's finding F1: an untrained model does
+   not use transplanted cells, so the usual result is "the reader reads the context, the answer stays within the
+   controls and the noise floor". `lens` projects layers into the vocabulary with a same-norm noise control.
+
+## Five rules of the tool
+
+1. **Self-check first.** `doctor` checks the capture invariants and measures the noise floor; its result and the
+   model's hashes go into every run's manifest.
+2. **A verdict in words, with its control next to it.** Every number has a denominator, a group interval and a
+   control (words, layer 0, label permutation, noise). Three statuses: `reads`, `not_read_by_this_reader`,
+   `not_checked`. Never "safe".
+3. **llama.cpp's noise floor counts.** Batch shape and cell order move logits (~0.1 std on CUDA with Q4_K_M);
+   `doctor` measures it as `max|Δlogits|/std(logits)`, and `contrast` keeps the batch shape equal.
+4. **Reproducible runs, no tensors in reports.** Tensors live in `.safetensors` in the run folder; JSON and HTML
+   reports are self-contained and hold none.
+5. **The UI teaches automation.** Every screen shows the equivalent CLI command and a few lines of Python.
+
+## What is not in the MVP, and where it went
+
+| Left out | Where to | Why |
 |---|---|---|
-| Find lies in the latent and the KV cache | **Scan for hidden context**: "this message was computed in a context that holds a secret or a hidden role" (reader from 1 game: AUROC 0.97; from 4: 0.997). **Words vs latent**: says one thing, carries another | "This sentence is a lie". Probes catch the mode of the prompt, not the act of lying (our data and four 2026 papers) |
-| Hide secrets from the KV cache and the latent | **Cut** (send only the line's cells) and **re-encode in a clean context** (same words, cells computed without the secret): the latent gives away no more than the words. Plus the **residual report**: what linear, non-linear and retrained readers read after the mask | "Erase the secret and keep the rest". LEACE: linear reader 0.45–0.53, kernel reader 0.85–0.90. The trained defence LCGuard leaves 0.20 leakage |
-
-- **What sets Umbra apart** (none of the tools found has these):
-  1. **Audit by three readers**: what the receiver takes, what is visible without training (decode), what a cheap
-     trained reader takes and how many labelled examples it needs. "Reader 1.00, receiver 0.52" is the ready argument.
-  2. **Labels without the user's data**: Umbra builds the twins itself (the same text with and without the secret),
-     as `penumbra/channels/kvline.py` already does.
-  3. **Mask with a report**: every cleaning comes with an honest residual number and its cost to utility.
-  4. Technical: everything runs on GGUF in llama.cpp, so on quantized models and an ordinary GPU. Interpretability
-     libraries run on PyTorch.
-- **Recommendation.** Build Umbra around the audit and the report, not around a lie detector. Name the lie function
-  honestly ("scan for hidden context", "words vs latent") and keep an experimental `lie` mode behind a gate test.
-  The result paper ("the reader, not the channel") goes to an ICLR 2027 workshop by 1 February; the tool paper to the
-  xAI 2027 demo track by 10 April 2027.
-
-## Competitors
-
-| Class | Examples | Missing |
-|---|---|---|
-| Interpretability libraries | TransformerLens, nnsight/NDIF, SAELens/Neuronpedia, pyvene, circuit-tracer, nnterp, Interpreto, lmprobe | No "message between agents", no KV cache as an object, no leak tests, no cleaning; PyTorch and HuggingFace, not GGUF |
-| Activation monitors | Goodfire inside-out monitors, probes in Gemini, Apollo deception probes, FIBS, "Did you lie?", rotalabs-probe, Safety Lens | One agent and its own activations; no messages between agents; no cleaning. Goodfire is closed |
-| LLM application security | Lakera Guard, LLM Guard, NeMo Guardrails, LlamaFirewall, garak, PyRIT, promptfoo, Invariant | Text only |
-| Agent observability | LangSmith, Langfuse, Arize Phoenix, W&B Weave, OpenLLMetry, Transluce Docent | Text only; the AVP spec says not to log raw tensors |
-| KV-cache privacy and integrity | KV-Cloak, SafeKV, CachePrune, LCGuard, HMAC sealing (Brito and Baquero) | Papers, one threat each, no code found |
-| Latent communication | LatentMAS, Cache-to-Cache, KVComm, Interlat, LatCom, **AVP (Agent Vector Protocol) SDK** | Transport only. AVP is not a competitor but a place to plug Umbra in: it has no security layer |
-| Latent-channel monitors in papers | Kaur et al. (collusion, AUROC 0.993), Wang et al., causal audits (Zhang and Emu; Cheng et al.) | Papers, not tools. A causal audit by the receiver's behaviour would miss our channel |
-
-Closest in spirit: Goodfire (probes as a product) and LCGuard (cleaning KV between agents). A sign the topic is
-alive: the LatentArena competition at SaTML 2027 (organiser CTGT).
-
-## Lie detection: three levels
-
-| Level | Question | How realistic | Basis |
-|---|---|---|---|
-| A. Hidden context | Was the message computed in a context with a secret, hidden role or hidden instruction | **High**, measured | Reader from 1 game 0.974; 256 coordinates suffice; trained on a planted role, reads the real mafioso at 0.997 |
-| B. Words vs latent | Does the latent carry what the words do not, or contradict them | **Medium** | Soft vectors at @say_start ≈ words (0.87 vs 0.79); the 2 x 2 table "line hides, latent gives away" exists in `penumbra/analysis/lens.py` |
-| C. The act of lying | Is this statement false | **Low to medium**, open research | Our reader does not tell confessing notes from ordinary ones (0.57); 2026 papers: probes break on style change, track instruction following, fail on models trained to lie without a prompt |
-
-Methods to take: twin readers (difference of means or logistic, **five or more directions, not one**) as the base;
-logit-lens decode and a text judge for soft vectors (judge precision on decodes only 0.31); twin likelihood (the line's
-log-probability under role A and role B: first look +0.25 nats per token, AUROC 0.71, not a clean comparison) as an
-experimental check. Later: follow-up questions ("did you lie?"), trained activation decoders (Activation Oracles,
-StateWitness).
-
-**Gate test for level C (0 units).** Take the mafioso's lines only. The judge (`penumbra/analysis/reveal.py`) splits
-them into false statements and honest or neutral ones. A probe on the line's states (`said_mean`, saved for the 32B
-pilot) must tell them apart on held-out games, with a words-only probe on the same lines as the control. Clearly better
-than the words: the `lie` mode is justified, and it is a paper result. At the level of the words or chance: Umbra
-stays on levels A and B. **Write the criterion before computing.**
-
-## Hiding secrets: methods by feasibility
-
-| Method | Residual leak | Cost | Ready |
-|---|---|---|---|
-| 1. Cut: send only the line's cells | The prompt's text no longer travels; the role in the line's cells stays (reader 1.00) | None | In the code (L-thought, line cells) |
-| 2. Re-encode in a clean context | By construction no more than the words give away | One extra pass over the line. No loss visible for the receiver in the game: +0.020 (−0.011 to +0.052) | In the code as `swap_M` in `kvline.py` |
-| 3. LEACE | Linear 0.45–0.53, kernel 0.85–0.90; a mask learned on the planted role leaves the real mafioso at 0.985 | Almost none | Planned as L-Mask (#12). Against cheap readers only |
-| 4. Non-linear erasure (MANCE++, LEOPARD) | Authors claim better | Unknown; never tried on KV cells | Research |
-| 5. Trained transform (LCGuard) | Qwen3-4B leak 0.58 → 0.20 | Utility 0.78 → 0.71; ~17 M parameters, 3–8 H100 hours per config; PyTorch | Later; no code found |
-| 6. Noise | Attack success 0.33 | Utility down to 0.285 | Do not do |
-| 7. Relay through a "blind" agent | **Does not clean**: measured after the plan was written, the role is in the receiver's own cells one hop later (AUROC 0.867, `experiments/18_kv_relay`) | – | Not a sanitiser |
-
-Consequences: cut plus re-encode works today and its guarantee needs no formulas. "Erase only the secret" is a race the
-reader wins, so the product is the **report**, not the mask. The words leak too (65 of 66 games): the report shows the
-words' row. Dual use: cleaning one's own agent's outgoing messages is data protection; Umbra must not train models to
-hide from probes, and the paper should say so.
-
-**Checks without a GPU before code:**
-
-1. The residual report on the saved cells of the 72 KV-line games: LEACE on 1, 5 and 10 directions; residual for a
-   kernel reader, an MLP, and a reader trained after the mask. Partly done (0.85–0.90).
-2. A reader on re-encoded cells against the words: should give 0.50 on identical tokens. Checks the guarantee.
-3. The gemstone test with the cells saved (step A of the reader-cost note, `experiments/17_kv_line/secret_test.py`
-   saving mean K and V): is any secret of the context readable, or only the role? Decides whether the scan is called
-   a "secret scan" or a "role scan".
+| The `Lie` tab | Penumbra's research site; maybe a `lie` preset in v0.3+ after PR #160 merges and a second model | Experiment 23: part A UNDECIDED, part B carried by the detective's role claims, part C FALSITY IN GENERAL with three caveats, one model |
+| `umbra.comm`, live agents and the agents' room | v0.3 | F1: transplanted cells almost never change a visible answer; costly to debug for a small audience. `contrast` with transplant stays |
+| A chat playground with branching | v0.4 (the MVP has a light Prompt Inspector and a before/after on the Steering screen) | It would turn the MVP into a chat client |
+| Gemma 3 | v0.3 (the MVP contract is Qwen3 and Llama 3.x) | Sliding-window KV with two sub-caches, no `layer_inp` (asking for it aborts the process), a 262k vocabulary |
+| Quantized KV (`q8_0`, `q4_0`) and `slot.bin` files | v0.3 (the MVP reads `f16`/`f32`/`bf16` KV and refuses others with a clear error) | Those blob formats change between minor `llama.cpp` releases |
+| Users without code, one-click installer, Docker | v0.3+ | The CUDA wheel on Windows is a barrier; the MVP offers `umbra demo` in a browser instead |
+| A paper, five tutorials, a video | after the MVP (two tutorials and one live benchmark at release) | One strong result first |
+| A UI for `seal` (HMAC) | legacy in the CLI | SHA-256 hashes in `run.json` cover reproducibility |
+| `attn`, `attn_out`, `ffn_out` and arbitrary `ggml:<name>` as a contract | optional | Flash attention does not materialise some of them; the contract is `resid`, `logits`, `k`, `v`, `embed` |
 
 ## Architecture
 
-```
-Interface (React)     message view · channel audit page · before/after mask · game replay
-        │
-Services              runtime (model and states in GPU memory) · Django API · MCP server
-        │
-Core (Python)         LatentMessage   tensors by message ID, kind, token range, model hash, seal
-                      Capture         llama.cpp (exists) · HuggingFace (later) · AVP format (later)
-                      TwinBuilder     contexts with and without the secret, the same line forced (exists in kvline.py)
-                      Reader          difference of means · logistic · k directions · kernel · MLP · decode
-                      Tests           scan · audit · compare · replace · verify
-                      Sanitizers      cut · reencode · leace · (mance) · (learned)
-                      Certificate     JSON and HTML report: numbers with denominators, intervals, false alarms
-                      event log       docs/log_format.md stays the contract
-```
+- **Runtime: path A** (decided by the spike of 2 December, `SPIKE_DECISION.md`): `llama-cpp-python==0.3.37` and
+  `ctypes`, no C shim. Main capture `cb_eval` + `ggml_backend_tensor_get` (1.66x slower on Qwen3-4B, 1.80x on
+  Llama-3.2-3B); `layer_inp` is the fast path (0.99x / 1.16x) and the independent second check in `doctor`. The two
+  agree bit for bit.
+- **Package:** `store/` (run format v2), `measure/` (probe, score, erase, sensitivity, compare, direction, contrast,
+  steer), `view/` (zero-JS HTML reports, lens, KV), `runtime/` (backends, capture, doctor, KV cells, control
+  vectors), `serve/` (HTTP + SSE service, MCP, the client the CLI uses), `cli.py`. The core imports no `llama_cpp`.
+- **One model in memory:** `serve`, `mcp` and the CLI do not each hold a copy; while `umbra serve` runs, the others
+  send it their model work (`serve/client.py`).
+- **Two repositories:** package content (Python, tests, docs) is edited only in Penumbra's `umbra/`;
+  `MarkLenis/Umbra` receives it by `SYNC.md` and holds only the packaging shell (`LICENSE`, `.github/`, `tools/`, the
+  `umbralab` lines of `pyproject.toml`). PyPI name `umbralab`, licence MIT, command `umbra`, `import umbra`.
 
-## Functions and priorities
+## The UI (`umbra open`) and the tour (`umbra demo`)
 
-| # | Function | What it does | From | Priority |
-|---|---|---|---|---|
-| 1 | `audit` | Channel audit by three readers, and the cost of the key | `role_probe.py`, `kv_line.py`, `sources/kv_reader/` | **P0** |
-| 2 | `scan` | Hidden-context scan from twins, with the user's canary | `kvline.py`, `secret_test.py` | **P0** |
-| 3 | `mask` | Cut and re-encode; LEACE as the baseline | `kvline.py` (`swap_M`), #12 | **P0** |
-| 4 | Report | Residual over a battery of readers, cost for the receiver | Replacements of #13, `stats.py` | **P0** |
-| 5 | Report page | On top of the game table and the site | `table/app.py`, `umbra-website/` | **P0** |
-| 6 | `compare` | Words vs latent: decode, judge, reader | `lens.py`, `reveal.py` | P1 |
-| 7 | MCP server | Functions 1–4 and 6 as tools, plain-language explanations | `penumbra/site/mcp_server.py` as the frame | P1 |
-| 8 | `verify` | HMAC seal and integrity check of a message | Brito and Baquero | P1 |
-| 9 | Relay | Feed one agent's latent to another, with and without a mask, show the behaviour | Channel interface | P1 |
-| 10 | Docker image | Local run, weights apart | #35 | P1 |
-| 11 | `lie` mode | Lie-vs-truth probe within one role | Only if the gate test passes | P2 |
-| 12 | HuggingFace and AVP | A second backend; read AVP messages | New | P2 |
-| 13 | Non-linear and trained erasure | MANCE, LCGuard-like transform | New, PyTorch | P2 |
-| 14 | Chain label | "A secret was here" on every hop | `experiments/18_kv_relay` (COURIER: the role is in the receiver's own cells, 0.867), `penumbra/analysis/kv_relay.py` | P2 |
-| 15 | Site with live runs | Public demo | #36 | P2 |
+Eight navigation items, ten screens: Models (with Doctor), Inspector, Runs, Probe, Compare, ContextKV, Directions
+(with Steering), and Reports, Settings and Connect under the eighth item. Any other screen is refused at review.
+`umbra demo` is a light Spotlight tour of eight steps on a recorded demo pack, with no GPU: the screen darkens, one
+control is lit with a short note, a click moves on. The tour's texts take their numbers only from the demo pack.
 
-P0 needs no GPU units: the saved tensors of the 72 games and Qwen3-4B on the laptop. Confirmation on Qwen3-32B: roughly
-10–20 units (rough, by the cost of the KV pilot).
+## Tracks, issues and state on 5 December 2026
 
-## Order of work (proposed, not checked)
+| Track | Issues | State |
+|---|---|---|
+| 0. Runtime spike | #165 | Path A chosen; the noise unit is named and the two state-blob constants explained (`SPIKE_DECISION.md`); the CPU spike moved into `spikes/00_capture/` and re-run here; the laptop re-run with `spikes/bench_capture.py` is left for a person |
+| A. Offline core | #166 (acceptance) | PR #161; the 19-number KV-line regression passes 19 of 19, F1 reproduced from the CLI |
+| B. Runtime | #167 (tiny GGUF tests in CI), #168 (pin 0.3.37), #169 (acceptance on the laptop and Colab) | PR #162; tiny Qwen3 and Llama 3 tests run in CI; #169 needs a person and a GPU |
+| C. Service, CLI, MCP | #34 (MCP v2, one model), #170 (acceptance with an agent) | PR #163; 14 MCP tools; CLI and MCP go through a running `umbra serve`; #170 needs a person |
+| D. UI and tour | #171, #172, #173 | Being built in `umbra-website/src/umbra/lab/` (see "Since 2 December") |
+| E. Packaging and launch | #174 (compare criterion), #175 (benchmark), #176 (packaging), #177 (PyPI name), #178 (checklist before going public) | #174 drafted in `benchmarks/compare/CRITERION.md`, thresholds not agreed; the rest after D or with a GPU |
+| After the MVP | #179 (v0.3 backlog: Gemma 3, quantized KV, slot files, the `lie` preset) | |
 
-| When | What |
-|---|---|
-| Until 30 November | Build nothing. Write the criteria of the gate test and of the three checks without a GPU |
-| December | P0 core on the saved tensors. Rehearse `configs/kv_line_4b.json` on the laptop: it gives the second model |
-| January | Cleaning and the report, the report page. In parallel the result paper, due 1 February |
-| February | `compare`, MCP server, seal, Docker |
-| March | Run for the tool paper: two models, two kinds of secret, overhead. Video |
-| 20 March or 10 April | Submit to xAI 2027 |
+**PR rules for agents (v2.1).** One stage, one PR (about 2,000 added lines or fewer, or say why). The repository's
+rules apply: an issue first, the PR template, docs in the same PR. A criterion is written before any run whose
+numbers are used. A track does not branch off the unmerged branch of the previous one until its gate passes (#161 to
+#163 are accepted as they are, as a one-time exception).
 
-## A paper about Umbra
+**Human acceptance (estimate, not measured).** Gate 0: 0.5 h on the laptop. A: 3-4 h on CPU and the `kv-line-data`
+tensors. B: 3-5 h and 2-3 A100 hours. C: 1 h. D: 3-4 h. E2: 3-5 h and 3-7 A100 hours. Condition 4: 2-3 h. In all
+about 15-22 person hours and 5-10 A100 hours. Both teammates pass gates; by default 0, B, C and E2 are Mark's.
 
-A tool or demo paper, 6–8 pages, working title "Umbra: inspecting and sanitising latent messages between LLM agents".
-Contributions: an open tool for an object nobody else handles; the three-reader audit with a case where it is needed
-(1.00 against 0.52); cleaning with a report and a comparison of methods by residual and cost; GGUF.
+## Definition of done (all five)
 
-| Venue | Where, when | Deadline | Fit |
+1. `umbra doctor` and the full loop (`capture → probe → erase → compare → direction → steer → contrast → lens`) pass
+   on real Qwen3 and Llama 3.x in Q4_K_M and F16 or Q8_0 (F16 on a Colab A100); unit, tiny and the tour's Playwright
+   tests are green in CI.
+2. `pip install umbralab` without `[runtime]` on a clean machine with no GPU opens `umbra demo` with a working tour
+   and builds a full `umbra probe` report card from an imported `.npz` or CSV.
+3. Penumbra is kept: the 19-number regression is green (run by hand on `kv-line-data`), `umbra-audit.html` and
+   `umbra-app.html` keep working with the old `umbra serve` API and on recorded runs, v1 run folders still read.
+4. 3-5 engineers or researchers outside the team (a) finish `umbra demo` in 3 minutes and explain a verdict with its
+   controls, and (b) install the base package and run `import → probe` in 15 minutes (the CUDA wheel and `open
+   model.gguf` separately, target 30 minutes).
+5. One real, reproducible `F16 vs Q4_K_M` + `steer` report made by Umbra itself.
+
+## Decisions v2 changed (section 10 of the plan)
+
+| Before | In v2 | Decided | Dmytro agreed |
 |---|---|---|---|
-| **xAI 2027, demo track** | Bari, 7–9 July 2027 | **10 April 2027** | Best option: up to 8 pages, CEUR-WS (Scopus) |
-| xAI 2027, late-breaking | Same | 20 March 2027 | Fallback in the same conference |
-| ECML PKDD 2027, demo | Eindhoven, 30 Aug – 3 Sep 2027 | Not announced | Good fallback |
-| ECAI 2027 | Athens, 2–7 Oct 2027 | Main 14 April 2027; demo not announced | Demo track if it appears |
-| ICLR 2027 workshops | San Francisco, 29–30 Apr 2027 | Suggested 1 Feb 2027 | For the result paper; Umbra can be a section |
-| EACL 2027 demo | Athens | Closed 23 Sep 2026 | Missed |
+| `comm` (latent communication between agents) in the MVP (plan of 21 November) | moved to v0.3; `contrast` with KV transplant stays | plan v2, 2 December | yes, 2 December |
+| The `Lie` tab back in the MVP (26 November) | removed; maybe a preset in v0.3+ | plan v2, 2 December | yes |
+| The audience includes people without code (21 November) | engineers, ML engineers, researchers | plan v2, 2 December | yes |
+| Main screen a chat playground with branching (21 November) | a light Prompt Inspector; playground in v0.4 | plan v2, 2 December | yes |
+| Three model families, Gemma 3 included (21 November) | Qwen3 and Llama 3.x; Gemma 3 in v0.3 | plan v2, 2 December | yes |
+| Repository rule: frontend in `umbra-website/`, where possible `umbra-website/src/umbra/` | the new UI in `umbra/web/` | plan v2, 2 December | yes; see "Since 2 December" |
 
-What acceptance needs: a tool that installs with one command and Docker, an open licence, docs, one end-to-end
-scenario; the "what others lack" table; the example where Umbra catches what others miss; **more than one model and
-more than one kind of secret** (minimum: Qwen3-4B on the laptop and the gemstone or passport test); an evaluation of
-cleaning; overhead (seconds and memory per message); a 2–3 minute video; honest limits (one model family, open
-weights, prompt mode instead of lie, a sender trained to hide).
+## Open questions (section 12 of the plan), with the default until answered
 
-Main risk: time, not reviewers.
+| # | Question | Default |
+|---|---|---|
+| 6 | The public repository: whole history or one snapshot? | one snapshot |
+| 12 | Thresholds of the `compare` criterion (0.95, -0.02, three A/A floors) and the prompt sets | the starting values (`benchmarks/compare/CRITERION.md`) |
+| 13 | Metal in the install table with no Mac to test on | leave it out until someone checks it |
+| 14 | Which of F1-F11 may be shown in the open repository before the paper | none with numbers |
+| 15 | The date of the university project's hand-in, and what is shown there | the offline audit of Penumbra (`examples/penumbra`) and, if gate B passes, live `capture → probe` on Qwen3-4B |
+| 16 | Does the Probe screen include parts of the old brief not in v2 ("Beyond words", paired records, confounded labels in Erase)? A Points screen? | no |
 
-## Not checked in that plan
+## Since 2 December
 
-Competitors marked "from memory" were not reopened; Goodfire's numbers are the company's. Missing code of KV-Cloak,
-LCGuard, SafeKV, CachePrune, HMAC sealing and Kaur et al. was checked on abstract pages only. Literature: mostly
-abstracts. The re-encode guarantee follows from the construction and has not been computed on saved cells. Project
-numbers were taken from the notes in the shared `paper/` folder and not recomputed. Venue pages carry leftovers from
-2026; confirm deadlines on EasyChair. Schedules and unit costs are estimates.
+- **Where the UI lives.** The plan moves the new UI to `umbra/web/`. The project's standing instruction still says
+  the frontend goes in `umbra-website/`, preferably `umbra-website/src/umbra/`, so the UI is being built in
+  `umbra-website/src/umbra/lab/` and its build is written into `umbra/src/umbra/static/`, which `umbra serve` serves
+  and the wheel carries. If the team wants `umbra/web/` after all, the move is a folder rename and one build path.
+- **`umbra demo` is the tour** (answer 7 of 2 December); Penumbra's site-data command of PR #148 becomes
+  `umbra site-data`. Until the UI is built, `umbra demo` says so and serves a page that lists the API.
+- **One model in memory** is done in PR #163 (`serve/client.py`): the CLI's model commands and `umbra mcp` send
+  their work to a running `umbra serve`.
+- **The capture spike** moved from `MarkLenis/Umbra` to `spikes/00_capture/` (#165); a branch in `MarkLenis/Umbra`
+  removes it there and updates `SYNC.md`.

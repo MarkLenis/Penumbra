@@ -1,0 +1,31 @@
+{
+ "run": "mock_f16",
+ "id": "mock_f16",
+ "format_version": 2,
+ "model_name": "mock-qwen3-4L",
+ "model": "mock-qwen3-4L",
+ "arch": "qwen3",
+ "quant": "mock",
+ "n_records": 24,
+ "messages": 24,
+ "groups": 12,
+ "games": 12,
+ "labels": [
+  "y"
+ ],
+ "points": [
+  "resid.last"
+ ],
+ "kinds": [
+  "resid.last"
+ ],
+ "kind": "capture",
+ "source": "capture",
+ "channel": null,
+ "pairs": [],
+ "reports": [],
+ "created_at": "2026-12-05T18:37:51Z",
+ "stamp": "2026-12-05T18:37:51Z",
+ "doctor_ok": true,
+ "noise_floor": 0.0
+}
