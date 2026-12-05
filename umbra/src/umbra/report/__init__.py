@@ -1,4 +1,4 @@
-"""Reports: the residual-leak certificate of a mask, and the HTML page of any report (audit, scan, certificate)."""
+"""Reports: legacy certificate and HTML rendering."""
 
 from .certificate import certificate
 from .html import render

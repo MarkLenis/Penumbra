@@ -130,3 +130,35 @@ def test_http_errors(http):
     with pytest.raises(urllib.error.HTTPError) as e:
         post(http + "/api/runs/syn/delete", {})
     assert e.value.code == 400
+
+
+def test_workspace_handles_v2_run_and_v2_report_html(tmp_path):
+    from umbra.measure import probe
+    from umbra.measure.synthetic import make_run
+
+    ws_v2 = Workspace(tmp_path / "v2_ws")
+    r_empty_model = make_run(n_groups=8, per_group=4, n_layers=3, width=12, signal=2.5, signal_layers=(1,), seed=1, name="v2_empty")
+    r_empty_model.save(ws_v2.root / "v2_empty")
+
+    r_named = make_run(n_groups=8, per_group=4, n_layers=3, width=12, signal=2.5, signal_layers=(1,), seed=2, name="v2_named")
+    r_named.manifest.model = {"name": "Qwen3-4B-Q4_K_M", "arch": "qwen3"}
+    run_dir = r_named.save(ws_v2.root / "v2_named")
+
+    # Save JSON-only v2 probe report (no pre-rendered .html) -> report_html must render without KeyError: 'probe'
+    doc = probe.probe(r_named, "target", preset="quick", folds=4, boot=50, perms=20, seed=0)
+    rep_path = run_dir / "reports" / "probe_target.json"
+    rep_path.parent.mkdir(parents=True, exist_ok=True)
+    rep_path.write_text(json.dumps(doc), encoding="utf-8")
+
+    runs = ws_v2.runs()
+    by_id = {r["id"]: r for r in runs}
+    assert by_id["v2_empty"]["model"] == ""
+    assert isinstance(by_id["v2_empty"]["model"], str)
+    assert by_id["v2_named"]["model"] == "Qwen3-4B-Q4_K_M"
+    assert by_id["v2_named"]["messages"] == len(r_named)
+    assert "probe_target" in by_id["v2_named"]["reports"]
+
+    html_out = ws_v2.report_html("v2_named", "probe_target")
+    assert "<!doctype html>" in html_out.lower()
+    assert "Probe report" in html_out
+    assert "<svg" in html_out

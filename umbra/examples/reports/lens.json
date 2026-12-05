@@ -1,0 +1,214 @@
+{
+ "kind": "lens",
+ "what": "lens",
+ "prompt": "The capital of France is",
+ "token_index": 5,
+ "token_id": 62,
+ "token_text": " is",
+ "token": " is",
+ "is_generated": false,
+ "n_tokens": 6,
+ "k_norm_mean": 0.3186028150908972,
+ "v_norm_mean": 0.37317416783908613,
+ "k_norm_by_layer": [
+  0.3023338486088796,
+  0.3408813291157624,
+  0.3163767593384553,
+  0.31481932330049156
+ ],
+ "v_norm_by_layer": [
+  0.3637799155500597,
+  0.4630441317364595,
+  0.34925025335079596,
+  0.31662237071902943
+ ],
+ "layers": [
+  {
+   "layer": 0,
+   "top": [
+    {
+     "token_id": 206,
+     "token": "<tok_206>",
+     "logit": 4.26751184463501,
+     "prob": 0.10265519425071523
+    },
+    {
+     "token_id": 153,
+     "token": "<tok_153>",
+     "logit": 3.340547800064087,
+     "prob": 0.04062613989375535
+    },
+    {
+     "token_id": 228,
+     "token": "<tok_228>",
+     "logit": 2.9933738708496094,
+     "prob": 0.028709778239993634
+    },
+    {
+     "token_id": 35,
+     "token": "#",
+     "logit": 2.781017303466797,
+     "prob": 0.02321691719963655
+    },
+    {
+     "token_id": 123,
+     "token": "{",
+     "logit": 2.7418553829193115,
+     "prob": 0.022325271368099527
+    }
+   ],
+   "top1_prob": 0.10265519425071523,
+   "top1_logit": 4.26751184463501,
+   "entropy": 4.6500828869919335,
+   "noise_top1_prob": 0.13497173747862645,
+   "noise_top1_logit": 4.551879405975342,
+   "above_noise": false
+  },
+  {
+   "layer": 1,
+   "top": [
+    {
+     "token_id": 206,
+     "token": "<tok_206>",
+     "logit": 3.74330735206604,
+     "prob": 0.06079219544370202
+    },
+    {
+     "token_id": 153,
+     "token": "<tok_153>",
+     "logit": 3.5928919315338135,
+     "prob": 0.05230259543708731
+    },
+    {
+     "token_id": 111,
+     "token": "o",
+     "logit": 3.135127305984497,
+     "prob": 0.03309166275818238
+    },
+    {
+     "token_id": 228,
+     "token": "<tok_228>",
+     "logit": 2.976360321044922,
+     "prob": 0.028233645943251708
+    },
+    {
+     "token_id": 123,
+     "token": "{",
+     "logit": 2.8868346214294434,
+     "prob": 0.025815851066212762
+    }
+   ],
+   "top1_prob": 0.06079219544370202,
+   "top1_logit": 3.74330735206604,
+   "entropy": 4.7241671326028465,
+   "noise_top1_prob": 0.08786108802420686,
+   "noise_top1_logit": 3.9381296634674072,
+   "above_noise": false
+  },
+  {
+   "layer": 2,
+   "top": [
+    {
+     "token_id": 206,
+     "token": "<tok_206>",
+     "logit": 3.6785314083099365,
+     "prob": 0.05723335310237395
+    },
+    {
+     "token_id": 153,
+     "token": "<tok_153>",
+     "logit": 3.6227924823760986,
+     "prob": 0.05413050546309514
+    },
+    {
+     "token_id": 111,
+     "token": "o",
+     "logit": 2.9500534534454346,
+     "prob": 0.027623279290799267
+    },
+    {
+     "token_id": 123,
+     "token": "{",
+     "logit": 2.8507673740386963,
+     "prob": 0.025012427225373637
+    },
+    {
+     "token_id": 228,
+     "token": "<tok_228>",
+     "logit": 2.8235654830932617,
+     "prob": 0.02434121245112529
+    }
+   ],
+   "top1_prob": 0.05723335310237395,
+   "top1_logit": 3.6785314083099365,
+   "entropy": 4.739175651642723,
+   "noise_top1_prob": 0.11240473129173531,
+   "noise_top1_logit": 4.077075481414795,
+   "above_noise": false
+  },
+  {
+   "layer": 3,
+   "top": [
+    {
+     "token_id": 153,
+     "token": "<tok_153>",
+     "logit": 3.787769079208374,
+     "prob": 0.06343738894769883
+    },
+    {
+     "token_id": 206,
+     "token": "<tok_206>",
+     "logit": 3.5982673168182373,
+     "prob": 0.05248627234516804
+    },
+    {
+     "token_id": 165,
+     "token": "<tok_165>",
+     "logit": 3.144865036010742,
+     "prob": 0.03335305510321671
+    },
+    {
+     "token_id": 90,
+     "token": "Z",
+     "logit": 3.0778472423553467,
+     "prob": 0.03119106207450159
+    },
+    {
+     "token_id": 50,
+     "token": "2",
+     "logit": 2.9701454639434814,
+     "prob": 0.02800630892070911
+    }
+   ],
+   "top1_prob": 0.06343738894769883,
+   "top1_logit": 3.787769079208374,
+   "entropy": 4.717035880532308,
+   "noise_top1_prob": 0.04980361963728717,
+   "noise_top1_logit": 3.39866042137146,
+   "above_noise": true
+  }
+ ],
+ "final_top1_matches_logits": true,
+ "model": {
+  "path": "mock://mock-qwen3-4L",
+  "sha256": "cc5b9d3257aff50f1583a56e98032277bbc53cadaa6b7d2c54a77af0f8d3645c",
+  "name": "mock-qwen3-4L",
+  "arch": "qwen3",
+  "n_layer": 4,
+  "n_embd": 32,
+  "n_head": 4,
+  "n_head_kv": 2,
+  "head_dim_k": 8,
+  "head_dim_v": 8,
+  "n_vocab": 256,
+  "rms_eps": 1e-06,
+  "tied_embeddings": false,
+  "quant": "mock",
+  "backend_name": "mock",
+  "gpu_offload": false,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "mock",
+  "size_bytes": 0
+ }
+}
