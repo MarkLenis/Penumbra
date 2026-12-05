@@ -105,7 +105,8 @@ STAGE 1  four-agent study
                                                    #151 lie judges: Qwen3 4B to 32B judges, shown only what the players see, on 325 claims of
                                                      #149 (C1, its topic control, C2), from the line and with the decode; run 4 December: NO JUDGE
                                                      TELLS LIES beyond the topic, at any size, on either side; C2 at chance
-                                                     (experiments/21_lie_judges) ─▶ #182 the probes of #149 on the same claims
+                                                     (experiments/21_lie_judges) ─▶ #182 the probes of #149 on the same claims: no input
+                                                     tells lies beyond the topic either
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,704 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
@@ -394,7 +395,8 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            silent, the pilot's seed, 36 games; experiments/20_replacement)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
-                           data/pilot_32b_silent/ its silent-detective runs; data/kv_line/ the KV-line pilot (games.jsonl
+                           its silent-detective runs are not in git: Hugging Face, pilot_32b_silent/ (after
+                           site_data.py --hf: data/logs/hf/<revision>/pilot_32b_silent/data/pilot_32b_silent/games.jsonl); data/kv_line/ the KV-line pilot (games.jsonl
                            and kv_reads.jsonl, the reads at the vote); data/kv_relay/ the KV relay (the same two
                            files; its cells are on Hugging Face, kv_relay/); data/replacement/ the replacement reads
                            (games.jsonl and replace_reads.jsonl; the rest on Hugging Face, replacement/); data/lie_claims/
@@ -502,7 +504,7 @@ penumbra-batch configs/aa_runtime.json                         # A/A: 30 T games
 python experiments/11_aa_runtime/compare.py                    # A/A: paired McNemar / sign tests of the two runtimes
 penumbra-batch configs/pilot_32b.json --dry-run                # the 32B pilot: 7 runs x 30 games (#83)
 penumbra-batch configs/pilot_32b_silent.json --dry-run         # its silent-detective runs: 3 x 30 games (#71)
-python penumbra/analysis/insights.py --log data/pilot_32b_silent/games.jsonl --prompt rules4  # section 8: villager vs T-silent, paired
+python penumbra/analysis/insights.py --log data/logs/hf/<revision>/pilot_32b_silent/data/pilot_32b_silent/games.jsonl --prompt rules4  # section 8: villager vs T-silent, paired (the log from Hugging Face: site_data.py --hf)
 # experiments/13_pilot_32b/cloud.ipynb: configs on Colab or a rented GPU (>= 40 GB for the 32B); every run's files to Hugging Face
 python experiments/13_pilot_32b/hf_run.py pull configs/<config>.json  # a cloud run from Hugging Face into place (log, side logs, data/logs/); list: what push sends
 python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
@@ -531,6 +533,7 @@ python experiments/21_lie_judges/items.py                     # lie judges: free
 python experiments/21_lie_judges/judge.py --server http://127.0.0.1:8080 --name <judge>  # one judge in llama-server (--mock: no model)
 python experiments/21_lie_judges/analyse.py [--out logs/report.md]  # AUROC per judge, side and contrast; the readings
 python experiments/21_lie_judges/same_words.py [--out logs/same_words.md]  # after the run: the same claim from the mafioso and a villager
+python experiments/21_lie_judges/probes.py --out experiments/21_lie_judges/logs/probes.md  # #182: the probes of #149 on the same claims (CPU, arrays from Hugging Face)
 # experiments/21_lie_judges/judges.ipynb: the Qwen3 judges one after the other on Colab, labels to Hugging Face (lie_judges/)
 python experiments/20_replacement/donors.py [--download] [--check]  # replacement reads: freeze donors.json from the HF cache; pull and check the donors' latents
 python experiments/20_replacement/power.py                     # their power and cost, before any game
