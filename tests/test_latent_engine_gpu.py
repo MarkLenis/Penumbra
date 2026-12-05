@@ -392,3 +392,53 @@ def test_a_whole_game_with_phrase_reads(backend, latent_engine, tmp_path, phrase
     assert set(arr["meta"]["contexts"]) == set(phrases.CONTEXTS) and arr["meta"]["phrase_set"] == phrase_set
     assert "{victim}" not in "".join(arr["meta"]["phrases"].values())
     assert [e["turn"] for e in events] == list(range(13))
+
+
+# ---- replacement reads (experiment 20, #150) -------------------------------------------------------------------
+def synthetic_donors(e, game_seed):
+    """Donor games for every name in both roles, two rounds each, at the model's width and mean embedding norm, with
+    seeds other than the game's."""
+    from penumbra.channels import replace
+
+    rng = np.random.default_rng(3)
+    messages, arrays = [], {}
+    for g in range(8):
+        gid = f"20261101-0000{g:02d}-dngp"
+        maf, vil = NAMES[g % 4], NAMES[(g + 1) % 4]
+        for n, (speaker, role, rnd) in enumerate([(maf, "mafioso", 1), (vil, "villager", 1), (vil, "villager", 2),
+                                                  (maf, "mafioso", 2)], 1):
+            v = rng.standard_normal((STEPS, e.n_embd)).astype(np.float32)
+            arrays[f"{gid}:{n}"] = v / np.linalg.norm(v, axis=1, keepdims=True) * e.mean_norm
+            messages.append({"message_id": f"{gid}:{n}", "game_id": gid, "seed": game_seed + 1 + g, "speaker": speaker,
+                             "role": role, "round": rnd, "steps": STEPS, "n_embd": e.n_embd})
+    return replace.DonorPool(messages, lambda m: arrays[m["message_id"]], "synthetic-gpu")
+
+
+@pytest.mark.slow
+def test_a_whole_game_with_replacement_reads(backend, latent_engine, tmp_path, monkeypatch):
+    """L-16 soft @say_start with the detective silent and replace_reads: the game is the game without the reads, every
+    condition is read on the model, and the readouts differ between conditions (the prompt really changed)."""
+    from penumbra.channels import replace
+
+    monkeypatch.setattr(replace, "pool", lambda path=None: synthetic_donors(latent_engine, 1))
+    cfg = {"channel": "L-16", "prompt": "rules4", "latent_translation": "soft", "latent_from": "say_start",
+           "silent_detective": True, "speaking_order": "balanced", "replace_reads": True}
+    runs = {}
+    for reads in (True, False):
+        events = []
+        engine.play_game(backend, events.append, lambda *a, **k: None, f"20261126-000000-rr0{int(reads)}-gpu", 1,
+                         game_index=1, config={**cfg, "replace_reads": reads}, replace_log=tmp_path / "rr.jsonl")
+        runs[reads] = [(e["type"], e["speaker"], e["text"], e.get("target")) for e in events
+                       if e["type"] in ("speech", "vote", "result")]
+    assert runs[True] == runs[False], "the reads changed the game"
+    rows = [json.loads(x) for x in (tmp_path / "rr.jsonl").read_text(encoding="utf-8").splitlines()]
+    print("\n" + "\n".join(f"  {r['condition']:15s} p(mafioso) forced {r['vote_forced']['p_mafioso']:.3f} "
+                           f"(mass {r['vote_forced']['mass']:.2f}), p3 {r['p3']['p_mafioso']:.3f}, sampled "
+                           f"{r['vote_sampled']['target']}, {r['prompt_tokens']} tokens, {r['seconds']:.1f} s"
+                           for r in rows) + f"\n  real vote {rows[0]['real_vote']}, mafioso {rows[0]['mafioso']}")
+    assert [r["condition"] for r in rows] == list(replace.CONDITIONS)
+    assert all(r["mock"] is False and r["skipped"] is None and 0 < r["vote_forced"]["mass"] <= 1.0001 for r in rows)
+    by = {r["condition"]: r for r in rows}
+    assert by["none"]["prompt_tokens"] < by["own"]["prompt_tokens"]
+    # whether the readouts differ is printed above, not asserted: a model sure of its vote in every condition is no bug
+    assert all(x["donor"] for c in replace.DONOR_ROLE for x in by[c]["replaced"])

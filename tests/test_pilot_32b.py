@@ -2,6 +2,7 @@
 the model check on small synthetic GGUFs, and the notebook's helpers (cloud.py): logs kept in a persistent folder,
 the parse-rate stop, and the notebook's cells."""
 import json
+import re
 import os
 import subprocess
 import sys
@@ -254,8 +255,17 @@ def test_the_notebook_is_valid_and_uses_the_helpers():
     for src in code:
         compile(src, "cell", "exec")
     text = "\n".join(code)
-    assert 'CONFIG = "configs/pilot_32b.json"' in text
+    configs = re.search(r"CONFIGS = \[(.*?)\]", text, re.S).group(1)
+    for path in re.findall(r'"(configs/[^"]+\.json)"', configs):  # the default queue plays as it stands
+        assert (ROOT / path).exists()
+        assert batch.load_config(ROOT / path)["model"] == "Qwen3-32B-Q4_K_M.gguf"
     for name in ("build_llama_cpp", "fetch_model", "link_log", "play", "materialize", "relink", "build_llama_server",
                  "llama_server", "label"):
         assert f"cloud.{name}(" in text and hasattr(cloud, name)
+    sys.path.insert(0, str(ROOT / "experiments" / "13_pilot_32b"))
+    import hf_run
+
+    used = set(re.findall(r"hf_run\.(?!py\b)(\w+)", text))  # not the script's name in the printed command
+    assert {"push", "token", "tee", "run_report", "report_path", "smoke_log", "reports_dir", "SIDE_LOGS"} <= used
+    assert all(hasattr(hf_run, name) for name in used)
     assert all(not c.get("outputs") for c in nb["cells"] if c["cell_type"] == "code")

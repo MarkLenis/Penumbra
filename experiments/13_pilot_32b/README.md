@@ -131,29 +131,44 @@ includes the detective, so these numbers do not say that the latent carries more
 
 ## How to run
 
-On a GPU of 40 GB or more: a Colab A100 (team decision D10, about 400 compute units); a rented GPU works too. Open `cloud.ipynb` there and run it from the top:
+On a GPU of 40 GB or more: a Colab A100 (team decision D10, about 400 compute units); a rented GPU works too. Open
+`cloud.ipynb` there (its first cell says how: the A100, the secrets `GITHUB_TOKEN` and `HF_TOKEN`, *Run all*). It plays
+the configs of `CONFIGS` one after the other in one session and sends every file of each run to Hugging Face
+(`PenumbraAdvAI/Penumbra`, a folder named after the config) with `hf_run.py`:
 
 1. checks the GPU, mounts the persistent folder (Google Drive on Colab; the volume of a rented machine), clones the
-   repository (asks for a classic GitHub token with the `repo` scope);
+   repository at `BRANCH` (a classic GitHub token with the `repo` scope, the secret `GITHUB_TOKEN`);
 2. builds llama-cpp-python 0.3.16 with CUDA for this GPU, once per GPU type (the wheel is kept in the persistent
-   folder);
-3. downloads the config's model and runs `check_model.py`: sizes, tied embeddings, VRAM and RAM against this machine;
-   then (`GPU_TESTS`, added for experiment 22) the gpu tests on that model without the whole games, and, for a config
-   with `phrase_reads`, the phrase-read tests, which must pass before any game;
-4. links the log and `data/logs/` into the persistent folder and shows what is left to play (`--dry-run`);
-5. smoke run: the first 2 games of every run (`--games 2`, same seeds) into a scratch log in `data/logs/smoke/`, and
-   `pilot.py` on it; stops there if the batch runner failed;
-6. plays; after one game of every run it stops if a run parsed fewer than 80% of its replies;
-7. builds llama-server (once per GPU type), starts it on the same model, checks the judge against the hand J4 labels
-   (`experiments/12_reveal_labels/validate.py`) and labels the log (`penumbra/analysis/reveal.py`, `labels.jsonl` next
-   to it);
-8. prints `pilot.py`, `stats.py` and `insights.py`;
-9. pushes the log, the labels, the side logs written next to the log (`probes.jsonl`, `kv_reads.jsonl`,
-   `phrase_reads.jsonl`, where present) and the judge check to the branch `run-pilot_32b`, and packs the latent vectors
-   into `latents-pilot_32b.tar.gz` in the persistent folder (and the phrase reads' arrays into `phrases-<name>.tar.gz`).
+   folder), and checks the Hugging Face token (the secret `HF_TOKEN`; a read-only token stops here);
+3. links each config's log and `data/logs/` into the persistent folder, shows what is left to play (`--dry-run`),
+   downloads the model and runs `check_model.py` (sizes, tied embeddings, VRAM and RAM against this machine), then
+   sends each run's `reports/session.txt` to Hugging Face, so a token that cannot write fails before any game;
+   3b. (`GPU_TESTS`) the gpu tests on that model without the whole games, and, for a config with `phrase_reads`, the
+   phrase-read tests, for one with `replace_reads` (experiment 20) the replacement-read tests, which must pass before
+   any game; for `replace_reads` the donors' latents downloaded from Hugging Face and checked
+   (`experiments/20_replacement/donors.py --download`, `--check`), with or without `GPU_TESTS`;
+4. smoke runs: the first 2 games of every run (`--games 2`, same seeds) into `data/logs/smoke/<name>/games.jsonl`,
+   `pilot.py` or experiment 20's verdict on it, the rows of the side logs; sent; stops there if a smoke run failed;
+5. plays each config; after one game of every run it stops a config if a run parsed fewer than 80% of its replies;
+   each config's files are sent when its games are done;
+6. (`JUDGE`) builds llama-server (once per GPU type), starts it on the same model, checks the judge against the hand
+   J4 labels (`experiments/12_reveal_labels/validate.py`) and labels each log (`penumbra/analysis/reveal.py`,
+   `labels.jsonl` next to it);
+7. `pilot.py` or `check.py` where the config has one, experiment 20's verdict of stage 1 for `replace_reads.json`,
+   `stats.py` and `insights.py`, each into the run's `reports/`;
+8. sends everything once more and prints, per config, the command that brings the run to the laptop:
+   `python experiments/13_pilot_32b/hf_run.py pull <config>`. With `PUSH_BRANCH` it also commits the small logs to the
+   git branch `run-<name>`, the way the runs before December were sent back;
+9. releases the runtime when every config finished its games, else keeps it and says why.
 
-A lost session loses no games: run the notebook again, and the batch runner resumes from the log. The notebook plays
-any config (`CONFIG` in its first cell). The main batch has its own config for the 32B, `configs/main.json`
+On Hugging Face a run is `<name>/games.jsonl` and the side logs next to it, `<name>/data/logs/` (the engine log of
+each game and its arrays: `latents/`, `phrases/`, `kvline/`), `<name>/smoke/` and `<name>/reports/`; only the games of
+the config's batches are sent, whatever else Drive's `data/logs/` holds (`hf_run.py list <config>` shows the files).
+`hf_run.py pull` puts them back where the batch runner and the analysis read them (the log next to the config's
+`"log"`, the arrays under `data/logs/`) and leaves a local file with other content alone (`--force` replaces it).
+
+A lost session loses no games: run the notebook again, and the batch runner resumes from the log; what was sent is not
+sent again. The notebook plays any config (`CONFIGS` in its first cell). The main batch has its own config for the 32B, `configs/main.json`
 (`experiments/15_main_plan`). To play the channel check or the window measurement on the
 32B, copy their config with `"model": "Qwen3-32B-Q4_K_M.gguf"` and a new `name` and `log`: the start events record
 the model, so a log of 4B games is not resumed with the 32B.
@@ -247,7 +262,9 @@ a gap of about 25 points or more can show; "not shown" is not "no leak".
 ## Files
 
 - `cloud.ipynb`: the notebook; `cloud.py`: what it does (persistent links, the llama-cpp-python build, the model
-  download, the parse-rate stop, the smoke run, llama-server for the judge), tested in `tests/test_pilot_32b.py`.
+  download, the parse-rate stop, the smoke run, llama-server for the judge), tested in `tests/test_pilot_32b.py`;
+  `hf_run.py`: a run's files to Hugging Face and back to the laptop (`list`, `push`, `pull`), and the reports the
+  notebook writes, tested in `tests/test_hf_run.py`.
 - `check_model.py`: sizes, tied embeddings, VRAM and RAM of a GGUF.
 - `pilot.py`: the cells, the three checks above and the lens numbers.
 
