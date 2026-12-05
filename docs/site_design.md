@@ -519,6 +519,20 @@ A model this small makes things up, so the rules decide what the reader sees (`g
   real readers' questions.
 - **Separate from** the game MCP (#30) and the Umbra MCP (#34). Tool names do not collide.
 
+### The public site (Azure)
+
+Since 2026-12-05 (branch `azure-deploy`, plan `docs/azure_deploy_plan.md`, how to run it `deploy/README.md`) the
+site is public: https://penumbra-site.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html. `npm run build:penumbra` builds Penumbra's pages only (the intro, the story, the
+old pages' redirects and `umbra.html`, whose button opens Umbra's install docs, `VITE_UMBRA_DOCS_URL`); Umbra's app,
+lab and audit pages need `umbra serve` and are not on it, and a check after the build fails on any link to them. nginx
+in Azure Container Apps serves it with the headers of `public/staticwebapp.config.json` (the CSP names the guide's
+address; the subscription allows no Static Web App). The guide is `chat.py`'s app in a second container,
+https://penumbra-guide.purplemushroom-057203de.swedencentral.azurecontainerapps.io, on Azure OpenAI's `gpt-4.1-mini` instead of the local Qwen3-8B (`AzureModel`; `deploy/guide/serve.py`
+reads the environment, which no module here may). Requests are read by keywords there (no embedding model). Its
+limits: 12 questions a minute per reader (the address behind the proxy, `ProxyFix`), 500 a UTC day for everyone
+(`GUIDE_DAILY_CAP`), then "unavailable"; a content-filter refusal of the model is "unavailable" too. It may read the
+Hugging Face logs with a read-only token.
+
 ## 10. Build plan
 
 Each step ends with a check. Nothing is committed until you ask.
@@ -539,6 +553,7 @@ Each step ends with a check. Nothing is committed until you ask.
 | S12 | #183: the deck reworked to ten slides with one control each, the shared navbar, the guide behind a chat icon on every Penumbra page and on the deck, the research documents for the guide, its research-only and no-secrets rules | pytest green (`test_site_guide_rules.py`); `npm run build`; every slide and step looked at in Edge (Playwright) at 1920 x 1080, 1280 x 720, 1024 x 768 and 390 px, no horizontal scroll, no console error; the guide on the deck with `--mock` | built 2026-12-05; the guide not tried on the real model; no Firefox, Safari, axe or contrast check; the talk not yet rehearsed against the clock (`DEMO.md`) |
 | S13 | #183, decided by the user: the story replaces the earlier Penumbra. The Penumbra page, the nine scenes, the tours and the guide's controls removed; their addresses redirect to the matching slide; the navbar and the intro's door open the deck; the guide's tools, routes and meaning rewritten for slides (16 tools, 15 for the chat model); the Umbra page cut to one sentence and a button to its app | pytest green; `npm run build`; in Edge (Playwright): the redirects, the intro's doors, every slide part, the guide with `--mock`, the Umbra page at 1600 x 900 and 390 px, no console error | built 2026-12-05; the meaning check not measured again; the guide not tried on the real model |
 | S14 | #183, asked 2026-12-05: every slide light; "Send again" on slide 7 restarts the ball (SMIL's `begin="0s"` counted from the svg's first draw, so a re-mounted ball sat at the end; now `beginElement()`); the phone layout of every slide; the guide's drawer on paper. A QR code on slide 10 was built and removed again on request (2026-12-05), and came back with the public site (`azure-deploy`) | pytest green; `npm run build`; in Edge (Playwright): every slide and step at 1920 x 1080 and 390 x 844, the fit and the smallest picture text per slide at 360 x 740, 375 x 667, 390 x 844, 430 x 932, 844 x 390, 1280 x 720 and 1920 x 1080; the ball's position sampled after two presses at 1920 and 390 px; the intro, Umbra and the audit page at 360 and 390 px with no sideways scroll | built 2026-12-05; Umbra's app scrolls sideways on phones (#188, MarkLenis's area); not checked on a real phone or a projector, nor in Firefox or Safari |
+| S15 | The public site on Azure (`docs/azure_deploy_plan.md`): `build:penumbra`, the guide on Azure OpenAI behind a proxy with a daily cap, the QR code back on slide 10 for the public address, the drawer full width on phones | pytest green; `npm test`, `npm run build`, `build:lab`, `build:penumbra`; `deploy/check_site.py` on the deployed URLs (desktop in Chromium; phones in Chromium and WebKit at 360 x 780, 390 x 844, 430 x 932, 844 x 390) | deployed 2026-12-05; not checked on a real phone or a projector (`DEMO.md`) |
 | S10 | #141: nine new scenes on the 32B study (section 4), their data (`pilot_32b`, `leakage`, `main_checkpoint`, `kv`, `findings`), the Hugging Face pull, the log tools, the guide on the Penumbra pages only | pytest green; `npm run build`; the numbers against the reports | built; the checkpoint pulled at revision e1e546f (216 games). Tried 2026-11-17 in Chrome (Playwright): every scene's controls, no console error, no horizontal scroll at 360 px, the drawer on the Penumbra pages only; the guide on Qwen3-8B answered log questions from Hugging Face. No Firefox, Safari, axe or contrast check |
 
 **Done when:**

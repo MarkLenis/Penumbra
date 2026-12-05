@@ -7,7 +7,8 @@ A static site that explains the Penumbra research (#101). The design, the honest
 sentence and the way into its app), Umbra's audit page and Umbra's app. The nine scenes of the first versions are gone:
 their addresses open the matching slide. The guide (a chatbot on a local model that answers with numbers and quotes,
 points at a slide's parts, compares and walks through the story) and an MCP server are in `penumbra/site/` (see "The
-guide and the MCP server" below). Not built: a deploy workflow.
+guide and the MCP server" below). The public site: https://penumbra-site.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html, Penumbra's pages only, with the guide on
+Azure OpenAI (`deploy/README.md`).
 
 ## Run it
 
@@ -17,7 +18,14 @@ npm install
 npm run dev        # local server with reload, http://localhost:5173
 npm run build      # type-check, then the static site in dist/
 npm run preview    # serve dist/, http://localhost:4173
+npm test           # the scripts' tests (the story's QR address)
+npm run build:penumbra  # the public site in dist-penumbra/: Penumbra's pages only, checked for links to Umbra's local pages
 ```
+
+`build:penumbra` (Vite mode `penumbra`) leaves out `umbra-app.html`, `umbra-lab.html` and `umbra-audit.html`, which
+need `umbra serve`, and makes Umbra's button open its install docs (`VITE_UMBRA_DOCS_URL`, default Umbra's README on
+GitHub). It reads `VITE_CHAT_URL` (the guide) and `VITE_PUBLIC_URL` (the QR code) from the environment and writes the
+CSP with the guide's address into `staticwebapp.config.json`, whose headers the site's nginx sends (`deploy/site/`).
 
 Needs Node 20 or newer. The built site works from any folder (`base: "./"`), so `dist/` can be served as it is.
 
@@ -210,6 +218,7 @@ reads no tensors and writes the same bytes on every run.
 
 ## Not done
 
-- A deploy workflow. The guide needs a machine with the model wherever the site is published.
-- Checked only in Chrome (desktop and a 390 px phone viewport: mouse, touch, keyboard, reduced motion). No Firefox
-  or Safari.
+- A deploy workflow on GitHub: `deploy/azure/github-deploy.yml` is written but not enabled (it needs the owner's OIDC
+  setup); the public site is deployed by hand with `deploy/azure/deploy.ps1`.
+- Checked in Chrome and Edge, and the public site in Playwright's Chromium and WebKit (`deploy/check_site.py`: phones
+  at 360 to 430 px and sideways). No Firefox, and no real phone or projector yet (`DEMO.md`).

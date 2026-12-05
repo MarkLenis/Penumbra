@@ -16,19 +16,20 @@ and 8 first: their notes are the densest.
 
 ## Before the talk
 
-1. On the laptop that will present: `cd umbra-website && npm run build && npm run preview -- --host`, then open the
-   deck by the laptop's **network** address that the command prints (`http://192.168.x.x:4173/story.html`), not by
-   `localhost`. The QR code on slide 10 encodes the address the deck is opened by, so the audience's phones on the
-   same Wi-Fi can open it; on `localhost` the slide shows a red note under the code instead. Check once that a phone
-   opens the code (Windows may ask to let Node through the firewall; a guest Wi-Fi may keep devices apart). For the
-   published site, build with `VITE_PUBLIC_URL=https://<its address>/` and the code points there. Without a network,
-   the built site works the same, only the code leads nowhere.
-2. The guide (optional, for questions): start the model and the guide as in `README.md`, "The guide and the MCP
-   server". The chat icon at the bottom right appears only when the guide answers. Without the model,
-   `python -m penumbra.site.chat --mock` gives a scripted guide that still opens slides and refuses what it should.
+1. Open the public deck: https://penumbra-site.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html (`deploy/README.md`). Its guide runs in the cloud on Azure OpenAI, so
+   the chat icon at the bottom right appears without a model on the laptop, and the QR code on slide 10 opens the same
+   deck (slide 1) on the audience's phones, guide included. The guide answers 12 questions a minute per phone and 500
+   a day in all.
+2. Fallback without the network or the cloud: `cd umbra-website && npm run build && npm run preview`, then open
+   `http://localhost:4173/story.html`. This build has no QR code (no public address). The guide then runs on the
+   laptop, as in `README.md`, "The guide and the MCP server" (or `python -m penumbra.site.chat --mock`, a scripted
+   guide that still opens slides and refuses what it should); the chat icon appears only when it answers.
 3. Press F for full screen. The slides are light, for the projector. The deck was checked at 1920 x 1080, 1280 x 720,
    1024 x 768 and on phone sizes (360 to 430 px wide, and sideways); check it once on the projector itself.
 4. A clicker works: it sends PageDown and PageUp.
+5. Not checked yet: the projected QR code scanned by a real iPhone and a real Android phone. Tick here when done:
+   - [ ] iPhone opens the deck from the projected code
+   - [ ] Android opens the deck from the projected code
 
 ## The slides
 
