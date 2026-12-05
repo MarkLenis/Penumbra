@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -15,10 +15,14 @@ const pages = (mode: string) =>
 
 // The public site's headers (public/staticwebapp.config.json, Azure Static Web Apps): the CSP lets the pages call the
 // guide (VITE_CHAT_URL) and run the inline redirect scripts of the old pages, by their hashes, and nothing else.
-function staticWebAppHeaders(chatUrl: string | undefined, outDir: string): Plugin {
+function staticWebAppHeaders(chatUrl: string | undefined): Plugin {
+  let outDir = "";
   return {
     name: "static-web-app-headers",
     apply: "build",
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
     closeBundle() {
       const file = join(outDir, "staticwebapp.config.json");
       const config = JSON.parse(readFileSync(file, "utf8"));
@@ -58,7 +62,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     ...(mode === "penumbra"
-      ? [staticWebAppHeaders(process.env.VITE_CHAT_URL, join(import.meta.dirname, "dist-penumbra"))]
+      ? [staticWebAppHeaders(process.env.VITE_CHAT_URL)]
       : []),
   ],
   build: {

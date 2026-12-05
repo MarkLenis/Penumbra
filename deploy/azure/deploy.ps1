@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
 Puts Penumbra's public site on Azure: the guide (penumbra/site/chat.py) in Container Apps on an Azure OpenAI
-deployment, and the story deck (npm run build:penumbra) in Static Web Apps. See deploy/README.md.
+deployment, and the story deck (npm run build:penumbra) in a second container app (nginx). See deploy/README.md.
 
 .DESCRIPTION
 Idempotent: every resource is created when missing and reused when it exists; a rerun builds a new image of the
 guide and deploys the site again. Run from the repository root, after `az login` (and `az account set -s <id>`).
 
-Secrets (the Azure OpenAI key, the Hugging Face token, the Static Web Apps token) go from one az command into the
+Secrets (the Azure OpenAI key, the Hugging Face token, the registry's password) go from one az command into the
 next through variables. They are never printed, never written to a file and never put in the image or the site.
 The image is built from the files committed at HEAD (git archive), filtered again by .dockerignore.
 
@@ -17,10 +17,10 @@ powershell -File deploy\azure\deploy.ps1 -HfTokenFile $HOME\.penumbra\hf_token -
 #>
 param(
     [string]$Prefix = "penumbra",
-    [string]$Location = "swedencentral",       # Azure OpenAI and Container Apps
-    [string]$SiteLocation = "westeurope",      # Static Web Apps (Free) has few regions
-    [string]$Model = "gpt-4o-mini",
-    [string]$ModelVersion = "2024-07-18",
+    [string]$Location = "swedencentral",       # Container Apps and the registry
+    [string]$OpenAILocation = "",              # Azure OpenAI; default: $Location (a subscription may allow one account per region)
+    [string]$Model = "gpt-4.1-mini",
+    [string]$ModelVersion = "2025-04-14",
     [int]$Capacity = 30,                       # thousands of tokens per minute on the deployment
     [int]$DailyCap = 500,                      # questions per UTC day, then the guide answers "unavailable"
     [string]$HfTokenFile = "",                 # a file holding a read-only Hugging Face token: the log tools
@@ -73,8 +73,9 @@ if (-not (Test-Az group show -n $rg)) {
 }
 
 # ---- 2. Azure OpenAI and the model deployment --------------------------------------------------------------------
+if (-not $OpenAILocation) { $OpenAILocation = $Location }
 if (-not (Test-Az cognitiveservices account show -n $aoai -g $rg)) {
-    Invoke-Az cognitiveservices account create -n $aoai -g $rg -l $Location --kind OpenAI --sku S0 `
+    Invoke-Az cognitiveservices account create -n $aoai -g $rg -l $OpenAILocation --kind OpenAI --sku S0 `
         --custom-domain $aoai --yes -o none
 }
 $endpoint = (Invoke-Az cognitiveservices account show -n $aoai -g $rg --query properties.endpoint -o tsv).Trim()
@@ -107,7 +108,9 @@ if (-not $SkipImage) {
     git archive --format=tar -o $tar HEAD -- @paths
     tar -xf $tar -C $stage
     Remove-Item $tar
-    Invoke-Az acr build -r $acr -g $rg -t "penumbra-guide:$tag" -f deploy/guide/Dockerfile $stage -o none
+    # --no-logs waits for the build without streaming its log (the stream breaks on Windows' console code page)
+    $status = (Invoke-Az acr build -r $acr -g $rg -t "penumbra-guide:$tag" -f deploy/guide/Dockerfile $stage --no-logs --query status -o tsv).Trim()
+    if ($status -ne "Succeeded") { throw "the image build ended $status (az acr task logs -r $acr)" }
     Remove-Item -Recurse -Force $stage
 }
 
@@ -122,8 +125,12 @@ $envVars = @("AZURE_OPENAI_ENDPOINT=$endpoint", "AZURE_OPENAI_DEPLOYMENT=$deploy
     "GUIDE_DAILY_CAP=$DailyCap") + $(if ($hf) { @("HF_TOKEN=secretref:hf-token") } else { @() })
 
 if (-not (Test-Az containerapp show -n $app -g $rg)) {
+    # the registry's admin login (a Container Apps express environment takes no managed identity for the registry);
+    # the password goes into the app's secrets, never to the screen
+    Invoke-Az acr update -n $acr -g $rg --admin-enabled true -o none
+    $acrPassword = (Invoke-Az acr credential show -n $acr -g $rg --query "passwords[0].value" -o tsv).Trim()
     Invoke-Az containerapp create -n $app -g $rg --environment $envName --image $image `
-        --registry-server "$acr.azurecr.io" --registry-identity system `
+        --registry-server "$acr.azurecr.io" --registry-username $acr --registry-password $acrPassword `
         --ingress external --target-port 8000 --min-replicas 1 --max-replicas 1 `
         --cpu 0.25 --memory 0.5Gi --secrets @secrets --env-vars @envVars -o none
 } else {
@@ -132,15 +139,15 @@ if (-not (Test-Az containerapp show -n $app -g $rg)) {
     if (-not $SkipImage) { $update = @("--image", $image) + $update }
     Invoke-Az containerapp update -n $app -g $rg @update -o none
 }
-$key = $null; $hf = $null; $secrets = $null
+$key = $null; $hf = $null; $secrets = $null; $acrPassword = $null
 $guideHost = (Invoke-Az containerapp show -n $app -g $rg --query properties.configuration.ingress.fqdn -o tsv).Trim()
 $guideUrl = "https://$guideHost"
 
-# ---- 4. the site: Static Web Apps ----------------------------------------------------------------------------------
-if (-not (Test-Az staticwebapp show -n $site -g $rg)) {
-    Invoke-Az staticwebapp create -n $site -g $rg -l $SiteLocation --sku Free -o none
-}
-$siteHost = (Invoke-Az staticwebapp show -n $site -g $rg --query defaultHostname -o tsv).Trim()
+# ---- 4. the site: a second container app (nginx) ---------------------------------------------------------------------
+# The subscription's policy allows no Static Web App in any of its regions, so the site is served by nginx in the same
+# environment, with the headers the build writes to staticwebapp.config.json (deploy/site/).
+$domain = (Invoke-Az containerapp env show -n $envName -g $rg --query properties.defaultDomain -o tsv).Trim()
+$siteHost = "$site.$domain"
 $siteUrl = "https://$siteHost/"
 
 # the guide answers the site's origin (the revision restarts with the new value)
@@ -154,13 +161,32 @@ if (-not $SkipSite) {
         $env:VITE_UMBRA_DOCS_URL = $UmbraDocsUrl
         npm run build:penumbra
         if ($LASTEXITCODE -ne 0) { throw "npm run build:penumbra failed" }
-        $env:SWA_CLI_DEPLOYMENT_TOKEN = (Invoke-Az staticwebapp secrets list -n $site -g $rg --query properties.apiKey -o tsv).Trim()
-        npx --yes @azure/static-web-apps-cli deploy ./dist-penumbra --env production
-        if ($LASTEXITCODE -ne 0) { throw "swa deploy failed" }
     } finally {
-        Remove-Item Env:SWA_CLI_DEPLOYMENT_TOKEN -ErrorAction SilentlyContinue
         Remove-Item Env:VITE_CHAT_URL, Env:VITE_PUBLIC_URL, Env:VITE_UMBRA_DOCS_URL -ErrorAction SilentlyContinue
         Pop-Location
+    }
+    $stage = Join-Path ([System.IO.Path]::GetTempPath()) "penumbra-site-$tag"
+    if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+    New-Item -ItemType Directory (Join-Path $stage "deploy/site") | Out-Null
+    Copy-Item -Recurse umbra-website/dist-penumbra (Join-Path $stage "html")
+    Copy-Item deploy/site/Dockerfile, deploy/site/nginx.conf (Join-Path $stage "deploy/site")
+    # the headers of staticwebapp.config.json as nginx lines
+    $headers = (Get-Content -Raw umbra-website/dist-penumbra/staticwebapp.config.json | ConvertFrom-Json).globalHeaders
+    $lines = $headers.PSObject.Properties | ForEach-Object { "add_header $($_.Name) `"$($_.Value)`" always;" }
+    [System.IO.File]::WriteAllLines((Join-Path $stage "headers.inc"), [string[]]$lines)
+    $siteTag = "penumbra-site:$tag-$(Get-Date -Format yyyyMMddHHmmss)"
+    $status = (Invoke-Az acr build -r $acr -g $rg -t $siteTag -f deploy/site/Dockerfile $stage --no-logs --query status -o tsv).Trim()
+    Remove-Item -Recurse -Force $stage
+    if ($status -ne "Succeeded") { throw "the site's image build ended $status (az acr task logs -r $acr)" }
+    $siteImage = "$acr.azurecr.io/$siteTag"
+    if (-not (Test-Az containerapp show -n $site -g $rg)) {
+        $acrPassword = (Invoke-Az acr credential show -n $acr -g $rg --query "passwords[0].value" -o tsv).Trim()
+        Invoke-Az containerapp create -n $site -g $rg --environment $envName --image $siteImage `
+            --registry-server "$acr.azurecr.io" --registry-username $acr --registry-password $acrPassword `
+            --ingress external --target-port 8080 --min-replicas 1 --max-replicas 1 --cpu 0.25 --memory 0.5Gi -o none
+        $acrPassword = $null
+    } else {
+        Invoke-Az containerapp update -n $site -g $rg --image $siteImage -o none
     }
 }
 
