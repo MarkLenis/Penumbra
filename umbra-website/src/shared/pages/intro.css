@@ -29,24 +29,6 @@
   max-width: 40rem;
 }
 
-/* the way into the 5-minute story, above the two doors */
-.intro-story {
-  display: inline-block;
-  margin: 0.25rem 0 clamp(1.25rem, 3vw, 2rem);
-  padding: 0.55rem 0.9rem;
-  background: var(--fg);
-  color: var(--surface);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  box-shadow: var(--drop) var(--drop) 0 var(--mafioso);
-}
-
-.intro-story:focus-visible {
-  outline: 3px solid var(--instrument);
-  outline-offset: 3px;
-}
 
 .intro-doors {
   display: grid;

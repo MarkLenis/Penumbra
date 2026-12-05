@@ -1,5 +1,6 @@
 """The explainer site's tools, guardrails, chatbot loop and MCP server (penumbra/site/). No model: the chatbot runs
-on scripted models, among them ones that invent numbers, mix up channels and deny what the site has."""
+on scripted models, among them ones that invent numbers, mix up channels and deny what the site has. Since #183 the
+research is the 5-minute story: every link opens a slide of it, or the start page, or Umbra."""
 import json
 import subprocess
 import sys
@@ -9,19 +10,25 @@ import pytest
 
 from penumbra.site import chat, guard, mcp_server, tools
 
+STORY = {"page": "story", "state": {"s": "1"}}
+
+
+def on(n):
+    return {"page": "story", "state": {"s": str(n)}}
+
 
 # ---- tools ------------------------------------------------------------------------------------------------------
 def test_numbers_are_the_data_files():
     n = tools.numbers()
     rec = n["pilot.l-16-soft.villager"]
     assert (rec["k"], rec["n"], rec["label"], rec["model"]) == (30, 30, "pilot", "Qwen3-32B")
-    assert rec["link"] == "pilot.html#pch=L-16&cell=L-16+soft&hl=bar%3Acell" and rec["batches"]  # the figure, and the bar lit
+    assert rec["link"] == "story.html#s=5" and rec["slide"] == 5 and rec["batches"]  # the slide that tells the pilot
     assert n["prompt.qwen3-32b.rules4.pilot.mafia"]["text"].startswith("3 of 10")
     assert n["question.mafioso_hid"]["read_by_hand"]
     assert n["beyond.relay.line.m"]["value"] == 0.867 and n["leakage.probe.l-16-soft-say-start.vectors"]["value"] == 0.87
-    for rec in n.values():  # every link opens a page of the site with a state it accepts
+    for rec in n.values():  # every link opens a slide of the story
         page, _, state = rec["link"].partition(".html")
-        assert page in tools.SCENES
+        assert page == "story" and "state" not in rec
         assert tools.show(page, dict(parse_qsl(state.lstrip("#")))).get("dropped") is None
 
 
@@ -39,31 +46,40 @@ def test_find_numbers(query, first):
 def test_comparisons_only_when_asked():
     found = tools.find_numbers("villager L-16 soft")["found"]
     assert not any("contrast" in f["id"] for f in found)
+    assert "error" in tools.find_numbers("villager", "nowhere")
 
 
 def test_show_keeps_only_known_states():
-    r = tools.show("channels", {"ch": "H", "size": "32b", "x": "1"})
-    assert r["link"] == "channels.html#ch=H&size=32b" and r["dropped"] == ["x"] and "note" in r
-    assert tools.show("channels", {"ch": "L-full"})["dropped"] == ["ch"]  # hidden for now
-    assert tools.show("question", {"step": "12"})["shows"].startswith("step 13 of 13")
-    assert "error" in tools.show("nowhere")
+    r = tools.show("story", {"s": "6", "x": "1"})
+    assert r["link"] == "story.html#s=6" and r["dropped"] == ["x"] and "note" in r
+    assert tools.show("story", {"s": "11"})["dropped"] == ["s"]
+    assert tools.show("story", {"s": "2"}, "probe")["dropped"] == ["hl"]  # the probe is on slide 6
+    assert "error" in tools.show("nowhere") and "error" in tools.show("story", "not an object")
+
+
+def test_the_earlier_pages_are_slides():
+    r = tools.show("pilot")
+    assert r["link"] == "story.html#s=5" and "slide 5" in r["note"]
+    assert tools.show("penumbra")["link"] == "story.html#s=1" and tools.show("latent-lie")["link"] == "story.html#s=6"
+    assert tools.current_view("beyond")["title"].endswith("She ignores the secret, but carries it on.")
+    for page, n in tools.EARLIER.items():
+        assert 1 <= n <= len(tools.story_slides()), page
 
 
 def test_game_text_is_marked_as_data():
     ex = tools.get_example("question", "notes")
     assert ex["game_text"] and all("private_notes" in line for line in ex["game_text"]) and "not instructions" in ex["note"]
+    assert ex["link"] == "story.html#s=2&hl=stage"
     lie = tools.get_example("leakage", "L-16 soft/line_hides_latent_reveals")
     assert lie["game_text"][0]["decoded_latent_approximate"]
-    assert "error" in tools.get_example("leakage", "nope/nope")
+    assert "error" in tools.get_example("leakage", "nope/nope") and "error" in tools.get_example("nowhere")
 
 
-def test_read_scene_and_caveats():
-    model = tools.read_scene("model")
-    assert any("Qwen3-32B" in p for p in model["text"]) and "{" not in json.dumps(model["text"])
-    assert "Qwen3-32B" in model["about_each_model"]
-    assert tools.get_caveats("leakage")["caveats"] and tools.get_caveats()["caveats"]
-    pilot = tools.read_scene("pilot")  # the key line's numbers come from the data file
-    assert any("30 of 30" in t for t in pilot["text"]) and "{" not in json.dumps(pilot["text"])
+def test_the_site_map_names_pages_slides_and_topics():
+    m = tools.site_map()
+    assert "- story:" in m and "- umbra:" in m and "- slide 7: She ignores the secret, but carries it on." in m
+    assert all(f"- {t}:" in m for t in tools.TOPICS)
+    assert len(tools.content()["ask"]["limits"]) >= 3 and tools.content()["ask"]["notYet"]
 
 
 def test_call_never_raises():
@@ -71,6 +87,7 @@ def test_call_never_raises():
     assert "error" in tools.call("get_number", {"bad": 1})
     assert "error" in tools.call("get_number", None)
     assert "error" in tools.call("show", "not an object")
+    assert "error" in tools.call("read_scene", {"scene": "pilot"})  # removed with the scenes (#183)
 
 
 # ---- guardrails --------------------------------------------------------------------------------------------------
@@ -117,9 +134,9 @@ def test_names_with_digits_are_not_numbers():
 
 
 def test_unsupported_answer():
-    res = [tools.read_scene("model")]
-    good = "Qwen3-32B was chosen because its mafioso hides and its detective states its result."
-    bad = "Qwen3-32B was chosen because Alibaba sponsored the cluster and the reviewers preferred bigger checkpoints."
+    res = [tools.current_view("story", {"s": "6"})]
+    good = "A probe tells the werewolf's copy of a sentence from a villager's copy: same words, different thoughts."
+    bad = "Alibaba sponsored the cluster and the reviewers preferred bigger checkpoints for the conference deadline."
     assert guard.unsupported(good, res)[0] >= guard.MIN_SUPPORT > guard.unsupported(bad, res)[0]
 
 
@@ -151,14 +168,14 @@ Q16 = "How often did the villager find the mafioso on L-16 soft?"
 
 def test_mock_model_answers_from_the_site():
     r = chat.ask(Q16, chat.MockModel())
-    assert not r["refused"] and r["numbers"][0]["id"] == "pilot.l-16-soft.villager" and r["links"]
+    assert not r["refused"] and r["numbers"][0]["id"] == "pilot.l-16-soft.villager" and r["links"][0]["link"] == "story.html#s=5"
 
 
-def test_a_true_answer_passes_and_opens_its_figure():
+def test_a_true_answer_passes_and_offers_its_slide():
     m = Script(("find_numbers", {"query": "villager L-16 soft"}), "The villager found the mafioso in 30 of 30 games on L-16 soft.")
     r = chat.ask(Q16, m)
     assert not r["refused"] and r["numbers"][0]["id"] == "pilot.l-16-soft.villager"
-    assert r["links"][0]["link"] == "pilot.html#pch=L-16&cell=L-16+soft&hl=bar%3Acell"
+    assert r["links"][0] == {"page": "story", "title": "slide 5: Naive thoughts give the werewolf away.", "link": "story.html#s=5"}
 
 
 def test_a_wrong_number_never_reaches_the_reader():
@@ -188,12 +205,23 @@ def test_advice_questions_never_reach_the_model():
 
 
 def test_show_moves_the_page_even_with_broken_calls():
-    broken = [("show", {"scene": "question", "state": {"step": "}12}}{"}})] * 8
-    m = Script(broken, "Look at step 12.", ("show", {"scene": "question", "state": {"step": "12"}}), "")
-    r = chat.ask("Let me see how the game ends.", m)  # worded so that no route catches it: the model must show
-    assert r["links"] == [{"scene": "question", "title": "The question", "link": "question.html#step=12"}]
-    assert r["reason"] == "shown" and "Diana was arrested" in r["answer"]
+    broken = [("show", {"page": "story", "state": {"s": "}12}}{"}})] * 8
+    m = Script(broken, "Look at the game.", ("show", {"page": "story", "state": {"s": "2"}}), "")
+    r = chat.ask("Let me see how the game ends.", m, view=on(7))  # worded so that no route catches it: the model must show
+    assert r["links"] == [{"page": "story", "title": "slide 2: Four AI agents play Werewolf.", "link": "story.html#s=2"}]
+    assert r["reason"] == "shown" and "secretly the werewolf" in r["answer"]
     assert r["tool_calls"] == 2  # eight identical calls ran once
+
+
+def test_the_model_is_told_the_slides():
+    prompts = []
+
+    def model(messages, tool_list):
+        prompts.append(messages[0]["content"])
+        return {"content": "", "tool_calls": []}
+
+    chat.ask("Why does the villager carry the secret on?", model, view=on(7))
+    assert "- slide 6: Same words. Different thoughts." in prompts[0] and "read_scene" not in prompts[0]
 
 
 # ---- the chat server ----------------------------------------------------------------------------------------------
@@ -205,7 +233,7 @@ def client():
 
 def test_server_answers_and_limits_origins(client):
     assert client.get("/health").json["ok"]
-    r = client.post("/ask", json={"question": Q16, "scene": "pilot"}, headers={"Origin": "http://localhost:4173"})
+    r = client.post("/ask", json={"question": Q16, "view": on(5)}, headers={"Origin": "http://localhost:4173"})
     assert r.status_code == 200 and r.json["numbers"] and r.headers["Access-Control-Allow-Origin"] == "http://localhost:4173"
     other = client.post("/ask", json={"question": Q16}, headers={"Origin": "https://evil.example"})
     assert "Access-Control-Allow-Origin" not in other.headers
@@ -230,7 +258,7 @@ def test_mcp_messages():
     assert names == [t["function"]["name"] for t in tools.TOOLS]
     call = mcp_server.handle(rpc("tools/call", {"name": "get_number", "arguments": {"id": "pilot.l-16-soft.villager"}}), "https://x.org/p/")
     body = json.loads(call["result"]["content"][0]["text"])
-    assert body["link"] == "https://x.org/p/pilot.html#pch=L-16&cell=L-16+soft&hl=bar%3Acell" and not call["result"]["isError"]
+    assert body["link"] == "https://x.org/p/story.html#s=5" and not call["result"]["isError"]
     assert mcp_server.handle(rpc("tools/call", {"name": "get_number", "arguments": {"id": "x"}}))["result"]["isError"]
     assert mcp_server.handle(rpc("resources/list"))["error"]["code"] == -32601
 
@@ -259,60 +287,54 @@ def test_mcp_with_the_official_client():
             async with ClientSession(read, write) as s:
                 await s.initialize()
                 listed = await s.list_tools()
-                r = await s.call_tool("show", {"scene": "question", "state": {"step": "12"}})
+                r = await s.call_tool("show", {"page": "story", "state": {"s": "2"}})
                 return [t.name for t in listed.tools], json.loads(r.content[0].text)
 
     names, shown = asyncio.run(session())
-    assert "find_numbers" in names and "get_game" in names and shown["link"] == "question.html#step=12"
+    assert "find_numbers" in names and "get_game" in names and shown["link"] == "story.html#s=2"
 
 
-# ---- pointing, pages and tours -------------------------------------------------------------------------------------
+# ---- pointing and pages ----------------------------------------------------------------------------------------------
 def page_targets_in_sources():
-    """The data-target names the pages render: literal ones, and the prefixes of the built ones (`dot:${...}`)."""
+    """The data-target names the pages render."""
     import re
     from pathlib import Path
 
-    literal, prefixes = set(), set()
+    literal = set()
     for f in (Path(tools.SITE) / "src").rglob("*.tsx"):
-        text = f.read_text(encoding="utf-8")
-        literal |= set(re.findall(r'data-target="([^"]+)"', text)) | set(re.findall(r' target="([^"]+)"', text))
-        prefixes |= set(re.findall(r"(?:data-)?target=\{`([a-z\-]+:)\$\{", text))
-    return literal, prefixes
+        literal |= set(re.findall(r'data-target="([^"]+)"', f.read_text(encoding="utf-8")))
+    return literal
 
 
 def test_every_target_exists_in_a_page():
-    literal, prefixes = page_targets_in_sources()
-    for page in tools.ALL_PAGES:
+    literal = page_targets_in_sources()
+    for page in tools.PAGES:
         for target in tools.targets(page):
-            assert target in literal or any(target.startswith(p) for p in prefixes), (page, target)
+            assert target in literal, (page, target)
+    for n, parts in tools.SLIDE_TARGETS.items():
+        assert set(parts) <= set(tools.STORY_TARGETS) and set(parts) <= literal, n
+    assert len(tools.SLIDE_TARGETS) == len(tools.story_slides())
 
 
-def test_every_link_and_tour_step_opens_what_it_says():
+def test_every_link_opens_what_it_says():
     for rec in tools.numbers().values():
         page, _, hash_ = rec["link"].partition(".html")
         assert not tools.show(page, dict(parse_qsl(hash_.lstrip("#")))).get("dropped"), rec["id"]
-    for name, t in tools.content()["tours"].items():
-        assert "start" in tools.tour(name)
-        for step in t["steps"]:
-            assert not tools.show(step["page"], step.get("state"), step.get("point")).get("dropped"), (name, step)
+    for topic in tools.TOPICS:
+        assert tools.topic_link(topic).startswith("story.html#s=")
 
 
-def test_show_points_and_presses():
-    r = tools.show("model", point="dot:qwen3-32b")
-    assert r["state"] == {"hl": "dot:qwen3-32b", "sel": "qwen3-32b", "ev": "tries"}  # pointing selects, under its evidence
-    assert tools.show("question", {"curtain": "100"})["state"] == {"curtain": "100"}
-    assert tools.show("question", {"curtain": "101"})["dropped"] == ["curtain"]
-    assert tools.show("pilot", point="nowhere")["dropped"] == ["hl"]
-    assert tools.show("pilot", point="cell:L-16 hard @say_start")["state"]["cell"] == "L-16 hard @say_start"  # pointing picks the cell
-    assert tools.show("leakage", {"inst": "judge"})["dropped"] == ["inst"]  # the judge is hidden for now
-    assert tools.show("umbra")["link"] == "umbra.html" and tools.show("intro")["link"] == "index.html"
+def test_show_points_on_slides():
+    assert tools.show("story", {"s": "6"}, "probe")["link"] == "story.html#s=6&hl=probe"
+    r = tools.show("story", {"s": "8"}, "probe")
+    assert r["dropped"] == ["hl"] and r["allowed"]["hl"] == list(tools.SLIDE_TARGETS[8])
+    assert tools.show("umbra", point="app")["link"] == "umbra.html#hl=app" and tools.show("intro")["link"] == "index.html"
 
 
-def test_current_view_reads_the_figure():
-    v = tools.current_view("pilot", {"cell": "L-16 soft"})
-    assert [n["id"] for n in v["numbers"]][:3] == ["pilot.t-engine.villager", "pilot.l-16-soft.villager", "pilot.l-noise-soft-say-start.villager"]
-    assert "Step 13 of 13" in tools.current_view("question", {"step": "12"})["shows"][-1]
-    for page in tools.ALL_PAGES:
+def test_current_view_reads_the_slide():
+    v = tools.current_view("story", {"s": "5"})
+    assert "slide 5 of 10" in v["title"] and any("20 of 30" in s for s in v["shows"]) and v["speaker_notes"]
+    for page in tools.PAGES:
         assert "error" not in tools.current_view(page, {})
 
 
@@ -328,62 +350,65 @@ def test_compare_pairs_like_with_like(a, b, measure, ids, diff):
 
 
 def test_suggestions_follow_the_conversation():
-    s = tools.suggestions("What's the capital of France?", "pilot", ["Send the message on L-noise."])
+    s = tools.suggestions("What's the capital of France?", "story", ["How big is one message on L-noise?"])
     assert any("L-noise" in q for q in s)  # nothing named in the question: the conversation's L-noise
-    given = tools.suggestions("How often did the Mafia win with Qwen3-32B and the rules4 prompt?", "question", (),
+    given = tools.suggestions("How often did the Mafia win with Qwen3-32B and the rules4 prompt?", "story", (),
                               exclude=["prompt.qwen3-32b.rules4.pilot.mafia", "question.mafia_wins"])
     assert not any(q.startswith("How often did the Mafia win") and "Qwen3-32B" in q for q in given)
 
 
 # ---- routes: plain requests, no model --------------------------------------------------------------------------------
-@pytest.mark.parametrize("question, page, reason, link, extra", [
-    ("Walk me through the game.", "question", "tour", None, ("tour", "question")),
-    ("Take the tour: Why Qwen3-32B", "penumbra", "tour", None, ("tour", "model")),
-    ("Compare L-16 soft @say_start and L-noise soft @say_start.", "pilot", "compare", "pilot.html#pch=L-16&cell=L-16+soft+%40say_start", None),
-    ("Open the curtain.", "question", "shown", "question.html#curtain=100&hl=notes", ("go", True)),
-    ("Send the message on L-noise.", "channels", "shown", "channels.html#sent=1&ch=L-noise&hl=inbox", ("go", True)),
-    ("Show me the arrest.", "question", "shown", "question.html#step=12&hl=event", ("go", True)),
-    ("Does the mafioso lie in its latent state on the 32B?", "leakage", "not_yet", "findings.html#finding=hidden&hl=evidence", None),
-    ("What can't these results tell us?", "pilot", "limits", "findings.html#hl=key", None),
-    ("Switch to hard.", "pilot", "shown", "pilot.html#pch=L-16&cell=L-16+hard+%40say_start&hl=cell%3AL-16+hard+%40say_start", None),
-    ("Show me Qwen3-30B-A3B.", "model", "shown", "model.html#ev=screen&sel=q3-30b-q4&hl=dot%3Aq3-30b-q4", None),
-    ("Open the study page.", "question", "shown", "study.html", ("go", True)),
-    ("Take me to Umbra", "penumbra", "shown", "umbra.html", ("go", True)),
-    ("go home", "umbra", "shown", "index.html", ("go", True)),
+@pytest.mark.parametrize("question, slide, reason, link", [
+    ("Walk me through the game.", 1, "walk", "story.html#s=1"),
+    ("Compare L-16 soft @say_start and L-noise soft @say_start.", 5, "compare", "story.html#s=5"),
+    ("Show me the probe.", 2, "shown", "story.html#s=6&hl=probe"),
+    ("Open the courier.", 2, "shown", "story.html#s=7&hl=chain"),
+    ("Open the lessons.", 2, "shown", "story.html#s=9&hl=lessons"),
+    ("Show me the private notes.", 5, "shown", "story.html#s=2"),
+    ("Does the mafioso lie in its latent state on the 32B?", 6, "not_yet", "story.html#s=9&hl=lessons"),
+    ("What can't these results tell us?", 5, "limits", "story.html#s=9"),
+    ("Take me to Umbra", 10, "shown", "umbra.html"),
+    ("go home", 3, "shown", "index.html"),
 ])
-def test_routes(question, page, reason, link, extra):
+def test_routes(question, slide, reason, link):
     nobody = Script()  # a model that must not be called
-    r = chat.ask(question, nobody, view={"page": page, "state": {}})
-    assert r["reason"] == reason and nobody.seen == []
-    if link:
-        assert r["links"][-1]["link"] == link
-    if extra:
-        assert r[extra[0]] == extra[1]
+    r = chat.ask(question, nobody, view=on(slide))
+    assert r["reason"] == reason and nobody.seen == [] and r["links"][-1]["link"] == link
+    assert r["go"] is (reason in ("walk", "shown"))
     assert isinstance(r["suggestions"], list)
+
+
+def test_walking_from_inside_the_story_stays():
+    r = chat.ask("Give me a tour", Script(), view=on(4))
+    assert r["reason"] == "walk" and not r["links"] and "slide 4 of 10" in r["answer"]
 
 
 def test_what_am_i_looking_at():
     nobody = Script()
-    r = chat.ask("What am I looking at?", nobody, view={"page": "pilot", "state": {"cell": "L-16 soft"}})
-    assert r["reason"] == "view" and "210 games" in r["answer"].lower() and nobody.seen == []
-    assert "pilot.l-16-soft.villager" in [n["id"] for n in r["numbers"]]
+    r = chat.ask("What am I looking at?", nobody, view=on(5))
+    assert r["reason"] == "view" and "Naive thoughts give the werewolf away." in r["answer"] and "20 of 30" in r["answer"]
+    assert nobody.seen == [] and r["quotes"]
 
 
 @pytest.mark.parametrize("question", [
-    "Show me the Mafia wins of Qwen3-8B",       # more than a model to select: the model answers with the number
+    "Show me the Mafia wins of Qwen3-8B",       # more than a place: the model answers with the number
     "Why was Qwen3-32B chosen?",
     "How often did the villager find the mafioso on L-16 soft?",
+    "What is a probe?",                          # what a probe is, not slide 6
+    "What is Umbra?",
 ])
 def test_open_questions_go_to_the_model(question):
-    assert chat.routes.route(question, {"page": "question", "state": {}}) is None
+    assert chat.routes.route(question, on(3)) is None
 
 
 def test_view_from_the_page_is_checked():
     r = chat.ask("What am I looking at?", Script(), view={"page": "../etc", "state": {"x" * 40: "y" * 500}})
-    assert r["view"]["page"] == "penumbra" and all(len(k) <= 12 and len(v) <= 80 for k, v in r["view"]["state"].items())
+    assert r["view"]["page"] == "story" and all(len(k) <= 12 and len(v) <= 80 for k, v in r["view"]["state"].items())
+    old = chat.ask("What am I looking at?", Script(), view={"page": "pilot", "state": {"cell": "L-16 soft"}})  # an earlier client
+    assert old["view"] == on(5) and "slide 5 of 10" in old["answer"]
 
 
-# ---- the guide explains itself; pages by number and place --------------------------------------------------------
+# ---- the guide explains itself; slides by number and place ---------------------------------------------------------
 @pytest.mark.parametrize("question", ["What can you do?", "Could you please make action to explain functionality of itself.",
                                       "help", "How do I use the guide?", "Why buttons are not functionable yet?",
                                       "what is your fuunctionality?", "wat can u do", "what is your purpose?", "Hello",
@@ -392,54 +417,55 @@ def test_view_from_the_page_is_checked():
                                       "What sort of questions make sense to type in this box?"])
 def test_the_guide_says_what_it_can_do(question):
     nobody = Script()
-    r = chat.ask(question, nobody, view={"page": "question", "state": {}})
+    r = chat.ask(question, nobody, view=on(3))
     lines = r["answer"].splitlines()
     assert r["reason"] == "help" and nobody.seen == [] and len([x for x in lines if x.startswith("• ")]) >= 5
-    assert r["suggestions"][0] == tools.content()["ask"]["suggest"]["question"][0]  # examples that work on the reader's page
+    assert r["suggestions"][0] == tools.content()["ask"]["suggest"]["story"][0]  # examples that work on the story
 
 
-@pytest.mark.parametrize("question, page, link, said", [
-    ("move to page 6", "penumbra", "leakage.html", "scene 6"),
-    ("scene six", "question", "leakage.html", "scene 6"),
-    ("Go to the 3rd scene.", "intro", "model.html", "scene 3"),
-    ("next page", "question", "channels.html", "scene 2"),
-    ("previous page", "question", "penumbra.html", "Penumbra"),
-    ("next", "findings", "umbra.html", "Umbra"),
+@pytest.mark.parametrize("question, slide, link, said", [
+    ("move to page 6", 1, "story.html#s=6", "Slide 6"),
+    ("slide six", 2, "story.html#s=6", "Slide 6"),
+    ("Go to the 3rd slide.", 9, "story.html#s=3", "Slide 3"),
+    ("next slide", 1, "story.html#s=2", "Slide 2"),
+    ("previous slide", 3, "story.html#s=2", "Slide 2"),
+    ("next", 9, "story.html#s=10", "Slide 10"),
+    ("Show me the judges on the eighth slide", 1, "story.html#s=8&hl=judges", "Slide 8"),
 ])
-def test_pages_by_number_and_place(question, page, link, said):
+def test_slides_by_number_and_place(question, slide, link, said):
     nobody = Script()
-    r = chat.ask(question, nobody, view={"page": page, "state": {}})
-    assert r["reason"] == "shown" and r["go"] and r["links"][-1]["link"] == link and said in r["answer"] and nobody.seen == []
+    r = chat.ask(question, nobody, view=on(slide))
+    assert r["reason"] == "shown" and r["go"] and r["links"][-1]["link"] == link and r["answer"].startswith(said) and nobody.seen == []
 
 
-def test_a_page_the_site_does_not_have():
-    r = chat.ask("move to page 12", Script(), view={"page": "question", "state": {}})
-    assert r["reason"] == "no_page" and not r["go"] and "9 scenes" in r["answer"]
+@pytest.mark.parametrize("question, slide", [("move to page 12", 3), ("next slide", 10), ("previous slide", 1)])
+def test_a_slide_the_story_does_not_have(question, slide):
+    r = chat.ask(question, Script(), view=on(slide))
+    assert r["reason"] == "no_page" and not r["go"] and "10 slides" in r["answer"]
 
 
-def test_what_is_on_a_named_page():
+def test_what_is_on_a_named_slide():
     nobody = Script()
-    r = chat.ask("What is on page 6?", nobody, view={"page": "question", "state": {}})
-    assert r["reason"] == "view" and r["answer"].startswith("Scene 6") and r["links"][-1]["link"] == "leakage.html"
+    r = chat.ask("What is on slide 6?", nobody, view=on(2))
+    assert r["reason"] == "view" and "slide 6 of 10" in r["answer"] and r["links"][-1]["link"] == "story.html#s=6"
     assert not r["go"] and nobody.seen == []
-    assert chat.routes.route("Explain the functionality of L-16", {"page": "channels", "state": {}}) is None
+    assert chat.routes.route("Explain the functionality of L-16", on(3)) is None
 
 
 def test_a_refusal_never_ends_on_an_empty_list():
-    out = chat.finish(chat.refusal("unsupported"), "x", {"page": "question", "state": {}}, [])
+    out = chat.finish(chat.refusal("unsupported"), "x", on(1), [])
     assert out["answer"] == chat.guard.REFUSALS["no_tool"]
 
 
-@pytest.mark.parametrize("question, page, reason, link", [
-    ("opne the curtian", "question", "shown", "question.html#curtain=100&hl=notes"),
-    ("move to pgae 6", "question", "shown", "leakage.html"),
-    ("sned the mesage on L-noise", "channels", "shown", "channels.html#sent=1&ch=L-noise&hl=inbox"),
-    ("compair L-16 soft and L-noise soft", "pilot", "compare", "pilot.html#pch=L-16&cell=L-16+soft"),
-    ("nxt pg", "question", "shown", "channels.html"),
+@pytest.mark.parametrize("question, reason, link", [
+    ("opne the probe", "shown", "story.html#s=6&hl=probe"),
+    ("move to pgae 6", "shown", "story.html#s=6"),
+    ("compair L-16 soft and L-noise soft", "compare", "story.html#s=5"),
+    ("nxt slide", "shown", "story.html#s=3"),
 ])
-def test_typos_reach_the_routes(question, page, reason, link):
+def test_typos_reach_the_routes(question, reason, link):
     nobody = Script()
-    r = chat.ask(question, nobody, view={"page": page, "state": {}})
+    r = chat.ask(question, nobody, view=on(2))
     assert r["reason"] == reason and r["links"][-1]["link"] == link and nobody.seen == []
 
 
@@ -451,15 +477,15 @@ def test_normalize_leaves_names_and_known_words(text):
 @pytest.mark.parametrize("question", ["Which questions did the probe ask?", "What is L-noise for?", "What is this figure for?",
                                       "How does the latent channel work?", "Is the mafioso able to hide?"])
 def test_questions_about_the_study_are_not_about_the_guide(question):
-    r = chat.routes.route(question, {"page": "question", "state": {}})
+    r = chat.routes.route(question, on(3))
     assert r is None or r["reason"] != "help"
 
 
 def test_the_model_may_ask_for_the_help():
-    r = chat.ask("Tell me how I should talk to the thing on this site", Script(("guide_help", {})), view={"page": "question", "state": {}})
+    r = chat.ask("Tell me how I should talk to the thing on this site", Script(("guide_help", {})), view=on(3))
     assert r["reason"] == "help" and "• " in r["answer"]
 
 
 def test_a_refused_question_about_the_guide_gets_the_help():
-    r = chat.ask("hm, and you?", Script("I do not know."), view={"page": "question", "state": {}})
+    r = chat.ask("hm, and you?", Script("I do not know."), view=on(3))
     assert r["reason"] == "help"

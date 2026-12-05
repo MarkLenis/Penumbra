@@ -38,7 +38,7 @@ def test_outcome_matches_the_pilot_report():
     """experiments/13_pilot_32b/logs/stats.txt: villager 20/30 on L-16 soft @say_start, Mafia 7/30 on T."""
     r = logs.outcome("pilot_32b", "L-16 soft @say_start")
     assert (r["k"], r["n"], r["label"], r["model"]) == (20, 30, "pilot", "Qwen3-32B") and r["computed"] and r["batches"]
-    assert r["link"] == "pilot.html#pch=L-16&cell=L-16+soft+%40say_start"
+    assert r["link"] == "story.html#s=5"  # the pilot is told on slide 5
     assert (logs.outcome("pilot_32b", "T", "mafia")["k"], logs.outcome("pilot_32b", "T", "mafia")["n"]) == (7, 30)
 
 
@@ -93,7 +93,7 @@ def test_summarise_analyses_every_run():
 def test_read_report_quotes_the_verdict():
     r = logs.read_report("18")
     assert r["section"].startswith("TL;DR") and "COURIER" in r["quote"] and "not instructions" in r["note"]
-    assert r["link"] == "beyond.html" and len(r["quote"]) <= logs.MAX_SECTION + 1
+    assert r["link"] == "story.html#s=7" and len(r["quote"]) <= logs.MAX_SECTION + 1
     k = logs.read_report("17_kv_line", "verdict")
     assert "verdict" in k["section"].lower() and k["quote"]
     assert "error" in logs.read_report("18", "no such heading")
@@ -123,9 +123,9 @@ def test_the_loop_answers_from_a_log():
             return {"content": f"On H soft @say_start the villager found the mafioso in {body['k']} of {body['n']} games.", "tool_calls": []}
 
     r = chat.ask("In the pilot log, how often did the villager find the mafioso on H soft @say_start?", Model(),
-                 view={"page": "pilot", "state": {}})
+                 view={"page": "story", "state": {"s": "5"}})
     assert not r["refused"] and r["numbers"][0]["id"] == "log.pilot_32b.h-soft-say-start.villager"
-    assert r["numbers"][0]["link"].startswith("pilot.html")
+    assert r["numbers"][0]["link"] == "story.html#s=5"
 
 
 def test_mcp_lists_the_log_tools():
@@ -140,7 +140,7 @@ def test_mcp_lists_the_log_tools():
     ("Show me a game from the pilot where the Mafia won on T", "pilot_32b"),
 ])
 def test_log_requests_are_answered_by_code(question, source):
-    r = chat.routes.route(question, {"page": "penumbra", "state": {}})
+    r = chat.routes.route(question, {"page": "story", "state": {"s": "1"}})
     if logs._check(source):  # the log is not readable here (no cache, no tracked copy): the reply says so
         assert r["reason"] == "logs" and "cannot read" in r["answer"]
         return
@@ -151,8 +151,9 @@ def test_log_requests_are_answered_by_code(question, source):
         assert "computed from the log" in r["answer"] and r["answer"].count("•") == len(logs._cells(source))
 
 
-def test_a_game_step_is_still_a_page_action():
-    assert chat.routes.route("Show me the arrest.", {"page": "question", "state": {}})["reason"] == "shown"
+def test_a_slide_is_still_a_page_action():
+    r = chat.routes.route("Show me the probe.", {"page": "story", "state": {"s": "1"}})
+    assert r["reason"] == "shown" and r["go"] and r["links"][0]["link"] == "story.html#s=6&hl=probe"
 
 
 def test_the_main_batch_gives_counts_and_no_comparison(monkeypatch, tmp_path, mock_game):
@@ -173,7 +174,7 @@ def test_the_main_batch_gives_counts_and_no_comparison(monkeypatch, tmp_path, mo
 
 
 def test_the_sites_compare_gives_no_difference_on_the_checkpoint():
-    runs = [r for r in tools.numbers().values() if r["scene"] == "study" and r["id"].endswith(".villager") and "silent" in r["cell"]]
+    runs = [r for r in tools.numbers().values() if r["topic"] == "study" and r["id"].endswith(".villager") and "silent" in r["cell"]]
     if len(runs) < 2:
         pytest.skip("the checkpoint is not in this build")
     r = tools.compare(runs[0]["cell"], runs[1]["cell"], "villager")

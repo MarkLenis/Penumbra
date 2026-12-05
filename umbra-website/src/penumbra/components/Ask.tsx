@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { content } from "../content";
-import { hrefOf } from "../scenes";
+import { hrefOf } from "../../shared/links";
 import { Stamp } from "../../shared/components/Bits";
-import { startTour } from "./Tour";
 import "./ask.css";
 
 /** Where the guide runs (penumbra/site/chat.py). Set VITE_CHAT_URL at build time for another address. */
@@ -26,11 +25,10 @@ interface Reply {
   refused: boolean;
   reason: string | null;
   numbers: NumberRecord[];
-  links: { scene: string; title: string; link: string }[];
-  quotes: { scene: string; text: string; link: string }[];
+  links: { page: string; title: string; link: string }[];
+  quotes: { source: string; text: string; link: string | null }[];
   suggestions?: string[];
   go?: boolean;
-  tour?: string | null;
   compare?: { measure: string; a: NumberRecord; b: NumberRecord; difference: NumberRecord | null } | null;
 }
 
@@ -100,8 +98,8 @@ function ChatIcon() {
   );
 }
 
-/** The guide: a drawer that answers from the site's data, points at what it talks about, moves the reader, starts
- *  tours and suggests what to ask. The button is on every Penumbra page; when the guide's server does not answer, the
+/** The guide: a drawer that answers from the site's data and the research documents, points at what it talks about,
+ *  opens slides and suggests what to ask. The button is on every Penumbra page (the story); when the guide's server does not answer, the
  *  drawer says so and can check again, and the pages work without it.
  *  Labels and links come from the reply's records, never from the model's words. */
 export function Ask({ page }: { page: string }) {
@@ -165,15 +163,10 @@ export function Ask({ page }: { page: string }) {
       const r = await fetch(`${URL_}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, scene: page, view: view(page), history }),
+        body: JSON.stringify({ question: q, view: view(page), history }),
       });
       const reply = (await r.json()) as Reply;
       setTurns((ts) => [...ts.slice(0, -1), { question: q, reply }]);
-      if (reply.tour) {
-        setOpened(false); // the tour's bar takes over
-        startTour(reply.tour);
-        return;
-      }
       const go = reply.links[reply.links.length - 1];
       if (go && (split(go.link)[0] === page || reply.go)) open(go.link, page);
     } catch {

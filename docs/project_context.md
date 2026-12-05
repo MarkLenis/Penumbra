@@ -124,7 +124,7 @@ STAGE 1  four-agent study
                                #22 results report ─▶ #21 scale check, #26 fine-tune (go / no-go)
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
-STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website  ·  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs
+STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website  ·  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs ─▶ #183 the 5-minute story replaces the scenes
          umbra/: Umbra in this repository (plan and product design of 16 November); version 0.1, the offline audit:
            package and readers ─▶ audit, scan, mask with the residual-leak report ─▶ umbra demo ─▶ site pages and demo
 ```
@@ -367,7 +367,7 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            tables and the main batch's log on Hugging Face (--hf) with the functions above, and
                            story.json, the numbers of the 5-minute story; docs/site_design.md)
   site/                    the explainer site's guide and MCP server (#101): tools.py (read-only tools over the site's
-                           data), logs.py (read-only tools over every game log and report on Hugging Face, downloaded
+                           data; the reader moves only between the story's slides), logs.py (read-only tools over every game log and report on Hugging Face, downloaded
                            on first use: summarise a log, find and read a game, a run's outcome, two runs compared, a
                            report quoted; #141), hf_sources.json (the Hugging Face repo, revision, logs and reports), meaning.py (what a request means: an embedding model and example phrasings),
                            routes.py (plain requests answered without the model; on the deck, slides), guard.py
@@ -429,11 +429,11 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            seal.py the HMAC seal and its check, cli.py the umbra command, service.py the workspace of
                            runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
-                           research: nine scenes, from the question to what the 32B study found so far, #141), Umbra
-                           (the product), one page per scene, and story.html, the 5-minute story (ten slides
-                           for a talk, src/penumbra/story/; how to give it: DEMO.md; #183). Three areas with owners (#137,
+                           research told as the 5-minute story, story.html: ten slides, src/penumbra/story/; how to
+                           give the talk: DEMO.md; #183; penumbra.html and the nine scenes of #141 now redirect to
+                           its slides) and Umbra (the product: one sentence and the way into its app). Three areas with owners (#137,
                            .github/CODEOWNERS; docs/site_design.md, "Areas and owners"): src/shared/ (shell, theme,
-                           hooks, navbar, intro; both review), src/penumbra/ (DmytroYolkin: the research pages, the
+                           hooks, navbar, intro; both review), src/penumbra/ (DmytroYolkin: the story, the
                            guide's drawer; readings.json the counts read by hand) and src/umbra/ (MarkLenis: the
                            product pages); an area imports only itself and shared/, each has its own content/en.json.
                            The Umbra pages: umbra.html, umbra-audit.html (src/umbra/AuditPage.tsx: Umbra's audit page,

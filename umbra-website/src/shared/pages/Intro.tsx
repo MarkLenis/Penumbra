@@ -1,8 +1,7 @@
-import { Stamp } from "../components/Bits";
 import { Navbar } from "../components/Navbar";
 import { Puppet } from "../components/Puppet";
 import { content } from "../content";
-import { PENUMBRA, STORY, UMBRA } from "../links";
+import { PENUMBRA, UMBRA } from "../links";
 import "./intro.css";
 
 const t = content.intro;
@@ -21,9 +20,6 @@ export function Intro() {
             <span className="intro-umbra">{content.pages.umbra.title}</span>
           </h1>
           <p className="lede intro-lede">{t.lede}</p>
-          <a className="intro-story mono" href={STORY} data-target="door:story">
-            {t.story} →
-          </a>
 
           <div className="intro-doors">
             <a className="intro-door zone-light panel" href={PENUMBRA} data-target="door:penumbra">
@@ -48,9 +44,7 @@ export function Intro() {
               <p className="intro-kind mono">{t.umbra.kind}</p>
               <h2>{t.umbra.name}</h2>
               <p>{t.umbra.text}</p>
-              <span className="intro-go mono">
-                {t.umbra.go} → <Stamp kind="setup">{t.state}</Stamp>
-              </span>
+              <span className="intro-go mono">{t.umbra.go} →</span>
             </a>
           </div>
         </div>
