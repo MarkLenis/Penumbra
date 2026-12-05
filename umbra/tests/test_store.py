@@ -582,3 +582,7 @@ def test_where_filters_records_by_label_and_field():
         run.where(["id=nope"])
     with pytest.raises(ValueError, match="bad --where"):
         parse_where(["novalue"])
+    # an unknown key is refused, not silently kept by "!=" (a group column is the field "group")
+    with pytest.raises(ValueError, match="neither a record field"):
+        run.where(["topic!=t0"])
+    assert len(run.where([f"group!={run.records[0].group}"])) < len(run)

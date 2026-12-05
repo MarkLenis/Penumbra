@@ -73,6 +73,9 @@ def _label_eq(val: Any, target: Any) -> bool:
     return bool(v == t)
 
 
+WHERE_FIELDS = ("id", "group", "pair_id", "context_id")
+
+
 def parse_where(exprs: Sequence[str] | str | None) -> Callable[[Record], bool] | None:
     """Build a record filter from ``key=v1,v2`` / ``key!=v`` expressions (all must hold).
 
@@ -125,7 +128,7 @@ def parse_where(exprs: Sequence[str] | str | None) -> Callable[[Record], bool] |
 
     def _pred(r: Record) -> bool:
         for key, neg, vals in clauses:
-            if key in ("id", "group", "pair_id", "context_id"):
+            if key in WHERE_FIELDS:
                 v = getattr(r, key)
                 present = v is not None
             else:
@@ -308,6 +311,16 @@ class Run:
         pred = parse_where(exprs)
         if pred is None:
             return self
+        # A key that no record has would match nothing with "=" and everything with "!=": refuse it.
+        known = set(WHERE_FIELDS) | {k for r in self.records for k in (r.labels or {})}
+        for raw in [exprs] if isinstance(exprs, str) else list(exprs):
+            key = str(raw).split("!=", 1)[0].split("=", 1)[0].strip()
+            if key and key not in known:
+                labels = sorted(known - set(WHERE_FIELDS))
+                raise ValueError(
+                    f"--where key {key!r} is neither a record field ({', '.join(WHERE_FIELDS)}) nor a label of this run "
+                    f"(labels: {', '.join(labels) or 'none'}); the group column of an import is the field 'group'"
+                )
         out = self.select(pred)
         if not out.records:
             raise ValueError(f"--where {list(exprs) if not isinstance(exprs, str) else exprs} matched no records")
