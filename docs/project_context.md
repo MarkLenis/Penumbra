@@ -682,8 +682,9 @@ command lists are concise and factual, not lessons.
    - **How it was checked**: what was run and what it showed (test counts, mock games, comparisons with
      `main`), and what was **not** run, e.g. "not run on the real model: no GPU here".
 4. CI (`.github/workflows/tests.yml`) runs pytest on Ubuntu (3.10, 3.13) and Windows (3.12), plays one
-   mock game through the server, expecting 13 events, and tests the `umbra` package in `umbra/` (Ubuntu 3.10,
-   Windows 3.12). The `gpu` tests do not run there.
+   mock game through the server, expecting 13 events, tests the `umbra` package in `umbra/` (Ubuntu 3.10,
+   Windows 3.12), and builds the site and Umbra's interface (`npm run build`, `npm run build:lab`). The `gpu` tests do
+   not run there.
 5. The other teammate reviews and approves. `@codex review` in a PR comment asks for an automated review;
    `@claude` or `@codex` in an issue or comment runs those agents (only the two teammates can trigger them).
 6. Before merging, bring the branch up to date with `main` and let CI rerun if anything merged since.
