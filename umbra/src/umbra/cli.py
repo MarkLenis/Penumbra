@@ -235,16 +235,45 @@ def _emit_doc(doc: dict, out: str | None, *, as_json: bool = False) -> None:
         print(json.dumps(doc, indent=2, ensure_ascii=False))
 
 
+def _server_for(a):
+    """The running ``umbra serve`` to send this command's model work to, or None to load the model here.
+
+    One model in memory (plan v2.1, section 3.4): while ``umbra serve`` / ``umbra open`` runs, the commands
+    that need a model ask it instead of loading a second copy. ``--no-server`` or ``UMBRA_SERVER=off``
+    runs here; a ``mock`` model always runs here.
+    """
+    from .serve.client import discover, is_mock_model
+
+    if getattr(a, "no_server", False) or is_mock_model(getattr(a, "model", None)):
+        return None
+    srv = discover()
+    if srv is not None:
+        print(f"(via umbra serve at {srv.url}; --no-server loads the model in this process)", file=sys.stderr)
+        srv.ensure_model(
+            a.model,
+            n_ctx=getattr(a, "n_ctx", 4096),
+            n_gpu_layers=0 if getattr(a, "cpu", False) else -1,
+            flash_attn=bool(getattr(a, "flash_attn", False)),
+        )
+    return srv
+
+
 def cmd_doctor(a):
     from .runtime import doctor
 
-    doc = doctor(
-        a.model,
-        n_ctx=a.n_ctx,
-        n_gpu_layers=0 if a.cpu else -1,
-        flash_attn=a.flash_attn,
-        seed=a.seed,
-    )
+    srv = _server_for(a)
+    if srv is not None:
+        doc = srv.remote().run_doctor(
+            model=a.model, seed=a.seed, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1, flash_attn=a.flash_attn
+        )
+    else:
+        doc = doctor(
+            a.model,
+            n_ctx=a.n_ctx,
+            n_gpu_layers=0 if a.cpu else -1,
+            flash_attn=a.flash_attn,
+            seed=a.seed,
+        )
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
         status = str(doc.get("status") or ("pass" if doc.get("ok") else "fail")).upper()
@@ -253,10 +282,14 @@ def cmd_doctor(a):
         n_ok = sum(1 for c in n_run if c.get("ok"))
         skipped = [c["name"] for c in checks if c.get("skipped")]
         skip_txt = f", skipped: {', '.join(skipped)}" if skipped else ""
-        nf = doc.get("noise_floor") or {}
+        nf = doc.get("noise_floor")
+        if isinstance(nf, dict):
+            nf_val, nf_unit = nf.get("max_rel"), nf.get("unit")
+        else:  # the server's doctor report keeps the number and its unit side by side
+            nf_val, nf_unit = nf, doc.get("noise_floor_unit")
         print(
             f"doctor {status}: {n_ok}/{len(n_run)} checks passed{skip_txt}; "
-            f"noise_floor={nf.get('max_rel')} ({nf.get('unit')})"
+            f"noise_floor={nf_val} ({nf_unit})"
         )
         for c in doc.get("checks", []):
             print(f"  [{'PASS' if c.get('ok') else 'FAIL'}] {c.get('name')}")
@@ -312,6 +345,44 @@ def cmd_capture(a):
 
         _print_estimate(read_gguf_shape(a.model))
         return
+    srv = None if a.dry_run else _server_for(a)
+    if srv is not None:
+        out = Path(a.out).expanduser().resolve()
+        runs_dir = srv.runs_dir.resolve() if srv.runs_dir is not None else None
+        if runs_dir is None or out.parent != runs_dir:
+            raise SystemExit(
+                f"error: umbra serve at {srv.url} holds the model and writes runs into {runs_dir}; "
+                f"--out {a.out} is outside it. Use --out {runs_dir / out.name if runs_dir else '<runs>/' + out.name}, "
+                "or --no-server to load the model in this process (a second copy of it)."
+            )
+        summary = srv.remote().run_capture(
+            out_name=out.name,
+            prompts_path=str(Path(a.prompts).resolve()),
+            model=a.model,
+            points=list(pts),
+            at=a.at,
+            text_col=a.text,
+            label_col=label_cols,
+            group_col=a.group,
+            id_col=a.id_col,
+            pair_col=a.pair,
+            context_col=a.context,
+            capture_method=a.method,
+            dtype=a.dtype,
+            save_tokens=not a.no_tokens,
+            resume=not a.no_resume,
+            overwrite=a.overwrite,
+            allow_untested=a.allow_untested,
+            budget_gib=a.budget_gib,
+            n_ctx=a.n_ctx,
+            n_gpu_layers=0 if a.cpu else -1,
+            flash_attn=a.flash_attn,
+        )
+        n_rec = (summary or {}).get("n_records")
+        print(f"wrote {out}: {n_rec} records, points={(summary or {}).get('points')}")
+        for w in (summary or {}).get("warnings") or []:
+            print(f"  warning: {w}")
+        return
     be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1, flash_attn=a.flash_attn)
     try:
         _print_estimate(be.info)
@@ -343,12 +414,16 @@ def cmd_lens(a):
     from .runtime import open_backend
     from .view import lens
 
-    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1)
-    try:
-        doc = lens(be, a.prompt, token_index=a.token, top_k=a.top_k, seed=a.seed)
-    finally:
-        if owned:
-            be.close()
+    srv = _server_for(a)
+    if srv is not None:
+        doc = srv.remote().run_lens(prompt=a.prompt, token_index=a.token, top_k=a.top_k, seed=a.seed, model=a.model)
+    else:
+        be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1)
+        try:
+            doc = lens(be, a.prompt, token_index=a.token, top_k=a.top_k, seed=a.seed)
+        finally:
+            if owned:
+                be.close()
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
         print(f"lens token[{doc['token_index']}]={doc['token_text']!r} (final_top1_matches_logits={doc.get('final_top1_matches_logits')})")
@@ -362,12 +437,16 @@ def cmd_kv(a):
     from .runtime import open_backend
     from .view import kv_summary
 
-    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1)
-    try:
-        doc = kv_summary(be, a.prompt)
-    finally:
-        if owned:
-            be.close()
+    srv = _server_for(a)
+    if srv is not None:
+        doc = srv.remote().run_kv(prompt=a.prompt, model=a.model)
+    else:
+        be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1)
+        try:
+            doc = kv_summary(be, a.prompt)
+        finally:
+            if owned:
+                be.close()
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
         first = doc.get("first_token_norm_ratio") or doc.get("attention_sinks") or {}
@@ -382,6 +461,23 @@ def cmd_contrast(a):
     from .runtime import open_backend
 
     pts = tuple(x.strip() for x in a.points.split(",") if x.strip())
+    srv = _server_for(a)
+    if srv is not None:
+        doc = srv.remote().run_contrast(
+            text=_text_or_file(a.text),
+            context_a=_text_or_file(a.context_a),
+            context_b=_text_or_file(a.context_b),
+            suffix=_text_or_file(a.suffix) if a.suffix else "",
+            transplant=a.transplant,
+            points=list(pts),
+            noise_floor=a.noise_floor,
+            seed=a.seed,
+            model=a.model,
+        )
+        _emit_doc(doc, a.out, as_json=a.json)
+        if not a.json:
+            print("  " + str(doc.get("verdict") or "contrast complete"))
+        return
     be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1, flash_attn=a.flash_attn)
     try:
         doc = contrast(
@@ -403,108 +499,10 @@ def cmd_contrast(a):
         print("  " + str(doc.get("verdict") or "contrast complete"))
 
 
-def _resolve_cli_probe(
-    probe_arg: str,
-    *,
-    probe_label: str | None,
-    probe_point: str | None,
-    probe_layer: int | None,
-    n_layer: int,
-    n_embd: int,
-):
-    import numpy as np
+def _resolve_cli_probe(probe_arg: str, **kw):
+    from .measure.steer import resolve_probe
 
-    from .measure.direction import read_cvec_gguf
-    from .measure.readers.dom import DiffMeans
-    from .measure.stats import resolve_binary_labels
-    from .store import Run
-
-    p = Path(probe_arg)
-    if p.is_dir():
-        run = Run.load(p)
-        lbl = probe_label
-        if lbl is None:
-            keys = sorted({k for r in run.records for k in (r.labels or {})})
-            if len(keys) == 1:
-                lbl = keys[0]
-            else:
-                raise ValueError(
-                    f"pass --probe-label for Run {p} (available labels: {keys})"
-                )
-        pt = probe_point or run.primary
-        sub_all, raw_y = run.labeled_subset(lbl)
-        keep, y_bin, _, _ = resolve_binary_labels(raw_y.tolist(), None, None)
-        sub = sub_all if len(keep) == len(sub_all) else sub_all.take(keep)
-        arr = sub.tensor(pt)
-        n = len(sub)
-        if arr.ndim >= 3:
-            avail_layers = int(arr.shape[1])
-            if probe_layer is None:
-                # Pick highest-separation layer by DiffMeans Cohen's d
-                best_l = min(n_layer - 1, avail_layers - 1)
-                best_sep = -1.0
-                for l in range(avail_layers):
-                    xl = np.asarray(arr[:, l].reshape(n, -1), dtype=np.float64)
-                    xp, xn = xl[y_bin == 1], xl[y_bin == 0]
-                    if len(xp) and len(xn):
-                        sep = float(np.linalg.norm(xp.mean(axis=0) - xn.mean(axis=0)))
-                        if sep > best_sep:
-                            best_sep = sep
-                            best_l = l
-                eff_layer = best_l
-            else:
-                eff_layer = int(probe_layer)
-            X_l = np.asarray(arr[:, eff_layer].reshape(n, -1), dtype=np.float64)
-        else:
-            eff_layer = n_layer - 1 if probe_layer is None else int(probe_layer)
-            X_l = np.asarray(arr.reshape(n, -1), dtype=np.float64)
-        if X_l.shape[1] != n_embd:
-            raise ValueError(
-                f"probe Run tensor width {X_l.shape[1]} != model n_embd {n_embd}"
-            )
-        reader = DiffMeans().fit(X_l[y_bin == 1], X_l[y_bin == 0])
-        return reader, eff_layer
-
-    if not p.is_file():
-        raise FileNotFoundError(f"probe source not found: {probe_arg}")
-
-    if p.suffix.lower() == ".npy":
-        vec_arr = np.asarray(np.load(p), dtype=np.float64)
-        if vec_arr.ndim == 1:
-            eff_layer = n_layer - 1 if probe_layer is None else int(probe_layer)
-            w = vec_arr.ravel()
-        elif vec_arr.ndim == 2:
-            eff_layer = (vec_arr.shape[0] - 1) if probe_layer is None else int(probe_layer)
-            w = vec_arr[eff_layer].ravel()
-        else:
-            raise ValueError(f"probe .npy array must be 1D or 2D, got shape {vec_arr.shape}")
-    else:
-        meta, tensors = read_cvec_gguf(p)
-        by_idx: dict[int, np.ndarray] = {}
-        for name, arr in tensors.items():
-            if name.startswith("direction.") and name.split(".", 1)[1].isdigit():
-                by_idx[int(name.split(".", 1)[1])] = np.asarray(arr, dtype=np.float64).ravel()
-        if not by_idx:
-            raise ValueError(f"no direction.<layer> tensors found in {p}")
-        meta_one_based = meta.get("umbra.one_based", meta.get("controlvector.one_based"))
-        one_based = True if meta_one_based is None else bool(meta_one_based)
-        if one_based and 0 in by_idx:
-            raise ValueError(f"{p} contains direction.0, which llama.cpp rejects (one_based files start at 1)")
-        zero_map = {(k - 1 if one_based else k): v for k, v in by_idx.items()}
-        eff_layer = max(zero_map) if probe_layer is None else int(probe_layer)
-        if eff_layer not in zero_map:
-            raise ValueError(f"probe layer {eff_layer} not found in {p} (available: {sorted(zero_map)})")
-        w = zero_map[eff_layer]
-
-    if w.shape != (n_embd,):
-        raise ValueError(f"probe vector width {w.shape[0]} != model n_embd {n_embd}")
-    w_unit = w / (float(np.linalg.norm(w)) + 1e-12)
-
-    class _LinearVectorProbe:
-        def score(self, X: np.ndarray) -> np.ndarray:
-            return np.asarray(X, dtype=np.float64) @ w_unit
-
-    return _LinearVectorProbe(), eff_layer
+    return resolve_probe(probe_arg, **kw)
 
 
 def cmd_steer(a):
@@ -514,6 +512,27 @@ def cmd_steer(a):
     strengths = [float(x) for x in a.strength.split(",") if x.strip()]
     prompts = _prompts_from_arg(a.prompts)
     neutral = _prompts_from_arg(a.neutral) if a.neutral else None
+    srv = _server_for(a)
+    if srv is not None:
+        doc = srv.remote().run_steer(
+            cvec_path=a.cvec,
+            prompts=prompts,
+            neutral_prompts=neutral,
+            strengths=strengths,
+            max_tokens=a.max_tokens,
+            temperature=a.temperature,
+            layer_start=a.layer_start,
+            layer_end=a.layer_end,
+            seed=a.seed,
+            model=a.model,
+            probe=a.probe,
+            probe_label=a.probe_label,
+            probe_point=a.probe_point,
+            probe_layer=a.probe_layer,
+            probe_read_layer=a.probe_read_layer,
+        )
+        _print_steer(doc, a)
+        return
     be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1)
     try:
         probe_reader = None
@@ -545,6 +564,10 @@ def cmd_steer(a):
     finally:
         if owned:
             be.close()
+    _print_steer(doc, a)
+
+
+def _print_steer(doc, a):
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
         print("  " + str(doc.get("verdict") or "steer complete"))
@@ -717,16 +740,102 @@ def cmd_report(a):
     print(f"wrote {out}")
 
 
-def cmd_serve(a):
-    from .server import main as serve
+def _open_browser_soon(url: str) -> None:
+    import threading
+    import time
+    import webbrowser
 
-    return serve(a.runs, a.host, a.port)
+    def _go():
+        time.sleep(0.4)
+        webbrowser.open(url)
+
+    threading.Thread(target=_go, daemon=True).start()
+
+
+def cmd_serve(a):
+    if getattr(a, "legacy", False):
+        from .server import main as legacy_serve_main
+
+        return legacy_serve_main(a.runs, a.host, a.port)
+    from .serve.http import serve_main
+
+    try:
+        return serve_main(
+            a.runs,
+            a.host,
+            a.port,
+            demo=bool(getattr(a, "demo", False)),
+            model=getattr(a, "model", None),
+            max_session_mib=getattr(a, "session_cache_mib", None),
+        )
+    except ValueError as exc:
+        raise SystemExit(f"error: {exc}") from None
+
+
+def _ui_note() -> str | None:
+    from .serve.http import static_ui_built
+
+    if static_ui_built():
+        return None
+    return (
+        "note: the web UI is not built, so the page is a placeholder that lists the API, with no interface "
+        "and no tour. Build it with: cd umbra-website && npm install && npm run build:lab"
+    )
+
+
+def cmd_open(a):
+    from .serve.http import check_bind_host, make_server, run_server
+
+    try:
+        warning = check_bind_host(a.host)
+        srv = make_server(a.runs, a.host, a.port, demo=False, model=a.model, max_session_mib=a.session_cache_mib)
+    except ValueError as exc:
+        raise SystemExit(f"error: {exc}") from None
+    if warning:
+        print(warning)
+    note = _ui_note()
+    if note:
+        print(note)
+    shown = f"[{a.host}]" if ":" in a.host else a.host
+    if not a.no_browser:
+        _open_browser_soon(f"http://{shown}:{srv.server_address[1]}/")
+    run_server(srv, a.host, banner="umbra open", url_suffix="")
+    return 0
+
+
+def cmd_demo(a):
+    import tempfile
+
+    from .serve.http import check_bind_host, make_server, run_server
+
+    try:
+        check_bind_host(a.host)
+    except ValueError as exc:
+        raise SystemExit(f"error: {exc}") from None
+    with tempfile.TemporaryDirectory(prefix="umbra-demo-") as td:
+        # The synthetic run goes into a temporary folder, never into a folder of the user's.
+        srv = make_server(td, a.host, a.port, demo=True, seed_demo_run=True)
+        note = _ui_note()
+        if note:
+            print(note)
+            print("umbra demo: serving the API in demo mode with one synthetic run (demo_synthetic)")
+        else:
+            print("umbra demo: the guided tour on the bundled demo pack (no model, no GPU)")
+        shown = f"[{a.host}]" if ":" in a.host else a.host
+        if not a.no_browser:
+            _open_browser_soon(f"http://{shown}:{srv.server_address[1]}/?demo=1")
+        run_server(srv, a.host, banner="umbra demo", url_suffix="?demo=1")
+    return 0
 
 
 def cmd_mcp(a):
-    from .mcp import main as mcp
+    if getattr(a, "legacy", False):
+        from .mcp import main as legacy_mcp_main
 
-    return mcp(a.runs)
+        return legacy_mcp_main(a.runs)
+    from .serve.mcp import main as mcp_main
+
+    return mcp_main(a.runs, model=getattr(a, "model", None), use_server=not getattr(a, "no_server", False))
 
 
 def main(argv=None):
@@ -1025,18 +1134,54 @@ def main(argv=None):
     p.add_argument("--out")
     p.set_defaults(fn=cmd_report)
 
-    p = sub.add_parser("serve", help="the local HTTP service behind the app")
+    p = sub.add_parser("open", help="launch the local Umbra web UI (optionally loading a GGUF model)")
+    p.add_argument("model", nargs="?", help="optional GGUF model path or 'mock'")
     p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true", help="do not auto-open browser tab")
+    p.add_argument("--session-cache-mib", type=int, default=None,
+                   help="RAM for the Inspector's token cache (default 512 MiB; ~184 KB per token on Qwen3-4B)")
+    p.set_defaults(fn=cmd_open)
+
+    p = sub.add_parser("demo", help="the guided tour of the web UI on its bundled demo pack (no model, no GPU)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true", help="do not auto-open browser tab")
+    p.set_defaults(fn=cmd_demo)
+
+    p = sub.add_parser("serve", help="the local HTTP + SSE service behind the app")
+    p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
+    p.add_argument("--model", help="optional GGUF model path or 'mock' to preload")
+    p.add_argument("--demo", action="store_true", help="run in read-only demo mode")
+    p.add_argument("--legacy", action="store_true", help="run the legacy v1 HTTP server (umbra.server)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--session-cache-mib", type=int, default=None,
+                   help="RAM for the Inspector's token cache (default 512 MiB; ~184 KB per token on Qwen3-4B)")
     p.set_defaults(fn=cmd_serve)
 
-    p = sub.add_parser("mcp", help="the checks as an MCP server over stdio")
+    p = sub.add_parser("mcp", help="Umbra v2 MCP server over stdio (14 tools)")
     p.add_argument("--runs", default="runs", help="folder of runs (the workspace)")
+    p.add_argument("--model", help="optional GGUF model path or 'mock' to preload")
+    p.add_argument("--legacy", action="store_true", help="run the legacy v1 MCP server (umbra.mcp)")
+    p.add_argument("--no-server", action="store_true",
+                   help="load the model in this process even when umbra serve is running")
     p.set_defaults(fn=cmd_mcp)
 
+    for name in ("doctor", "capture", "lens", "kv", "contrast", "steer"):
+        sub.choices[name].add_argument(
+            "--no-server", action="store_true",
+            help="load the model in this process even when umbra serve is running (a second copy of it)",
+        )
+
     a = ap.parse_args(argv)
-    a.fn(a)
+    from .serve.client import ServerError
+
+    try:
+        a.fn(a)
+    except ServerError as exc:
+        raise SystemExit(f"error: {exc}") from None
     return 0
 
 

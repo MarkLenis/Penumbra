@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Umbra, please cite it as below."
+title: "Umbra: an open lab for the hidden states and KV cache of GGUF models"
+type: software
+authors:
+  - family-names: Lenis
+    given-names: Mark
+  - family-names: Yolkin
+    given-names: Dmytro
+version: 0.2.0.dev0
+license: MIT
+repository-code: "https://github.com/MarkLenis/Umbra"
+keywords:
+  - interpretability
+  - probing
+  - llama.cpp
+  - GGUF
+  - KV cache
+  - control vectors

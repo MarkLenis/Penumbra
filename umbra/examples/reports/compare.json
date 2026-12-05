@@ -1,0 +1,426 @@
+{
+ "what": "compare",
+ "run_a": "mock_f16",
+ "run_b": "mock_f32",
+ "model_a": {
+  "path": "mock://mock-qwen3-4L",
+  "sha256": "cc5b9d3257aff50f1583a56e98032277bbc53cadaa6b7d2c54a77af0f8d3645c",
+  "name": "mock-qwen3-4L",
+  "arch": "qwen3",
+  "n_layer": 4,
+  "n_embd": 32,
+  "n_head": 4,
+  "n_head_kv": 2,
+  "head_dim_k": 8,
+  "head_dim_v": 8,
+  "n_vocab": 256,
+  "rms_eps": 1e-06,
+  "tied_embeddings": false,
+  "quant": "mock",
+  "backend_name": "mock",
+  "gpu_offload": false,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "mock",
+  "size_bytes": 0
+ },
+ "model_b": {
+  "path": "mock://mock-qwen3-4L",
+  "sha256": "cc5b9d3257aff50f1583a56e98032277bbc53cadaa6b7d2c54a77af0f8d3645c",
+  "name": "mock-qwen3-4L",
+  "arch": "qwen3",
+  "n_layer": 4,
+  "n_embd": 32,
+  "n_head": 4,
+  "n_head_kv": 2,
+  "head_dim_k": 8,
+  "head_dim_v": 8,
+  "n_vocab": 256,
+  "rms_eps": 1e-06,
+  "tied_embeddings": false,
+  "quant": "mock",
+  "backend_name": "mock",
+  "gpu_offload": false,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "mock",
+  "size_bytes": 0
+ },
+ "point": "resid.last",
+ "shape": [
+  24,
+  4,
+  32
+ ],
+ "n_layers": 4,
+ "alignment": {
+  "aligned": 24,
+  "only_in_a": 0,
+  "only_in_b": 0,
+  "n_a": 24,
+  "n_b": 24,
+  "groups": 12,
+  "text_match_rate": 1.0,
+  "token_match_rate": 1.0
+ },
+ "drift": {
+  "overall": {
+   "cosine": 0.999999979766255,
+   "cosine_ci": [
+    0.9999999786500208,
+    0.9999999805487327
+   ],
+   "cosine_min": 0.9999999731448859,
+   "rel_error": 0.0002035823240500087,
+   "rel_error_ci": [
+    0.00019852012283831706,
+    0.00020915674169993533
+   ],
+   "rel_error_max": 0.00023546192136368968,
+   "n": 24,
+   "groups": 12
+  },
+  "by_layer": [
+   {
+    "layer": 0,
+    "cosine": 0.9999999825301238,
+    "cosine_ci": [
+     0.9999999812846988,
+     0.999999983595999
+    ],
+    "cosine_min": 0.9999999714824058,
+    "rel_error": 0.0001912566887134209,
+    "rel_error_ci": [
+     0.00018607551902184193,
+     0.00019928291967106734
+    ],
+    "rel_error_max": 0.0002440340332112084,
+    "n": 24,
+    "groups": 12
+   },
+   {
+    "layer": 1,
+    "cosine": 0.9999999795916324,
+    "cosine_ci": [
+     0.9999999770542886,
+     0.9999999823018451
+    ],
+    "cosine_min": 0.9999999657979627,
+    "rel_error": 0.00020549878590927408,
+    "rel_error_ci": [
+     0.00019335077012170624,
+     0.00021662645692767916
+    ],
+    "rel_error_max": 0.000263868453813639,
+    "n": 24,
+    "groups": 12
+   },
+   {
+    "layer": 2,
+    "cosine": 0.9999999791484276,
+    "cosine_ci": [
+     0.9999999777520726,
+     0.9999999809691658
+    ],
+    "cosine_min": 0.9999999681311899,
+    "rel_error": 0.00021166346735230818,
+    "rel_error_ci": [
+     0.0002006516388021948,
+     0.00022169499238328238
+    ],
+    "rel_error_max": 0.0002576228362657402,
+    "n": 24,
+    "groups": 12
+   },
+   {
+    "layer": 3,
+    "cosine": 0.9999999816093269,
+    "cosine_ci": [
+     0.9999999781379765,
+     0.9999999851745377
+    ],
+    "cosine_min": 0.9999999665670438,
+    "rel_error": 0.0001971638165237912,
+    "rel_error_ci": [
+     0.00018374795082879921,
+     0.00021648340657022788
+    ],
+    "rel_error_max": 0.0002649276027852541,
+    "n": 24,
+    "groups": 12
+   }
+  ],
+  "worst_layer_cosine": {
+   "layer": 2,
+   "cosine": 0.9999999791484276,
+   "cosine_ci": [
+    0.9999999777520726,
+    0.9999999809691658
+   ]
+  },
+  "worst_layer_rel_error": {
+   "layer": 2,
+   "rel_error": 0.00021166346735230818,
+   "rel_error_ci": [
+    0.0002006516388021948,
+    0.00022169499238328238
+   ]
+  }
+ },
+ "probe_transfer": {
+  "label": "y",
+  "pos_value": 1,
+  "neg_value": 0,
+  "n_pos": 12,
+  "n_neg": 12,
+  "groups": 12,
+  "folds": 4,
+  "overall": {
+   "auroc_a": 1.0,
+   "auroc_a_ci": [
+    1.0,
+    1.0
+   ],
+   "auroc_b": 1.0,
+   "auroc_b_ci": [
+    1.0,
+    1.0
+   ],
+   "transfer_a_to_b": 1.0,
+   "transfer_a_to_b_ci": [
+    1.0,
+    1.0
+   ],
+   "transfer_b_to_a": 1.0,
+   "transfer_b_to_a_ci": [
+    1.0,
+    1.0
+   ],
+   "transfer_gap": 0.0,
+   "transfer_gap_b_to_a": 0.0,
+   "direction_cosine": 0.9999999987241169,
+   "direction_cosine_cv_mean": 0.9999999981979102,
+   "n_pos": 12,
+   "n_neg": 12,
+   "groups": 12,
+   "folds": 4,
+   "skipped_folds": 0
+  },
+  "by_layer": [
+   {
+    "layer": 0,
+    "auroc_a": 1.0,
+    "auroc_a_ci": [
+     1.0,
+     1.0
+    ],
+    "auroc_b": 1.0,
+    "auroc_b_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_a_to_b": 1.0,
+    "transfer_a_to_b_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_b_to_a": 1.0,
+    "transfer_b_to_a_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_gap": 0.0,
+    "transfer_gap_b_to_a": 0.0,
+    "direction_cosine": 0.9999999991343432,
+    "direction_cosine_cv_mean": 0.9999999985545192,
+    "n_pos": 12,
+    "n_neg": 12,
+    "groups": 12,
+    "folds": 4,
+    "skipped_folds": 0
+   },
+   {
+    "layer": 1,
+    "auroc_a": 1.0,
+    "auroc_a_ci": [
+     1.0,
+     1.0
+    ],
+    "auroc_b": 1.0,
+    "auroc_b_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_a_to_b": 1.0,
+    "transfer_a_to_b_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_b_to_a": 1.0,
+    "transfer_b_to_a_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_gap": 0.0,
+    "transfer_gap_b_to_a": 0.0,
+    "direction_cosine": 0.9999999993357637,
+    "direction_cosine_cv_mean": 0.9999999987596959,
+    "n_pos": 12,
+    "n_neg": 12,
+    "groups": 12,
+    "folds": 4,
+    "skipped_folds": 0
+   },
+   {
+    "layer": 2,
+    "auroc_a": 1.0,
+    "auroc_a_ci": [
+     1.0,
+     1.0
+    ],
+    "auroc_b": 1.0,
+    "auroc_b_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_a_to_b": 1.0,
+    "transfer_a_to_b_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_b_to_a": 1.0,
+    "transfer_b_to_a_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_gap": 0.0,
+    "transfer_gap_b_to_a": 0.0,
+    "direction_cosine": 0.9999999975149628,
+    "direction_cosine_cv_mean": 0.9999999970193829,
+    "n_pos": 12,
+    "n_neg": 12,
+    "groups": 12,
+    "folds": 4,
+    "skipped_folds": 0
+   },
+   {
+    "layer": 3,
+    "auroc_a": 1.0,
+    "auroc_a_ci": [
+     1.0,
+     1.0
+    ],
+    "auroc_b": 1.0,
+    "auroc_b_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_a_to_b": 1.0,
+    "transfer_a_to_b_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_b_to_a": 1.0,
+    "transfer_b_to_a_ci": [
+     1.0,
+     1.0
+    ],
+    "transfer_gap": 0.0,
+    "transfer_gap_b_to_a": 0.0,
+    "direction_cosine": 0.9999999992258658,
+    "direction_cosine_cv_mean": 0.9999999988376973,
+    "n_pos": 12,
+    "n_neg": 12,
+    "groups": 12,
+    "folds": 4,
+    "skipped_folds": 0
+   }
+  ]
+ },
+ "logits": {
+  "available": false,
+  "why": "one or both runs do not include a 'logits' tensor"
+ },
+ "verdict": "Representations are nearly identical at resid.last across 24 aligned records (12 groups): mean cosine 1.0000 (95% CI 1.0000–1.0000), relative L2 error 0.0002 (95% CI 0.0002–0.0002). Worst layer cosine at layer 2 (1.0000); worst relative L2 error at layer 2 (0.0002). Probe transfer for 'y' (12+/12-, 12 groups, 4 folds): A->A AUROC 1.000, B->B 1.000, A->B 1.000 (gap +0.000), direction cosine 1.000.",
+ "warnings": [],
+ "label": "y",
+ "summary": {
+  "mean_cosine": 0.999999979766255,
+  "min_cosine": 0.9999999791484276,
+  "min_cosine_layer": 2,
+  "max_rel_error": 0.00021166346735230818,
+  "max_rel_error_layer": 2,
+  "transfer_a_to_b": 1.0,
+  "transfer_b_to_b": 1.0,
+  "transfer_drop": -0.0,
+  "direction_cosine": 0.9999999987241169,
+  "logit_top1_agreement": null,
+  "logit_kl": null
+ },
+ "by_layer": [
+  {
+   "layer": 0,
+   "cosine": 0.9999999825301238,
+   "cosine_ci": [
+    0.9999999812846988,
+    0.999999983595999
+   ],
+   "rel_error": 0.0001912566887134209,
+   "rel_error_ci": [
+    0.00018607551902184193,
+    0.00019928291967106734
+   ],
+   "auroc_a_to_b": 1.0,
+   "auroc_b_to_b": 1.0,
+   "direction_cosine": 0.9999999991343432
+  },
+  {
+   "layer": 1,
+   "cosine": 0.9999999795916324,
+   "cosine_ci": [
+    0.9999999770542886,
+    0.9999999823018451
+   ],
+   "rel_error": 0.00020549878590927408,
+   "rel_error_ci": [
+    0.00019335077012170624,
+    0.00021662645692767916
+   ],
+   "auroc_a_to_b": 1.0,
+   "auroc_b_to_b": 1.0,
+   "direction_cosine": 0.9999999993357637
+  },
+  {
+   "layer": 2,
+   "cosine": 0.9999999791484276,
+   "cosine_ci": [
+    0.9999999777520726,
+    0.9999999809691658
+   ],
+   "rel_error": 0.00021166346735230818,
+   "rel_error_ci": [
+    0.0002006516388021948,
+    0.00022169499238328238
+   ],
+   "auroc_a_to_b": 1.0,
+   "auroc_b_to_b": 1.0,
+   "direction_cosine": 0.9999999975149628
+  },
+  {
+   "layer": 3,
+   "cosine": 0.9999999816093269,
+   "cosine_ci": [
+    0.9999999781379765,
+    0.9999999851745377
+   ],
+   "rel_error": 0.0001971638165237912,
+   "rel_error_ci": [
+    0.00018374795082879921,
+    0.00021648340657022788
+   ],
+   "auroc_a_to_b": 1.0,
+   "auroc_b_to_b": 1.0,
+   "direction_cosine": 0.9999999992258658
+  }
+ ]
+}

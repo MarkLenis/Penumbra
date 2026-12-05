@@ -1,0 +1,233 @@
+{
+ "kind": "kv",
+ "prompt": "The capital of France is",
+ "n_tokens": 6,
+ "tokens": [
+  {
+   "index": 0,
+   "token_id": 0,
+   "token": ""
+  },
+  {
+   "index": 1,
+   "token_id": 236,
+   "token": "The"
+  },
+  {
+   "index": 2,
+   "token_id": 176,
+   "token": " capital"
+  },
+  {
+   "index": 3,
+   "token_id": 114,
+   "token": " of"
+  },
+  {
+   "index": 4,
+   "token_id": 150,
+   "token": " France"
+  },
+  {
+   "index": 5,
+   "token_id": 62,
+   "token": " is"
+  }
+ ],
+ "model": {
+  "path": "mock://mock-qwen3-4L",
+  "sha256": "cc5b9d3257aff50f1583a56e98032277bbc53cadaa6b7d2c54a77af0f8d3645c",
+  "name": "mock-qwen3-4L",
+  "arch": "qwen3",
+  "n_layer": 4,
+  "n_embd": 32,
+  "n_head": 4,
+  "n_head_kv": 2,
+  "head_dim_k": 8,
+  "head_dim_v": 8,
+  "n_vocab": 256,
+  "rms_eps": 1e-06,
+  "tied_embeddings": false,
+  "quant": "mock",
+  "backend_name": "mock",
+  "gpu_offload": false,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "mock",
+  "size_bytes": 0
+ },
+ "cache_bytes": 1536,
+ "total_bytes": 1536,
+ "bytes_per_token": 256,
+ "by_layer": [
+  {
+   "layer": 0,
+   "k_norm_mean": 0.22275761870208924,
+   "v_norm_mean": 0.1843071700779739,
+   "k_head_norms": [
+    0.22445618282101756,
+    0.2210590545831609
+   ],
+   "v_head_norms": [
+    0.18127092721222846,
+    0.18734341294371934
+   ],
+   "k_sink_ratio": 0.7712829869048776,
+   "v_sink_ratio": 0.9439944091759312
+  },
+  {
+   "layer": 1,
+   "k_norm_mean": 0.18017097386734868,
+   "v_norm_mean": 0.19833007806922454,
+   "k_head_norms": [
+    0.1844730795019697,
+    0.17586886823272765
+   ],
+   "v_head_norms": [
+    0.18150126580969553,
+    0.21515889032875357
+   ],
+   "k_sink_ratio": 0.6483710927884049,
+   "v_sink_ratio": 0.6284301513853673
+  },
+  {
+   "layer": 2,
+   "k_norm_mean": 0.2236902962287552,
+   "v_norm_mean": 0.19328372019316714,
+   "k_head_norms": [
+    0.16020803853015445,
+    0.28717255392735597
+   ],
+   "v_head_norms": [
+    0.21471496916475163,
+    0.17185247122158262
+   ],
+   "k_sink_ratio": 0.7099247083681126,
+   "v_sink_ratio": 0.8076889917468799
+  },
+  {
+   "layer": 3,
+   "k_norm_mean": 0.20826150564147086,
+   "v_norm_mean": 0.22429443913513233,
+   "k_head_norms": [
+    0.24795181733294566,
+    0.16857119394999606
+   ],
+   "v_head_norms": [
+    0.23371358603427414,
+    0.21487529223599053
+   ],
+   "k_sink_ratio": 1.07940586657307,
+   "v_sink_ratio": 1.091250830259988
+  }
+ ],
+ "by_token": [
+  {
+   "index": 0,
+   "token_id": 0,
+   "token": "",
+   "k_norm_mean": 0.17286029646996715,
+   "v_norm_mean": 0.17771657282718947
+  },
+  {
+   "index": 1,
+   "token_id": 236,
+   "token": "The",
+   "k_norm_mean": 0.2275784158606594,
+   "v_norm_mean": 0.1838266500989776
+  },
+  {
+   "index": 2,
+   "token_id": 176,
+   "token": " capital",
+   "k_norm_mean": 0.2622783024959492,
+   "v_norm_mean": 0.2491088796102382
+  },
+  {
+   "index": 3,
+   "token_id": 114,
+   "token": " of",
+   "k_norm_mean": 0.15013778143585144,
+   "v_norm_mean": 0.15266469283169443
+  },
+  {
+   "index": 4,
+   "token_id": 150,
+   "token": " France",
+   "k_norm_mean": 0.2149154979951292,
+   "v_norm_mean": 0.1823461162408743
+  },
+  {
+   "index": 5,
+   "token_id": 62,
+   "token": " is",
+   "k_norm_mean": 0.2245502974019396,
+   "v_norm_mean": 0.2546601996042728
+  }
+ ],
+ "attention_sinks": {
+  "measure": "norm of position 0 over the mean norm of positions 1..T-1; not attention weights",
+  "defined": true,
+  "k_ratio": 0.8006792711149082,
+  "v_ratio": 0.8689391577119832,
+  "k_pos0_norm": 0.17286029646996715,
+  "v_pos0_norm": 0.17771657282718947,
+  "k_rest_norm": 0.2158920590379058,
+  "v_rest_norm": 0.20452130767721144,
+  "by_layer": [
+   {
+    "layer": 0,
+    "k_ratio": 0.7712829869048776,
+    "v_ratio": 0.9439944091759312
+   },
+   {
+    "layer": 1,
+    "k_ratio": 0.6483710927884049,
+    "v_ratio": 0.6284301513853673
+   },
+   {
+    "layer": 2,
+    "k_ratio": 0.7099247083681126,
+    "v_ratio": 0.8076889917468799
+   },
+   {
+    "layer": 3,
+    "k_ratio": 1.07940586657307,
+    "v_ratio": 1.091250830259988
+   }
+  ]
+ },
+ "first_token_norm_ratio": {
+  "measure": "norm of position 0 over the mean norm of positions 1..T-1; not attention weights",
+  "defined": true,
+  "k_ratio": 0.8006792711149082,
+  "v_ratio": 0.8689391577119832,
+  "k_pos0_norm": 0.17286029646996715,
+  "v_pos0_norm": 0.17771657282718947,
+  "k_rest_norm": 0.2158920590379058,
+  "v_rest_norm": 0.20452130767721144,
+  "by_layer": [
+   {
+    "layer": 0,
+    "k_ratio": 0.7712829869048776,
+    "v_ratio": 0.9439944091759312
+   },
+   {
+    "layer": 1,
+    "k_ratio": 0.6483710927884049,
+    "v_ratio": 0.6284301513853673
+   },
+   {
+    "layer": 2,
+    "k_ratio": 0.7099247083681126,
+    "v_ratio": 0.8076889917468799
+   },
+   {
+    "layer": 3,
+    "k_ratio": 1.07940586657307,
+    "v_ratio": 1.091250830259988
+   }
+  ]
+ },
+ "what": "kv"
+}

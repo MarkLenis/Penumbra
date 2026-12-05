@@ -1,10 +1,10 @@
 """The residual-leak report ("справка об остатке"): what a battery of readers still reads after a mask.
 
-The report, not the mask, is the product (PLAN.md, "Hiding secrets"). It always shows the whole battery (linear,
-linear in the full span, quadratic, kernel, MLP), each reader fitted again after the mask on held-out groups, plus a
-reader fitted before the mask, the words' row, the receiver's row and the cost. A row that was not computed stays in
-the table with the reason, so that a gap is visible. The verdict is written in words and is never stronger than the
-worst row.
+The report, not the mask, is the product (docs/background/plan_2026-11-16.md, "Hiding secrets"). It always shows the
+whole battery (linear, linear in the full span, quadratic, kernel, MLP), each reader fitted again after the mask on
+held-out groups, plus a reader fitted before the mask, the words' row, the receiver's row and the cost. A row that was
+not computed stays in the table with the reason, so that a gap is visible. The verdict is written in words and is
+never stronger than the worst row.
 
 Methods on a record (version 0.1):
 

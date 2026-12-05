@@ -1,0 +1,181 @@
+{
+ "what": "direction",
+ "run": "mock_f16",
+ "model": {
+  "path": "mock://mock-qwen3-4L",
+  "sha256": "cc5b9d3257aff50f1583a56e98032277bbc53cadaa6b7d2c54a77af0f8d3645c",
+  "name": "mock-qwen3-4L",
+  "arch": "qwen3",
+  "n_layer": 4,
+  "n_embd": 32,
+  "n_head": 4,
+  "n_head_kv": 2,
+  "head_dim_k": 8,
+  "head_dim_v": 8,
+  "n_vocab": 256,
+  "rms_eps": 1e-06,
+  "tied_embeddings": false,
+  "quant": "mock",
+  "backend_name": "mock",
+  "gpu_offload": false,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "mock",
+  "size_bytes": 0
+ },
+ "point": "resid.last",
+ "label": "y",
+ "pos_value": 1,
+ "neg_value": 0,
+ "n_pos": 12,
+ "n_neg": 12,
+ "n_pairs": null,
+ "groups": 12,
+ "folds": 4,
+ "n_layers": 4,
+ "dim": 32,
+ "normalize": true,
+ "layer_origin": "l_out",
+ "layer_index_convention": "l_out",
+ "ci_method": "oof_group_bootstrap",
+ "best_layer": 0,
+ "best_measured_layer": 0,
+ "best_applied_layer": 1,
+ "best_auroc": 1.0,
+ "best_raw_auroc": 1.0,
+ "recommended_layers": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "by_layer": [
+  {
+   "layer": 0,
+   "measured_layer": 0,
+   "applied_layer": 1,
+   "tensor_name": "direction.1",
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "raw_auroc": 1.0,
+   "raw_ci": [
+    1.0,
+    1.0
+   ],
+   "acc": 1.0,
+   "paired_share": null,
+   "norm": 1.9263280823327231,
+   "normalized": true
+  },
+  {
+   "layer": 1,
+   "measured_layer": 1,
+   "applied_layer": 2,
+   "tensor_name": "direction.2",
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "raw_auroc": 1.0,
+   "raw_ci": [
+    1.0,
+    1.0
+   ],
+   "acc": 1.0,
+   "paired_share": null,
+   "norm": 1.9615130410909931,
+   "normalized": true
+  },
+  {
+   "layer": 2,
+   "measured_layer": 2,
+   "applied_layer": 3,
+   "tensor_name": "direction.3",
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "raw_auroc": 1.0,
+   "raw_ci": [
+    1.0,
+    1.0
+   ],
+   "acc": 1.0,
+   "paired_share": null,
+   "norm": 2.0699252289188075,
+   "normalized": true
+  },
+  {
+   "layer": 3,
+   "measured_layer": 3,
+   "applied_layer": 4,
+   "tensor_name": "direction.4",
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "raw_auroc": 1.0,
+   "raw_ci": [
+    1.0,
+    1.0
+   ],
+   "acc": 1.0,
+   "paired_share": null,
+   "norm": 2.047852558482945,
+   "normalized": true
+  }
+ ],
+ "verdict": "Raw exported direction for 'y' at resid.last peaks at layer 0 (raw held-out AUROC 1.000, 95% CI 1.000–1.000; z-scored DiffMeans AUROC 1.000; 12+/12- across 12 groups, 4 folds). Recommended layer(s): [0, 1, 2, 3].",
+ "warnings": [
+  "per-layer 95% CIs are uncorrected for selecting across 4 layers; run umbra.probe for a max-layer permutation test",
+  "skipped measured layer(s) 3 (direction.4): llama.cpp applies only direction.1..direction.3"
+ ],
+ "export": {
+  "path": "<runs>/mock_f16/y.cvec.gguf",
+  "format": "gguf_v3_controlvector",
+  "arch": "controlvector",
+  "model_hint": "qwen3",
+  "layer_origin": "l_out",
+  "layer_index_convention": "l_out",
+  "layer_count": 3,
+  "layers": [
+   0,
+   1,
+   2
+  ],
+  "measured_layers": [
+   0,
+   1,
+   2
+  ],
+  "applied_layers": [
+   1,
+   2,
+   3
+  ],
+  "one_based": true,
+  "tensor_names": [
+   "direction.1",
+   "direction.2",
+   "direction.3"
+  ],
+  "alignment": 32,
+  "dim": 32,
+  "n_embd": 32,
+  "bytes": 736,
+  "warnings": [
+   "skipped measured layer(s) 3 (direction.4): llama.cpp applies only direction.1..direction.3"
+  ]
+ },
+ "cvec_path": "<runs>/mock_f16/y.cvec.gguf",
+ "cvec_size_kb": 0.72,
+ "steer_prompt": "",
+ "baseline_output": "",
+ "by_strength": []
+}
