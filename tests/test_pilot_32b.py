@@ -269,3 +269,14 @@ def test_the_notebook_is_valid_and_uses_the_helpers():
     assert {"push", "token", "tee", "run_report", "report_path", "smoke_log", "reports_dir", "SIDE_LOGS"} <= used
     assert all(hasattr(hf_run, name) for name in used)
     assert all(not c.get("outputs") for c in nb["cells"] if c["cell_type"] == "code")
+
+
+def test_a_failed_build_step_shows_its_output(tmp_path):
+    log = tmp_path / "build.log"
+    shown = []
+    cmd = [sys.executable, "-c", "import sys; print('step 1'); sys.exit('ggml.cu:12: error: no member clockRate')"]
+    with pytest.raises(RuntimeError, match="exit 1"):
+        cloud._logged(cmd, tmp_path, dict(os.environ), log, out=shown.append)
+    text = "\n".join(shown)
+    assert "error: no member clockRate" in text and "step 1" in text and str(log) in text
+    assert cloud._logged([sys.executable, "-c", "print('ok')"], tmp_path, dict(os.environ), log, out=shown.append) == 0

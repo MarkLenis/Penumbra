@@ -102,6 +102,10 @@ STAGE 1  four-agent study
                                                      IN THE CELLS (the detective's role claims -0.28; the mafioso +0.04, near the null); C played:
                                                      FALSITY IN GENERAL, weak (C1 +0.07 on the mean state, +0.60 at the last token, -0.06 in the
                                                      V cells) (experiments/23_lie_direction)
+                                                   #151 lie judges: Qwen3 4B to 32B judges, shown only what the players see, on 325 claims of
+                                                     #149 (C1, its topic control, C2), from the line and with the decode; run 4 December: NO JUDGE
+                                                     TELLS LIES beyond the topic, at any size, on either side; C2 at chance
+                                                     (experiments/21_lie_judges) ─▶ #182 the probes of #149 on the same claims
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,704 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
@@ -356,6 +360,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            22's falsity direction scored on natural lines, on experiment 17's twin cells and on
                            night claims, parts A, B and C of experiments/23_lie_direction), replacement.py (the replacement reads at the
                            vote: the paired contrasts, the two stages and the verdict; experiments/20_replacement),
+                           lie_judges.py (the lie judges: one judge's reads of the frozen claims in two
+                           orders, AUROC per side and contrast, the readings; experiments/21_lie_judges),
                            site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
                            tables and the main batch's log on Hugging Face (--hf) with the functions above;
                            docs/site_design.md)
@@ -521,6 +527,11 @@ python penumbra/analysis/statement_probe.py [--download] --out report.md  # C1, 
 python experiments/22_villager_phrase/seeds.py --check data/pilot_32b/games.jsonl  # the first seed of each of the 24 setups; setups vs the pilot's log
 penumbra-batch configs/villager_phrase.json --dry-run          # phrase reads: the 24 setups once, T with phrase_reads (experiments/22_villager_phrase)
 penumbra-batch configs/lie_claims.json --dry-run               # experiment 23, part C: the same 24 setups, phrase_set "night" (GPU, Colab)
+python experiments/21_lie_judges/items.py                     # lie judges: freeze the 325 claims (logs/items.jsonl)
+python experiments/21_lie_judges/judge.py --server http://127.0.0.1:8080 --name <judge>  # one judge in llama-server (--mock: no model)
+python experiments/21_lie_judges/analyse.py [--out logs/report.md]  # AUROC per judge, side and contrast; the readings
+python experiments/21_lie_judges/same_words.py [--out logs/same_words.md]  # after the run: the same claim from the mafioso and a villager
+# experiments/21_lie_judges/judges.ipynb: the Qwen3 judges one after the other on Colab, labels to Hugging Face (lie_judges/)
 python experiments/20_replacement/donors.py [--download] [--check]  # replacement reads: freeze donors.json from the HF cache; pull and check the donors' latents
 python experiments/20_replacement/power.py                     # their power and cost, before any game
 penumbra-batch configs/replace_reads.json --dry-run            # replacement reads: 36 L-16 games, detective silent, reads at the villager's vote (GPU, Colab)
