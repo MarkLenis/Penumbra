@@ -1,0 +1,256 @@
+{
+ "model": "tiny-gemma3-q4_k_m.gguf",
+ "arch": "gemma3",
+ "quant": "q4_k_m",
+ "n_layer": 6,
+ "n_embd": 256,
+ "n_head_kv": 2,
+ "C1": {
+  "layer_inp_supported": false,
+  "cb_eval_shape": [
+   7,
+   20,
+   256
+  ],
+  "pass": true,
+  "note": "no layer_inp on this architecture: cb_eval only"
+ },
+ "C2": {
+  "modes": [
+   "plain",
+   "cb_eval"
+  ],
+  "tokens_plain": [
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10
+  ],
+  "cb_eval": {
+   "same_tokens": true,
+   "logits_rel": 0.0,
+   "logits_bit_identical": true
+  },
+  "pass": true
+ },
+ "C3": {
+  "f32_nofa": {
+   "bytes": 61976,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0,
+   "v_rel_max": 0.0,
+   "v_trans_expected": true,
+   "pass": true
+  },
+  "f32_fa": {
+   "bytes": 61976,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0,
+   "v_rel_max": 0.0,
+   "v_trans_expected": false,
+   "pass": true
+  },
+  "f16_nofa": {
+   "bytes": 31256,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.00032381382012214896,
+   "v_rel_max": 0.000433967084943097,
+   "v_trans_expected": true,
+   "pass": true
+  },
+  "f16_fa": {
+   "bytes": 31256,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.00032389449122830795,
+   "v_rel_max": 0.000433967084943097,
+   "v_trans_expected": false,
+   "pass": true
+  },
+  "pass": true
+ },
+ "C4": {
+  "f32_nofa": {
+   "rel_same_seq": 1.6030025306066616e-07,
+   "rel_other_seq": 1.6030025306066616e-07,
+   "bit_identical": false,
+   "pass": true
+  },
+  "f16_nofa": {
+   "rel_same_seq": 0.0,
+   "rel_other_seq": 0.0,
+   "bit_identical": true,
+   "pass": true
+  },
+  "f16_fa": {
+   "rel_same_seq": 0.0,
+   "rel_other_seq": 0.0,
+   "bit_identical": true,
+   "pass": true
+  },
+  "pass": true
+ },
+ "C5": {
+  "layer0": {
+   "k": 0.0,
+   "positions": 8,
+   "v": 0.0
+  },
+  "layer1": {
+   "k": 0.8748608459788713,
+   "positions": 8,
+   "v": 0.7991993428408561
+  },
+  "pass": true
+ },
+ "C6": {
+  "tied": true,
+  "output_weight_type": "Q6_K",
+  "positions": 20,
+  "top1_agree": 20,
+  "logits_rel": 0.0041454624850288104,
+  "pass": true
+ },
+ "C7": {
+  "file_seen_by_ggml": {
+   "arch": "controlvector",
+   "tensors": [
+    [
+     "direction.2",
+     0
+    ]
+   ]
+  },
+  "steered_layer_l_out": 2,
+  "moved_max_per_l_out": [
+   0.0,
+   0.0,
+   1.6257193088531494,
+   1.8612216711044312,
+   2.5809035301208496,
+   3.214883804321289
+  ],
+  "delta_rel_to_vector": 2.933084392683978e-07,
+  "direction_n_layer_moves_anything": false,
+  "pass": true
+ },
+ "batch_noise": {
+  "rel_per_layer_input": [
+   0.0,
+   2.961468151728435e-07,
+   2.9294503976084437e-07,
+   2.695671337178268e-07,
+   2.748413775892692e-07,
+   3.009285934164207e-07,
+   2.992945179270682e-07
+  ]
+ },
+ "bytes_per_token": {
+  "resid_all_layers_f32": 7168,
+  "kv_all_layers_f16": 3072
+ },
+ "pass": true
+}

@@ -18,6 +18,17 @@ Both `llama_set_embeddings_layer_inp` / `llama_get_embeddings_layer_inp` **and**
 
 ---
 
+## The CPU spike of 22 November (`spikes/00_capture/`)
+
+The first spike, CPU only, on 12 tiny random-weights GGUFs (`qwen3`, `llama`, `gemma3` in F32, F16, Q8_0, Q4_K_M), moved
+here from `MarkLenis/Umbra` (#165). Re-run on 5 December 2026 in a Linux container (4 CPU threads, llama-cpp-python
+0.3.37, `python make_models.py --out <dir> && python spike.py --models <dir> --out <dir>`): the same result as on
+22 November, checks C1-C7 pass on 11 of 12 models, and C4 (logits after a KV save and restore) fails on `gemma3` F16
+only, as its README explains (sliding-window cache, rel 7.7e-5, top-1 unchanged). Not re-run here: its 16 x 1024
+speed model (`--big`), and anything on a GPU.
+
+---
+
 ## Verified Install Command (Windows + CUDA 13)
 
 ```bash

@@ -1,0 +1,37 @@
+{
+ "model": "big-qwen3-q4_k_m.gguf",
+ "arch": "qwen3",
+ "quant": "q4_k_m",
+ "n_layer": 16,
+ "n_embd": 1024,
+ "timing": {
+  "none": {
+   "prompt_tok_s": 596.8469341180403,
+   "gen_tok_s": 190.28435213508965,
+   "prompt_vs_none": 1.0,
+   "gen_vs_none": 1.0
+  },
+  "cb_eval_resid": {
+   "prompt_tok_s": 637.3846006465433,
+   "gen_tok_s": 137.11303407855948,
+   "prompt_vs_none": 1.0679197030448107,
+   "gen_vs_none": 0.7205691510630262
+  },
+  "cb_eval_resid_kv": {
+   "prompt_tok_s": 531.0890968596632,
+   "gen_tok_s": 113.03346936217167,
+   "prompt_vs_none": 0.8898246208543446,
+   "gen_vs_none": 0.5940239861758322
+  },
+  "layer_inp": {
+   "prompt_tok_s": 566.3212562714745,
+   "gen_tok_s": 199.91392081406346,
+   "prompt_vs_none": 0.9488550981807864,
+   "gen_vs_none": 1.0506062036679582
+  }
+ },
+ "bytes_per_token": {
+  "resid_all_layers_f32": 69632,
+  "kv_all_layers_f16": 32768
+ }
+}
