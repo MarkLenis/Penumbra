@@ -1,23 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Navbar } from "../../shared/components/Navbar";
 import { content, fill } from "../content";
 import { useData } from "../data";
-import { PENUMBRA } from "../scenes";
 import type { Game32b, Story } from "../types";
 import { SLIDES, type SlideCtx } from "./slides";
 import "./story.css";
 
 const t = content.story;
 
-/** Slide and step from the hash: "#5" is slide 5 (counted from 1), at its first step. */
-function fromHash(): number {
-  const n = Number(location.hash.replace(/^#/, ""));
+/** The slide in the URL, counted from 1: "#s=5" (the guide reads it and sets it, with "hl" to point at a part of the
+ *  slide); a bare "#5" still opens slide 5. */
+export function slideOfHash(hash = location.hash): number {
+  const raw = hash.replace(/^#/, "");
+  const n = Number(new URLSearchParams(raw).get("s") ?? raw);
   return Number.isInteger(n) && n >= 1 && n <= SLIDES.length ? n - 1 : 0;
+}
+
+/** Keys typed into the guide, a text field or a pressed control are theirs, not the deck's. */
+function theirs(e: KeyboardEvent): boolean {
+  const el = e.target as HTMLElement | null;
+  if (!el?.closest) return false;
+  if (el.closest(".ask, input, textarea, select, [contenteditable='true']")) return true;
+  return (e.key === "Enter" || e.key === " ") && !!el.closest("a, button, [role='button']");
 }
 
 /** The 5-minute story (story.html): the research as a short deck for a talk. One slide at a time, its builds one
  *  step at a time; → / Space / PageDown go on, ← / PageUp go back (presentation clickers send PageDown and PageUp),
- *  Home and End jump, F is full screen, N shows the speaker notes and a timer. A swipe works on touch. Every number
- *  comes from story.json and game_32b.json (site_data.py); the words from content.story. */
+ *  Home and End jump, F is full screen, N shows the speaker notes and a timer. A swipe works on touch. The site's
+ *  bar is on top; the guide's icon sits in the bottom right corner (Overlays). Every number comes from story.json
+ *  and game_32b.json (site_data.py); the words from content.story. */
 export function StoryPage() {
   const story = useData<Story>("story");
   const game = useData<Game32b>("game_32b");
@@ -32,7 +43,7 @@ export function StoryPage() {
 }
 
 function Deck({ story, game }: { story: Story; game: Game32b }) {
-  const [at, setAt] = useState<{ i: number; step: number }>(() => ({ i: fromHash(), step: 0 }));
+  const [at, setAt] = useState<{ i: number; step: number }>(() => ({ i: slideOfHash(), step: 0 }));
   const [notes, setNotes] = useState(false);
   const [start] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
@@ -51,21 +62,27 @@ function Deck({ story, game }: { story: Story; game: Game32b }) {
     });
   }, []);
   const jump = useCallback((i: number) => setAt({ i, step: 0 }), []);
+  const setStep = useCallback((step: number) => setAt(({ i }) => ({ i, step: Math.max(0, Math.min(step, SLIDES[i].steps - 1)) })), []);
 
   useEffect(() => {
-    history.replaceState(null, "", `#${at.i + 1}`);
+    // the slide goes into the URL; whatever else the hash holds (the guide's "hl") stays
+    const params = new URLSearchParams(location.hash.replace(/^#/, "").includes("=") ? location.hash.replace(/^#/, "") : "");
+    if (params.get("s") !== String(at.i + 1)) {
+      params.set("s", String(at.i + 1));
+      history.replaceState(null, "", `#${params.toString()}`);
+    }
     const dark = SLIDES[at.i].zone === "dark";
     document.documentElement.style.setProperty("--dusk", dark ? "1" : "0");
+    document.documentElement.dataset.lights = dark ? "down" : "up";
     document.title = `${words.title} · ${t.page}`;
   }, [at.i, words.title]);
 
   useEffect(() => {
-    const onHash = () => setAt((cur) => (fromHash() === cur.i ? cur : { i: fromHash(), step: 0 }));
+    const onHash = () => setAt((cur) => (slideOfHash() === cur.i ? cur : { i: slideOfHash(), step: 0 }));
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || theirs(e)) return;
       const k = e.key;
       if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(k)) {
-        if (k === "Enter" && (e.target as HTMLElement).closest("a, button")) return;
         e.preventDefault();
         go(1);
       } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)) {
@@ -100,12 +117,12 @@ function Deck({ story, game }: { story: Story; game: Game32b }) {
   const onPointerUp = (e: React.PointerEvent) => {
     const s = touch.current;
     touch.current = null;
-    if (!s) return;
+    if (!s || (e.target as HTMLElement).closest?.("button, a, [role='button']")) return;
     const dx = e.clientX - s.x;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - s.y)) go(dx < 0 ? 1 : -1);
   };
 
-  const ctx: SlideCtx = { story, game, step: at.step };
+  const ctx: SlideCtx = { story, game, step: at.step, setStep, jump };
   const secs = Math.floor((now - start) / 1000);
   const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
 
@@ -114,25 +131,21 @@ function Deck({ story, game }: { story: Story; game: Game32b }) {
       className={`story zone-${slide.zone}`}
       data-zone={slide.zone}
       data-slide={slide.id}
+      data-step={at.step}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
     >
-      <header className="st-top">
-        <a className="st-home" href={PENUMBRA}>
-          {t.ui.home}
-        </a>
-        <p className="st-kicker mono">{words.kicker}</p>
+      <Navbar area="penumbra" page="story">
         <p className="st-count mono" aria-hidden="true">
           {fill(t.ui.count, { n: at.i + 1, total: SLIDES.length })}
         </p>
-      </header>
+      </Navbar>
 
       <section
         className="st-slide"
         key={slide.id}
         aria-roledescription="slide"
         aria-label={fill(t.ui.slide, { n: at.i + 1, title: words.title })}
-        aria-live="polite"
       >
         {slide.render(ctx)}
       </section>
@@ -174,7 +187,7 @@ function Deck({ story, game }: { story: Story; game: Game32b }) {
             <span>{t.ui.notes}</span>
             <span>{fill(t.ui.timer, { t: clock })}</span>
           </p>
-          <p>{slide.notes ? slide.notes(ctx) : words.notes}</p>
+          <p>{slide.notes(ctx)}</p>
         </aside>
       )}
     </main>

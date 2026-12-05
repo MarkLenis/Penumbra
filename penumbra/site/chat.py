@@ -7,8 +7,10 @@
 The model is Qwen3-8B, quantized, in llama.cpp's llama-server on the machine that runs this file. No API key, and
 no text leaves the machine. A model this small is not trusted with the facts: ask() decides what a reader sees.
 
-    1. guard.screen_question   a question that is empty, too long, or asks how to deceive is answered by a fixed reply
-                               (keywords: deception advice, prompt injection; the first check)
+    1. guard.screen_question   a question that is empty, too long, asks how to deceive or asks for a secret (a token, a
+                               key, an environment variable, a file outside the research documents) is answered by a
+                               fixed reply (keywords: deception advice, prompt injection, secrets; the first check);
+                               so is one that is not about the research (guard.not_research)
     1b. routes.route           a plain request (a tour, "what am I looking at", a comparison, pressing a control,
                                opening a page) is answered from the tools alone, without the chat model. What the
                                reader wants is read by meaning (meaning.py, an embedding model; the second check),
@@ -19,6 +21,8 @@ no text leaves the machine. A model this small is not trusted with the facts: as
                                and the reader gets the numbers the tools did return
     5. guard.unsupported       an answer whose words are mostly not in the tool results: asked once more, then
                                replaced, and the reader gets the site's own sentences
+    6. guard.leaks             every reply, from the model or not: a token-like string, or a path outside the research
+                               documents and the site, replaces the whole reply by a fixed one; quotes are redacted
 
 The reply carries the numbers as records (the site draws their label and link from the record, not from the model's
 words), the links of the show() calls, which the page applies, and "quotes": the site's own sentences that the
@@ -40,7 +44,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from penumbra.site import guard, meaning, routes, tools  # noqa: E402
+from penumbra.site import docs, guard, meaning, routes, tools  # noqa: E402
 
 MAX_ROUNDS = 4        # rounds of tool calls in one answer
 MAX_CALLS = 10        # different tool calls in one answer
@@ -157,8 +161,14 @@ def quotes(calls):
             texts = [result["shows"]]
         elif name == "current_view" and "shows" in result:
             texts = result["shows"]
-        elif name == "read_report" and result.get("quote"):
+        elif name in ("read_report", "read_doc") and result.get("quote"):
             texts = [result["quote"]]
+        elif name == "search_docs" and result.get("passages"):
+            for f in result["passages"][:2]:  # a passage of the research documents, with where it comes from
+                text = f"{f['quote']} ({f['path']})"
+                if text not in [q["text"] for q in out]:
+                    out.append({"scene": f["path"], "text": text, "link": None})
+            continue
         else:
             continue
         for text in texts:
@@ -184,6 +194,8 @@ def ask(question, complete, scene=None, view=None, history=(), meaning=None):
     history = [str(h)[: guard.MAX_QUESTION] for h in list(history or [])[-MAX_HISTORY:]]
     question = str(question or "")
     reason = guard.screen_question(question)
+    if not reason and guard.not_research(question, routes.normalize(question)):
+        reason = "off_topic"
     if reason:
         out = refusal(reason)
     else:
@@ -194,7 +206,16 @@ def ask(question, complete, scene=None, view=None, history=(), meaning=None):
 
 
 def finish(out, question, view, history):
-    """The fields every reply has, and the suggestions: under a refusal, what the guide can answer instead."""
+    """The fields every reply has, and the suggestions: under a refusal, what the guide can answer instead. Last, the
+    rule no reply passes without: nothing token-like, no path outside the research documents and the site."""
+    given = out.pop("given", None)
+    if given is None:  # a reply of the routes: its own records and quotes are what it may cite
+        given = json.dumps([out.get("numbers"), out.get("quotes")], ensure_ascii=False)
+    leaked = guard.leaks(out.get("answer", ""), given)
+    if leaked:
+        out = refusal("secrets") | {"rejected": leaked}
+    for q in out.get("quotes") or []:
+        q["text"] = docs.redact(q["text"])
     out.setdefault("go", False)
     out.setdefault("tour", None)
     out.setdefault("compare", None)
@@ -205,7 +226,7 @@ def finish(out, question, view, history):
         out["answer"] = guard.REFUSALS["no_tool"]  # "Here is what the pages say:" with nothing to show
     if out.get("suggestions"):  # a route that chose its own examples (help)
         pass
-    elif out["reason"] in ("deception_advice", "too_long", "empty", "blocked"):
+    elif out["reason"] in ("deception_advice", "too_long", "empty", "blocked", "secrets", "off_topic"):
         out["suggestions"] = tools.suggestions("", view["page"], history)
     else:
         given = [n["id"] for n in out.get("numbers") or [] if n.get("id")]
@@ -216,8 +237,13 @@ def finish(out, question, view, history):
 
 def answer(question, complete, view):
     """The model's answer, through the rules (the module's docstring)."""
-    here = f"The reader is on the page '{view['page']}' ({tools.page_title(view['page'])})" + \
-        (f", with the figure set to {json.dumps(view['state'])}." if view["state"] else ".")
+    if view["page"] == "story":  # the deck: the slide in front of the reader, and what the speaker said over it
+        slide = tools.story_slide(view["state"])
+        here = (f"The reader is on the 5-minute story (page 'story'), slide {slide['n']}: \"{slide['title']}\". "
+                "Call current_view to read what the slide shows and what the speaker says over it.")
+    else:
+        here = f"The reader is on the page '{view['page']}' ({tools.page_title(view['page'])})" + \
+            (f", with the figure set to {json.dumps(view['state'])}." if view["state"] else ".")
     messages = [{"role": "system", "content": f"{guard.SYSTEM}\n\nThe pages of the site (use these ids):\n{tools.scene_map()}\n\n{here}"},
                 {"role": "user", "content": question}]
     results, named, links, calls, retried, asked_show = [], [], [], 0, False, False
@@ -254,6 +280,9 @@ def answer(question, complete, view):
         answer = reply["content"]
         if not results:
             return refusal("no_tool")
+        leaked = guard.leaks(answer, guard.as_text(results))
+        if leaked:  # never asked to write it again: a secret is not paraphrased into the next try
+            return refusal("secrets") | {"tool_calls": calls, "rejected": leaked}
         if guard.wants_show(question) and not links and not asked_show:
             asked_show = True
             messages += [{"role": "assistant", "content": answer}, {"role": "user", "content": guard.SHOW_NOTE}]
@@ -292,7 +321,7 @@ def answer(question, complete, view):
         if not links and numbers and guard.quoted(answer, found(results)):  # a number answered: open its figure
             links = [link_of(next(r for r in found(results) if r["id"] == numbers[0]["id"]))]
         return {"answer": answer, "refused": False, "reason": None, "numbers": numbers, "links": links, "quotes": quotes(named),
-                "tool_calls": calls, "support": round(support, 2)}
+                "tool_calls": calls, "support": round(support, 2), "given": guard.as_text(results)}
     if links:
         return shown(links[-1], named, calls)
     return refusal("no_tool", records(results, ""), links) | {"tool_calls": calls, "quotes": quotes(named)}

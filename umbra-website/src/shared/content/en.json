@@ -45,6 +45,10 @@
         "Masking and relay: pass one agent's latent output to another, with or without the sensitive part.",
         "An MCP server, so that other agents can call these checks."
       ]
+    },
+    "story": {
+      "title": "The 5-minute story",
+      "about": "The research told as ten slides for a talk: the Werewolf game, agents that talk in thoughts, what we did, what we found (thoughts carry the secret; the listener ignores it but passes it on; detectors find who holds a secret, not the lie) and Umbra, built from it."
     }
   },
   "navbar": {

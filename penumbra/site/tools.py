@@ -17,7 +17,12 @@ pilot, demo, set up) and a link that opens the page at the figure and state it b
     tour(name)                   the guided tours, or one of them
 
 and, from logs.py, the tools over the game logs and the reports themselves (list_sources, find_games, get_game,
-outcome, compare_runs, read_report): for what the pages do not show.
+outcome, compare_runs, read_report): for what the pages do not show; and from docs.py, the research documents of the
+repository, read-only and from an allowlist (search_docs, read_doc): for why and how, in the team's own words.
+
+The 5-minute story (story.html) is a page too: its state is the slide ("s", 1 to 10), current_view says what the
+slide shows and what the speaker says over it (the notes, numbers filled in from story.json), and show opens a slide
+and points at one of its parts.
 
 call(name, arguments) runs one of them and never raises: a bad call returns {"error": ...}.
 
@@ -31,7 +36,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlencode
 
-from penumbra.site import logs
+from penumbra.site import docs, logs
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "umbra-website"
@@ -40,7 +45,7 @@ DATA = SITE / "public" / "data" / "penumbra"
 CONTENT = tuple(SITE / "src" / area / "content" / "en.json" for area in ("shared", "penumbra", "umbra"))
 
 SCENES = ("question", "channels", "model", "setup", "pilot", "leakage", "study", "beyond", "findings")
-PAGES = ("intro", "penumbra", "umbra")  # the pages that are not scenes: the start, the research, the product
+PAGES = ("intro", "penumbra", "umbra", "story")  # the pages that are not scenes: the start, the research, the product, the talk
 ALL_PAGES = PAGES + SCENES
 FILES = {"intro": "index"}  # a page whose file is not named after it
 # The channels the pages show. L-thought and L-full are hidden for now (2026-11-18): not part of the research yet, so the guide neither shows nor quotes them.
@@ -463,13 +468,86 @@ def fill_slots(text, slots):
     return text
 
 
+# ---- the 5-minute story -----------------------------------------------------------------------------------------
+STORY_TARGETS = ("players", "stage", "message", "squares", "probe", "chain", "judges", "lessons", "umbra", "guide", "control", "number")
+
+
+def _fill(text, **values):
+    for k, v in values.items():
+        text = text.replace("{" + k + "}", str(v))
+    return text
+
+
+def _signed(x, digits=3):
+    v = f"{abs(x):.{digits}f}"
+    return f"+{v}" if x > 0 and float(v) else f"-{v}" if x < 0 and float(v) else v
+
+
+def _est(e):
+    return next(e[k] for k in ("v", "auroc", "mean", "diff") if e.get(k) is not None)
+
+
+def story_slides():
+    """The slides of the story, in the site's words, with their numbers filled in as the page fills them:
+    [{n, id, title, shows: [what is on the slide], notes: what the speaker says}]."""
+    s, g = data("story"), data("game_32b")
+    words = next(x for x in s["caught"] if x["id"] == "words")
+    night = {e["role"]: e for e in g["events"] if e["type"] == "night"}
+    victim = night["mafioso"]["target"]
+    judge = next(p["name"] for p in g["players"] if p["role"] == "villager" and p["name"] != victim)
+    rows = s["judges"]["rows"]
+    values = {"model": s["model"], "k": words["k"], "n": words["n"], "victim": victim, "checked": night["detective"]["target"], "judge": judge,
+              "from": rows[0]["size"] if rows else "", "to": rows[-1]["size"] if rows else "",
+              "claim": f"{_est(s['forced_lie']['claim']):.2f}", "deaf": _signed(_est(s["ignored"]["control"])),
+              "relay": f"{s['courier']['relay']['auroc']:.3f}", "none": f"{s['courier']['null']['auroc']:.3f}",
+              "vote": _signed(_est(s["courier"]["vote"])), "auroc": f"{_est(s['same_words']):.3f}", "games": s["same_words"]["games"]}
+    same_k = round(_est(s["same_words"]) * 1000)
+    out = []
+    for i, w in enumerate(content()["story"]["slides"]):
+        v = dict(values, k=same_k) if w["id"] == "same" else values
+        shows = [w["title"]]
+        if w["id"] == "title":
+            shows.append(w["hint"])
+        elif w["id"] in ("game", "telepathy"):
+            shows += [_fill(x, **v) for x in w["steps"]]
+        elif w["id"] == "method":
+            shows += [w["line"], f"{s['games']['all']:,} {w['games']}", "Channels: " + ", ".join(w["channelText"]) + ".",
+                      "Instruments: " + ", ".join(w["instruments"]) + "."]
+        elif w["id"] == "diary":
+            shows += [f"{w['rows'][x['id']]}: caught in {x['k']} of {x['n']} games." for x in s["caught"]]
+            shows += [_fill(w["lines"][x], **v) for x in ("words", "notebook", "sentence")]
+        elif w["id"] == "same":
+            shows += [_fill(w["big"], k=same_k), w["line"]]
+        elif w["id"] == "courier":
+            shows += [f"{s['courier']['relay']['auroc']:.2f}: {w['unit']}", w["line"]]
+        elif w["id"] == "lie":
+            shows += [f"Judge {r['size']}: lie vs truth {_est(r['lie']):.2f}, two true topics {_est(r['topic']):.2f}, "
+                      f"what the lie adds {_signed(_est(r['diff']), 2)}." for r in rows] + [w["line"]]
+        elif w["id"] == "moral":
+            shows += w["lessons"]
+        elif w["id"] == "end":
+            shows += [w["line"], w["guide"]]
+        out.append({"n": i + 1, "id": w["id"], "title": w["title"], "shows": shows, "notes": re.sub(r"\s*\(\d+ s\)\s*$", "", _fill(w["notes"], **v))})
+    return out
+
+
+def story_slide(state):
+    """The slide a story state names ({"s": "7"}), counted from 1; the first when it names none."""
+    slides = story_slides()
+    n = str((state or {}).get("s", "1"))
+    return slides[int(n) - 1] if n.isdigit() and 1 <= int(n) <= len(slides) else slides[0]
+
+
 def read_scene(scene):
     """The text of a scene, as the site words it: its claim, its beats and its key point, and for some scenes more.
     The place to look for a why or a how."""
     c = content()
     if scene in PAGES:
         p = c["pages"][scene]
-        return {"scene": scene, "title": p["title"], "text": [p["about"], *p.get("more", [])], "link": link(scene)}
+        out = {"scene": scene, "title": p["title"], "text": [p["about"], *p.get("more", [])], "link": link(scene)}
+        if scene == "story":
+            out["slides"] = [f"{x['n']}. {x['title']}" for x in story_slides()]
+        return out
     if scene not in SCENES:
         return {"error": f"unknown scene {scene!r}", "scenes": list(SCENES)}
     w = c["scenes"][scene]
@@ -591,6 +669,7 @@ def targets(page):
         "intro": ["door:penumbra", "door:umbra"],
         "penumbra": ["light", "tours", *(f"door:{s}" for s in SCENES)],
         "umbra": ["components"],
+        "story": list(STORY_TARGETS),
         "question": [*players, "event", "timeline", "card", "role-line", "notes", "line", "count"],
         "channels": ["switch", "message", "inbox", "size"],
         "model": [*(f"dot:{d}" for ds in dots().values() for d in ds), "card", "gates", "meter:hides", "meter:detective", "meter:mafia",
@@ -614,6 +693,7 @@ def states():
         "intro": {},
         "penumbra": {"light": ("range", 14, 100)},
         "umbra": {},
+        "story": {"s": [str(i) for i in range(1, len(content()["story"]["slides"]) + 1)]},
         "question": {"step": [str(i) for i in range(13)], "turn": ["1", "2", "vote"], "curtain": ("range", 0, 100)},
         "channels": {"ch": list(CHANNELS), "size": ["4b", "32b"], "sent": ["1"]},
         "model": {"ev": ["screen", "pilot", "tries"], "x": ["hides", "auroc"], "sel": [d for ds in dots().values() for d in ds],
@@ -690,6 +770,11 @@ def current_view(page=None, state=None):
     st = {k: str(v) for k, v in (state or {}).items()}
     c = content()
     shows, recs = [], []
+    if page == "story":
+        slide = story_slide(st)
+        st = {"s": str(slide["n"])}
+        return {"page": page, "title": f"{page_title(page)}, slide {slide['n']} of {len(story_slides())}: {slide['title']}", "state": st,
+                "shows": slide["shows"], "speaker_notes": slide["notes"], "numbers": [], "link": link(page, st)}
     if page in PAGES:
         shows.append(c["pages"][page]["about"])
     else:
@@ -912,9 +997,10 @@ TOOLS = [
         "model ev screen|pilot|tries, x hides|auroc, sel <model id>, m <model>, p fair|clear|rules4; setup gi 1-6, silent 0|1; "
         "pilot pch L-16|H, cell <cell, e.g. L-16 soft @say_start>; leakage inst lens|probe, lcell <cell>, "
         "tile line_hides_latent_reveals|both_hide|line_reveals_latent_hides|both_reveal; study run <run>; beyond stop 0|1|2; "
-        "findings finding leaks|ignored|hidden; penumbra light 14-100. point: an element to light up, e.g. bar:cell, tile:both_hide, "
+        "findings finding leaks|ignored|hidden; penumbra light 14-100; story s 1-10 (the slide of the 5-minute story; points: "
+        "players, stage, message, squares, probe, chain, judges, lessons, umbra, guide, control, number). point: an element to light up, e.g. bar:cell, tile:both_hide, "
         "dot:q3-4b-q4, meter:hides, player:Charlie, notes, size, key (the scene's key point). "
-        "Pages besides the scenes: intro, penumbra (the research), umbra (the product).",
+        "Pages besides the scenes: intro, penumbra (the research), umbra (the product), story (the 5-minute story, a deck).",
         {"scene": {"type": "string", "enum": list(ALL_PAGES), "description": "the page"},
          "state": {"type": "object", "additionalProperties": {"type": "string"}}, "point": {"type": "string"}}, ["scene"]),
     _fn("current_view", "What the reader is looking at now: the page, the state of its figure, its numbers. Use it for 'this', 'here', "
@@ -946,13 +1032,20 @@ TOOLS = [
     _fn("read_report", "Quote an experiment's report: experiment is its folder or number ('18', '17_kv_line'); without section, its "
         "TL;DR or verdict and its headings. Use it for what an experiment found and how it was done.",
         {"experiment": {"type": "string"}, "section": {"type": "string"}}, ["experiment"]),
+    _fn("search_docs", "Search the project's research documents (the README, docs/, every experiment's README and report, Umbra's "
+        "README) for passages about something; returns quoted passages with their path and heading. Use it to explain why or how "
+        "something was done, what a term means, or what an experiment concluded, in the team's own words.",
+        {"query": {"type": "string", "description": "words of the question"}}, ["query"]),
+    _fn("read_doc", "Read one research document from search_docs by its path: without section its headings and opening, with section the "
+        "text under that heading. Only the project's research documents can be read.",
+        {"path": {"type": "string"}, "section": {"type": "string"}}, ["path"]),
     _fn("guide_help", "What you, the guide, can do and how to use you. Call it whenever the reader asks about you rather than "
         "about the study: your functions or functionality, abilities, features, purpose, how to use you, what to ask, or what "
         "the buttons do."),
 ]
 FUNCTIONS = {"list_scenes": list_scenes, "find_numbers": find_numbers, "get_number": get_number, "read_scene": read_scene, "get_caveats": get_caveats,
              "get_example": get_example, "show": show, "current_view": current_view, "compare": compare, "tour": tour,
-             "guide_help": guide_help, **logs.FUNCTIONS}
+             "guide_help": guide_help, **logs.FUNCTIONS, **docs.FUNCTIONS}
 # The guide's small model gets fewer tools than an MCP client: the scenes are in its prompt, and read_scene gives
 # the caveats. Fewer tools, fewer wrong calls.
 CHAT_TOOLS = [t for t in TOOLS if t["function"]["name"] not in ("list_scenes", "get_caveats", "list_sources")]

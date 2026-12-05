@@ -370,8 +370,11 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            data), logs.py (read-only tools over every game log and report on Hugging Face, downloaded
                            on first use: summarise a log, find and read a game, a run's outcome, two runs compared, a
                            report quoted; #141), hf_sources.json (the Hugging Face repo, revision, logs and reports), meaning.py (what a request means: an embedding model and example phrasings),
-                           routes.py (plain requests answered without the model), guard.py (guardrails; keywords stop
-                           malicious questions), chat.py (the guide: a local model behind them), mcp_server.py
+                           routes.py (plain requests answered without the model; on the deck, slides), guard.py
+                           (guardrails; keywords stop malicious questions, questions off the research and for
+                           secrets; answers with a token or a path outside are refused), docs.py (the research
+                           documents the guide may search and quote: an allowlist, tokens redacted; #183), chat.py
+                           (the guide: a local model behind them), mcp_server.py
 configs/                   batch configs: mock.json (smoke), main.json (phase one of the main batch on Qwen3-32B,
                            #17: nine runs, 1,704 games; plan in experiments/15_main_plan), main.example.json (the
                            shape with every channel, with the silent-detective arm, #71), single_role.example.json
@@ -427,8 +430,8 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research: nine scenes, from the question to what the 32B study found so far, #141), Umbra
-                           (the product), one page per scene, and story.html, the 5-minute story (twelve slides
-                           for a talk, src/penumbra/story/). Three areas with owners (#137,
+                           (the product), one page per scene, and story.html, the 5-minute story (ten slides
+                           for a talk, src/penumbra/story/; how to give it: DEMO.md; #183). Three areas with owners (#137,
                            .github/CODEOWNERS; docs/site_design.md, "Areas and owners"): src/shared/ (shell, theme,
                            hooks, navbar, intro; both review), src/penumbra/ (DmytroYolkin: the research pages, the
                            guide's drawer; readings.json the counts read by hand) and src/umbra/ (MarkLenis: the

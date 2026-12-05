@@ -443,6 +443,45 @@ def route_logs(question, view):
     return reply(text, reason="logs", links=[{"scene": page, "title": tools.page_title(page), "link": g["link"]}])
 
 
+# The slides of the 5-minute story: "slide 6", "the sixth slide", "next slide", "open the story"; with the name of a part
+# of the slide ("the probe", "the judges"), the page points at it.
+TENS = {**NUMBERS, "ten": 10}
+ORDINAL_SLIDES = {**ORDINALS, "tenth": 10}
+SLIDE = re.compile(rf"\bslide\s*(?:#|no\.?\s*|number\s*)?(\d{{1,2}}|{'|'.join(TENS)})\b"
+                   rf"|\b(\d{{1,2}}(?:st|nd|rd|th)|{'|'.join(ORDINAL_SLIDES)}|last)\s+slide\b"
+                   r"|\b(next|following|previous|prev|preceding)\s+slide\b", re.I)
+DECK = re.compile(r"\b(?:the )?(?:5|five)[- ]minute story\b|\bthe (?:story|deck|slides|presentation|talk)\b", re.I)
+PARTS = {"probe": "probe", "thermometer": "probe", "judge": "judges", "judges": "judges", "courier": "chain", "chain": "chain",
+         "relay": "chain", "squares": "squares", "players": "players", "stage": "stage", "lessons": "lessons", "umbra": "umbra",
+         "message": "message", "guide": "guide", "number": "number", "control": "control", "switch": "control"}
+
+
+def route_slide(question, view):
+    m = SLIDE.search(question)
+    here = view["page"] == "story"
+    if not m and not (DECK.search(question) and NAV.search(question)):
+        return None
+    slides = tools.story_slides()
+    if m and m.group(3):  # next or previous: from the slide the reader is on
+        if not here:
+            return None
+        cur = tools.story_slide(view["state"])["n"]
+        n = cur + (1 if m.group(3).lower() in ("next", "following") else -1)
+    elif m:
+        word = (m.group(1) or m.group(2)).lower()
+        n = len(slides) if word == "last" else TENS.get(word) or ORDINAL_SLIDES.get(word) or int(re.sub(r"\D", "", word))
+    else:
+        n = 1
+    if not 1 <= n <= len(slides):
+        return reply(f"The 5-minute story has {len(slides)} slides.", reason="no_page")
+    part = next((PARTS[w] for w in re.findall(r"[a-z]+", question.lower()) if w in PARTS), None)
+    shown = tools.show("story", {"s": str(n)}, part)
+    if shown.get("dropped"):
+        shown = tools.show("story", {"s": str(n)})
+    slide = slides[n - 1]
+    return reply(f"Slide {n}: {slide['title']} " + " ".join(slide["shows"][1:2]), reason="shown", go=True, links=[link_reply(shown)])
+
+
 ROUTES = (route_help, route_tour, route_view, route_not_yet, route_limits, route_logs, route_compare, route_control, route_page_view,
           route_navigate)
 
@@ -676,7 +715,8 @@ def route(question, view, meaning=None):
     needs. Without it (no embedding model, CI, --mock), the keyword routes (ROUTES) decide. In both, a question about
     latent channels on Qwen3-32B gets the site's own "not played yet" first: a guardrail, not an intent."""
     question = normalize(question)
-    guarded = route_not_yet(question, view) or route_logs(question, view)  # the logs first: "show me a game" is not a step
+    # a slide of the story first ("slide 6" is no scene), then the logs: "show me a game" is not a step
+    guarded = route_slide(question, view) or route_not_yet(question, view) or route_logs(question, view)
     if guarded:
         return guarded
     if meaning is None:

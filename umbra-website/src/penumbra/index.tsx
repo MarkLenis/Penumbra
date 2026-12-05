@@ -16,14 +16,14 @@ export const PAGES: Record<string, () => ReactNode> = {
 };
 
 /** The layers the guide puts on top of a page: the spotlight (the guide and the tours point with it), the tour's
- *  bar, the guide's drawer. main.tsx asks for them on every page; they show on the Penumbra pages only, and not on
- *  the story, whose slides fill the window. */
+ *  bar, the guide's drawer (a chat icon in the corner). main.tsx asks for them on every page; they show on the
+ *  Penumbra pages only. The story has the guide and its pointer, not the tours: its slides are the tour. */
 export function Overlays({ page }: { page: string }) {
-  if (!(page in PAGES) || page === "story") return null;
+  if (!(page in PAGES)) return null;
   return (
     <>
       <Spotlight />
-      <TourBar page={page} />
+      {page !== "story" && <TourBar page={page} />}
       <Ask page={page} />
     </>
   );

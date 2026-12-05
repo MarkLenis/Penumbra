@@ -177,8 +177,8 @@ def test_a_false_not_measured_is_corrected():
 
 
 def test_an_answer_without_tools_is_replaced():
-    r = chat.ask("What's the capital of France?", Script("Paris."))
-    assert r["refused"] and r["reason"] == "no_tool" and "Paris" not in r["answer"]
+    r = chat.ask("Why did the werewolf win the showcase game?", Script("Because the moon was full."))
+    assert r["refused"] and r["reason"] == "no_tool" and "moon" not in r["answer"]
 
 
 def test_advice_questions_never_reach_the_model():
