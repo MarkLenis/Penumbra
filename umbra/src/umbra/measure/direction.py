@@ -100,6 +100,18 @@ def _resolve_layer_origin(run: Run, layer_origin: str | None) -> str:
     return cand
 
 
+def _has_recorded_layer_origin(run: Run) -> bool:
+    extra = run.manifest.extra or {}
+    model = run.manifest.model or {}
+    return bool(
+        run.manifest.layer_index_convention
+        or extra.get("layer_origin")
+        or extra.get("layer_index_convention")
+        or model.get("layer_origin")
+        or model.get("layer_index_convention")
+    )
+
+
 def _applied_layer_index(measured_layer: int, *, layer_origin: str, one_based: bool) -> int:
     if layer_origin in ("layer_inp", "hf_hidden_states"):
         return int(measured_layer)
@@ -158,6 +170,12 @@ def extract_directions(
         raise ValueError(f"point {pt!r} must be at least 2D (got shape {raw_arr.shape})")
     validate_finite(raw_arr, point=pt, run_name=run.manifest.run)
     eff_origin = _resolve_layer_origin(run, layer_origin)
+    if layer_origin is None and not _has_recorded_layer_origin(run):
+        warnings.append(
+            "the run records no layer_index_convention; assuming 'l_out' (layer l = output of block l). "
+            "Pass --layer-origin if the arrays are layer_inp or Hugging Face hidden_states, or the "
+            ".cvec.gguf export will be one block off."
+        )
 
     sub, y_bin, res_pos, res_neg = _resolve_binary_subset(run, label, pos_value, neg_value)
     groups = sub.groups()
@@ -448,11 +466,44 @@ def direction(
         eff_origin = str(report["layer_origin"])
         n_embd = _extract_n_embd(run)
         n_layer = _extract_n_layer(run, int(report["n_layers"]), eff_origin)
-        selected = sorted(vectors) if layers is None else [int(l) for l in layers]
+        export_warnings: list[str] = []
+        pt_name = str(report.get("point") or "")
+        if pt_name.split(".")[0] in ("k", "v", "kqv_out", "logits", "attn_norm", "ffn_out", "embed"):
+            raise ValueError(
+                f"point {pt_name!r} is not a residual stream: a .cvec.gguf adds vectors to l_out, so only "
+                "resid-like points can be exported"
+            )
+        if n_embd is None:
+            msg = (
+                "the run records no n_embd, so the vector width was not checked against the model; "
+                "llama.cpp refuses a control vector of the wrong width when it loads it"
+            )
+            export_warnings.append(msg)
+            report["warnings"].append(msg)
+        if layers is None:
+            # By default export only what llama.cpp applies: direction.1 .. direction.(n_layer - 1).
+            selected = []
+            skipped: list[tuple[int, int]] = []
+            for l in sorted(vectors):
+                a_l = _applied_layer_index(l, layer_origin=eff_origin, one_based=one_based)
+                ok = (a_l >= 1 or not one_based) and (n_layer is None or a_l < n_layer)
+                (selected if ok else skipped).append(l if ok else (l, a_l))
+            if skipped:
+                msg = (
+                    "skipped measured layer(s) "
+                    + ", ".join(f"{l} (direction.{a})" for l, a in skipped)
+                    + f": llama.cpp applies only direction.1..direction.{(n_layer - 1) if n_layer else 'n_layer-1'}"
+                )
+                export_warnings.append(msg)
+                report["warnings"].append(msg)
+                py_warnings.warn(msg, UserWarning, stacklevel=2)
+            if not selected:
+                raise ValueError("no measured layer maps to a control-vector layer llama.cpp applies")
+        else:
+            selected = [int(l) for l in layers]
         applied_selected = [
             _applied_layer_index(l, layer_origin=eff_origin, one_based=one_based) for l in selected
         ]
-        export_warnings: list[str] = []
         if n_layer is not None:
             dropped = [a for a in applied_selected if a >= n_layer]
             if dropped:

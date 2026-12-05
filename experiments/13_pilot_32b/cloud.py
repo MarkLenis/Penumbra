@@ -286,18 +286,42 @@ def build_llama_server(arch, root, tag=LLAMA_CPP_TAG, out=print):
     if binary.exists():
         return binary
     out(f"building llama-server {tag} for sm_{arch} (about 7 min, once; the binary goes to {binary})")
+    binary.parent.mkdir(parents=True, exist_ok=True)
+    log = binary.parent / f"build-{tag}-sm{arch}.log"
+    log.write_text("", encoding="utf-8")
+    env = {**os.environ, "CUDACXX": nvcc()}
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "llama.cpp"
-        subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", tag, "https://github.com/ggml-org/llama.cpp",
-                        str(src)], check=True)
-        subprocess.run(["cmake", "-B", "build", "-DGGML_CUDA=ON", f"-DCMAKE_CUDA_ARCHITECTURES={arch}",
-                        "-DLLAMA_CURL=OFF", "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_BUILD_TYPE=Release"], cwd=src, check=True,
-                       stdout=subprocess.DEVNULL, env={**os.environ, "CUDACXX": nvcc()})
-        subprocess.run(["cmake", "--build", "build", "--target", "llama-server", "-j", str(os.cpu_count() or 4)],
-                       cwd=src, check=True, stdout=subprocess.DEVNULL)
-        binary.parent.mkdir(parents=True, exist_ok=True)
+        steps = [(["git", "clone", "-q", "--depth", "1", "--branch", tag, "https://github.com/ggml-org/llama.cpp",
+                   str(src)], tmp),
+                 # no web UI: the judges use the API only, and a shallow clone has build number 1, so the UI's
+                 # download asks for version "b1" and fails (llama.cpp scripts/ui-assets.cmake)
+                 (["cmake", "-B", "build", "-DGGML_CUDA=ON", f"-DCMAKE_CUDA_ARCHITECTURES={arch}", "-DLLAMA_CURL=OFF",
+                   "-DLLAMA_BUILD_UI=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF", "-DBUILD_SHARED_LIBS=OFF",
+                   "-DCMAKE_BUILD_TYPE=Release"], src),
+                 (["cmake", "--build", "build", "--target", "llama-server", "-j", str(os.cpu_count() or 4)], src)]
+        for cmd, cwd in steps:
+            _logged(cmd, cwd, env, log, out)
         shutil.copy2(src / "build" / "bin" / "llama-server", binary)
     return binary
+
+
+def _logged(cmd, cwd, env, log, out=print, tail=40):
+    """Run cmd with its stdout and stderr appended to `log`; when it fails, show the error lines and the end of the log
+    (a notebook does not show a subprocess's stderr) and raise."""
+    with open(log, "a", encoding="utf-8") as sink:
+        sink.write(f"$ {' '.join(map(str, cmd))}\n")
+        sink.flush()
+        code = subprocess.run(cmd, cwd=cwd, env=env, stdout=sink, stderr=subprocess.STDOUT).returncode
+    if code:
+        lines = Path(log).read_text(encoding="utf-8", errors="replace").splitlines()
+        errors = [line for line in lines if re.search(r"\berror\b|Error \d|fatal", line, re.I)]
+        out(f"{cmd[0]} {cmd[1]} failed with exit {code}; full log: {log}")
+        if errors:
+            out("error lines:\n" + "\n".join(errors[:30]))
+        out(f"last {tail} lines:\n" + "\n".join(lines[-tail:]))
+        raise RuntimeError(f"{' '.join(map(str, cmd[:3]))} failed with exit {code}; see {log}")
+    return code
 
 
 def free_port():

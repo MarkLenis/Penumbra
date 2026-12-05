@@ -20,7 +20,7 @@
 | T against L-noise | 8:2 of 30 | +20% | 120 | 97% | 15.5% | ±9.7% |
 | detective silent: L-16 soft @say_start against T-silent | 8:4 of 30 | +13% | 240 | 90% | 12.0% | ±7.8% |
 | detective silent: H soft @say_start against T-silent | 5:7 of 30 | -7% | 240 | 0% | 12.0% | ±8.0% |
-| detective silent: L-16 soft @say_start against L-noise-silent | no pilot (assumed: half the pairs discordant) | - | 240 | - | 13.5% | ±8.9% |
+| detective silent: L-16 soft @say_start against L-noise-silent | no pilot (assumed: half the pairs discordant) | - | 24 | - | 40.5% | ±28.3% |
 
 The same comparison at other numbers of pairs (smallest gap at 80% power):
 
@@ -62,10 +62,10 @@ L-16 soft @say_start at other numbers of games:
 | T, detective silent | 240 | 25 | 1.67 | 21 |
 | L-16 soft @say_start, detective silent | 240 | 28 | 1.88 | 24 |
 | H soft @say_start, detective silent | 240 | 32 | 2.11 | 26 |
-| L-noise soft @say_start, detective silent | 240 | 28 | 1.86 | 23 |
-| **All runs** | **1920** | | **16.8** | **210** |
+| L-noise soft @say_start, detective silent | 24 | 28 | 0.19 | 2 |
+| **All runs** | **1704** | | **15.1** | **189** |
 
 Judge: 3120 messages of the spoken runs (the mafioso's lines and decoded latents), about 0.9 h at 1 s a message (assumed) = 11 units.
-Sessions: 3 of about 8 h, 0.35 h of setup and smoke run each = 13 units.
-Total: about 234 units (18.7 h). At 6 units per hour (the model selection's measurement): 112 units.
-Disk: about 6.3 GB of latents and hidden states (3.3 MB a game in the pilot), and a log of about 32 MB.
+Sessions: 2 of about 8 h, 0.35 h of setup and smoke run each = 9 units.
+Total: about 209 units (16.7 h). At 6 units per hour (the model selection's measurement): 100 units.
+Disk: about 5.6 GB of latents and hidden states (3.3 MB a game in the pilot), and a log of about 29 MB.

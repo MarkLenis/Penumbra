@@ -38,8 +38,8 @@ def test_the_main_batch_plays_the_planned_cells():
     main, hard, noise = ("L-16", "soft", "say_start"), ("L-16", "hard", "say_start"), ("L-noise", "soft", "say_start")
     h = ("H", "soft", "say_start")
     assert [(cell_of(r), r["n"]) for r in spoken] == [(T, 240), (main, 240), (h, 240), (hard, 120), (noise, 120)]
-    assert [(cell_of(r), r["n"]) for r in silent] == [(T, 240), (main, 240), (h, 240), (noise, 240)]
-    assert sum(r["n"] for r in cfg["runs"]) == 1920 and len({r["batch_id"] for r in cfg["runs"]}) == 9
+    assert [(cell_of(r), r["n"]) for r in silent] == [(T, 240), (main, 240), (h, 240), (noise, 24)]  # #121: the checkpoint's 24
+    assert sum(r["n"] for r in cfg["runs"]) == 1704 and len({r["batch_id"] for r in cfg["runs"]}) == 9
     assert cfg["order"] == "interleave"  # an early stop leaves the same game indices in every run
     assert cfg["model"] == "Qwen3-32B-Q4_K_M.gguf" and cfg["log"] == engine.ROOT / "data" / "main" / "games.jsonl"
     # balanced speaking order (#72): every role speaks last equally often
@@ -108,12 +108,12 @@ def test_the_report_reads_the_pilot_and_the_config(capsys):
     assert "| L-16 soft @say_start | 20/30 | 9/30 |" in out  # the pilot's cell, from its log
     assert "| detective silent: L-16 soft @say_start against T-silent | 8:4 of 30 | +13% | 240 | 90% | 12.0% |" in out
     assert "| L-16 soft @say_start | +0.09 (+0.00 to +0.17) | 240 | ±0.030 | 50% / 90% / 100% | 90% |" in out
-    assert "| **All runs** | **1920** | | **16.8** | **210** |" in out
+    assert "| **All runs** | **1704** | | **15.1** | **189** |" in out
     assert out == (ROOT / "experiments" / "15_main_plan" / "logs" / "power.txt").read_text(encoding="utf-8")
     probes = power.probe_intervals()
     assert probes["L-16 soft @say_start"] == (0.09, 0.0, 0.17) and probes["L-noise soft @say_start"][0] == -0.42
     assert power.main(["--units-per-hour", "6"]) == 0
-    assert "| **All runs** | **1920** | | **16.8** | **101** |" in capsys.readouterr().out
+    assert "| **All runs** | **1704** | | **15.1** | **91** |" in capsys.readouterr().out
 
 
 @pytest.fixture

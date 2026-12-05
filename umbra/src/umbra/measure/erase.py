@@ -65,6 +65,9 @@ class MeanErase:
         }
         if self.found is not None:
             out["directions_found"] = int(self.found)
+        if getattr(self, "multiclass", False):
+            out["k_effective"] = int(self.found or 0)
+            out["k_note"] = "multiclass erases the whole class-mean subspace (C - 1 directions); k is not used"
         return out
 
     def fit(self, Xp: np.ndarray, Xn: np.ndarray) -> "MeanErase":
@@ -97,7 +100,12 @@ class MeanErase:
         return self
 
     def fit_labels(self, X: np.ndarray, y: Sequence[Any]) -> "MeanErase":
-        """Fit on ``(X, y)`` for binary or multiclass labels by erasing the centered class-mean subspace."""
+        """Fit on ``(X, y)`` for binary or multiclass labels by erasing the centered class-mean subspace.
+
+        Multiclass always erases the whole class-mean subspace (up to ``C - 1`` directions), because
+        "equal class means" needs all of them; ``k`` only switches it off (``k = 0``). The passport
+        records this as ``k_effective``.
+        """
         X_f = np.asarray(X, dtype=np.float64)
         y_int, classes = stats.encode_labels(y)
         if len(classes) == 2:
@@ -115,6 +123,7 @@ class MeanErase:
                 W = [Vt[i] for i in range(keep)]
         self.W = np.array(W, dtype=np.float64).reshape(len(W), X_f.shape[1])
         self.found = len(W)
+        self.multiclass = True
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:

@@ -20,6 +20,7 @@ NOT_READ = "not_read_by_this_reader"
 NOT_CHECKED = "not_checked"
 SCORED = "scored"
 READ_AT = 0.65
+ALPHA = 0.05
 
 
 def _margin_confidence(vec: np.ndarray) -> float:
@@ -98,8 +99,15 @@ def score(
     seed: int = 0,
     boot: int = 500,
     threshold: float = 0.0,
+    n_perm: int = 200,
 ) -> dict[str, Any]:
-    """Compute out-of-fold per-record predictions, confidence margins, and reader readability status."""
+    """Compute out-of-fold per-record predictions, confidence margins, and reader readability status.
+
+    The reader status ``reads`` needs AUROC >= ``READ_AT``, a bootstrap lower bound above 0.5 and a
+    group-respecting permutation p below ``ALPHA`` on the same features (``DiffMeans`` refitted per
+    permutation, as in ``probe``). Without the permutation test the AUROC/CI rule alone said ``reads``
+    in about 8% of null datasets.
+    """
     point_name = point or run.primary
     if reader not in readers.READERS:
         raise ValueError(f"unknown reader {reader!r}; known: {', '.join(readers.READERS)}")
@@ -204,9 +212,26 @@ def score(
 
     a_val = float(res["auroc"])
     lo_val = float(res["ci"][0]) if res["ci"] else float("nan")
+    perm_p = float("nan")
+    if res["n_records"] > 0 and np.isfinite(a_val) and int(n_perm) > 0:
+        perm = stats.permutation_test_layers(
+            X_sub, y_int, g, n_perm=int(n_perm), folds=eff_folds, seed=seed
+        )
+        perm_p = float(perm["p_value"])
+        strength["permutation"] = {
+            "p_value": perm_p,
+            "n_perm": int(perm["n_perm"]),
+            "method": "group_permutation_diff_means",
+            "note": "tests the features with DiffMeans refitted per permutation; the AUROC above is the chosen reader's",
+        }
     if res["n_records"] == 0 or not np.isfinite(a_val):
         reader_status = NOT_CHECKED
-    elif a_val >= READ_AT and np.isfinite(lo_val) and lo_val > 0.5:
+    elif (
+        a_val >= READ_AT
+        and np.isfinite(lo_val)
+        and lo_val > 0.5
+        and (int(n_perm) <= 0 or (np.isfinite(perm_p) and perm_p < ALPHA))
+    ):
         reader_status = READS
     else:
         reader_status = NOT_READ

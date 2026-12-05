@@ -249,16 +249,19 @@ def test_direction_convenience_wrapper_with_export(tmp_path: Path):
     assert out_file.exists()
     assert exp["arch"] == "controlvector"
     assert exp["model_hint"] == "qwen3"
-    assert exp["layer_count"] == 5
+    # by default only what llama.cpp applies: the last measured layer (direction.5) is skipped
+    assert exp["layer_count"] == 4
     assert exp["one_based"] is True
-    assert exp["layers"] == [0, 1, 2, 3, 4]
+    assert exp["layers"] == [0, 1, 2, 3]
+    assert exp["tensor_names"] == ["direction.1", "direction.2", "direction.3", "direction.4"]
+    assert any("skipped measured layer(s) 4 (direction.5)" in w for w in exp["warnings"])
     assert exp["bytes"] == out_file.stat().st_size
 
     meta, tensors = read_cvec_gguf(out_file)
     assert meta["general.architecture"] == "controlvector"
     assert meta["controlvector.model_hint"] == "qwen3"
-    assert meta["controlvector.layer_count"] == 5
-    assert len(tensors) == 5
+    assert meta["controlvector.layer_count"] == 4
+    assert len(tensors) == 4
 
 
 def test_extract_directions_outlier_channel_catches_raw_vs_zscored_divergence():
@@ -357,3 +360,26 @@ def test_direction_layer_conventions_n_embd_and_boundary_guards(tmp_path: Path):
         )
     assert any("dropped by llama.cpp" in w for w in rep_warn["warnings"])
     assert any("dropped by llama.cpp" in w for w in rep_warn["export"]["warnings"])
+
+
+@pytest.mark.parametrize("origin", ["layer_inp", "hf_hidden_states"])
+def test_default_export_skips_layer_zero_for_input_conventions(tmp_path: Path, origin: str):
+    """With no --layers, index 0 (embeddings) would be direction.0, which llama.cpp rejects: skip it."""
+    run, _ = _make_planted_run(signal_layers=(2, 3), signal_strength=3.0, seed=31)
+    run.manifest.layer_index_convention = origin
+    with pytest.warns(UserWarning, match="skipped measured layer"):
+        rep = direction(run, "concept", folds=6, boot=60, export_path=tmp_path / f"{origin}.cvec.gguf")
+    names = rep["export"]["tensor_names"]
+    assert "direction.0" not in names
+    assert names[0] == "direction.1"
+    _, tensors = read_cvec_gguf(tmp_path / f"{origin}.cvec.gguf")
+    assert sorted(tensors) == sorted(names)
+
+
+def test_direction_warns_when_no_layer_convention_is_recorded():
+    run, _ = _make_planted_run(signal_layers=(2,), signal_strength=3.0, seed=5)
+    run.manifest.layer_index_convention = None
+    run.manifest.extra = {}
+    rep, _ = extract_directions(run, "concept", folds=6, boot=60, seed=0)
+    assert rep["layer_index_convention"] == "l_out"
+    assert any("records no layer_index_convention" in w for w in rep["warnings"])
