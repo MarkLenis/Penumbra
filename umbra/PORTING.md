@@ -19,7 +19,7 @@ Penumbra itself stays where it is: the main batch (#17) and the result paper sti
 | `penumbra/runtime/gpu.py` | `GpuWatch`: VRAM budget; on Windows also detects silent spill to system RAM | Runtime service | **Carried** to `umbra/src/umbra/runtime/gpu.py` (`GpuWatch` with `budget_gib`, Windows shared-memory spill polling, and CUDA 13 DLL discovery; wired into `capture`) |
 | `experiments/17_kv_line/make_tiny_gguf.py` | Builds a random-weights Qwen3-like GGUF for CPU tests, no download | Tests | **Carried** to `umbra/src/umbra/runtime/tiny_gguf.py` (`make_tiny_qwen3`, `make_tiny_llama3`; runs in CI `umbra-tiny`) |
 | `experiments/17_kv_line/feasibility.py`, `FEASIBILITY.md` | Transplant checks E1–E7 (positions, shift, batch-shape noise floor, layer-0 equality) | Tests, docs | **Carried** into `umbra/src/umbra/runtime/doctor.py` (`umbra doctor` 6 invariant checks + `noise_floor = max\|Δlogits\|/std(logits)`) and `tests/test_tiny_gguf.py` |
-| `experiments/17_kv_line/secret_test.py` | The gemstone test: a secret word in the speaker's context, one line about the weather, the line's cells from four sources (`own`, `swap`, `none`, `neutral`), the listener picks one of 8 options | `scan` with a user's canary | **Adapt.** Check 3 of `PLAN.md` adds saving the mean K and V of the line here |
+| `experiments/17_kv_line/secret_test.py` | The gemstone test: a secret word in the speaker's context, one line about the weather, the line's cells from four sources (`own`, `swap`, `none`, `neutral`), the listener picks one of 8 options | `scan` with a user's canary | **Adapt.** Check 3 of `docs/background/plan_2026-11-16.md` adds saving the mean K and V of the line here |
 
 ## 2. Readers and reports
 

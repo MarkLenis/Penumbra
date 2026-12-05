@@ -56,12 +56,15 @@ ask for it when an issue depends on its exact wording.
 | 4. Umbra, the tool built from the research components | #31–#36 | section 3 |
 
 Stage 4 lives in `umbra/`, in this repository (team decision of 16 November: one folder with its own package,
-tests and CI job; one light service, not Django; Penumbra itself does not move). It holds the context (the goal, the
-results Umbra rests on, the plan and the product design of 16 November, what to carry over from here:
-`umbra/README.md`, `umbra/PORTING.md`) and the package `umbra`, version 0.2 in progress (MVP plan v2.1 of 2 December:
-an open lab for the hidden states and KV cache of GGUF models; the v0.1 offline audit of saved tensors stays as legacy
-commands). `umbra` does not import `penumbra`. Section 3 of the project explanation is copied in
-`umbra/sources/project_explanation_umbra.md`.
+tests and CI job; one light service, not Django; Penumbra itself does not move). Since the MVP plan v2.1 of
+2 December (`umbra/PLAN.md`, original in `umbra/docs/plan_v2.1_2026-12-02.ru.md`), Umbra is an open lab for the hidden
+states and KV cache of GGUF models in llama.cpp, for engineers and researchers: capture with a self-check, probe and
+control-vector report cards with controls, and what Q4 quantization breaks against F16. `comm` (latent messages
+between agents), the `Lie` tab, the chat playground and Gemma 3 moved to v0.3 or later; the v0.1 offline audit of
+Penumbra's tensors stays as legacy commands and `umbra/examples/penumbra/`. The package `umbra` is version 0.2 in
+progress; its source is edited here and synced one way to `MarkLenis/Umbra` (PyPI `umbralab`). The first definition
+of Umbra (16 November) and the findings F1-F11 it rested on are in `umbra/docs/background/`. `umbra` does not import
+`penumbra`. Section 3 of the project explanation is copied in `umbra/sources/project_explanation_umbra.md`.
 
 **People and hardware.** Two people: MarkLenis, who owns the repository, and DmytroYolkin. Development
 runs on an 8 GB laptop GPU (RTX 5070) under Windows.
@@ -125,9 +128,14 @@ STAGE 1  four-agent study
                                #22 results report ─▶ #21 scale check, #26 fine-tune (go / no-go)
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
-STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website  ·  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs
-         umbra/: Umbra in this repository (plan and product design of 16 November, re-scoped by plan v2.1 of 2 December); version 0.1, the offline audit:
-           package and readers ─▶ audit, scan, mask with the residual-leak report ─▶ umbra demo ─▶ site pages and demo
+STAGE 4  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs;  #36 hosted website (Penumbra's site)
+         #132 Umbra 0.1, the offline audit (legacy commands, umbra/examples/penumbra) ─▶ #148 the site's recorded Umbra files (command to be renamed umbra site-data)
+         umbra/: Umbra, MVP plan v2.1 of 2 December (umbra/PLAN.md); tracks with a gate each (a person passes it):
+           0 #165 spike (path A; laptop re-run left) ─▶ A #161 core, #166 acceptance ─▶ B #162 runtime, #167 tiny CI, #168 pin 0.3.37,
+             #169 acceptance on GPU ─▶ C #163 serve, CLI, MCP (#34: 14 tools, one model), #170 acceptance with an agent
+           D #171 UI shell ─▶ #172 ten screens ─▶ #173 tour and recorded demo run (umbra-website/src/umbra/lab/, built into umbra/src/umbra/static/)
+           E #174 compare criterion (before the run) ─▶ #175 benchmark F16, Q8_0, Q4_K_M;  #177 PyPI name ─▶ #176 packaging (after #171) ─▶ #178 checklist before going public
+           after the MVP: #179 v0.3 backlog (Gemma 3, quantized KV, slot files, the lie preset);  #33 comm, live relay between agents;  #35 Docker (v0.3+)
 ```
 
 Model decision (#4): the laptop screen #57 found no model that passes every gate. The team chose Qwen3-32B Q4_K_M on a
@@ -414,11 +422,14 @@ tests/                     pytest; conftest sends engine logs to tmp_path, `mock
                            test_latent_engine_gpu.py (marker gpu) runs LatentEngine on the real model, never in CI
 third_party/               vendored upstream code, run unmodified (see third_party/README.md)
 tools/                     helper scripts
-umbra/                     Umbra, the product stage: README.md (goal, findings F1-F11, vocabulary, limits, the
-                           package), AGENT_CONTEXT.md (for an agent working on Umbra), PLAN.md (digest of the plan of
-                           16 November), PORTING.md (what to carry over from here), sources/ (the plan, the product
-                           design and the reader-cost note in Russian, their scratch scripts, section 3 of the project
-                           explanation); pyproject.toml, src/umbra/ and tests/: v0.2. store/ (run format v2 with
+umbra/                     Umbra, the product stage: README.md (what it is, limits, install, the package, commands),
+                           PLAN.md (digest of the MVP plan v2.1, with the state of its tracks), docs/ (the plan v2.1 in
+                           Russian; background/: Umbra of 16 November, findings F1-F11, the plan of 16 November),
+                           AGENT_CONTEXT.md (for an agent working on Umbra), PORTING.md (what to carry over from here),
+                           CONTRIBUTING.md, CHANGELOG.md, CITATION.cff, SPIKE_DECISION.md (track 0),
+                           benchmarks/compare/CRITERION.md (#174), examples/ (tutorials/, reports/, penumbra/),
+                           sources/ (the plan, the product design and the reader-cost note of 16 November in Russian,
+                           their scratch scripts, section 3 of the project explanation); pyproject.toml, src/umbra/ and tests/: v0.2. store/ (run format v2 with
                            .safetensors, SHA-256 verification, BF16 import, v1 compat, --where filters); measure/
                            (stats, binary/multiclass readers, baselines, probe, score, exact LEACE + MeanErase,
                            sensitivity, compare, direction + .cvec.gguf export, contrast, steer, synthetic); view/
@@ -671,8 +682,11 @@ command lists are concise and factual, not lessons.
   still use the old path break `main` once both are merged (this happened with `CHANNELS`, #44).
 - **Where Umbra's code goes.** Python (the package, the service, the MCP server, the CLI, and the zero-JS
   self-contained HTML5 report renderer `view/html.py` per v2.1) goes in `umbra/`; the React frontend goes in
-  `umbra-website/`, and Umbra's pages and components in `umbra-website/src/umbra/` where possible.
-  `umbra` does not import `penumbra`.
+  `umbra-website/`, and Umbra's pages and components in `umbra-website/src/umbra/` where possible. The MVP's UI is
+  `umbra-website/src/umbra/lab/`; its build goes into `umbra/src/umbra/static/` (not in git), which `umbra serve`
+  serves and the wheel carries. Plan v2.1 proposed `umbra/web/` instead; this rule stands until the team changes it.
+  Package content is edited here only; `MarkLenis/Umbra` gets it through its `SYNC.md`. `umbra` does not import
+  `penumbra`.
 - Tensors (`*.npz`, `*.npy`, `*.pt`), models and `data/logs/` are git-ignored. Small result files under
   `experiments/*/logs/` are tracked.
 

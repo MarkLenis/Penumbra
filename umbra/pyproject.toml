@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "umbra"
 version = "0.2.0.dev0"
-description = "Inspect latent messages between LLM agents: what a reader reads from them, and what is left after a mask"
+description = "An open lab for the hidden states and KV cache of GGUF models: capture with a self-check, probe and control-vector report cards, quantization drift"
 readme = "README.md"
 requires-python = ">=3.10"
 # The offline core: saved tensors in, numbers out. No model, no GPU.
@@ -23,7 +23,8 @@ umbra = "umbra.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-umbra = ["static/*", "static/assets/*"]
+# The web UI built from umbra-website/src/umbra/lab/ (index.html, assets/, fonts/), when it is built.
+umbra = ["static/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

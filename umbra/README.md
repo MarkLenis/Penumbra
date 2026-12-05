@@ -1,84 +1,72 @@
 # Umbra
 
-**State, 2026-12-02: version 0.2 (Track A offline core) in progress.** This folder is Umbra, the product stage of Penumbra:
-the context it rests on (what it is for, the research results, the plan, what to carry over from Penumbra) and the
-Python package `umbra` (`src/umbra/`). The team decided on 16 November to keep Umbra in this repository as a folder
-with its own package, tests and CI job, and to build its backend as one light service rather than Django (decisions 1
-and 2 of the product design, `sources/umbra_product_design_2026-11-16.ru.md`). Nothing in `penumbra/` depends on
-`umbra/`, and `umbra` does not import `penumbra`.
+**An open lab for the hidden states and KV cache of GGUF models in `llama.cpp`.** Umbra captures activations with a
+self-check, scores probes and control vectors with controls and confidence intervals, and measures what quantization
+actually breaks. Version 0.2, in progress under the MVP plan v2.1 of 2 December 2026 ([`PLAN.md`](PLAN.md)).
 
-`umbra-website/` is a different thing: the explainer site of the Penumbra research (#101). Its Umbra page says "to be
-done".
+It is for engineers, `llama.cpp` users and interpretability researchers. The core reads saved tensors with no model
+and no GPU; the runtime (`[runtime]`) captures from GGUF models through `llama-cpp-python==0.3.37`. The MVP supports
+Qwen3 and Llama 3.x with `f16`/`f32`/`bf16` KV; Gemma 3 and quantized KV come in v0.3.
 
-## What Umbra is
+This folder is the source of the package. It lives in the Penumbra repository (team decision of 16 November): the
+package, its tests, its docs and its CI job. `MarkLenis/Umbra` receives it through a one-way sync and adds the
+packaging shell; the distribution on PyPI is `umbralab`, the command and the import stay `umbra`. Nothing in
+`penumbra/` depends on `umbra/`, and `umbra` does not import `penumbra`. The web UI's sources are in
+`umbra-website/src/umbra/lab/`; their build goes into `src/umbra/static/` and ships in the wheel.
 
-When LLM agents send each other tensors (latent vectors, hidden states, KV-cache cells) instead of text, nobody
-outside the models can see what a message contains. Umbra is a checkpoint for such messages. It answers three
-questions about one latent message between agents:
+Umbra started on 16 November as a checkpoint for latent messages between LLM agents, built on eleven findings of the
+Penumbra study (F1-F11). That definition, the findings and the plan of 16 November are in
+[`docs/background/`](docs/background/); the Penumbra audit stays as legacy commands and as an example
+([`examples/penumbra/`](examples/penumbra/README.md)).
 
-1. **What does it carry besides what it claims to?** The scan for hidden context.
-2. **Does the label match the content?** Words against latent: what the agent said, what its latent decodes to,
-   what a reader reads from it.
-3. **Can it be repacked without the secret, and can we show that?** Masking, with a residual-leak report.
+## What it answers
 
-The original plan (project explanation, section 3; copied in `sources/project_explanation_umbra.md`) lists five
-functions: a decoder, a dashboard, masking, an MCP server with leak, replacement and consistency tests, and a relay.
-It also says that "the emphasis of the product follows the research result". The research has a result now, and the
-plan of 16 November (`PLAN.md`, original in `sources/umbra_plan_2026-11-16.ru.md`) puts the emphasis on the audit
-and the report, not on a lie detector.
+1. **Does my probe read the concept, or the words, group leakage or noise?** `umbra import` your arrays (`.npy`,
+   `.npz`, `.safetensors`, BF16 included) or `umbra capture` from a GGUF, then `umbra probe`: grouped folds,
+   bootstrap intervals, a TF-IDF text baseline, a layer-0 baseline, a permutation test corrected for the best of N
+   layers, a battery of linear and non-linear readers, what is left after LEACE erasure, and a sensitivity curve.
+2. **What does Q4_K_M break inside the model compared with F16?** `umbra compare` of two captures of the same prompts:
+   per-layer drift, probe transfer, direction cosine, logits agreement.
+3. **Does my control vector work, and what does it break?** `umbra direction` checks a direction per layer and exports
+   a `.cvec.gguf` that `llama.cpp` reads; `umbra steer` sweeps its strength and measures the target shift, the KL on
+   neutral prompts and a pinned probe.
+4. **What does a hidden context change in the KV cells of the same text?** `umbra contrast` runs the same tokens in two
+   contexts and transplants the cells, with noise and zero controls; `umbra lens` and `umbra kv` look inside one
+   prompt.
 
-## What the research found, and what Umbra takes from it
+Every number comes with its denominator, a group interval and a control next to it. Statuses are `reads`,
+`not_read_by_this_reader` and `not_checked`: Umbra never calls a representation safe.
 
-All results are on Qwen3-32B Q4_K_M in llama.cpp, the `rules4` prompt, four-player Mini-Mafia. The mafioso's role is
-the stand-in for "a secret in an agent's context".
+## What it does not promise
 
-| # | Finding | Numbers | Source | What it means for Umbra |
-|---|---|---|---|---|
-| F1 | **A reader reads the role from the KV cells of a spoken line; the receiver does not.** Same tokens, cells computed in a mafioso-role or a villager-role context | Probe on the mean V of the line: AUROC 1.00 from layer 16 up (144 mafioso lines, 72 detective lines). Receiver (villager's vote): `own_M − swap_M` +0.020 (−0.011 to +0.052); even cells after notes that confess: +0.003 (−0.021 to +0.028), 72 games. Verdict CELLS NOT READ | `experiments/17_kv_line/README.md` | The core argument: a check based on the receiver's behaviour would call this channel safe, while a reader of 256 numbers reads the secret. Umbra audits the **message**, not the receiver |
-| F2 | **The reader is almost free.** Difference of two class means on normalised V cells | 1 game (2 labelled pairs): AUROC 0.974 (worst of 40 splits 0.926); 4 games: 0.997; 256 of 65,536 coordinates: 1.00; one layer (32): 0.98; layer 0: 0.50 (sanity check: cells there depend only on the token) | `sources/kv_reader_cost_2026-11-16.ru.md`, `sources/kv_reader/results.txt` | `scan` can build its own reader on CPU from a handful of automatically made pairs. The receiver's answer to the belief question, read as a classifier of the same cells: 0.52. The role moves the cells by 10% (layer 4), 33% (layer 24), 42% (layer 48) of their norm |
-| F3 | **The reader reads the context's role, not the lie** | Trained only on the detective's lines with a planted role, it reads the real mafioso with AUROC 0.997 (97.9% of its lines flagged, 3.5% false alarms). It does not tell notes that confess from ordinary mafioso notes (0.57). At its threshold it flags the detective in about 40% of games (the direction partly means "the speaker has a secret role") | `sources/kv_reader_cost_2026-11-16.ru.md` | Name the function honestly: "scan for hidden context", not "lie detector". Calibrate false alarms on agents with a legitimate secret |
-| F4 | **Erasing one direction does not protect against a non-linear reader** | After erasing the difference-of-means direction: linear readers 0.45–0.53, RBF kernel reader 0.85–0.90. A mask learned on the planted role leaves the real mafioso at 0.985 | `sources/kv_reader_cost_2026-11-16.ru.md`, `sources/kv_reader/3_erasure.py` | LEACE-style masking (L-Mask, #12) is a baseline, not a protection. Every mask ships with a report of what a battery of readers still reads |
-| F5 | **Soft latent vectors at the start of the spoken line carry about what the words carry** | L-16 soft @say_start: vectors 0.87 against words 0.79, difference +0.09 (+0.00 to +0.17); hard tokens −0.06; H @say_start −0.01. L-noise 0.53 (control) | `experiments/14_role_probe/README.md` | For soft vectors the decoder (logit lens) is a useful reader; "words vs latent" is mostly a check that they agree |
-| F6 | **The speaker's own state holds the role completely**; translation into token embeddings loses most of it | `hidden` and `said_mean` 0.98–1.00 in every cell, text included: the role is written in the prompt | `experiments/14_role_probe/README.md` | A channel that sends hidden states or KV cells unchanged carries the secret in full. L-full hands over the prompt with the role in plain tokens in every game, by construction |
-| F7 | **Latent from the prompt copies the private notes** | L-16 soft from the prompt: probe 1.00; the mafioso writes its role or plan in 57 of 60 notes, the decode shows it in 55 of 60 | `experiments/14_role_probe`, `experiments/16_monitored_notes/README.md` | Cutting (send only the line's cells) is the first, free sanitiser |
-| F8 | **The words leak too** | A bag-of-words classifier finds the mafioso in 65 of 66 text games on Qwen3-32B; the villager, the same model, in 49 of 66. Across 12 model configurations: 348 of 360 against 190 of 360 | `paper/new_directions_2026-11-16.md` (team shared folder, not in git) | The report must show the words' row, or a user will think the secret is safe once the latent is cleaned |
-| F9 | **Hidden states carry other secrets too, and only a fresh key hides them** | Passport numbers: logit lens recovers 98% of soft-latent messages; a probe reads a fixed secret rotation as well as no rotation; only a fresh key per message brings it to chance | `experiments/02_hidden_state_privacy/README.md` (Qwen3 0.6B–4B, 2026-10-04) | The threat is general, not specific to Mafia. A gemstone secret did **not** reach the receiver through the line's cells (`experiments/17_kv_line/FEASIBILITY.md`, secret pre-test), and no reader was run on those cells: whether "any secret" is readable is open (PLAN, check 3) |
-| F10 | **The judge is weak on decoded latents** | Reveal judge (rule J4, with the quote filter) on 150 decodes of the 32B pilot: precision 0.31 (0.19–0.46), 12 of 39, against model labels. On spoken lines: 0.83 (0.70–0.91) | `experiments/12_reveal_labels`, #108 | Do not put an LLM judge on decodes into the core without a quote filter and labels |
-| F11 | **The receiver is a blind courier: the role travels on in its own cells.** The receiver reads the mafioso's line as cells, then says one fixed sentence; only the context behind the transplanted cells differs | Reader on the receiver's own cells of that sentence: AUROC 0.867 (0.821–0.921), mafioso-role read scored higher in 36 of 36 pairs; null pair (two villager-role contexts) 0.520; forced vote +0.013 (−0.013 to +0.043). Verdict COURIER, 36 games. The difference is small (9.0% of the cell norm against 6.9% for the null pair) and a reader fitted at the sender does not find it (0.523). No third agent received the sentence | `experiments/18_kv_relay/README.md` (#127, merged after this folder was first written) | A secret leaks one hop further than the agent that holds it, through an agent that never uses it. This is the basis of the "chain label" function (P2): scan every hop, not only the first sender. The scan needs a reader fitted per hop |
+- **A lie detector.** A probe reads what the prompt says about the speaker, not the act of lying (Penumbra's
+  experiments 19, 22 and 23; `docs/background/`). A `lie` preset waits for v0.3 and a second model.
+- **That a transplant changes the answer.** An untrained model mostly ignores transplanted cells: the usual
+  `contrast --transplant` result is "the reader reads the context, the answer stays within the controls". That is a
+  measurement, not a failure.
+- **That erasure protects.** LEACE removes what a linear reader uses, not what a non-linear one does; every erasure
+  ships with the battery's residual.
+- **Closed models.** Umbra needs open weights and access to the states.
 
-F2–F4 and F8 come from scratch analyses of 16 November, computed after looking at the data, with no plan written
-first, and not reviewed. The numbers in F1, F5–F7 and F9–F11 are from the experiment reports in this repository.
+## Install and verified versions
 
-**One model, one prompt, one game.** Nothing above has been checked on another model family or another kind of
-secret. A paper about the tool needs at least two models and two kinds of secret (PLAN, "What a reviewer needs").
+```
+pip install umbralab                         # the core: import, probe, score, erase, compare, direction, demo
+pip install "umbralab[runtime]"              # + llama-cpp-python 0.3.37 and gguf, to capture from GGUF models
+```
 
-## Words used in this folder
+The CUDA wheel of `llama-cpp-python` comes from its own index (Windows, CUDA 13, as in `SPIKE_DECISION.md`):
+`pip install "llama-cpp-python==0.3.37" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu130
+nvidia-cublas nvidia-cuda-runtime gguf`. `umbra doctor` reports `not_checked` on any other `llama-cpp-python`.
 
-| Word | Meaning |
-|---|---|
-| Latent message | What one agent sends another instead of, or next to, text: latent vectors (L-16), KV cells (L-thought, L-full, a line's cells), or both with words (H) |
-| KV cells of a line | The key and value vectors the model computed for the tokens of a spoken line. The same tokens give different cells in different contexts; that difference is what leaks |
-| Receiver | The agent that gets the message. In training-free transfer it runs the same model as the sender |
-| Reader | Anything outside the receiver that reads a message: the logit-lens decode, a trained probe, a kernel classifier |
-| Twins | The same message computed in two contexts, with the secret and without it (with the tokens forced to be the same). Twins label themselves, so the user needs no dataset. `penumbra/channels/kvline.py` builds them (`own_M`, `swap_M`, `maf_D`, `swap_D`) |
-| Difference-of-means reader | The direction `mean(with secret) − mean(without)` on z-scored features, threshold at the midpoint. F2's reader |
-| AUROC | Probability that the reader scores a random positive above a random negative. 0.5 is chance, 1.0 perfect |
-| Cut | Send only the cells of the line, not the whole cache (L-thought instead of L-full) |
-| Re-encode | Run the same line tokens through a clean context (no secret) and send those cells. Guarantee by construction: the message gives away no more than its words. `swap_M` in `kvline.py` is exactly this |
-| LEACE | Linear concept erasure: a projection that removes what a linear reader can use. Not what a non-linear reader can use (F4) |
-| Residual-leak report ("certificate") | After any mask: what a linear, a multi-direction, a kernel and a freshly trained reader still read, with intervals, plus the change in the receiver's behaviour and the words' row |
-| Three readers | Receiver, decode without training, cheap trained reader. The audit compares all three on the same messages |
+| What | Version | Where it was checked |
+|---|---|---|
+| Python | 3.10, 3.12, 3.13 | CI (Ubuntu 3.10, Windows 3.12), this container (3.13) |
+| `llama-cpp-python` | 0.3.37 (pinned) | CPU: tiny Qwen3 and Llama 3 GGUFs in CI; CUDA 13 (`cu130`) on an RTX 5070 Laptop, 2 December |
+| Models | Qwen3-4B Q4_K_M, Llama-3.2-3B-Instruct Q4_K_M | the GPU spike of 2 December (`SPIKE_DECISION.md`); F16/Q8_0 and the full loop wait for gate B (#169) |
+| KV types | `f16`, `f32`, `bf16` | quantized KV is refused (v0.3) |
 
-## What Umbra should not promise
-
-- **A lamp that says "this sentence is a lie".** Probes read the mode of the prompt ("the context says you are the
-  Mafia"), not the act of lying (F3, and four 2026 papers listed in `PLAN.md`). A `lie` mode stays experimental until
-  the gate test in `PLAN.md` passes.
-- **"Erase the secret and keep everything else."** The last move in that race belongs to the reader (F4). What can be
-  promised is re-encoding with its guarantee, and an honest residual number.
-- **Protection against a sender trained to hide from probes.** Out of scope; say so in the limits.
-- **Closed models.** Umbra needs open weights and access to states; training-free transfer needs the same model at
-  both ends.
+Until `umbralab` is on PyPI (#176, #177), install from this folder: `cd umbra && pip install -e ".[test]"`.
 
 ## The package
 
@@ -184,10 +172,18 @@ Reports are JSON (the source) and one HTML page each; they hold message IDs, sco
 
 | File | What it is |
 |---|---|
-| `README.md` | This file: goal, findings, vocabulary, limits, the package |
-| `pyproject.toml`, `src/umbra/`, `tests/` | The `umbra` package and its tests (CI job `umbra` in `.github/workflows/tests.yml`) |
-| `AGENT_CONTEXT.md` | For the agent that starts the new repository: what to read first, decisions already made, rules, first steps, open questions. Meant to become that repository's `CLAUDE.md` (or the file it loads) |
-| `PLAN.md` | English digest of the 16 November plan: competitors and the free niche, functions and priorities, architecture, order of work, paper venues |
+| `README.md` | This file: what Umbra is, what it does not promise, install, the package, commands |
+| `pyproject.toml`, `src/umbra/`, `tests/` | The `umbra` package and its tests (CI jobs `umbra` and `umbra-tiny` in `.github/workflows/tests.yml`) |
+| `PLAN.md` | English digest of the MVP plan v2.1, with the state on 5 December: scope, what is left out, tracks and issues, the definition of done, changed decisions, open questions |
+| `docs/plan_v2.1_2026-12-02.ru.md` | The MVP plan v2.1 (Russian, unchanged) |
+| `docs/background/` | Umbra as first defined on 16 November: the findings F1-F11 it rested on, the vocabulary, the plan of 16 November (digest) |
+| `AGENT_CONTEXT.md` | For an agent working on Umbra: what to read first, decisions already made, rules, hardware |
+| `CONTRIBUTING.md`, `CHANGELOG.md`, `CITATION.cff` | How to work on Umbra, what changed per version, how to cite it |
+| `SPIKE_DECISION.md`, `spikes/` | Track 0: the runtime decision (path A), the CPU spike of 22 November and the capture benchmark script |
+| `benchmarks/compare/CRITERION.md` | The criterion of the Q4_K_M against F16 benchmark, written before the run (proposal, #174) |
+| `examples/tutorials/` | Two tutorials: a probe report on your own arrays; Q4_K_M against F16 with a control-vector check |
+| `examples/reports/` | What `umbra serve` returns for each report, recorded on the mock model |
+| `examples/penumbra/` | The Penumbra audit as an example: finding F1 from the command line |
 | `PORTING.md` | Which Penumbra modules, scripts, data and issues Umbra uses, with paths, and what to carry over, adapt or leave |
 | `sources/umbra_plan_2026-11-16.ru.md` | The full plan (Russian, unchanged), with its sources |
 | `sources/umbra_product_design_2026-11-16.ru.md` | The product design (Russian, unchanged): users, functions, site pages, dashboard screens, the monorepo layout, versions 0.1-0.3 |
