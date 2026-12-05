@@ -7,7 +7,7 @@ A static site that explains the Penumbra research (#101). The design, the honest
 sentence and the way into its app), Umbra's audit page and Umbra's app. The nine scenes of the first versions are gone:
 their addresses open the matching slide. The guide (a chatbot on a local model that answers with numbers and quotes,
 points at a slide's parts, compares and walks through the story) and an MCP server are in `penumbra/site/` (see "The
-guide and the MCP server" below). The public site: https://penumbra-site.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html, Penumbra's pages only, with the guide on
+guide and the MCP server" below). The public site: https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html, Penumbra's pages only, with the guide on
 Azure OpenAI (`deploy/README.md`).
 
 ## Run it

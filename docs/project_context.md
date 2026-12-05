@@ -463,7 +463,7 @@ umbra-website/             the explainer site (#101): React + TypeScript + Vite,
                            umbra/src/umbra/static/, git-ignored, which umbra serve, open and demo serve). public/data/penumbra/
                            holds the JSON that analysis/site_data.py builds from the logs; public/data/umbra/ Umbra's
                            recorded runs, which umbra-app.html shows when no umbra serve answers
-deploy/                    the public site on Azure (https://penumbra-site.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html; deploy/README.md, plan in
+deploy/                    the public site on Azure (https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html; deploy/README.md, plan in
                            docs/azure_deploy_plan.md): guide/ (serve.py builds chat.py's app on Azure OpenAI from the
                            environment, the only place that reads it; Dockerfile), site/ (nginx with the build's headers),
                            azure/deploy.ps1 (creates or reuses every resource, builds both images, passes secrets without

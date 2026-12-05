@@ -16,7 +16,7 @@ and 8 first: their notes are the densest.
 
 ## Before the talk
 
-1. Open the public deck: https://penumbra-site.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html (`deploy/README.md`). Its guide runs in the cloud on Azure OpenAI, so
+1. Open the public deck: https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html (`deploy/README.md`). Its guide runs in the cloud on Azure OpenAI, so
    the chat icon at the bottom right appears without a model on the laptop, and the QR code on slide 10 opens the same
    deck (slide 1) on the audience's phones, guide included. The guide answers 12 questions a minute per phone and 500
    a day in all.

@@ -5,7 +5,7 @@ Azure Container Apps, answering with a model on Azure OpenAI. The plan it follow
 
 | What | Where | Address |
 |---|---|---|
-| The site (`npm run build:penumbra`: intro, `story.html`, the old pages' redirects, `umbra.html`) | Container App `penumbra-site` (nginx, `deploy/site/`), 0.25 vCPU / 0.5 GiB, 1 replica, Sweden Central | https://penumbra-site.purplemushroom-057203de.swedencentral.azurecontainerapps.io/ |
+| The site (`npm run build:penumbra`: intro, `story.html`, the old pages' redirects, `umbra.html`) | Container App `penumbra` (nginx, `deploy/site/`), 0.25 vCPU / 0.5 GiB, 1 replica, Sweden Central | https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/ |
 | The guide (`deploy/guide/serve.py` in gunicorn, one process, 8 threads) | Container App `penumbra-guide`, 0.25 vCPU / 0.5 GiB, 1 replica, Sweden Central | https://penumbra-guide.purplemushroom-057203de.swedencentral.azurecontainerapps.io |
 | The two images | Container Registry `penumbraacr<suffix>`, Basic | |
 | The model | Azure OpenAI `penumbra-aoai-<suffix>`, UK South; deployment `gpt-4.1-mini` (2025-04-14), Global Standard, 30k tokens a minute | |
@@ -39,7 +39,7 @@ the site, the guide and the model deployment, and nothing else.
 - Without `-HfTokenFile` the guide's log tools answer "not available"; every slide works from the data in the image.
 - `-Budget` creates or updates a monthly budget (`-BudgetAmount`, default 20 in the subscription's currency) with
   e-mails at 50% and 100% to the signed-in account.
-- After a deploy: `python deploy/check_site.py --site https://penumbra-site.purplemushroom-057203de.swedencentral.azurecontainerapps.io/ --guide https://penumbra-guide.purplemushroom-057203de.swedencentral.azurecontainerapps.io` runs the checks of
+- After a deploy: `python deploy/check_site.py --site https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/ --guide https://penumbra-guide.purplemushroom-057203de.swedencentral.azurecontainerapps.io` runs the checks of
   the plan's sections 5.2 and 7 in Playwright (about 12 model questions).
 
 Secrets: the Azure OpenAI key, the Hugging Face token and the registry's password live only as Container Apps secrets

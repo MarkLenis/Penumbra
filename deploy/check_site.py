@@ -2,7 +2,7 @@
 
     python deploy/check_site.py --site https://<site>/ --guide https://<guide> [--shots docs/img/deploy]
 
-Desktop (Chromium, 1920 x 1080): every slide and step without a console error or sideways scroll, the chat icon, the
+Slide 10 at six laptop and projector sizes: the QR card clear of "Ask the guide". Desktop (Chromium, 1920 x 1080): every slide and step without a console error or sideways scroll, the chat icon, the
 QR code on slide 10 decoded (OpenCV) to <site>story.html, the guide on slide 7, "show me slide 6 and point at the
 probe", two fixed refusals with no tool call, and the rate limit (13 questions in a minute). Phones (Chromium and
 WebKit at 360 x 780, 390 x 844, 430 x 932 and 844 x 390): every slide and step, no sideways scroll, no console
@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 PHONES = [(360, 780), (390, 844), (430, 932), (844, 390)]
+SCREENS = [(1920, 1080), (1600, 900), (1536, 864), (1366, 768), (1280, 720), (1024, 768)]
 SLIDES = 10
 failures = []
 
@@ -59,6 +60,19 @@ def walk(page, label, phone):
     check(not wide, f"{label}: no sideways scroll {wide[:4]}")
     if phone:
         check(not covered, f"{label}: the chat icon covers nothing {covered[:4]}")
+
+
+def end_slide(p, site):
+    """Slide 10 on laptop and projector sizes: the QR card inside the screen and clear of "Ask the guide"."""
+    browser = p.chromium.launch()
+    for w, h in SCREENS:
+        page = browser.new_page(viewport={"width": w, "height": h})
+        open_deck(page, site, 10)
+        page.wait_for_selector(".st-qr-code")
+        qr, hint = page.locator(".st-qr").bounding_box(), page.locator(".st-guide-hint").bounding_box()
+        check(not overlap(qr, hint) and qr["y"] + qr["height"] <= h, f"desktop {w}x{h}: the QR card is clear of the guide's hint and on screen")
+        page.close()
+    browser.close()
 
 
 def ask(page, question, timeout=60000):
@@ -190,6 +204,7 @@ def main(argv=None):
 
     with sync_playwright() as p:
         if not args.skip_desktop:
+            end_slide(p, site)
             desktop(p, site, args.guide.rstrip("/"), shots)
         for engine in ("chromium", "webkit"):
             for i, size in enumerate(PHONES):

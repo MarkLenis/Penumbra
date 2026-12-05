@@ -1005,10 +1005,7 @@ function EndSlide() {
           {DECK && (
             <figure className="st-qr" data-target="qr">
               <Qr text={DECK} label={`${w.qr}: ${DECK}`} />
-              <figcaption>
-                <span className="st-qr-call">{w.qr}</span>
-                <span className="st-qr-address mono">{DECK.replace(/^https?:\/\//, "")}</span>
-              </figcaption>
+              <figcaption className="st-qr-call">{w.qr}</figcaption>
             </figure>
           )}
         </div>

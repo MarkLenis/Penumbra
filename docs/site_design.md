@@ -106,7 +106,8 @@ scrolls up to 64 px. A phone turned sideways (height under 32rem) shows the wide
 the audience's phones, at slide 1 (`src/penumbra/story/qr.ts`, tested by `npm test`). Only the public build sets
 `VITE_PUBLIC_URL` (`npm run build:penumbra`, `deploy/azure/deploy.ps1`); without it the slide has no code, because a
 code for `localhost` is one no phone can open. The code is dark on white with a quiet zone of four modules, 304 px wide
-at 1920 x 1080 and 216 px at 1280 x 720, and is hidden on phones (below 40rem and sideways). The guide can point at it
+at 1920 x 1080 and 216 px at 1280 x 720, and is hidden on phones (below 40rem and sideways). The address is not printed under it, only in its label: the cloud's
+host name is too long to read from a screen, and printed it pushed the card onto "Ask the guide" below 1920 x 1080. The guide can point at it
 ("point at the QR code", part `qr`). On the public site phones reach the guide too (Azure, section "The public site").
 
 A slide's control and Next share one step, so the speaker can click either. Next and Back work with the arrows, the
@@ -522,7 +523,7 @@ A model this small makes things up, so the rules decide what the reader sees (`g
 ### The public site (Azure)
 
 Since 2026-12-05 (branch `azure-deploy`, plan `docs/azure_deploy_plan.md`, how to run it `deploy/README.md`) the
-site is public: https://penumbra-site.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html. `npm run build:penumbra` builds Penumbra's pages only (the intro, the story, the
+site is public: https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html. `npm run build:penumbra` builds Penumbra's pages only (the intro, the story, the
 old pages' redirects and `umbra.html`, whose button opens Umbra's install docs, `VITE_UMBRA_DOCS_URL`); Umbra's app,
 lab and audit pages need `umbra serve` and are not on it, and a check after the build fails on any link to them. nginx
 in Azure Container Apps serves it with the headers of `public/staticwebapp.config.json` (the CSP names the guide's

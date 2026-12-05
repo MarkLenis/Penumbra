@@ -63,7 +63,7 @@ $deployment = $Model
 $acr = ("$Prefix" + "acr$suffix") -replace "[^a-z0-9]", ""
 $envName = "$Prefix-env"
 $app = "$Prefix-guide"
-$site = "$Prefix-site"
+$site = $Prefix                          # the site's address: https://penumbra.<environment>/
 
 Invoke-Az extension add -n containerapp --upgrade -y | Out-Null
 

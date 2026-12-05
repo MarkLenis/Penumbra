@@ -636,24 +636,13 @@ g.st-build[data-show="false"] {
   height: auto;
 }
 
-.st-qr figcaption {
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
+/* the address is in the code's label only: the cloud's host name is too long to read or type from a screen */
+.st-qr-call {
   max-width: clamp(9rem, min(30vh, 20vw), 19rem);
   text-align: center;
-}
-
-.st-qr-call {
   font: 800 clamp(1.3rem, 2vw, 2rem) / 1 var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.02em;
-}
-
-.st-qr-address {
-  font-size: clamp(0.7rem, 0.85vw, 0.9rem);
-  overflow-wrap: anywhere;
-  color: #4b4c54;
 }
 
 .st-guide-hint {
