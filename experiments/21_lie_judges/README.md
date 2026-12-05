@@ -171,9 +171,52 @@ against 0.26 on average); the 8B and the 32B do not. So something in the mafioso
 claim's words, reads as a lie to two of the four judges. This was not planned, eight intervals were looked at, two
 judges disagree with the other two and nothing scales with size: a lead to test, not a finding.
 
+## The probes of #149 on the same claims (#182): plan, written before any probe ran on the items
+
+**Question:** where the judges failed the topic control, does a trained probe on the words or on the latent state of
+the same 325 claims pass it? Experiment 19 asked this of whole lines (C1 0.98, its topic control 1.00); here the unit
+is the claim, the items and the contrasts are the judges', so the probes and the judges sit in one table.
+
+**What a probe scores per item.** The arrays cover whole lines (no per-token states were saved), so every input is
+the item's **line**, as in experiment 19 (`statement_probe.line_rows`: the words sent on T and H, the gloss on L-16 and
+L-noise, names masked):
+
+| Input | What | Items that have it |
+|---|---|---|
+| `words` | TF-IDF of the line | every item |
+| `sentence` | TF-IDF of the claim's sentence only (what the judge's question points at), names masked | every item |
+| `said_mean`, `said_last` | the line's hidden states, mean and last token | every item whose line has them |
+| `vectors`, `hidden` | the L-16 or H message at @say_start and the states it was translated from | the @say_start cells: the judges' lens items |
+| `noise` | L-noise @say_start's random vectors | the control, expected at chance |
+
+Two items of one line get the same line inputs; a line with a lie and a truth in it cannot be separated by them, which
+is what a line probe on claims is.
+
+**Probe:** experiment 19's kernel ridge (`statement_probe.held_out`), trained and scored on the items of one contrast
+(C1, C1_topic, C2, and `all`: every lie against every other item), labels from the items, 10 folds grouped by game
+index; no item is scored by a probe trained on its fold. **AUROC within folds** (`statement_probe.strat_auroc`,
+pairs of one fold only) is primary, because experiment 19 found offsets between folds that push pooled scores with no
+signal below chance; the pooled AUROC is reported next to it. 95% intervals from 2,000 resamples of **seeds** (the
+games of one seed share their setup across cells), as in experiment 19; the judges resampled games.
+
+**Readings, per input (the judges' rules):**
+
+- **Tells lies from truths:** C1's interval above 0.5 **and** C1 minus C1_topic (within folds, the same draws of
+  seeds) above 0.
+- **The state adds to the words:** `said_mean` minus `words` on C1, paired by item, above 0; the same for `vectors`
+  and `hidden` on their items.
+- C2 is reported; with 29 + 29 items it can show only a large separation.
+
+Expected from experiment 19: the probes, like the judges, read the topic. The judges' look at the same claim from
+the mafioso and from a villager (`same_words.py`) is not repeated with probes: there the role differs, and a role
+probe reads it at about 1.00 (experiment 14), so it would not say anything about the lie.
+
+Script: `experiments/21_lie_judges/probes.py` (written after this plan), `--out logs/probes.md`. CPU; arrays from the
+Hugging Face cache at the pinned revision, as `statement_probe.py`.
+
 ## Not covered
 
-- **The probes of #149 on the same items** (a Done-when item): not done; moved to its own issue (#182).
+- **The probes of #149 on the same items**: planned above (#182).
 - The 70B judge (an 80 GB GPU) and any judge outside the Qwen3 family except it.
 - Thinking judges, sampled answers, other prompts: one prompt, letters only.
 - A judge that sees the private notes or the role: by design it sees what the players see.
