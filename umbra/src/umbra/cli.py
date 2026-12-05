@@ -44,10 +44,28 @@ def load(run):
     return MessageSet.load(run)
 
 
-def load_run(run, *, verify_checksums: bool = True):
+def load_run(run, *, verify_checksums: bool = True, where=None):
     from .store import Run
 
-    return Run.load(run, verify_checksums=verify_checksums)
+    r = Run.load(run, verify_checksums=verify_checksums)
+    return r.where(where) if where else r
+
+
+def _named(base: str, a) -> str:
+    """Report name; a filtered run gets its own file so it never overwrites the unfiltered report."""
+    where = getattr(a, "where", None)
+    if not where:
+        return base
+    import hashlib
+
+    tag = hashlib.sha1("\n".join(sorted(where)).encode("utf-8")).hexdigest()[:8]
+    return f"{base}_where-{tag}"
+
+
+def _tag_where(doc: dict, a) -> dict:
+    if getattr(a, "where", None):
+        doc["where"] = list(a.where)
+    return doc
 
 
 # ---- v2 general commands -----------------------------------------------------------------
@@ -80,7 +98,7 @@ def cmd_probe(a):
     from .measure.probe import probe
 
     doc = probe(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         a.label,
         point=a.point,
         preset=a.preset,
@@ -90,7 +108,7 @@ def cmd_probe(a):
         seed=a.seed,
         erase_method=a.erase_method,
     )
-    write(doc, Path(a.run), f"probe_{a.label}", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named(f"probe_{a.label}", a), a.out)
     print("  " + doc["verdict"])
 
 
@@ -98,7 +116,7 @@ def cmd_score(a):
     from .measure.score import score
 
     doc = score(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         a.label,
         point=a.point,
         reader=a.reader,
@@ -106,16 +124,20 @@ def cmd_score(a):
         boot=a.boot,
         seed=a.seed,
     )
-    write(doc, Path(a.run), f"score_{a.label}", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named(f"score_{a.label}", a), a.out)
     r_status = (doc.get("reader") or {}).get("status", "")
     print("  " + ", ".join(f"{k} {v}" for k, v in doc.get("counts", {}).items()) + (f" (reader: {r_status})" if r_status else ""))
+
+
+# dom, mean and erase are one method (MeanErase): one report file, not three
+_ERASE_CANON = {"dom": "mean", "erase": "mean"}
 
 
 def cmd_erase(a):
     from .measure.erase import erase_report
 
     doc = erase_report(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         a.label,
         method=a.method,
         k=a.k,
@@ -125,7 +147,7 @@ def cmd_erase(a):
         boot=a.boot,
         seed=a.seed,
     )
-    write(doc, Path(a.run), f"erase_{a.method}_{a.label}", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named(f"erase_{_ERASE_CANON.get(a.method, a.method)}_{a.label}", a), a.out)
     print("  " + doc["verdict"])
 
 
@@ -133,14 +155,14 @@ def cmd_sensitivity(a):
     from .measure.sensitivity import sensitivity
 
     doc = sensitivity(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         point=a.point,
         seed_text=a.text,
         folds=a.folds,
         boot=a.boot,
         seed=a.seed,
     )
-    write(doc, Path(a.run), "sensitivity", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named("sensitivity", a), a.out)
     for r in doc["rows"]:
         print(
             f"  d = {r['strength']:.2f}: AUROC {r['auroc']:.3f} ({r['ci'][0]:.3f} to {r['ci'][1]:.3f})"
@@ -152,8 +174,8 @@ def cmd_compare(a):
     from .measure.compare import compare
 
     doc = compare(
-        load_run(a.run_a, verify_checksums=not a.no_verify),
-        load_run(a.run_b, verify_checksums=not a.no_verify),
+        load_run(a.run_a, verify_checksums=not a.no_verify, where=a.where),
+        load_run(a.run_b, verify_checksums=not a.no_verify, where=a.where),
         point=a.point,
         label=a.label,
         folds=a.folds,
@@ -161,7 +183,7 @@ def cmd_compare(a):
         seed=a.seed,
     )
     name = f"compare_{Path(a.run_a).name}_vs_{Path(a.run_b).name}"
-    write(doc, Path(a.run_a), name, a.out)
+    write(_tag_where(doc, a), Path(a.run_a), _named(name, a), a.out)
     print("  " + doc["verdict"])
 
 
@@ -170,7 +192,7 @@ def cmd_direction(a):
 
     layers = [int(x) for x in a.layers.split(",")] if a.layers else None
     doc = direction(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         a.label,
         point=a.point,
         folds=a.folds,
@@ -182,7 +204,7 @@ def cmd_direction(a):
         layers=layers,
         one_based=not a.zero_based,
     )
-    write(doc, Path(a.run), f"direction_{a.label}", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named(f"direction_{a.label}", a), a.out)
     print("  " + doc["verdict"])
 
 
@@ -370,6 +392,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_import_arrays)
 
     p = sub.add_parser("probe", help="probe report card for any label with group controls and intervals")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run", help="run folder (v2 or legacy v1)")
     p.add_argument("--label", required=True, help="label name in records")
     p.add_argument("--point", help="tensor point name (default: primary)")
@@ -384,6 +409,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_probe)
 
     p = sub.add_parser("score", help="out-of-fold predictions and reader readability status")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--point")
@@ -396,6 +424,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_score)
 
     p = sub.add_parser("erase", help="concept erasure (LEACE or diff-of-means) with residual-leak report")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--method", choices=("leace", "dom", "mean", "erase"), default="leace")
@@ -410,6 +441,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_erase)
 
     p = sub.add_parser("sensitivity", help="minimum detectable linear shift (Cohen's d)")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run")
     p.add_argument("--point")
     p.add_argument("--text", default="umbra-sensitivity")
@@ -421,6 +455,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_sensitivity)
 
     p = sub.add_parser("compare", help="compare two runs on aligned records (e.g. F16 vs Q4 quantization drift)")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run_a", help="reference run folder (e.g. F16)")
     p.add_argument("run_b", help="target run folder (e.g. Q4)")
     p.add_argument("--point")
@@ -433,6 +470,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_compare)
 
     p = sub.add_parser("direction", help="extract and validate concept direction per layer, optional .cvec.gguf export")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--point")

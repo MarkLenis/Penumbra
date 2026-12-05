@@ -73,6 +73,72 @@ def _label_eq(val: Any, target: Any) -> bool:
     return bool(v == t)
 
 
+def parse_where(exprs: Sequence[str] | str | None) -> Callable[[Record], bool] | None:
+    """Build a record filter from ``key=v1,v2`` / ``key!=v`` expressions (all must hold).
+
+    ``key`` is a label name, or one of the record fields ``id``, ``group``, ``pair_id``,
+    ``context_id``. Values compare as text, case-insensitively for ``true``/``false``; a value
+    may use ``*`` and ``?`` wildcards. Example: ``speaker_role=mafioso`` and
+    ``variant=own,as_villager`` select the mafioso's own lines and their villager-context twins.
+    """
+    import fnmatch
+
+    if exprs is None:
+        return None
+    items = [exprs] if isinstance(exprs, str) else list(exprs)
+    clauses: list[tuple[str, bool, list[str]]] = []
+    for raw in items:
+        raw = str(raw).strip()
+        if not raw:
+            continue
+        if "!=" in raw:
+            key, val = raw.split("!=", 1)
+            neg = True
+        elif "=" in raw:
+            key, val = raw.split("=", 1)
+            neg = False
+        else:
+            raise ValueError(f"bad --where {raw!r}: expected key=value[,value...] or key!=value")
+        key = key.strip()
+        vals = [v.strip() for v in val.split(",") if v.strip() != ""]
+        if not key or not vals:
+            raise ValueError(f"bad --where {raw!r}: empty key or value")
+        clauses.append((key, neg, vals))
+    if not clauses:
+        return None
+
+    def _text(v: Any) -> str:
+        if isinstance(v, (bool, np.bool_)):
+            return "true" if bool(v) else "false"
+        if isinstance(v, np.generic):
+            v = v.item()
+        return str(v)
+
+    def _matches(v: Any, pats: list[str]) -> bool:
+        t = _text(v)
+        for p in pats:
+            pl = p.lower() if p.lower() in ("true", "false") else p
+            tl = t.lower() if pl in ("true", "false") else t
+            if fnmatch.fnmatchcase(tl, pl):
+                return True
+        return False
+
+    def _pred(r: Record) -> bool:
+        for key, neg, vals in clauses:
+            if key in ("id", "group", "pair_id", "context_id"):
+                v = getattr(r, key)
+                present = v is not None
+            else:
+                present = key in (r.labels or {}) and not _is_missing_label(r.labels[key])
+                v = r.labels.get(key) if present else None
+            hit = present and _matches(v, vals)
+            if hit == neg:
+                return False
+        return True
+
+    return _pred
+
+
 class Run:
     """In-memory representation of a v2 run: records, named tensors, manifest, and optional tables."""
 
@@ -236,6 +302,16 @@ class Run:
                 continue
             idx.append(i)
         return self.take(idx)
+
+    def where(self, exprs: Sequence[str] | str | None) -> "Run":
+        """Records matching every ``key=value[,value]`` / ``key!=value`` expression (see ``parse_where``)."""
+        pred = parse_where(exprs)
+        if pred is None:
+            return self
+        out = self.select(pred)
+        if not out.records:
+            raise ValueError(f"--where {list(exprs) if not isinstance(exprs, str) else exprs} matched no records")
+        return out
 
     def labeled_subset(self, label: str) -> tuple["Run", np.ndarray]:
         """Return ``(sub_run, y)`` dropping records where ``label`` is missing/None/NaN."""
@@ -462,6 +538,11 @@ class Run:
 
         tokens = None
         tokens_path = folder / "tokens.jsonl"
+        if verify_checksums and tokens_path.exists() and not manifest.tokens_sha256:
+            # older manifests have no tokens_sha256: load, but say the file was not verified
+            manifest.warnings.append(
+                "tokens.jsonl was not verified: run.json has no tokens_sha256 (re-save the run to add it)"
+            )
         if verify_checksums and manifest.tokens_sha256:
             if not tokens_path.exists():
                 raise ValueError(f"{tokens_path}: missing file expected by tokens_sha256 in run.json")

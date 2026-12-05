@@ -29,6 +29,8 @@ TITLES: dict[str, str] = {
     "sensitivity": "Sensitivity check report",
 }
 
+_RAW_JSON_LIMIT = 250_000
+
 CSS = """
 :root {
   --bg: #fbfaf7; --fg: #1c1c1a; --muted: #65645f; --line: #dfdcd4; --card: #ffffff;
@@ -502,7 +504,7 @@ def _erase_section(doc: dict[str, Any], *, embedded: bool = False) -> str:
                 details.append(f"{lbl}={_e(m[k_name])}")
         guarantee = m.get("guarantee")
         out.append(
-            f'<div class="card"><strong>Mask passport:</strong> '
+            '<div class="card"><strong>Mask passport:</strong> '
             + (", ".join(details) if details else _e(m))
             + (f'<div class="sub">{_e(guarantee)}</div>' if guarantee else "")
             + "</div>"
@@ -710,7 +712,10 @@ def _probe_body(doc: dict[str, Any]) -> str:
     if nested_cv is True:
         hl_notes.append("nested CV")
     if _is_finite(hl.get("paired_p_value")):
-        hl_notes.append(f"paired permutation p={float(hl['paired_p_value']):.4g}")
+        hl_notes.append(
+            f"paired design: p={float(hl['paired_p_value']):.4g} is the same max-over-layers permutation p "
+            "as above (pairs and groups permuted together), not a second test"
+        )
     best_l_auc = hl.get("best_layer_auroc", doc.get("best_layer_auroc"))
     if _is_finite(best_l_auc) and (
         nested_cv or not _is_finite(hl.get("auroc")) or abs(float(best_l_auc) - float(hl["auroc"])) > 1e-6
@@ -894,7 +899,7 @@ def _compare_body(doc: dict[str, Any]) -> str:
         else '<span class="s-unk">not computed</span>'
     )
     logits_sub = (
-        f"vocab {lg.get('vocab_size', '?')}, {lg.get('groups', '?')} groups"
+        _e(f"vocab {lg.get('vocab_size', '?')}, {lg.get('groups', '?')} groups")
         if lg.get("available")
         else _e(lg.get("why", ""))
     )
@@ -1281,7 +1286,14 @@ def render(doc: dict[str, Any]) -> str:
     else:
         body = _verdict_html(doc.get("verdict")) + _warnings_html(doc.get("warnings"))
 
-    raw_json = html.escape(json.dumps(doc, indent=2, ensure_ascii=False, default=str)[:250000], quote=True)
+    raw_text = json.dumps(doc, indent=2, ensure_ascii=False, default=str)
+    if len(raw_text) > _RAW_JSON_LIMIT:
+        # never cut a JSON document mid-token: say it is truncated and point to the .json file
+        raw_text = (
+            raw_text[:_RAW_JSON_LIMIT].rsplit("\n", 1)[0]
+            + f"\n... truncated: {len(raw_text):,} characters in all; the full report is the .json file next to this page"
+        )
+    raw_json = html.escape(raw_text, quote=True)
     return (
         f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f'<meta name="viewport" content="width=device-width, initial-scale=1">'

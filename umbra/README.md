@@ -84,14 +84,22 @@ secret. A paper about the tool needs at least two models and two kinds of secret
 
 Version 0.2 (Track A) provides a general-purpose offline representation laboratory alongside the v0.1 Penumbra audit: saved tensors in (`.npy`, `.npz`, `.safetensors` including BF16), numbers with group-respecting denominators and intervals out, no model and no GPU.
 
+Every measuring command takes `--where KEY=V[,V]` (repeatable, `KEY!=V` excludes) to keep only some records, e.g.
+`umbra probe <runs>/kv_line --label secret --where speaker_role=mafioso --where variant=own,as_villager` gives finding F1
+(the mafioso's own lines against the same lines in a villager-role context: 144 pairs, AUROC 1.00, text baseline 0.50). A
+filtered report is written next to the unfiltered one, as `probe_<label>_where-<hash>.json`.
+
+The legacy `umbra mask` certificate moved to float64 arithmetic with Track A: on synthetic data its numbers differ from
+the v0.1 float32 ones by up to ±0.08; the regression of the 19 KV-line numbers is unchanged (19 of 19 within tolerance).
+
 | Module | What it does |
 |---|---|
 | `store/` | Run format v2 (`schema.py`, `run.py`, `importers.py`, `compat.py`): `Record`, `RunManifest`, `Run` with `.safetensors` tensors, SHA-256 checksum verification by default, BF16 safetensors import, and lossless v1 `MessageSet` round-tripping |
 | `measure/stats.py` | Group-aware AUROC, `kfold_groups`, `stratified_group_split`, OOF group bootstrap intervals, `validate_finite`, `sign_flip_p` (for independent pairs), and vectorized `permutation_test_layers` (max-layer correction) |
 | `measure/readers/` | Binary and multiclass `OneVsRestReader` suite (`diff_means`, `top_k`, `logistic`, `linear_span`, `quadratic`, `kernel_rbf`, `mlp`) with `cv_oof_scores` |
 | `measure/baselines.py` | Control baselines: cross-validated TF-IDF `text_baseline` and `layer0_baseline` (uses `embed`/`embd` when present, or explicitly labels `layer_0_out (contextualized, not token-only)`) |
-| `measure/probe.py` | `probe`: nested-CV headline AUROC and reader battery, max-layer permutation test, calibrated paired test, text & layer-0 controls, efficiency curve, and optional erasure/sensitivity checks with explicit `post_selection_layer_choice` flags |
-| `measure/score.py` | `score` and `score_records`: out-of-fold per-record predictions, confidence margins, and reader-level status (`reads`, `not_read_by_this_reader`, `not_checked`) |
+| `measure/probe.py` | `probe`: nested-CV headline AUROC and reader battery, max-layer permutation test (paired designs permute pairs and groups together; the paired difference's bootstrap interval is descriptive only), text & layer-0 controls, efficiency curve, and optional erasure/sensitivity checks with explicit `post_selection_layer_choice` flags |
+| `measure/score.py` | `score` and `score_records`: out-of-fold per-record predictions, confidence margins, and reader-level status (`reads` needs AUROC ≥ 0.65, a CI above 0.5 and a group permutation p < 0.05; `not_read_by_this_reader`, `not_checked`) |
 | `measure/erase.py` | `LEACE` (exact closed-form thin-SVD erasure, binary and multiclass), `MeanErase` (erases full `(C-1)` centered class-mean subspace), and `erase_report` |
 | `measure/sensitivity.py` | `sensitivity`: minimum detectable linear shift (Cohen's `d`) under group k-fold CV |
 | `measure/compare.py` | `compare`: representation drift (cosine, relative L2), cross-run probe transfer, direction cosine, and logits agreement (top-1, KL) |

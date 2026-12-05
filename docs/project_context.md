@@ -58,8 +58,9 @@ ask for it when an issue depends on its exact wording.
 Stage 4 lives in `umbra/`, in this repository (team decision of 16 November: one folder with its own package,
 tests and CI job; one light service, not Django; Penumbra itself does not move). It holds the context (the goal, the
 results Umbra rests on, the plan and the product design of 16 November, what to carry over from here:
-`umbra/README.md`, `umbra/PORTING.md`) and the package `umbra`, version 0.1 in progress: an offline audit of saved
-tensors. `umbra` does not import `penumbra`. Section 3 of the project explanation is copied in
+`umbra/README.md`, `umbra/PORTING.md`) and the package `umbra`, version 0.2 in progress (MVP plan v2.1 of 2 December:
+an open lab for the hidden states and KV cache of GGUF models; the v0.1 offline audit of saved tensors stays as legacy
+commands). `umbra` does not import `penumbra`. Section 3 of the project explanation is copied in
 `umbra/sources/project_explanation_umbra.md`.
 
 **People and hardware.** Two people: MarkLenis, who owns the repository, and DmytroYolkin. Development
@@ -113,7 +114,7 @@ STAGE 1  four-agent study
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
 STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website  ·  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs
-         umbra/: Umbra in this repository (plan and product design of 16 November); version 0.1, the offline audit:
+         umbra/: Umbra in this repository (plan and product design of 16 November, re-scoped by plan v2.1 of 2 December); version 0.1, the offline audit:
            package and readers ─▶ audit, scan, mask with the residual-leak report ─▶ umbra demo ─▶ site pages and demo
 ```
 
