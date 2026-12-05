@@ -301,10 +301,10 @@ def test_mcp_v2_protocol_and_all_14_tools(tmp_path: Path, capsys, monkeypatch):
         # Unexpected exception inside handle() returns -32603 and keeps serve() alive
         orig_handle = mcp.handle
 
-        def _boom(_ws, msg):
+        def _boom(_ws, msg, **kw):
             if isinstance(msg, dict) and msg.get("id") == 90:
                 raise RuntimeError("boom in handle")
-            return orig_handle(_ws, msg)
+            return orig_handle(_ws, msg, **kw)
 
         monkeypatch.setattr(mcp, "handle", _boom)
         r_err, r_ok = _rpc(

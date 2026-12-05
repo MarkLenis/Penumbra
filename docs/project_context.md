@@ -418,13 +418,19 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            package), AGENT_CONTEXT.md (for an agent working on Umbra), PLAN.md (digest of the plan of
                            16 November), PORTING.md (what to carry over from here), sources/ (the plan, the product
                            design and the reader-cost note in Russian, their scratch scripts, section 3 of the project
-                           explanation); pyproject.toml, src/umbra/ and tests/: v0.2 Track A offline core (store/
-                           run format v2 with .safetensors, SHA-256 verification, BF16 import, v1 compat; measure/
-                           stats, binary/multiclass readers, baselines, probe, score, exact LEACE + MeanErase,
-                           sensitivity, compare, direction + .cvec.gguf export, synthetic; view/ self-contained
-                           zero-JS HTML5/SVG renderer) alongside legacy v0.1 modules (messages, receiver, checks/
-                           audit and scan, masks/, report/, decode.py, relay.py, canary.py, seal.py, cli.py,
-                           service.py, mcp.py, server.py, bench/kv_line.py), its own CI job
+                           explanation); pyproject.toml, src/umbra/ and tests/: v0.2. store/ (run format v2 with
+                           .safetensors, SHA-256 verification, BF16 import, v1 compat, --where filters); measure/
+                           (stats, binary/multiclass readers, baselines, probe, score, exact LEACE + MeanErase,
+                           sensitivity, compare, direction + .cvec.gguf export, contrast, steer, synthetic); view/
+                           (self-contained zero-JS HTML5/SVG renderer, logit lens, KV summary); runtime/ (Backend
+                           protocol, llama_py.py on llama-cpp-python 0.3.37, mock.py, capture.py, doctor.py, kvcells.py,
+                           cvec.py, gpu.py, points.py); serve/ (http.py: umbra serve, HTTP + SSE + the built UI;
+                           workspace.py: runs, jobs, the FIFO GPU queue, one model; mcp.py: the 14-tool MCP server;
+                           client.py: how the CLI and umbra mcp find a running umbra serve and send it their model
+                           work); static/ (the built web UI, from umbra-website/src/umbra/lab/; not in git);
+                           spikes/ (the capture benchmark of #165); legacy v0.1 modules alongside (messages,
+                           receiver, checks/ audit and scan, masks/, report/, decode.py, relay.py, canary.py,
+                           seal.py, cli.py, service.py, mcp.py, server.py, bench/kv_line.py), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research: nine scenes, from the question to what the 32B study found so far, #141), Umbra
                            (the product) and one page per scene. Three areas with owners (#137,
@@ -438,7 +444,8 @@ umbra-website/             the explainer site (#101): React + TypeScript + Vite,
                            checks of a place, readers, reports; umbra serve, else the recorded runs in
                            public/data/umbra/: kv_line, certificates, kv_relay, latent_16). public/data/penumbra/
                            holds the JSON that analysis/site_data.py builds from the logs; public/data/umbra/ Umbra's
-                           recorded runs, for `umbra demo`
+                           recorded runs, which umbra-app.html shows when no umbra serve answers. src/umbra/lab/: the
+                           Umbra MVP's web UI and its guided tour (`umbra demo`), built into umbra/src/umbra/static/
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
 CLAUDE.md                  what Claude Code loads at the start of a session; points here
@@ -559,10 +566,12 @@ umbra import-penumbra-latent --log data/pilot_32b/games.jsonl --latents <latents
 umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line --method erase  # reports in <runs>/kv_line/reports/ (JSON and HTML)
 umbra decode <runs>/<run>; umbra relay <runs>/<run>  # latent runs: the recorded logit lens; the villagers' votes against L-noise and T on the same seeds
 umbra canary <runs>/<run> --text "..."; umbra seal <runs>/<run>; umbra verify <runs>/<run>  # the scanner's sensitivity; HMAC seal and its check
-umbra serve --runs <runs> [--model model.gguf] [--legacy]  # v2 HTTP+SSE API on 127.0.0.1:8765 (legacy site routes preserved; --legacy forces v1)
-umbra open [model.gguf]; umbra demo                # local server + browser UI / bundled synthetic demo workspace
+umbra serve --runs <runs> [--model model.gguf] [--legacy]  # v2 HTTP+SSE API on 127.0.0.1:8765 (legacy site routes preserved; --legacy forces v1); holds the one copy of the model
+umbra open [model.gguf]; umbra demo                # umbra serve + the web UI in the browser / the guided tour on the UI's demo pack (no model; says so when the UI is not built)
 umbra-website\umbra-app.cmd [<runs>]               # Windows: umbra serve and the dev server in two windows, then opens the app
-umbra mcp --runs <runs> [--model model.gguf] [--legacy]    # 14-tool v2 MCP server over stdio (--legacy forces v1 MCP)
+umbra mcp --runs <runs> [--model model.gguf] [--legacy]    # 14-tool v2 MCP server over stdio (--legacy forces v1 MCP); model tools go to a running umbra serve
+# While umbra serve or umbra open runs, doctor, capture, lens, kv, contrast, steer and umbra mcp send their model work to it
+# (state file ~/.umbra/serve.json or $UMBRA_HOME; UMBRA_SERVER=<url> or off; --no-server loads a second copy here)
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and

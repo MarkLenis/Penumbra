@@ -25,7 +25,7 @@ from ..measure.erase import erase_report
 from ..measure.probe import probe
 from ..measure.score import score
 from ..measure.sensitivity import sensitivity
-from ..measure.steer import steer
+from ..measure.steer import resolve_probe, steer
 from ..runtime import Backend, GpuWatch, capture, doctor, gpu_info, open_backend
 from ..runtime.capture import VALID_POINTS
 from ..store import Run, import_arrays
@@ -35,7 +35,9 @@ from ..view import kv_summary, logit_lens, render
 NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 _PRIVATE_V1_KEYS = frozenset({"kv_dir", "latents"})
 MAX_INSPECT_TOKENS = 512
-DEFAULT_MAX_SESSION_BYTES = 64 * 1024 * 1024
+DEFAULT_MAX_SESSION_BYTES = 512 * 1024 * 1024
+STAGING_DIRNAME = ".umbra-staging"
+MAX_PROMPT_CHARS = 32_000
 DEFAULT_MAX_JOBS = 100
 
 
@@ -62,6 +64,15 @@ def _canonical_model_key(path: str | Path | None) -> str:
     if p_str == "mock" or p_str.startswith("mock://"):
         return p_str
     return str(Path(p_str).resolve())
+
+
+def _check_prompt_len(prompt: Any) -> None:
+    if prompt is not None and len(str(prompt)) > MAX_PROMPT_CHARS:
+        raise BadRequest(f"prompt is longer than {MAX_PROMPT_CHARS} characters")
+
+
+class JobCancelled(RuntimeError):
+    """Raised inside a job's progress callback once the workspace is closing."""
 
 
 def validate_name(value: Any, kind: str = "name") -> str:
@@ -282,6 +293,7 @@ class WorkspaceV2:
         max_session_bytes: int = DEFAULT_MAX_SESSION_BYTES,
         max_jobs: int = DEFAULT_MAX_JOBS,
         cache_dir: str | Path | None = None,
+        seed_demo_run: bool = False,
     ) -> None:
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
@@ -310,7 +322,7 @@ class WorkspaceV2:
 
         self._vram_budget_mib = _detect_vram_budget_mib()
 
-        if self.demo:
+        if self.demo and seed_demo_run:
             self._ensure_demo_run()
 
     def _ensure_demo_run(self) -> None:
@@ -351,8 +363,9 @@ class WorkspaceV2:
 
     def close(self) -> None:
         self._closed.set()
-        self._gpu_queue.put(None)
-        # Drain any queued GPU jobs that have not started yet so SSE subscribers unblock cleanly
+        # Drain any queued GPU jobs that have not started yet so SSE subscribers unblock cleanly,
+        # then wake the worker (the stop sentinel goes in after the drain, or the drain would eat it).
+        # A running job stops at its next progress call (JobCancelled); one that reports none finishes.
         while True:
             try:
                 item = self._gpu_queue.get_nowait()
@@ -364,6 +377,7 @@ class WorkspaceV2:
                     cancel_fn("workspace closed")
             finally:
                 self._gpu_queue.task_done()
+        self._gpu_queue.put(None)
 
         if threading.current_thread() is not self._gpu_worker and self._gpu_worker.is_alive():
             self._gpu_worker.join(timeout=2.0)
@@ -448,7 +462,6 @@ class WorkspaceV2:
 
         canon_path = _canonical_model_key(p_str)
         prev_backend = self._backend
-        prev_meta = self._model_meta
         prev_opts = self._model_load_opts
 
         # Only unload the old backend before loading when both old and new hold GPU VRAM.
@@ -880,6 +893,7 @@ class WorkspaceV2:
         doc["passed"] = sum(1 for c in checks_out if c.get("ok"))
         doc["total"] = len(checks_out)
         doc["noise_floor"] = nf_val
+        doc["noise_floor_unit"] = raw_nf.get("unit") if isinstance(raw_nf, Mapping) else None
         doc["noise_floor_detail"] = nf_detail
         doc["gpu_warning"] = None
         doc["checks"] = checks_out
@@ -909,6 +923,9 @@ class WorkspaceV2:
         n_gpu_layers: int = -1,
         flash_attn: bool = False,
         on_progress: Callable[[int, int], None] | None = None,
+        overwrite: bool = False,
+        allow_untested: bool = False,
+        budget_gib: float | None = None,
     ) -> dict[str, Any]:
         if self.demo:
             raise BadRequest("capture is disabled in demo mode")
@@ -966,6 +983,9 @@ class WorkspaceV2:
                 dtype=dtype,
                 resume=bool(resume),
                 on_progress=on_progress,
+                overwrite=bool(overwrite),
+                allow_untested=bool(allow_untested),
+                **({"budget_gib": float(budget_gib)} if budget_gib is not None else {}),
                 **load_kwargs,
             )
         return self.run_summary(rname)
@@ -975,19 +995,19 @@ class WorkspaceV2:
             if not overwrite:
                 raise Conflict(f"run '{label}' already exists; pass overwrite=True to replace it")
 
-    def _clean_stale_run_dir(self, dest: Path) -> None:
-        if not dest.exists():
-            return
-        reports_dir = dest / "reports"
-        if reports_dir.exists():
-            shutil.rmtree(reports_dir)
-        tensors_dir = dest / "tensors"
-        if tensors_dir.exists():
-            shutil.rmtree(tensors_dir)
-        for fname in ("run.json", "records.jsonl", "tokens.jsonl", "messages.jsonl", "arrays.npz", "seal.json"):
-            fp = dest / fname
-            if fp.is_file():
-                fp.unlink()
+    def _staging_dir(self) -> Path:
+        """A fresh folder under ``<root>/.umbra-staging/`` (not listed as a run) to build an import in."""
+        d = self.root / STAGING_DIRNAME / uuid.uuid4().hex[:12]
+        d.mkdir(parents=True, exist_ok=False)
+        return d
+
+    def _swap_in(self, built: Path, dest: Path) -> None:
+        """Replace ``dest`` wholly with the finished import ``built``: no file of the old run survives."""
+        if dest.exists():
+            trash = self.root / STAGING_DIRNAME / f"old-{uuid.uuid4().hex[:12]}"
+            dest.rename(trash)
+            shutil.rmtree(trash, ignore_errors=True)
+        built.rename(dest)
 
     def check_import_target(self, out_name: str, *, overwrite: bool = False) -> None:
         rname = validate_name(out_name, "run id")
@@ -1055,9 +1075,13 @@ class WorkspaceV2:
             run_name=rname,
             dtype=_opt(dtype),
         )
-        if overwrite and dest.exists():
-            self._clean_stale_run_dir(dest)
-        run_obj.save(dest)
+        stage = self._staging_dir()
+        try:
+            run_obj.save(stage / rname)
+            self._prepare_overwrite_dir(dest, overwrite=bool(overwrite), label=rname)
+            self._swap_in(stage / rname, dest)
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
         return self.run_summary(rname)
 
     def run_legacy_check(self, check: str, run: str, args: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -1122,17 +1146,21 @@ class WorkspaceV2:
             raise BadRequest(f"no folder of latents at {lat_path}")
 
         only = str(batch).strip() if batch else None
-        targets = self.check_legacy_import_targets(log_path, batch=only, overwrite=bool(overwrite))
-        if overwrite:
-            for rid in targets:
-                dest = self.root / rid
-                if dest.exists():
-                    self._clean_stale_run_dir(dest)
-
-        done = penumbra_latent.import_all(log_path, lat_path, self.root, only=only)
-        if not done:
-            raise BadRequest("no L-16, H or L-noise batch of this log has vectors under that folder")
-        runs_out = [{"run": p.name, "batch_id": b, "messages": n} for b, p, n in done]
+        self.check_legacy_import_targets(log_path, batch=only, overwrite=bool(overwrite))
+        # Build every run in a staging folder first: an existing run is replaced only once its new
+        # version has been written, and nothing is deleted when the import produces nothing.
+        stage = self._staging_dir()
+        try:
+            done = penumbra_latent.import_all(log_path, lat_path, stage, only=only)
+            if not done:
+                raise BadRequest("no L-16, H or L-noise batch of this log has vectors under that folder")
+            for _b, built, _n in done:
+                dest = self.root / built.name
+                self._prepare_overwrite_dir(dest, overwrite=bool(overwrite), label=built.name)
+                self._swap_in(Path(built), dest)
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
+        runs_out = [{"run": Path(p).name, "batch_id": b, "messages": n} for b, p, n in done]
         return {"runs": runs_out}
 
     def run_score(
@@ -1487,7 +1515,14 @@ class WorkspaceV2:
         seed: int = 0,
         model: str | Path | None = None,
         save_run: str | None = None,
+        probe: str | Path | None = None,
+        probe_label: str | None = None,
+        probe_point: str | None = None,
+        probe_layer: int | None = None,
+        probe_read_layer: int | None = None,
     ) -> dict[str, Any]:
+        """Steer with a control vector; ``probe`` (a run id or folder, a ``.npy`` or a ``.cvec.gguf``)
+        adds the probe's score before and after, as ``umbra steer --probe`` does."""
         if self.demo:
             raise BadRequest("steer is disabled in demo mode")
         raw_cvec = str(cvec_path or "").strip()
@@ -1504,8 +1539,29 @@ class WorkspaceV2:
             raise BadRequest("prompt or prompts is required")
         strength_list = [float(s) for s in strengths] if strengths else [0.0, 1.0, 2.0, 4.0]
 
+        probe_src: Path | None = None
+        if probe is not None and str(probe).strip():
+            raw_probe = str(probe).strip()
+            cand = Path(raw_probe)
+            if not cand.exists() and NAME.match(raw_probe) and (self.root / raw_probe).is_dir():
+                cand = self.root / raw_probe
+            if not cand.exists():
+                raise BadRequest(f"probe not found: {raw_probe!r} (a run id, a run folder, a .npy or a .cvec.gguf)")
+            probe_src = cand
+
         with self._gpu_lock:
             be = self._get_or_load_backend_unlocked(model)
+            reader = None
+            eff_probe_layer = probe_layer
+            if probe_src is not None:
+                reader, eff_probe_layer = resolve_probe(
+                    str(probe_src),
+                    probe_label=probe_label,
+                    probe_point=probe_point,
+                    probe_layer=probe_layer,
+                    n_layer=be.info.n_layer,
+                    n_embd=be.info.n_embd,
+                )
             doc = steer(
                 be,
                 cpath,
@@ -1516,8 +1572,13 @@ class WorkspaceV2:
                 temperature=float(temperature),
                 layer_start=layer_start,
                 layer_end=layer_end,
+                probe_reader=reader,
+                probe_layer=eff_probe_layer,
+                probe_read_layer=probe_read_layer,
                 seed=int(seed),
             )
+        if probe_src is not None:
+            doc["probe_source"] = str(probe_src)
 
         base0 = (doc.get("baseline") or [{}])[0]
         doc["steer_prompt"] = prompt_list[0]
@@ -1551,6 +1612,7 @@ class WorkspaceV2:
     ) -> dict[str, Any]:
         if self.demo:
             raise BadRequest("lens is disabled in demo mode")
+        _check_prompt_len(prompt)
 
         if session_id is not None and str(session_id).strip():
             sess = self._get_session(str(session_id).strip())
@@ -1674,6 +1736,7 @@ class WorkspaceV2:
             eff_prompt = str(sess.get("full_prompt") or sess.get("prompt") or "")
         if not eff_prompt:
             raise BadRequest("prompt is required")
+        _check_prompt_len(eff_prompt)
         with self._gpu_lock:
             be = self._get_or_load_backend_unlocked(model)
             doc = kv_summary(be, eff_prompt)
@@ -1704,6 +1767,7 @@ class WorkspaceV2:
         if not p_txt and not sys_txt:
             raise BadRequest("prompt is required")
         full_prompt = f"{sys_txt}\n\n{p_txt}" if sys_txt.strip() else p_txt
+        _check_prompt_len(full_prompt)
         sid = uuid.uuid4().hex[:12]
 
         def _safe_emit(evt: str, payload: dict[str, Any]) -> None:
@@ -1845,9 +1909,27 @@ class WorkspaceV2:
         args: Mapping[str, Any] | None = None,
         report: str | None = None,
         gpu: bool = False,
+        dedup: bool = False,
     ) -> dict[str, Any]:
+        """Start ``fn(progress)`` in the background; GPU jobs wait in the FIFO queue with status ``queued``.
+
+        ``progress`` raises :class:`JobCancelled` once the workspace is closing, so a job that reports
+        progress (capture reports one per prompt) stops at its next step instead of holding ``close()``.
+        """
         if self._closed.is_set():
             raise BadRequest("workspace is closed")
+        if dedup:
+            # The same check on the same run (and the same report name) returns the job already
+            # waiting or running, so two clicks never write one report twice in parallel.
+            with self._jobs_lock:
+                for other in self.jobs.values():
+                    if (
+                        other["kind"] == kind
+                        and other["run"] == run
+                        and other["report"] == report
+                        and other["status"] in ("queued", "running")
+                    ):
+                        return self._job_snapshot(other)
         jid = uuid.uuid4().hex[:12]
         job: dict[str, Any] = {
             "id": jid,
@@ -1856,7 +1938,7 @@ class WorkspaceV2:
             "run": run,
             "report": report,
             "args": dict(args or {}),
-            "status": "running",
+            "status": "queued" if gpu else "running",
             "progress": None,
             "started": time.time(),
             "started_at": utc_now_iso(),
@@ -1869,6 +1951,8 @@ class WorkspaceV2:
             self._job_subs[jid] = []
 
         def _progress(info: dict[str, Any]) -> None:
+            if self._closed.is_set():
+                raise JobCancelled("workspace closed")
             with self._jobs_lock:
                 job["progress"] = json_safe(info)
                 snap = self._job_snapshot(job)
@@ -1892,6 +1976,12 @@ class WorkspaceV2:
                 _cancel("workspace closed")
                 return
             t0 = time.perf_counter()
+            with self._jobs_lock:
+                job["status"] = "running"
+                job["started"] = time.time()
+                job["started_at"] = utc_now_iso()
+                snap0 = self._job_snapshot(job)
+            self._broadcast_job(jid, "status", snap0)
             try:
                 res = fn(_progress)
                 with self._jobs_lock:

@@ -108,7 +108,7 @@ the v0.1 float32 ones by up to ±0.08; the regression of the 19 KV-line numbers 
 | `runtime/` | Path A `llama-cpp-python==0.3.37` runtime (`backend.py`, `llama_py.py`, `points.py`, `kvcells.py`, `cvec.py`, `doctor.py`, `capture.py`, `gpu.py`, `mock.py`, `tiny_gguf.py`): `cb_eval` + `layer_inp` capture, 6-check `doctor` with `max\|Δlogits\|/std(logits)` noise floor, `GpuWatch` VRAM/spill guard, and tiny Qwen3/Llama3 GGUF builders |
 | `measure/contrast.py`, `steer.py` | Same-token dual-context `contrast` with KV transplant + noise/zero controls, and `steer` control-vector sweep with neutral-prompt KL & pinned-probe side effects |
 | `view/lens.py`, `kv.py`, `html.py` | Lazy disk-cached `float16` logit lens with same-norm random noise control, KV-cache norms & attention sinks, and self-contained zero-JS HTML5/SVG renderer for all v0.2 reports |
-| `serve/` | v2 HTTP+SSE server (`http.py`), FIFO GPU-queued `WorkspaceV2` (`workspace.py`) with `float16` byte-bounded session cache and CSRF/Host protection, legacy `umbra-website/` route compatibility, and 14-tool stdio MCP server (`mcp.py`) |
+| `serve/` | v2 HTTP+SSE server (`http.py`), FIFO GPU-queued `WorkspaceV2` (`workspace.py`) with `float16` byte-bounded session cache and CSRF/Host protection, legacy `umbra-website/` route compatibility, 14-tool stdio MCP server (`mcp.py`), and `client.py`, which lets the CLI and `umbra mcp` send their model work to a running `umbra serve` |
 | `message.py` | Legacy v0.1 `Message` and `MessageSet` (`messages.jsonl`, `arrays.npz`, `run.json`, `<table>.jsonl`) |
 | `readers/` | Backward-compatible re-export of `measure.readers` |
 | `receiver.py` | The receiver as a reader: its AUROC and paired difference between two conditions of the same message |
@@ -155,11 +155,28 @@ umbra canary runs/<run> --text "turquoise-7"       # the weakest planted directi
 umbra seal runs/<run>; umbra verify runs/<run>     # HMAC seal of every message, then the check against it
 umbra serve --runs runs                            # http://127.0.0.1:8765/api/health; the site's audit page and app talk to it
 umbra mcp --runs runs                              # MCP over stdio; Claude Code: claude mcp add umbra -- umbra mcp --runs <runs>
+umbra open models/Qwen3-4B-Q4_K_M.gguf             # umbra serve with the model loaded, and the web UI in the browser
+umbra demo                                         # the guided tour on the UI's bundled demo pack (no model, no GPU)
 ```
 
+**One model in memory.** While `umbra serve` (or `umbra open`) runs, `doctor`, `capture`, `lens`, `kv`,
+`contrast`, `steer` and `umbra mcp` do not load the model themselves: they find the server through
+`~/.umbra/serve.json` (or `$UMBRA_HOME/serve.json`), have it load the model they name if it holds another one,
+and send it the work. `capture --out` must then be inside the server's runs folder. `--no-server` (or
+`UMBRA_SERVER=off`) loads the model in the command's own process, a second copy; `UMBRA_SERVER=<url>` names
+the server. A `mock` model always runs in the command's own process.
+
 The service's API: `GET /api/health`, `GET /api/runs`, `GET /api/runs/<run>/reports[/<name>]`,
-`POST /api/runs/<run>/<audit|scan|mask>` (body: the check's arguments; answers 202 with a job),
-`GET /api/jobs/<id>`, `GET /reports/<run>/<name>.html`. It has no login: keep it on 127.0.0.1.
+`POST /api/runs/<run>/<check>` (answers 202 with a job; `"sync": true` answers with the result),
+`GET /api/jobs/<id>` and `/api/jobs/<id>/stream` (SSE; a GPU job is `queued`, then `running`),
+`POST /api/model/load|unload|doctor`, `/api/runs/import|capture`, `/api/compare`, `/api/contrast`, `/api/steer`,
+`/api/inspect/stream` (SSE), `/api/inspect/lens` (POST only), `/api/inspect/kv`, and `GET /reports/<run>/<name>.html`.
+POST bodies must be `application/json`; requests whose `Host` or `Origin` is not local are refused. It has no
+login: keep it on 127.0.0.1. `--host <address>` puts that address on the allowlist and prints a warning;
+`--host 0.0.0.0` is refused. Overwriting a run (`"overwrite": true`) replaces the whole folder, and only once
+the new run is written. The Inspector's token cache takes `--session-cache-mib` (default 512).
+`umbra demo` and `umbra open` serve the UI built from `umbra-website/src/umbra/lab/` into `src/umbra/static/`;
+when it is not built they say so and serve a page that lists the API.
 
 Reports are JSON (the source) and one HTML page each; they hold message IDs, scores and summaries, never tensors.
 

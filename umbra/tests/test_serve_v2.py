@@ -64,7 +64,7 @@ def _wait_job(base_url: str, job: dict) -> dict:
     jid = job["id"]
     for _ in range(300):
         _, _, cur = _get_json(f"{base_url}/api/jobs/{jid}")
-        if cur["status"] != "running":
+        if cur["status"] not in ("queued", "running"):
             return cur
         time.sleep(0.02)
     raise AssertionError(f"job {jid} did not finish in time")
@@ -251,7 +251,7 @@ def test_http_all_routes_sse_and_static(tmp_path: Path):
 
         # Doctor via async job + SSE job stream
         st, _, doc_job = _post_json(f"{base}/api/model/doctor", {"seed": 0})
-        assert st == 202 and doc_job["status"] in ("running", "done")
+        assert st == 202 and doc_job["status"] in ("queued", "running", "done")
         _, sse_headers, sse_bytes = _req(f"{base}/api/jobs/{doc_job['id']}/stream")
         assert sse_headers["Content-Type"].startswith("text/event-stream")
         job_events = _parse_sse(sse_bytes)
@@ -410,14 +410,23 @@ def test_http_all_routes_sse_and_static(tmp_path: Path):
         assert any(d.get("is_generated") is False for en, d in sse_events if en == "token")
         assert any(d.get("is_generated") is True for en, d in sse_events if en == "token")
 
-        # Lazy lens from RAM cache via POST and GET
+        # Lazy lens from RAM cache via POST; GET is refused (an image tag on any page could fire it)
         _, _, lens_cached = _post_json(
             f"{base}/api/inspect/lens",
             {"session_id": session_id, "token_index": 0, "top_k": 3},
         )
         assert lens_cached["session_id"] == session_id and len(lens_cached["layers"]) == 4
-        _, _, lens_get = _get_json(f"{base}/api/inspect/lens?session_id={session_id}&token_index=-1&top_k=3")
-        assert lens_get["is_generated"] is True and len(lens_get["k_norm_by_layer"]) == 4
+        _, _, lens_last = _post_json(
+            f"{base}/api/inspect/lens",
+            {"session_id": session_id, "token_index": -1, "top_k": 3},
+        )
+        assert lens_last["is_generated"] is True and len(lens_last["k_norm_by_layer"]) == 4
+        with pytest.raises(urllib.error.HTTPError) as exc_get:
+            _req(f"{base}/api/inspect/lens?session_id={session_id}&token_index=-1&top_k=3")
+        assert exc_get.value.code == 405
+        with pytest.raises(urllib.error.HTTPError) as exc_long:
+            _post_json(f"{base}/api/inspect/lens", {"prompt": "x" * 40_000})
+        assert exc_long.value.code == 400 and "longer than" in json.loads(exc_long.value.read())["error"]
 
         # Direct prompt lens + KV
         _, _, lens_direct = _post_json(
@@ -874,7 +883,7 @@ def test_workspace_float16_byte_cache_canonical_model_bounded_jobs_fifo_and_fall
             for _ in range(200):
                 try:
                     cur = ws.job(jid)
-                    if cur["status"] != "running":
+                    if cur["status"] not in ("queued", "running"):
                         break
                 except NotFound:
                     break
@@ -884,17 +893,25 @@ def test_workspace_float16_byte_cache_canonical_model_bounded_jobs_fifo_and_fall
     finally:
         ws.close()
 
-    # Fallback HTML on / when static/index.html is missing + empty --demo auto-seeds demo_synthetic
+    # serve --demo on a folder of the user's writes nothing into it
+    user_dir = tmp_path / "user_runs"
+    user_dir.mkdir()
+    srv0 = make_server(str(user_dir), port=0, demo=True)
+    srv0.workspace.close()
+    srv0.server_close()
+    assert list(user_dir.iterdir()) == []
+
+    # Fallback HTML on / when static/index.html is missing; umbra demo seeds demo_synthetic in its temp folder
     empty_demo_dir = tmp_path / "empty_demo"
     missing_static = tmp_path / "no_static"
-    srv = make_server(str(empty_demo_dir), port=0, demo=True, static_dir=missing_static)
+    srv = make_server(str(empty_demo_dir), port=0, demo=True, static_dir=missing_static, seed_demo_run=True)
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     base = f"http://127.0.0.1:{srv.server_address[1]}"
     try:
         st, hdr, raw = _req(f"{base}/")
         assert st == 200 and hdr["Content-Type"].startswith("text/html")
-        assert b"umbra/web" in raw and b"/api/health" in raw
+        assert b"umbra-website/src/umbra/lab" in raw and b"not built" in raw and b"/api/health" in raw
 
         _, _, demo_runs = _get_json(f"{base}/api/runs")
         assert len(demo_runs["runs"]) == 1

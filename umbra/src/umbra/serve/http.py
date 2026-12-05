@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import ipaddress
 import json
 import mimetypes
 import re
@@ -48,8 +49,10 @@ def _fallback_index_html(ws: WorkspaceV2) -> str:
 <body>
   <h1>Umbra Local Server <span class="tag">{mode}</span></h1>
   <p>Workspace: <code>{runs_dir}</code></p>
-  <p>The bundled web UI in <code>umbra/src/umbra/static/</code> is not built yet. Build <code>umbra/web/</code> or point the frontend dev server here:</p>
-  <pre>cd umbra/web &amp;&amp; npm install &amp;&amp; npm run build</pre>
+  <p><strong>The web UI is not built</strong>, so this page is a placeholder: there is no interface and no tour here,
+  only the HTTP API below. The UI's sources are in <code>umbra-website/src/umbra/lab/</code>; building them writes
+  <code>umbra/src/umbra/static/</code>, which this server serves:</p>
+  <pre>cd umbra-website &amp;&amp; npm install &amp;&amp; npm run build:lab</pre>
   <h2>Available HTTP &amp; SSE Endpoints</h2>
   <ul>
     <li><code>GET /api/health</code> — server status, mode, workspace run count, model state</li>
@@ -61,7 +64,7 @@ def _fallback_index_html(ws: WorkspaceV2) -> str:
     <li><code>POST /api/runs/import</code>, <code>POST /api/runs/capture</code>, <code>POST /api/import</code></li>
     <li><code>POST /api/runs/&lt;id&gt;/probe|score|erase|sensitivity|direction</code> (and v1 <code>audit|scan|mask|decode|relay|canary|seal|verify</code>)</li>
     <li><code>POST /api/compare</code>, <code>POST /api/contrast</code>, <code>POST /api/steer</code></li>
-    <li><code>POST /api/inspect/stream</code> (SSE), <code>GET/POST /api/inspect/lens</code>, <code>POST /api/inspect/kv</code></li>
+    <li><code>POST /api/inspect/stream</code> (SSE), <code>POST /api/inspect/lens</code>, <code>POST /api/inspect/kv</code></li>
     <li><code>GET /api/jobs</code>, <code>GET /api/jobs/&lt;id&gt;</code>, <code>GET /api/jobs/&lt;id&gt;/stream</code> (SSE)</li>
   </ul>
 </body>
@@ -101,9 +104,100 @@ def _is_truthy(val: Any) -> bool:
     return False
 
 
-def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
-    """Build a ``BaseHTTPRequestHandler`` subclass bound to ``ws`` and optional SPA ``static_dir``."""
+def _arg(args: dict[str, Any], key: str, default: Any, cast: Callable[[Any], Any], kind: str) -> Any:
+    """``args[key]`` cast to ``kind``; a missing key or JSON null gives ``default``; a bad value is a 400."""
+    val = args.get(key)
+    if val is None:
+        return default
+    if isinstance(val, bool) and kind != "a boolean":
+        raise BadRequest(f"{key} must be {kind}")
+    try:
+        return cast(val)
+    except (TypeError, ValueError) as exc:
+        raise BadRequest(f"{key} must be {kind}") from exc
+
+
+_INT_KEYS = (
+    "n_gpu_layers", "n_ctx", "n_threads", "seed", "folds", "boot", "perms", "k", "reps",
+    "max_tokens", "layer_start", "layer_end", "token_index", "top_k", "probe_layer", "probe_read_layer",
+)
+_FLOAT_KEYS = ("threshold", "noise_floor", "temperature", "budget_gib")
+
+
+def _int(args: dict[str, Any], key: str, default: Any) -> Any:
+    return _arg(args, key, default, int, "an integer")
+
+
+def _float(args: dict[str, Any], key: str, default: Any) -> Any:
+    return _arg(args, key, default, float, "a number")
+
+
+def _bool(args: dict[str, Any], key: str, default: Any) -> Any:
+    val = args.get(key)
+    if val is None:
+        return default
+    if isinstance(val, (bool, int, float, str)):
+        return _is_truthy(val)
+    raise BadRequest(f"{key} must be a boolean")
+
+
+def is_loopback_host(host: str) -> bool:
+    h = str(host or "").strip().strip("[]").lower()
+    if h == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(h).is_loopback
+    except ValueError:
+        return False
+
+
+def check_bind_host(host: str) -> str | None:
+    """None for a loopback host; else the warning to print. A wildcard address is refused (ValueError)."""
+    if is_loopback_host(host):
+        return None
+    h = str(host or "").strip().strip("[]")
+    try:
+        wildcard = ipaddress.ip_address(h).is_unspecified
+    except ValueError:
+        wildcard = False
+    if wildcard:
+        raise ValueError(
+            f"--host {host} listens on every interface, and requests to it cannot be checked "
+            "against a Host allowlist; bind to one address (e.g. your LAN IP) instead"
+        )
+    return (
+        f"warning: umbra serve on {host} is reachable from the network. Anyone who can reach it can load "
+        "a model, read files this process can read through import, and write runs. There is no login."
+    )
+
+
+def _host_patterns(extra_hosts: tuple[str, ...]) -> tuple[re.Pattern[str], re.Pattern[str]]:
+    if not extra_hosts:
+        return LOCAL_HOST, LOCAL_ORIGIN
+    names = ["localhost", r"127\.0\.0\.1", r"\[::1\]"]
+    for h in extra_hosts:
+        h = h.strip().strip("[]")
+        names.append(re.escape(f"[{h}]" if ":" in h else h))
+    alt = "|".join(names)
+    return (
+        re.compile(rf"^({alt})(:\d+)?$", re.IGNORECASE),
+        re.compile(rf"^https?://({alt})(:\d+)?$", re.IGNORECASE),
+    )
+
+
+def make_handler(
+    ws: WorkspaceV2,
+    *,
+    static_dir: str | Path | None = None,
+    extra_hosts: tuple[str, ...] = (),
+):
+    """Build a ``BaseHTTPRequestHandler`` subclass bound to ``ws`` and optional SPA ``static_dir``.
+
+    ``extra_hosts`` adds names to the Host and Origin allowlists (the address a non-loopback server
+    is bound to); by default only localhost, 127.0.0.1 and [::1] are accepted.
+    """
     static_root = Path(static_dir).resolve() if static_dir is not None else DEFAULT_STATIC_DIR.resolve()
+    host_re, origin_re = _host_patterns(tuple(extra_hosts))
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "umbra"
@@ -114,7 +208,7 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
 
         def _cors(self) -> None:
             origin = self.headers.get("Origin", "")
-            if LOCAL_ORIGIN.match(origin):
+            if origin_re.match(origin):
                 self.send_header("Access-Control-Allow-Origin", origin)
                 self.send_header("Vary", "Origin")
                 self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -184,12 +278,12 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
 
         def _check_security(self, method: str) -> bool:
             host_hdr = (self.headers.get("Host") or "").strip()
-            if not host_hdr or not LOCAL_HOST.match(host_hdr):
+            if not host_hdr or not host_re.match(host_hdr):
                 self._send_json(403, {"error": f"forbidden host: {host_hdr!r}"})
                 return False
             if method in MUTATING_METHODS and "Origin" in self.headers:
                 origin = (self.headers.get("Origin") or "").strip()
-                if not origin or not LOCAL_ORIGIN.match(origin):
+                if not origin or not origin_re.match(origin):
                     self._send_json(403, {"error": f"forbidden origin: {origin!r}"})
                     return False
             if method in ("POST", "PUT", "PATCH"):
@@ -250,13 +344,14 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
             run: str | None = None,
             report: str | None = None,
             gpu: bool = False,
+            dedup: bool = False,
         ) -> None:
             want_sync = _is_truthy(args.get("sync")) or _is_truthy((query.get("sync") or [""])[0])
             if want_sync:
                 res = fn(lambda _p: None)
                 self._send_json(200, res)
                 return
-            job = ws.start_job(kind, fn, run=run, args=args, report=report, gpu=gpu)
+            job = ws.start_job(kind, fn, run=run, args=args, report=report, gpu=gpu, dedup=dedup)
             self._send_json(202, job)
 
         def _handle_get(self, path: str, parts: list[str], query: dict[str, list[str]]) -> None:
@@ -277,16 +372,8 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
             if parts == ["api", "reports"]:
                 return self._send_json(200, {"reports": ws.list_all_reports()})
             if parts == ["api", "inspect", "lens"]:
-                sid = (query.get("session_id") or [None])[0]
-                prompt = (query.get("prompt") or [None])[0]
-                raw_idx = (query.get("token_index") or ["-1"])[0]
-                raw_topk = (query.get("top_k") or ["5"])[0]
-                try:
-                    tidx = int(raw_idx)
-                    topk = int(raw_topk)
-                except ValueError as exc:
-                    raise BadRequest("token_index and top_k must be integers") from exc
-                return self._send_json(200, ws.run_lens(session_id=sid, prompt=prompt, token_index=tidx, top_k=topk))
+                # POST only: a GET could be fired from any page (an image tag) and run the model.
+                return self._send_json(405, {"error": "lens is POST-only: POST /api/inspect/lens with a JSON body"})
             if parts == ["api", "jobs"]:
                 return self._send_json(200, {"jobs": ws.list_jobs()})
             if len(parts) == 3 and parts[:2] == ["api", "jobs"]:
@@ -308,15 +395,20 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
 
         def _handle_post(self, path: str, parts: list[str], query: dict[str, list[str]]) -> None:
             args = self._read_json_body()
+            # Check the numeric fields before any job starts, so a bad value is a 400, not a failed job.
+            for key in _INT_KEYS:
+                _int(args, key, None)
+            for key in _FLOAT_KEYS:
+                _float(args, key, None)
 
             if parts in (["api", "model", "load"], ["api", "model"]):
                 mpath = args.get("path") if args.get("path") is not None else args.get("model")
                 spec = ws.load_model(
                     mpath or "",
-                    n_gpu_layers=int(args.get("n_gpu_layers", -1)),
-                    n_ctx=int(args.get("n_ctx", 4096)),
-                    flash_attn=bool(args.get("flash_attn", False)),
-                    n_threads=int(args["n_threads"]) if args.get("n_threads") is not None else None,
+                    n_gpu_layers=_int(args, "n_gpu_layers", -1),
+                    n_ctx=_int(args, "n_ctx", 4096),
+                    flash_attn=_bool(args, "flash_attn", False),
+                    n_threads=_int(args, "n_threads", None),
                 )
                 return self._send_json(200, {"model": spec})
 
@@ -335,10 +427,10 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                     query,
                     lambda _p: ws.run_doctor(
                         model=model_arg,
-                        seed=int(args.get("seed", 0)),
-                        n_ctx=int(args.get("n_ctx", 2048)),
-                        n_gpu_layers=int(args.get("n_gpu_layers", -1)),
-                        flash_attn=bool(args.get("flash_attn", False)),
+                        seed=_int(args, "seed", 0),
+                        n_ctx=_int(args, "n_ctx", 2048),
+                        n_gpu_layers=_int(args, "n_gpu_layers", -1),
+                        flash_attn=_bool(args, "flash_attn", False),
                     ),
                     gpu=True,
                 )
@@ -428,11 +520,14 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         context_col=args.get("context_col"),
                         capture_method=str(args.get("capture_method") or "cb_eval"),
                         dtype=str(args.get("dtype") or "float16"),
-                        save_tokens=bool(args.get("save_tokens", True)),
-                        resume=bool(args.get("resume", True)),
-                        n_ctx=int(args.get("n_ctx", 4096)),
-                        n_gpu_layers=int(args.get("n_gpu_layers", -1)),
-                        flash_attn=bool(args.get("flash_attn", False)),
+                        save_tokens=_bool(args, "save_tokens", True),
+                        resume=_bool(args, "resume", True),
+                        n_ctx=_int(args, "n_ctx", 4096),
+                        n_gpu_layers=_int(args, "n_gpu_layers", -1),
+                        flash_attn=_bool(args, "flash_attn", False),
+                        overwrite=_bool(args, "overwrite", False),
+                        allow_untested=_bool(args, "allow_untested", False),
+                        budget_gib=_float(args, "budget_gib", None),
                         on_progress=lambda done, total: prog({"done": done, "total": total}),
                     ),
                     run=out_name,
@@ -458,10 +553,10 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                             point=args.get("point"),
                             preset=str(args.get("preset") or "standard"),
                             erase_method=str(args.get("erase_method") or "leace"),
-                            folds=int(args["folds"]) if args.get("folds") is not None else None,
-                            boot=int(args["boot"]) if args.get("boot") is not None else None,
-                            perms=int(args["perms"]) if args.get("perms") is not None else None,
-                            seed=int(args.get("seed", 0)),
+                            folds=_int(args, "folds", None),
+                            boot=_int(args, "boot", None),
+                            perms=_int(args, "perms", None),
+                            seed=_int(args, "seed", 0),
                         ),
                         run=run_id,
                     )
@@ -478,10 +573,10 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                             label,
                             point=args.get("point"),
                             reader=str(args.get("reader") or "diff_means"),
-                            folds=int(args.get("folds", 8)),
-                            boot=int(args.get("boot", 500)),
-                            seed=int(args.get("seed", 0)),
-                            threshold=float(args.get("threshold", 0.0)),
+                            folds=_int(args, "folds", 8),
+                            boot=_int(args, "boot", 500),
+                            seed=_int(args, "seed", 0),
+                            threshold=_float(args, "threshold", 0.0),
                         ),
                         run=run_id,
                     )
@@ -497,12 +592,12 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                             run_id,
                             label,
                             method=str(args.get("method") or "leace"),
-                            k=int(args.get("k", 1)),
+                            k=_int(args, "k", 1),
                             point=args.get("point"),
-                            reps=int(args.get("reps", 6)),
-                            folds=int(args.get("folds", 8)),
-                            boot=int(args.get("boot", 500)),
-                            seed=int(args.get("seed", 0)),
+                            reps=_int(args, "reps", 6),
+                            folds=_int(args, "folds", 8),
+                            boot=_int(args, "boot", 500),
+                            seed=_int(args, "seed", 0),
                         ),
                         run=run_id,
                     )
@@ -515,9 +610,9 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                             run_id,
                             point=args.get("point"),
                             seed_text=str(args.get("seed_text") or args.get("text") or "umbra-sensitivity"),
-                            folds=int(args.get("folds", 8)),
-                            boot=int(args.get("boot", 500)),
-                            seed=int(args.get("seed", 0)),
+                            folds=_int(args, "folds", 8),
+                            boot=_int(args, "boot", 500),
+                            seed=_int(args, "seed", 0),
                         ),
                         run=run_id,
                     )
@@ -536,10 +631,10 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                             export_name=args.get("export_name"),
                             arch=args.get("arch"),
                             layers=args.get("layers"),
-                            one_based=bool(args.get("one_based", True)),
-                            folds=int(args.get("folds", 8)),
-                            boot=int(args.get("boot", 500)),
-                            seed=int(args.get("seed", 0)),
+                            one_based=_bool(args, "one_based", True),
+                            folds=_int(args, "folds", 8),
+                            boot=_int(args, "boot", 500),
+                            seed=_int(args, "seed", 0),
                         ),
                         run=run_id,
                     )
@@ -551,6 +646,7 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         lambda _p: ws.run_legacy_check(action, run_id, args),
                         run=run_id,
                         report=legacy_report_name(action, args),
+                        dedup=True,
                     )
                 raise BadRequest(f"unknown check: {action!r}")
 
@@ -570,9 +666,9 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         run_b,
                         point=args.get("point"),
                         label=args.get("label"),
-                        folds=int(args.get("folds", 8)),
-                        boot=int(args.get("boot", 500)),
-                        seed=int(args.get("seed", 0)),
+                        folds=_int(args, "folds", 8),
+                        boot=_int(args, "boot", 500),
+                        seed=_int(args, "seed", 0),
                     ),
                     run=run_a,
                 )
@@ -594,10 +690,10 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         context_a=str(args.get("context_a") or ""),
                         context_b=str(args.get("context_b") or ""),
                         suffix=str(args.get("suffix") or ""),
-                        transplant=bool(args.get("transplant", False)),
+                        transplant=_bool(args, "transplant", False),
                         points=tuple(args.get("points") or ("resid", "k", "v")),
-                        noise_floor=float(args["noise_floor"]) if args.get("noise_floor") is not None else None,
-                        seed=int(args.get("seed", 0)),
+                        noise_floor=_float(args, "noise_floor", None),
+                        seed=_int(args, "seed", 0),
                         model=model_arg,
                         save_run=args.get("save_run"),
                     ),
@@ -624,13 +720,18 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                         prompts=prompts_val,
                         neutral_prompts=args.get("neutral_prompts"),
                         strengths=args.get("strengths") or (0.0, 1.0, 2.0, 4.0),
-                        max_tokens=int(args.get("max_tokens", 32)),
-                        temperature=float(args.get("temperature", 0.0)),
-                        layer_start=int(args["layer_start"]) if args.get("layer_start") is not None else None,
-                        layer_end=int(args["layer_end"]) if args.get("layer_end") is not None else None,
-                        seed=int(args.get("seed", 0)),
+                        max_tokens=_int(args, "max_tokens", 32),
+                        temperature=_float(args, "temperature", 0.0),
+                        layer_start=_int(args, "layer_start", None),
+                        layer_end=_int(args, "layer_end", None),
+                        seed=_int(args, "seed", 0),
                         model=model_arg,
                         save_run=args.get("save_run"),
+                        probe=args.get("probe"),
+                        probe_label=args.get("probe_label"),
+                        probe_point=args.get("probe_point"),
+                        probe_layer=_int(args, "probe_layer", None),
+                        probe_read_layer=_int(args, "probe_read_layer", None),
                     ),
                     gpu=True,
                 )
@@ -656,9 +757,9 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                     ws.stream_inspect(
                         prompt=prompt,
                         system_prompt=system_prompt,
-                        max_tokens=int(args.get("max_tokens", 64)),
-                        temperature=float(args.get("temperature", 0.0)),
-                        seed=int(args.get("seed", 0)),
+                        max_tokens=_int(args, "max_tokens", 64),
+                        temperature=_float(args, "temperature", 0.0),
+                        seed=_int(args, "seed", 0),
                         emit=_emit,
                     )
                 except Exception as exc:  # noqa: BLE001
@@ -671,9 +772,9 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
                 doc = ws.run_lens(
                     session_id=args.get("session_id"),
                     prompt=args.get("prompt"),
-                    token_index=int(args.get("token_index", -1)),
-                    top_k=int(args.get("top_k", 5)),
-                    seed=int(args.get("seed", 0)),
+                    token_index=_int(args, "token_index", -1),
+                    top_k=_int(args, "top_k", 5),
+                    seed=_int(args, "seed", 0),
                     model=args.get("model"),
                 )
                 return self._send_json(200, doc)
@@ -731,7 +832,7 @@ def make_handler(ws: WorkspaceV2, *, static_dir: str | Path | None = None):
 
         def do_OPTIONS(self) -> None:
             host_hdr = (self.headers.get("Host") or "").strip()
-            if not host_hdr or not LOCAL_HOST.match(host_hdr):
+            if not host_hdr or not host_re.match(host_hdr):
                 self._send_json(403, {"error": f"forbidden host: {host_hdr!r}"})
                 return
             self.send_response(HTTPStatus.NO_CONTENT)
@@ -750,15 +851,37 @@ def make_server(
     demo: bool = False,
     model: str | None = None,
     static_dir: str | Path | None = None,
+    seed_demo_run: bool = False,
+    max_session_mib: int | None = None,
 ) -> ThreadingHTTPServer:
-    """Create a configured ``ThreadingHTTPServer`` backed by ``WorkspaceV2``."""
-    ws = WorkspaceV2(runs, demo=demo)
-    if model and not demo:
-        ws.load_model(model)
-    srv = ThreadingHTTPServer((host, int(port)), make_handler(ws, static_dir=static_dir))
+    """Create a configured ``ThreadingHTTPServer`` backed by ``WorkspaceV2``.
+
+    A non-loopback ``host`` is added to the Host/Origin allowlist (the caller prints the warning
+    :func:`check_bind_host` returns); a wildcard such as 0.0.0.0 is refused.
+    ``seed_demo_run`` writes the synthetic ``demo_synthetic`` run into ``runs`` (``umbra demo`` uses a
+    temporary folder for it); ``serve --demo`` on a folder of the user's never writes into it.
+    """
+    check_bind_host(host)
+    extra = () if is_loopback_host(host) else (str(host),)
+    kw: dict[str, Any] = {"demo": demo, "seed_demo_run": seed_demo_run}
+    if max_session_mib is not None:
+        kw["max_session_bytes"] = int(max_session_mib) * 1024 * 1024
+    ws = WorkspaceV2(runs, **kw)
+    try:
+        if model and not demo:
+            ws.load_model(model)
+        srv = ThreadingHTTPServer((host, int(port)), make_handler(ws, static_dir=static_dir, extra_hosts=extra))
+    except BaseException:
+        ws.close()
+        raise
     srv.daemon_threads = True
     srv.workspace = ws  # type: ignore[attr-defined]
     return srv
+
+
+def static_ui_built(static_dir: str | Path | None = None) -> bool:
+    root = Path(static_dir) if static_dir is not None else DEFAULT_STATIC_DIR
+    return (root / "index.html").is_file()
 
 
 def serve_main(
@@ -769,17 +892,56 @@ def serve_main(
     demo: bool = False,
     model: str | None = None,
     static_dir: str | Path | None = None,
+    max_session_mib: int | None = None,
 ) -> int:
     """Run the blocking HTTP + SSE + SPA server until KeyboardInterrupt."""
-    srv = make_server(runs, host, port, demo=demo, model=model, static_dir=static_dir)
+    warning = check_bind_host(host)
+    if warning:
+        print(warning)
+    srv = make_server(runs, host, port, demo=demo, model=model, static_dir=static_dir, max_session_mib=max_session_mib)
+    run_server(srv, host, banner="umbra serve")
+    return 0
+
+
+def run_server(srv: ThreadingHTTPServer, host: str, *, banner: str, url_suffix: str = "api/health") -> None:
+    """Serve until Ctrl+C. A live server writes the state file that lets the CLI and ``umbra mcp`` find it."""
+    from .client import remove_state, write_state
+
+    ws: WorkspaceV2 = srv.workspace  # type: ignore[attr-defined]
     actual_port = srv.server_address[1]
-    mode = "demo" if demo else "live"
-    print(f"umbra serve ({mode}): http://{host}:{actual_port}/api/health  (runs in {srv.workspace.root})")
+    mode = "demo" if ws.demo else "live"
+    shown = f"[{host}]" if ":" in host else host
+    print(f"{banner} ({mode}): http://{shown}:{actual_port}/{url_suffix}  (runs in {ws.root})")
+    state = None
+    if not ws.demo:
+        try:
+            state = write_state(host, actual_port, ws.root)
+        except OSError as exc:
+            print(f"note: could not write the server state file ({exc}); the CLI will not find this server")
+    _stop_on_sigterm()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        srv.workspace.close()  # type: ignore[attr-defined]
+        if state is not None:
+            remove_state(state)
+        ws.close()
         srv.server_close()
-    return 0
+
+
+def _stop_on_sigterm() -> None:
+    """Treat SIGTERM like Ctrl+C, so a killed server still removes its state file and frees the model."""
+    import signal
+    import threading
+
+    if threading.current_thread() is not threading.main_thread() or not hasattr(signal, "SIGTERM"):
+        return
+
+    def _raise(_signum: int, _frame: Any) -> None:
+        raise KeyboardInterrupt
+
+    try:
+        signal.signal(signal.SIGTERM, _raise)
+    except (ValueError, OSError):
+        pass

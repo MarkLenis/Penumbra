@@ -88,10 +88,13 @@ TOOLS: list[dict[str, Any]] = [
                 "array_key": {"type": "string"},
                 "point_name": {"type": "string"},
                 "dtype": {"type": "string", "enum": ["float16", "float32"]},
-                "overwrite": {"type": "boolean", "description": "replace existing run if true (default false)"},
+                "overwrite": {
+                    "type": "boolean",
+                    "description": "replace an existing run of that name, its reports included (default false)",
+                },
             },
         },
-        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False},
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False},
     },
     {
         "name": "probe",
@@ -227,6 +230,14 @@ TOOLS: list[dict[str, Any]] = [
                 "seed": _SEED,
                 "model": _MODEL,
                 "save_run": {"type": "string", "description": "optional run id to save steer report under"},
+                "probe": {
+                    "type": "string",
+                    "description": "probe to read before and after steering: a run id or folder, a .npy vector or a .cvec.gguf",
+                },
+                "probe_label": {"type": "string", "description": "label to fit the probe on (a run with several labels)"},
+                "probe_point": {"type": "string"},
+                "probe_layer": {"type": "integer", "description": "0-based measured layer of the probe"},
+                "probe_read_layer": {"type": "integer", "description": "layer to read it at (default probe_layer + 1)"},
             },
         },
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
@@ -300,18 +311,34 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
-def call(ws: WorkspaceV2, name: str | None, args: Any) -> dict[str, Any]:
-    """Dispatch one MCP tool call against ``ws`` with stdout redirected to stderr."""
+def _is_truthy(val: Any) -> bool:
+    """``True``, 1 or "true"/"yes"/"1"; the string "false" is false (``bool("false")`` is True)."""
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return bool(val)
+    if isinstance(val, str):
+        return val.strip().lower() in ("1", "true", "yes")
+    return False
+
+
+def call(ws: WorkspaceV2, name: str | None, args: Any, *, remote: Any = None) -> dict[str, Any]:
+    """Dispatch one MCP tool call against ``ws`` with stdout redirected to stderr.
+
+    ``remote`` (a :class:`umbra.serve.client.RemoteModel`) answers the tools that need the model
+    (doctor, capture, steer, lens, kv_summary, contrast) through a running ``umbra serve``.
+    """
     if args is not None and not isinstance(args, dict):
         return {"error": "arguments must be a JSON object"}
     params = dict(args or {})
+    model_ws = remote if remote is not None else ws
     try:
         with contextlib.redirect_stdout(sys.stderr):
             if name == "list_runs":
                 return {"runs": ws.runs()}
 
             if name == "doctor":
-                doc = ws.run_doctor(
+                doc = model_ws.run_doctor(
                     model=params.get("model"),
                     seed=int(params.get("seed", 0)),
                     n_ctx=int(params.get("n_ctx", 2048)),
@@ -322,7 +349,7 @@ def call(ws: WorkspaceV2, name: str | None, args: Any) -> dict[str, Any]:
             if name == "capture":
                 if "out_name" not in params:
                     raise BadRequest("out_name is required")
-                run_sum = ws.run_capture(
+                run_sum = model_ws.run_capture(
                     out_name=str(params["out_name"]),
                     prompts_path=params.get("prompts_path"),
                     prompts=params.get("prompts"),
@@ -353,7 +380,7 @@ def call(ws: WorkspaceV2, name: str | None, args: Any) -> dict[str, Any]:
                     array_key=params.get("array_key"),
                     point_name=params.get("point_name"),
                     dtype=params.get("dtype"),
-                    overwrite=bool(params.get("overwrite", False)),
+                    overwrite=_is_truthy(params.get("overwrite")),
                 )
                 return {"run": run_sum}
 
@@ -449,7 +476,7 @@ def call(ws: WorkspaceV2, name: str | None, args: Any) -> dict[str, Any]:
                 prompts_val = params.get("prompts") if params.get("prompts") is not None else params.get("prompt")
                 if not cvec_path or not prompts_val:
                     raise BadRequest("cvec_path and prompt/prompts are required")
-                doc = ws.run_steer(
+                doc = model_ws.run_steer(
                     cvec_path=str(cvec_path),
                     prompts=prompts_val,
                     neutral_prompts=params.get("neutral_prompts"),
@@ -461,11 +488,16 @@ def call(ws: WorkspaceV2, name: str | None, args: Any) -> dict[str, Any]:
                     seed=int(params.get("seed", 0)),
                     model=params.get("model"),
                     save_run=params.get("save_run"),
+                    probe=params.get("probe"),
+                    probe_label=params.get("probe_label"),
+                    probe_point=params.get("probe_point"),
+                    probe_layer=int(params["probe_layer"]) if params.get("probe_layer") is not None else None,
+                    probe_read_layer=int(params["probe_read_layer"]) if params.get("probe_read_layer") is not None else None,
                 )
                 return {"summary": summarize_report(doc)}
 
             if name == "lens":
-                doc = ws.run_lens(
+                doc = model_ws.run_lens(
                     session_id=params.get("session_id"),
                     prompt=params.get("prompt"),
                     token_index=int(params.get("token_index", -1)),
@@ -476,7 +508,7 @@ def call(ws: WorkspaceV2, name: str | None, args: Any) -> dict[str, Any]:
                 return {"summary": summarize_report(doc)}
 
             if name == "kv_summary":
-                doc = ws.run_kv(
+                doc = model_ws.run_kv(
                     prompt=params.get("prompt"),
                     session_id=params.get("session_id"),
                     model=params.get("model"),
@@ -486,7 +518,7 @@ def call(ws: WorkspaceV2, name: str | None, args: Any) -> dict[str, Any]:
             if name == "contrast":
                 if "text" not in params or "context_a" not in params or "context_b" not in params:
                     raise BadRequest("text, context_a, and context_b are required")
-                doc = ws.run_contrast(
+                doc = model_ws.run_contrast(
                     text=str(params["text"]),
                     context_a=str(params["context_a"]),
                     context_b=str(params["context_b"]),
@@ -515,7 +547,7 @@ def call(ws: WorkspaceV2, name: str | None, args: Any) -> dict[str, Any]:
         return {"error": f"{type(exc).__name__}: {msg}" if msg else type(exc).__name__}
 
 
-def handle(ws: WorkspaceV2, message: Any) -> dict[str, Any] | None:
+def handle(ws: WorkspaceV2, message: Any, *, remote: Any = None) -> dict[str, Any] | None:
     """Process one parsed JSON-RPC 2.0 request/notification; return reply dict or None."""
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or "method" not in message:
         return {
@@ -554,7 +586,7 @@ def handle(ws: WorkspaceV2, message: Any) -> dict[str, Any] | None:
     if method == "tools/list":
         return _ok({"tools": TOOLS})
     if method == "tools/call":
-        result = call(ws, params.get("name"), params.get("arguments"))
+        result = call(ws, params.get("name"), params.get("arguments"), remote=remote)
         return _ok(
             {
                 "content": [
@@ -569,9 +601,9 @@ def handle(ws: WorkspaceV2, message: Any) -> dict[str, Any] | None:
     return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"method not found: {method}"}}
 
 
-def _safe_handle(ws: WorkspaceV2, message: Any) -> dict[str, Any] | None:
+def _safe_handle(ws: WorkspaceV2, message: Any, *, remote: Any = None) -> dict[str, Any] | None:
     try:
-        return handle(ws, message)
+        return handle(ws, message, remote=remote)
     except Exception as exc:  # noqa: BLE001
         mid = message.get("id") if isinstance(message, dict) and "id" in message else None
         return {
@@ -581,7 +613,7 @@ def _safe_handle(ws: WorkspaceV2, message: Any) -> dict[str, Any] | None:
         }
 
 
-def serve(ws: WorkspaceV2, stdin: Any, stdout: Any) -> None:
+def serve(ws: WorkspaceV2, stdin: Any, stdout: Any, *, remote: Any = None) -> None:
     """Read newline-delimited JSON-RPC 2.0 messages from ``stdin`` and write replies to ``stdout``."""
     for line in stdin:
         if not line.strip():
@@ -592,24 +624,44 @@ def serve(ws: WorkspaceV2, stdin: Any, stdout: Any) -> None:
             reply: Any = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
         else:
             if isinstance(message, list):
-                replies = [r for r in (_safe_handle(ws, m) for m in message) if r is not None]
+                replies = [r for r in (_safe_handle(ws, m, remote=remote) for m in message) if r is not None]
                 reply = replies or None
             else:
-                reply = _safe_handle(ws, message)
+                reply = _safe_handle(ws, message, remote=remote)
         if reply is not None:
             stdout.write(json.dumps(json_safe(reply), ensure_ascii=False, allow_nan=False) + "\n")
             stdout.flush()
 
 
-def main(runs: str, *, model: str | None = None) -> int:
-    """CLI entrypoint for the Umbra v2 MCP stdio server."""
+def main(runs: str, *, model: str | None = None, use_server: bool = True) -> int:
+    """CLI entrypoint for the Umbra v2 MCP stdio server.
+
+    When a live ``umbra serve`` is running (see :mod:`umbra.serve.client`), the model tools go to it and
+    ``--model`` is loaded there, so the model is held once. Otherwise this process loads it itself.
+    Messages go to stderr: stdout carries only JSON-RPC.
+    """
+    from .client import discover, is_mock_model
+
     ws = WorkspaceV2(runs)
-    if model:
-        ws.load_model(model)
-    stdin = open(sys.stdin.fileno(), encoding="utf-8", closefd=False)
-    stdout = open(sys.stdout.fileno(), "w", encoding="utf-8", newline="\n", closefd=False)
+    remote = None
     try:
-        serve(ws, stdin, stdout)
+        client = discover() if use_server and not is_mock_model(model) else None
+        if client is not None:
+            remote = client.remote()
+            print(f"umbra mcp: model tools go to umbra serve at {client.url}", file=sys.stderr)
+            if client.runs_dir is not None and client.runs_dir.resolve() != ws.root:
+                print(
+                    f"umbra mcp: note: capture writes into the server's runs folder {client.runs_dir}, "
+                    f"not {ws.root}",
+                    file=sys.stderr,
+                )
+            if model:
+                client.ensure_model(model)
+        elif model:
+            ws.load_model(model)
+        stdin = open(sys.stdin.fileno(), encoding="utf-8", closefd=False)
+        stdout = open(sys.stdout.fileno(), "w", encoding="utf-8", newline="\n", closefd=False)
+        serve(ws, stdin, stdout, remote=remote)
     finally:
         ws.close()
     return 0

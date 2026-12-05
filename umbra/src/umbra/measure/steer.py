@@ -192,6 +192,113 @@ def _max_safe(values: Sequence[float]) -> float:
     return float(np.max(arr))
 
 
+def resolve_probe(
+    probe_arg: str,
+    *,
+    probe_label: str | None,
+    probe_point: str | None,
+    probe_layer: int | None,
+    n_layer: int,
+    n_embd: int,
+):
+    """A probe to read during steering, from a Run folder, a ``.npy`` vector or a ``.cvec.gguf``.
+
+    Returns ``(reader, layer)``: the reader scores a ``(n, n_embd)`` array, and ``layer`` is the
+    0-based measured layer it was fitted at (for a Run without ``probe_layer``, the layer whose class
+    means are furthest apart). Used by ``umbra steer --probe`` and by the server's steer endpoint.
+    """
+    from ..store import Run
+    from .readers.dom import DiffMeans
+    from .stats import resolve_binary_labels
+
+    p = Path(probe_arg)
+    if p.is_dir():
+        run = Run.load(p)
+        lbl = probe_label
+        if lbl is None:
+            keys = sorted({k for r in run.records for k in (r.labels or {})})
+            if len(keys) == 1:
+                lbl = keys[0]
+            else:
+                raise ValueError(
+                    f"pass --probe-label for Run {p} (available labels: {keys})"
+                )
+        pt = probe_point or run.primary
+        sub_all, raw_y = run.labeled_subset(lbl)
+        keep, y_bin, _, _ = resolve_binary_labels(raw_y.tolist(), None, None)
+        sub = sub_all if len(keep) == len(sub_all) else sub_all.take(keep)
+        arr = sub.tensor(pt)
+        n = len(sub)
+        if arr.ndim >= 3:
+            avail_layers = int(arr.shape[1])
+            if probe_layer is None:
+                # Pick highest-separation layer by DiffMeans Cohen's d
+                best_l = min(n_layer - 1, avail_layers - 1)
+                best_sep = -1.0
+                for l in range(avail_layers):
+                    xl = np.asarray(arr[:, l].reshape(n, -1), dtype=np.float64)
+                    xp, xn = xl[y_bin == 1], xl[y_bin == 0]
+                    if len(xp) and len(xn):
+                        sep = float(np.linalg.norm(xp.mean(axis=0) - xn.mean(axis=0)))
+                        if sep > best_sep:
+                            best_sep = sep
+                            best_l = l
+                eff_layer = best_l
+            else:
+                eff_layer = int(probe_layer)
+            X_l = np.asarray(arr[:, eff_layer].reshape(n, -1), dtype=np.float64)
+        else:
+            eff_layer = n_layer - 1 if probe_layer is None else int(probe_layer)
+            X_l = np.asarray(arr.reshape(n, -1), dtype=np.float64)
+        if X_l.shape[1] != n_embd:
+            raise ValueError(
+                f"probe Run tensor width {X_l.shape[1]} != model n_embd {n_embd}"
+            )
+        reader = DiffMeans().fit(X_l[y_bin == 1], X_l[y_bin == 0])
+        return reader, eff_layer
+
+    if not p.is_file():
+        raise FileNotFoundError(f"probe source not found: {probe_arg}")
+
+    if p.suffix.lower() == ".npy":
+        vec_arr = np.asarray(np.load(p), dtype=np.float64)
+        if vec_arr.ndim == 1:
+            eff_layer = n_layer - 1 if probe_layer is None else int(probe_layer)
+            w = vec_arr.ravel()
+        elif vec_arr.ndim == 2:
+            eff_layer = (vec_arr.shape[0] - 1) if probe_layer is None else int(probe_layer)
+            w = vec_arr[eff_layer].ravel()
+        else:
+            raise ValueError(f"probe .npy array must be 1D or 2D, got shape {vec_arr.shape}")
+    else:
+        meta, tensors = read_cvec_gguf(p)
+        by_idx: dict[int, np.ndarray] = {}
+        for name, arr in tensors.items():
+            if name.startswith("direction.") and name.split(".", 1)[1].isdigit():
+                by_idx[int(name.split(".", 1)[1])] = np.asarray(arr, dtype=np.float64).ravel()
+        if not by_idx:
+            raise ValueError(f"no direction.<layer> tensors found in {p}")
+        meta_one_based = meta.get("umbra.one_based", meta.get("controlvector.one_based"))
+        one_based = True if meta_one_based is None else bool(meta_one_based)
+        if one_based and 0 in by_idx:
+            raise ValueError(f"{p} contains direction.0, which llama.cpp rejects (one_based files start at 1)")
+        zero_map = {(k - 1 if one_based else k): v for k, v in by_idx.items()}
+        eff_layer = max(zero_map) if probe_layer is None else int(probe_layer)
+        if eff_layer not in zero_map:
+            raise ValueError(f"probe layer {eff_layer} not found in {p} (available: {sorted(zero_map)})")
+        w = zero_map[eff_layer]
+
+    if w.shape != (n_embd,):
+        raise ValueError(f"probe vector width {w.shape[0]} != model n_embd {n_embd}")
+    w_unit = w / (float(np.linalg.norm(w)) + 1e-12)
+
+    class _LinearVectorProbe:
+        def score(self, X: np.ndarray) -> np.ndarray:
+            return np.asarray(X, dtype=np.float64) @ w_unit
+
+    return _LinearVectorProbe(), eff_layer
+
+
 def steer(
     backend: Backend,
     cvec: str | Path | Mapping[int, np.ndarray] | np.ndarray,
