@@ -1,12 +1,13 @@
 # The explainer site
 
-A static site that explains the Penumbra research, with one interactive figure per idea (#101). The design, the
-scenes, the honesty rules and the build plan are in `docs/site_design.md`.
+A static site that explains the Penumbra research (#101). The design, the honesty rules and the build plan are in
+`docs/site_design.md`.
 
-**State, 2026-11-15:** twelve pages are built: the intro, Penumbra (the research), Umbra (the product, to be done)
-and one page per scene. The guide (a chatbot on a local model that answers, points, presses controls, compares and
-leads tours) and an MCP server are in `penumbra/site/` (see "The guide and the MCP server" below). Not built: a
-deploy workflow.
+**State, 2026-12-05:** the intro, Penumbra (the research, told as the 5-minute story: ten slides, #183), Umbra (one
+sentence and the way into its app), Umbra's audit page and Umbra's app. The nine scenes of the first versions are gone:
+their addresses open the matching slide. The guide (a chatbot on a local model that answers with numbers and quotes,
+points at a slide's parts, compares and walks through the story) and an MCP server are in `penumbra/site/` (see "The
+guide and the MCP server" below). Not built: a deploy workflow.
 
 ## Run it
 
@@ -27,7 +28,7 @@ The code is three areas (#137; the rules are in `docs/site_design.md`, "Areas an
 | Area | Owner | What |
 |---|---|---|
 | `src/shared/`, `src/main.tsx`, `index.html`, the build config | both review | theme, hooks, navbar, the intro, the words both use |
-| `src/penumbra/`, `public/data/penumbra/`, `penumbra.html`, the scene pages | DmytroYolkin | the research pages, the guide's drawer and tours |
+| `src/penumbra/`, `public/data/penumbra/`, `story.html`, `penumbra.html` and the old scenes' redirects | DmytroYolkin | the 5-minute story and the guide's drawer |
 | `src/umbra/`, `public/data/umbra/`, `umbra.html`, `umbra-*.html` | MarkLenis | the product pages |
 
 An area imports only itself and `src/shared/` (`tests/test_site_areas.py` checks it). `.github/CODEOWNERS` asks the
@@ -35,36 +36,25 @@ owner of each part for a review.
 
 ## Pages
 
-| Page | Area | Scene |
+| Page | Area | What |
 |---|---|---|
-| `index.html` | shared | the intro: what the project is; the doors to Penumbra and Umbra |
-| `penumbra.html` | Penumbra | the research: the opening, the four tours, and the nine scenes as blocks |
-| `umbra.html` | Umbra | the product: what it will be (to be done) |
+| `index.html` | shared | the intro: what the project is; the doors to Penumbra (the story) and Umbra |
+| `story.html` | Penumbra | Penumbra: the research as ten slides on paper, told as a game of Werewolf; one control per slide. → / Space / PageDown next, ← / PageUp back, F full screen, N speaker notes and a timer; `story.html#s=6` opens slide 6, `#s=6&hl=probe` also lights a part. On a phone the pictures switch to columns. How to give the talk: `DEMO.md` |
+| `umbra.html` | Umbra | the product in one sentence and a button that opens its app |
 | `umbra-audit.html` | Umbra | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
 | `umbra-app.html` | Umbra | Umbra's app (version 0.1), the "Umbra Chain v2" design: runs as chains of places, the checks of each place, readers, reports; `umbra serve` or the recorded runs |
 | `umbra-lab.html` | Umbra | Umbra's MVP interface (plan v2.1, round-4 design): eight screens and the Spotlight tour; `umbra serve` or the demo pack. The same app is what `umbra serve` serves at `/` (`npm run build:lab`) |
-| `question.html` | Penumbra | 1. The question (the game and the private notes) |
-| `channels.html` | Penumbra | 2. Words or thoughts |
-| `model.html` | Penumbra | 3. Model and prompt |
-| `setup.html` | Penumbra | 4. A fair comparison |
-| `pilot.html` | Penumbra | 5. Checks before the study (the 32B pilot) |
-| `leakage.html` | Penumbra | 6. Measuring leakage (lens, probe, judge) |
-| `study.html` | Penumbra | 7. The main batch |
-| `beyond.html` | Penumbra | 8. Beyond the message (KV-line, KV relay, monitored notes) |
-| `findings.html` | Penumbra | 9. What we found (and the limits) |
-| `game.html`, `notebooks.html`, `prompt.html`, `first-games.html`, `latent-lie.html`, `limits.html` | Penumbra | redirects from the first version's scenes |
+| `penumbra.html` and the earlier scenes: `question`, `game`, `notebooks`, `channels`, `model`, `prompt`, `setup`, `study`, `pilot`, `first-games`, `leakage`, `latent-lie`, `beyond`, `findings`, `limits` (`.html`) | Penumbra | redirects to the slide that tells the same part (`pilot.html` → `story.html#s=5`); `EARLIER` in `penumbra/site/tools.py` maps them for the guide |
 
 The html files differ only in `data-page` (which page `src/main.tsx` renders) and in the starting background;
 `vite.config.ts` builds every html file in this folder.
 
 - **A new Umbra page:** copy `umbra.html` to `umbra-<name>.html`, set `data-page`, and add the page to `PAGES` in
   `src/umbra/index.tsx`; its words go into `src/umbra/content/en.json`.
-- **A new Penumbra scene:** copy a scene's html file, add the scene to `src/penumbra/scenes.ts` and to `scenes` in
-  `src/penumbra/content/en.json` (`PAGES` in `src/penumbra/index.tsx` follows `SCENES`), and add it to `SCENES`,
-  `states()` and `targets()` in `penumbra/site/tools.py`.
+- **A part of a slide the guide can point at:** give it `data-target` in `src/penumbra/story/slides.tsx` and add it
+  to `SLIDE_TARGETS` in `penumbra/site/tools.py` (`tests/test_site_tools.py` checks that every part named there is in the sources).
 
-Figure state is kept in the URL hash, so a state has a link: `question.html#step=5` (the game at its sixth event),
-`channels.html#ch=L-full&size=32b`, `model.html#ev=tries`.
+The open slide and the lit part are kept in the URL hash, so they have a link: `story.html#s=7&hl=chain`.
 
 ## Umbra's audit page
 
@@ -137,19 +127,23 @@ numbers, `repeat.ts` the CLI / Python / MCP of each screen), `tour/`, `demo/` (`
 
 ## The guide and the MCP server
 
-The guide is a drawer at the bottom right of the Penumbra pages (not the intro, not Umbra); when its server does not
-answer, the drawer says so and can check again. It answers from the
-site's own data, and from the game logs and reports when the pages do not have the number (`penumbra/site/logs.py`:
+The guide is a drawer behind a chat icon at the bottom right of the 5-minute story (not the intro, not Umbra); when its server does not answer, the drawer says so and can check again. It answers questions about
+the research only, from the site's own data, from the research documents of the repository (an allowlist:
+`README.md`, `docs/*.md`, `experiments/*/README.md`, `experiments/*/logs/*.md`, `umbra/README.md`; quoted with their
+paths, `penumbra/site/docs.py`), and from the game logs and reports when the pages do not have the number (`penumbra/site/logs.py`:
 every game log on the team's Hugging Face repo: summarise a log, find a game, show what each player said and wrote,
-count a run's outcomes, compare two runs, quote a report), and lights up what
-it talks about; it presses the pages' controls ("open the curtain", "send the message on L-full"), moves the reader
-("open the study page"), compares ("compare L-16 soft and L-noise soft"), describes what is on screen ("what am I
-looking at?"), leads the four tours ("walk me through the game"), and suggests what to ask when it cannot answer.
-It runs on a local model, Qwen3-8B; plain requests are answered by code without it. The drawer appears only when
+count a run's outcomes, compare two runs, quote a report). It moves the reader
+only between slides: it opens a slide ("show me slide 6", "next slide"), lights a slide's part ("point at the probe"),
+says what the open slide shows ("what am I looking at?"), compares ("compare L-16 soft and L-noise soft"), walks through
+the story from the first slide ("walk me through it"), gives the limits ("how far can I trust this?"), and suggests what
+to ask when it cannot answer. Every number and quote comes with the slide it belongs to; it never leads off the story.
+It runs on a local model, Qwen3-8B; plain requests are answered by code without it. It refuses, with a fixed reply,
+questions that are not about the research and any question for tokens, keys or files; an answer that contains a token
+or a path outside the documents is replaced by the same reply. The drawer appears only when
 the guide is running. What it may say: `docs/site_design.md`, section 9.
 
-Pointing works from any link: `pilot.html#cell=L-16+soft&hl=bar:cell` opens the figure and lights the bar. The elements each page can light are listed by `targets()` in `penumbra/site/tools.py` and carry
-`data-target` in the page.
+Pointing works from any link: `story.html#s=6&hl=probe` opens slide 6 and lights the probe. The parts each slide can
+light are `SLIDE_TARGETS` in `penumbra/site/tools.py`; they carry `data-target` in the page.
 
 ```
 # 1. the model, in llama-server (--jinja: tool calls); about 5.6 GB of VRAM
@@ -204,11 +198,11 @@ reads no tensors and writes the same bytes on every run.
 | `src/shared/hooks/` | `useDrag` (the one drag), `useDusk` (the background), `useHashState` (figure state in the URL), `useData` |
 | `src/shared/components/` | `Navbar` (the bar on top of every page), `Puppet` (the cut-outs), `Bits` (stamps, sources, switches) |
 | `src/shared/pages/Intro.tsx` | the intro |
-| `src/penumbra/scenes.ts` | the nine scenes: id, order, light or dark |
-| `src/penumbra/components/` | `Thumbs` (the pictures on the main page), `Charts` (meters, the lens strip), `SceneNav`, `Ask` (the guide's drawer), `Spotlight` (the pointer), `Tour` (the tours) |
-| `src/penumbra/pages/`, `src/penumbra/blocks/` | `Home` (Penumbra), `ScenePage`; the scenes' figures (`ScenePage` lists which blocks make each scene) |
-| `src/umbra/pages/` | `Umbra` |
-| `penumbra/site/` | `tools.py` (the read-only tools over the site's data), `logs.py` (the tools over the logs and reports), `hf_sources.json` (the Hugging Face files), `routes.py` (plain requests, no model), `guard.py` (the guardrails), `chat.py` (the guide's server), `mcp_server.py` |
+| `src/penumbra/components/` | `Ask` (the guide's drawer), `Spotlight` (the pointer) |
+| `src/penumbra/story/` | the 5-minute story: `Story.tsx` (the deck), `slides.tsx` (the slides), `story.css`; numbers from `public/data/penumbra/story.json` |
+| `src/umbra/pages/` | `Umbra` (the product's page: the mark, one sentence, the button to the app) |
+| `penumbra/site/` | `tools.py` (the read-only tools over the site's data), `logs.py` (the tools over the logs and reports), `hf_sources.json` (the Hugging Face files), `routes.py` (plain requests, no model), `guard.py` (the guardrails), `docs.py` (the research documents the guide may read), `chat.py` (the guide's server), `mcp_server.py` |
+| `DEMO.md` | how to give the 5-minute talk: setup, what to click and say on each slide, the timing, what to do when something fails |
 
 ## Not done
 

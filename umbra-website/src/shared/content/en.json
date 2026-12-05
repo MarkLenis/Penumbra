@@ -34,25 +34,22 @@
     },
     "penumbra": {
       "title": "Penumbra",
-      "about": "The research. Four copies of one model play Mafia, and one of them has to lie. Does its secret travel with the thoughts it sends? Nine scenes, each with a figure to play with."
+      "about": "The research, told as the 5-minute story: four copies of one AI model play Werewolf, and one of them has to lie. Does its secret travel with the thoughts it sends?"
     },
     "umbra": {
       "title": "Umbra",
-      "about": "The product, in development: tools for anyone whose agents talk through latent channels.",
-      "more": [
-        "A decoder that turns a latent message into text a person can read.",
-        "A leak scan that says whether a message carries what it should not.",
-        "Masking and relay: pass one agent's latent output to another, with or without the sensitive part.",
-        "An MCP server, so that other agents can call these checks."
-      ]
+      "about": "The product: a checkpoint between AI agents that talk in thoughts. It reads every message, finds the secrets it carries and masks them before they pass on. Its app is at umbra-app.html."
+    },
+    "story": {
+      "title": "The 5-minute story",
+      "about": "The research told as ten slides for a talk: the Werewolf game, agents that talk in thoughts, what we did, what we found (thoughts carry the secret; the listener ignores it but passes it on; detectors find who holds a secret, not the lie) and Umbra, built from it."
     }
   },
   "navbar": {
     "home": "Home",
     "penumbra": "Penumbra",
     "umbra": "Umbra",
-    "label": "Site",
-    "scenes": "Scenes"
+    "label": "Site"
   },
   "intro": {
     "kicker": "From the half-shadow to the dark core",
@@ -67,8 +64,7 @@
       "name": "Umbra",
       "kind": "The product",
       "text": "A toolkit to read, scan, and mask latent messages and KV-cache handoffs—so agents keep what should stay hidden.",
-      "go": "See what is planned"
-    },
-    "state": "in development"
+      "go": "Open Umbra"
+    }
   }
 }

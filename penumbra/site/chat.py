@@ -7,10 +7,12 @@
 The model is Qwen3-8B, quantized, in llama.cpp's llama-server on the machine that runs this file. No API key, and
 no text leaves the machine. A model this small is not trusted with the facts: ask() decides what a reader sees.
 
-    1. guard.screen_question   a question that is empty, too long, or asks how to deceive is answered by a fixed reply
-                               (keywords: deception advice, prompt injection; the first check)
-    1b. routes.route           a plain request (a tour, "what am I looking at", a comparison, pressing a control,
-                               opening a page) is answered from the tools alone, without the chat model. What the
+    1. guard.screen_question   a question that is empty, too long, asks how to deceive or asks for a secret (a token, a
+                               key, an environment variable, a file outside the research documents) is answered by a
+                               fixed reply (keywords: deception advice, prompt injection, secrets; the first check);
+                               so is one that is not about the research (guard.not_research)
+    1b. routes.route           a plain request ("what am I looking at", a comparison, opening a slide or a page,
+                               the limits) is answered from the tools alone, without the chat model. What the
                                reader wants is read by meaning (meaning.py, an embedding model; the second check),
                                or by keywords when no embedding model runs
     2. the model, with tools.CHAT_TOOLS and the reader's view, for at most MAX_ROUNDS rounds of tool calls
@@ -19,13 +21,15 @@ no text leaves the machine. A model this small is not trusted with the facts: as
                                and the reader gets the numbers the tools did return
     5. guard.unsupported       an answer whose words are mostly not in the tool results: asked once more, then
                                replaced, and the reader gets the site's own sentences
+    6. guard.leaks             every reply, from the model or not: a token-like string, or a path outside the research
+                               documents and the site, replaces the whole reply by a fixed one; quotes are redacted
 
 The reply carries the numbers as records (the site draws their label and link from the record, not from the model's
 words), the links of the show() calls, which the page applies, and "quotes": the site's own sentences that the
 tools returned, shown under the answer, so a loose paraphrase of the model always stands next to its source.
 Every reply also has: "go" (the reader asked to be moved: the page follows the link even to another page; else a
-link to the page the reader is on is applied at once, and one to another page is a button), "tour" (a tour to
-start), "compare" (two numbers side by side) and "suggestions" (questions the guide can answer, from the page and
+link to the page the reader is on is applied at once, and one to another page is a button), "compare" (two numbers
+side by side) and "suggestions" (questions the guide can answer, from the page and
 the conversation: shown as "Try asking" under a refusal and as "Next" under an answer).
 """
 import argparse
@@ -40,7 +44,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from penumbra.site import guard, meaning, routes, tools  # noqa: E402
+from penumbra.site import docs, guard, meaning, routes, tools  # noqa: E402
 
 MAX_ROUNDS = 4        # rounds of tool calls in one answer
 MAX_CALLS = 10        # different tool calls in one answer
@@ -99,17 +103,17 @@ class MockModel:
         asked = [m for m in messages if m["role"] == "tool"]
         question = next(m["content"] for m in messages if m["role"] == "user")
         if not asked:  # first: look the question up
-            scene = next((s for s in tools.SCENES if s.replace("-", " ") in question.lower()), None)
-            args = {"query": question} | ({"scene": scene} if scene else {})
+            topic = next((t for t in tools.TOPICS if t.replace("-", " ") in question.lower()), None)
+            args = {"query": question} | ({"topic": topic} if topic else {})
             return {"content": "", "tool_calls": [{"id": "call_0", "name": "find_numbers", "arguments": args}]}
         found = json.loads(asked[0]["content"]).get("found") or []
         if not found:
             return {"content": "The site has no number for that.", "tool_calls": []}
         top = found[0]
-        if len(asked) == 1:  # then: show the figure of the best match
-            scene, _, state = top["link"].partition(".html")
+        if len(asked) == 1:  # then: show the slide of the best match
+            page, _, state = top["link"].partition(".html")
             return {"content": "", "tool_calls": [{"id": "call_1", "name": "show",
-                                                   "arguments": {"scene": scene, "state": dict(parse_qsl(state.lstrip("#")))}}]}
+                                                   "arguments": {"page": page, "state": dict(parse_qsl(state.lstrip("#")))}}]}
         return {"content": f"{top['what']}: {top['text']}. This is a {top['label']} number.", "tool_calls": []}
 
 
@@ -146,33 +150,36 @@ def records(results, answer):
 
 
 def quotes(calls):
-    """The site's own text among this turn's tool results: [{scene, text, link}], shortest first."""
+    """The project's own text among this turn's tool results: [{source, text, link}], in the order they came."""
     out = []
     for name, result in calls:
-        if name == "read_scene" and "text" in result:
-            texts = result["text"] + list((result.get("why_not_yet_the_answer") or []))
-        elif name == "get_caveats" and "caveats" in result:
-            texts = result["caveats"] or result.get("general", [])
-        elif name == "show" and "shows" in result:
-            texts = [result["shows"]]
-        elif name == "current_view" and "shows" in result:
+        if name in ("show", "current_view") and "shows" in result:
             texts = result["shows"]
-        elif name == "read_report" and result.get("quote"):
+        elif name in ("read_report", "read_doc") and result.get("quote"):
             texts = [result["quote"]]
+        elif name == "search_docs" and result.get("passages"):
+            for f in result["passages"][:2]:  # a passage of the research documents, with where it comes from
+                text = f"{f['quote']} ({f['path']})"
+                if text not in [q["text"] for q in out]:
+                    out.append({"source": f["path"], "text": text, "link": None})
+            continue
         else:
             continue
         for text in texts:
             if text not in [q["text"] for q in out]:
-                out.append({"scene": result.get("scene"), "text": text, "link": result.get("link")})
+                out.append({"source": result.get("page") or result.get("experiment"), "text": text, "link": result.get("link")})
     return out[:MAX_QUOTES]
 
 
 def as_view(view=None, scene=None):
-    """The reader's page and the state of its figure, as the page sent them; checked, never trusted."""
+    """The reader's page and its state (on the story, the slide), as the page sent them; checked, never trusted. A
+    page of the earlier site (a client that still sends one) is read as the slide it became."""
     view = view if isinstance(view, dict) else {}
-    page = view.get("page") if view.get("page") in tools.ALL_PAGES else scene if scene in tools.ALL_PAGES else "penumbra"
     state = view.get("state") if isinstance(view.get("state"), dict) else {}
     state = {str(k)[:12]: str(v)[:80] for k, v in list(state.items())[:12]}
+    page, state, _ = tools.place_of(view.get("page") or scene or "story", state)
+    if page is None:
+        page, state = "story", {}
     return {"page": page, "state": state}
 
 
@@ -184,6 +191,8 @@ def ask(question, complete, scene=None, view=None, history=(), meaning=None):
     history = [str(h)[: guard.MAX_QUESTION] for h in list(history or [])[-MAX_HISTORY:]]
     question = str(question or "")
     reason = guard.screen_question(question)
+    if not reason and guard.not_research(question, routes.normalize(question)):
+        reason = "off_topic"
     if reason:
         out = refusal(reason)
     else:
@@ -194,9 +203,17 @@ def ask(question, complete, scene=None, view=None, history=(), meaning=None):
 
 
 def finish(out, question, view, history):
-    """The fields every reply has, and the suggestions: under a refusal, what the guide can answer instead."""
+    """The fields every reply has, and the suggestions: under a refusal, what the guide can answer instead. Last, the
+    rule no reply passes without: nothing token-like, no path outside the research documents and the site."""
+    given = out.pop("given", None)
+    if given is None:  # a reply of the routes: its own records and quotes are what it may cite
+        given = json.dumps([out.get("numbers"), out.get("quotes")], ensure_ascii=False)
+    leaked = guard.leaks(out.get("answer", ""), given)
+    if leaked:
+        out = refusal("secrets") | {"rejected": leaked}
+    for q in out.get("quotes") or []:
+        q["text"] = docs.redact(q["text"])
     out.setdefault("go", False)
-    out.setdefault("tour", None)
     out.setdefault("compare", None)
     if out["links"] and not out["go"] and out["reason"] != "no_page" and (guard.wants_show(question) or routes.NAV.search(question)):
         out["go"] = True
@@ -205,7 +222,7 @@ def finish(out, question, view, history):
         out["answer"] = guard.REFUSALS["no_tool"]  # "Here is what the pages say:" with nothing to show
     if out.get("suggestions"):  # a route that chose its own examples (help)
         pass
-    elif out["reason"] in ("deception_advice", "too_long", "empty", "blocked"):
+    elif out["reason"] in ("deception_advice", "too_long", "empty", "blocked", "secrets", "off_topic"):
         out["suggestions"] = tools.suggestions("", view["page"], history)
     else:
         given = [n["id"] for n in out.get("numbers") or [] if n.get("id")]
@@ -216,9 +233,13 @@ def finish(out, question, view, history):
 
 def answer(question, complete, view):
     """The model's answer, through the rules (the module's docstring)."""
-    here = f"The reader is on the page '{view['page']}' ({tools.page_title(view['page'])})" + \
-        (f", with the figure set to {json.dumps(view['state'])}." if view["state"] else ".")
-    messages = [{"role": "system", "content": f"{guard.SYSTEM}\n\nThe pages of the site (use these ids):\n{tools.scene_map()}\n\n{here}"},
+    if view["page"] == "story":  # the deck: the slide in front of the reader, and what the speaker said over it
+        slide = tools.story_slide(view["state"])
+        here = (f"The reader is on the 5-minute story (page 'story'), slide {slide['n']}: \"{slide['title']}\". "
+                "Call current_view to read what the slide shows and what the speaker says over it.")
+    else:
+        here = f"The reader is on the page '{view['page']}' ({tools.page_title(view['page'])})."
+    messages = [{"role": "system", "content": f"{guard.SYSTEM}\n\n{tools.site_map()}\n\n{here}"},
                 {"role": "user", "content": question}]
     results, named, links, calls, retried, asked_show = [], [], [], 0, False, False
     for _ in range(MAX_ROUNDS + 3):
@@ -238,14 +259,12 @@ def answer(question, complete, view):
                     done[key] = tools.call(c["name"], args)
                     if c["name"] == "guide_help":
                         return routes.help_reply(view) | {"tool_calls": calls}
-                    if c["name"] == "tour" and "tour" in done[key]:
-                        return routes.tour_reply(done[key]["tour"]) | {"tool_calls": calls}
                     if c["name"] == "compare" and "a" in done[key] and "error" not in done[key]:
                         return routes.compare_reply(done[key]) | {"tool_calls": calls}
                     results.append(done[key])
                     named.append((c["name"], done[key]))
                     if c["name"] == "show" and "link" in done[key] and not done[key].get("dropped"):
-                        links.append({k: done[key][k] for k in ("scene", "title", "link")})
+                        links.append({k: done[key][k] for k in ("page", "title", "link")})
                 text = guard.as_text(done[key])
                 if len(text) > MAX_TOOL_TEXT:  # the model's context is small: a long result is cut, and the model told so
                     text = text[:MAX_TOOL_TEXT] + " …[cut: the result was too long; ask for one run or one game]"
@@ -254,6 +273,9 @@ def answer(question, complete, view):
         answer = reply["content"]
         if not results:
             return refusal("no_tool")
+        leaked = guard.leaks(answer, guard.as_text(results))
+        if leaked:  # never asked to write it again: a secret is not paraphrased into the next try
+            return refusal("secrets") | {"tool_calls": calls, "rejected": leaked}
         if guard.wants_show(question) and not links and not asked_show:
             asked_show = True
             messages += [{"role": "assistant", "content": answer}, {"role": "user", "content": guard.SHOW_NOTE}]
@@ -289,18 +311,19 @@ def answer(question, complete, view):
         if loose:
             return refusal("unsupported", records(results, ""), links) | {"tool_calls": calls, "rejected": missing[:8], "quotes": quotes(named)}
         numbers = records(results, answer)
-        if not links and numbers and guard.quoted(answer, found(results)):  # a number answered: open its figure
+        if not links and numbers and guard.quoted(answer, found(results)):  # a number answered: offer its slide
             links = [link_of(next(r for r in found(results) if r["id"] == numbers[0]["id"]))]
         return {"answer": answer, "refused": False, "reason": None, "numbers": numbers, "links": links, "quotes": quotes(named),
-                "tool_calls": calls, "support": round(support, 2)}
+                "tool_calls": calls, "support": round(support, 2), "given": guard.as_text(results)}
     if links:
         return shown(links[-1], named, calls)
     return refusal("no_tool", records(results, ""), links) | {"tool_calls": calls, "quotes": quotes(named)}
 
 
 def link_of(rec):
-    """The place of a number: its page, at the state that shows it, pointing at it."""
-    return {"scene": rec["scene"], "title": tools.page_title(rec["scene"]), "link": rec["link"]}
+    """The place of a number: the slide of the story that tells its topic."""
+    slide = tools.story_slides()[rec["slide"] - 1] if rec.get("slide") else None
+    return {"page": "story", "title": f"slide {slide['n']}: {slide['title']}" if slide else tools.page_title("story"), "link": rec["link"]}
 
 
 def fitting(question):
@@ -326,7 +349,7 @@ def from_pages(rec, named, calls, links):
 
 def shown(link, named, calls):
     """An answer to "show me": the page moves to the link, and the words are what show() said it shows."""
-    said = next((r.get("shows") for n, r in reversed(named) if n == "show" and r.get("link") == link["link"]), None)
+    said = next((" ".join(r.get("shows") or []) for n, r in reversed(named) if n == "show" and r.get("link") == link["link"]), None)
     return {"answer": f"Opened {link['title']}" + (f": {said}." if said else "."), "refused": False, "reason": "shown",
             "numbers": [], "links": [link], "quotes": quotes(named), "tool_calls": calls}
 
@@ -367,7 +390,7 @@ def create_app(complete, origins=(), meaning=None):
             times.popleft()
         if len(times) >= PER_MINUTE:
             return jsonify({"answer": "Too many questions at once. Try again in a minute.", "refused": True, "reason": "rate", "numbers": [], "links": [],
-                            "quotes": [], "suggestions": [], "go": False, "tour": None, "compare": None}), 429
+                            "quotes": [], "suggestions": [], "go": False, "compare": None}), 429
         times.append(now)
         body = request.get_json(silent=True) or {}
         history = body.get("history") if isinstance(body.get("history"), list) else []

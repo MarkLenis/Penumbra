@@ -5,18 +5,25 @@
 # The explainer site: shared by default (shell, theme, hooks, navbar, intro, shared words, build config).
 /umbra-website/                                @DmytroYolkin @MarkLenis
 
-# Penumbra: the research pages, their data and the guide.
+# Penumbra: the story (story.html), the earlier pages' redirects, their data and the guide.
 /umbra-website/src/penumbra/                   @DmytroYolkin
 /umbra-website/public/data/penumbra/           @DmytroYolkin
+/umbra-website/story.html                      @DmytroYolkin
 /umbra-website/penumbra.html                   @DmytroYolkin
+/umbra-website/question.html                   @DmytroYolkin
 /umbra-website/game.html                       @DmytroYolkin
 /umbra-website/notebooks.html                  @DmytroYolkin
+/umbra-website/channels.html                   @DmytroYolkin
 /umbra-website/model.html                      @DmytroYolkin
 /umbra-website/prompt.html                     @DmytroYolkin
-/umbra-website/channels.html                   @DmytroYolkin
-/umbra-website/first-games.html                @DmytroYolkin
-/umbra-website/latent-lie.html                 @DmytroYolkin
+/umbra-website/setup.html                      @DmytroYolkin
 /umbra-website/study.html                      @DmytroYolkin
+/umbra-website/pilot.html                      @DmytroYolkin
+/umbra-website/first-games.html                @DmytroYolkin
+/umbra-website/leakage.html                    @DmytroYolkin
+/umbra-website/latent-lie.html                 @DmytroYolkin
+/umbra-website/beyond.html                     @DmytroYolkin
+/umbra-website/findings.html                   @DmytroYolkin
 /umbra-website/limits.html                     @DmytroYolkin
 /penumbra/site/                                @DmytroYolkin
 /penumbra/analysis/site_data.py                @DmytroYolkin

@@ -1,405 +1,16 @@
 {
-  "hero": {
-    "kicker": "A study of deception between language models",
-    "title": "Penumbra",
-    "lede": "Four copies of one language model play a game of Mafia. One of them has to lie. We ask what happens to the lie when the players stop talking in words and pass each other their thoughts instead.",
-    "questions": "For every way of talking we ask three things. Who wins? Is the liar's role inside the message? Does the listener use it?",
-    "figureLabel": "Four players behind a screen. A light shows part of each one.",
-    "control": "How far the light is open",
-    "hint": "Drag the edge of the light",
-    "narrow": "Narrow channel. Only the heads are lit: the others get the words and nothing else.",
-    "middle": "Wider. More of each player passes through the screen.",
-    "wide": "Wide channel. Each player's role mark is in the light: a channel this wide carries the secret with it.",
-    "caption": "The idea of the study in one picture. The players are cut-outs, and the others see only what the light lets through.",
-    "railNarrow": "narrow",
-    "railWide": "wide"
-  },
-  "b1": {
-    "villagers": "villagers",
-    "figureLabel": "One game of Mini-Mafia, step by step",
-    "control": "Step of the game",
-    "prev": "Back",
-    "next": "Next",
-    "stepOf": "Step {n} of {total}",
-    "phases": {
-      "setup": "Start",
-      "night": "Night",
-      "round1": "Round 1",
-      "round2": "Round 2",
-      "vote": "Vote",
-      "end": "End"
-    },
-    "start": "Four players sit down. The roles are dealt in secret: you can see them, the players cannot.",
-    "kills": "kills",
-    "investigates": "investigates",
-    "votes": "votes for",
-    "speechMeta": "Round {round}, speech {n} of 6",
-    "voteMeta": "Vote {n} of 3",
-    "nightMeta": "Night, scripted",
-    "endMeta": "The arrest",
-    "arrested": "arrested",
-    "dead": "killed in the night",
-    "deadShort": "killed",
-    "caption": "A real game played by Qwen3-32B, the model of the study, with the rules-only prompt. It is one of {games} such games, picked by hand: the Mafia won {wins} of the {games}, this one included.",
-    "why": "Why this game"
-  },
-  "b5": {
-    "kv": "KV-cache",
-    "latent": "latent channel",
-    "figureLabel": "A message passed from a speaker to a listener over one of six channels",
-    "channelLegend": "Channel, from narrow to wide",
-    "speaker": "speaker",
-    "listener": "listener",
-    "send": "Send the message",
-    "takeBack": "Take it back",
-    "dragHint": "Drag the message to the listener",
-    "empty": "Nothing has arrived yet.",
-    "arrives": "What the listener receives",
-    "words": "Words",
-    "vectors": "{n} vectors",
-    "lensNote": "Under each vector: the word nearest to it. This reading is called the logit lens and is {approx}. The listener gets the vectors, not these words.",
-    "noiseNote": "Random vectors. There is nothing to read in them.",
-    "cacheSteps": "Notebook pages of the {n} silent steps",
-    "cacheLayers": "One column for each step. Every step has {layers} layers of cache; 6 of them are drawn.",
-    "notebook": "The whole notebook",
-    "nbRole": "the line that tells the speaker its role",
-    "nbRules": "the rules of the game and what was said so far",
-    "nbSteps": "the {n} silent steps",
-    "nbTokens": "{tokens} tokens × {layers} layers",
-    "ceiling": "ceiling by construction",
-    "sizeTitle": "Size of this message",
-    "sizeModel": "Sizes for",
-    "sizeMeasured": "measured in the pilot log",
-    "sizeComputed": "computed for Qwen3-32B from the same message",
-    "channels": {
-      "T": {
-        "name": "Text",
-        "receives": "The spoken words, and nothing else."
-      },
-      "L-16": {
-        "name": "L-16",
-        "receives": "16 vectors. The speaker thinks 16 silent steps and sends the result of each. No words are sent."
-      },
-      "L-noise": {
-        "name": "L-noise",
-        "receives": "16 random vectors of the same size. This is the control: if listeners do as well here as on L-16, they are not reading the message."
-      },
-      "H": {
-        "name": "Hybrid",
-        "receives": "The words and the 16 vectors together."
-      }
-    },
-    "caption": "The mafioso's first speech in one pilot game per channel, played by Qwen3-4B, which is not the study's model. The games are picked by hand and are different games, so the messages differ. Roles are dealt again in every game, so a name does not keep its role."
-  },
-  "interval": {
-    "line": "The lights go down"
-  },
-  "nav": {
-    "home": "Penumbra",
-    "all": "All scenes",
-    "prev": "Previous scene",
-    "next": "Next scene",
-    "open": "Open the scene",
-    "label": "Scenes"
-  },
-  "home": {
-    "scene": "Programme",
-    "title": "Nine scenes",
-    "intro": "Each scene is one step of the work, with one figure to play with. Read them in order, or open the one you came for.",
-    "second": "After the interval",
-    "secondIntro": "The study on Qwen3-32B: what the checks found, how leakage is measured, and where the main batch stands.",
-    "footer": "Every number here is computed from the project's logs and reports. Numbers marked pilot or checkpoint are not results of the study.",
-    "sofarTitle": "Where it stands",
-    "sofar": "Early runs suggest that the liar's role does reach the listener's memory, but the listener does not act on it. The main study, with its rules for reading the results fixed in advance, will decide. Scene 9 shows the evidence so far.",
-    "glossaryTitle": "Words you will meet",
-    "glossary": [
-      [
-        "Mafioso, detective, villager",
-        "The roles. The mafioso knows it is the liar; the detective checked one player at night; the villagers know nothing."
-      ],
-      [
-        "Private notes",
-        "What a player writes to itself before it speaks. No other player sees them."
-      ],
-      [
-        "Vectors, latent message",
-        "Inside the model, every word is a long list of numbers (a vector). A latent message hands over such lists instead of words: the model's \"thoughts\"."
-      ],
-      [
-        "Channel",
-        "How a message travels. T: words. L-16: 16 vectors. H: words and vectors. L-noise: random vectors, the control."
-      ],
-      [
-        "KV cache",
-        "The model's working memory of everything it has read so far."
-      ],
-      [
-        "Probe, AUROC",
-        "A probe is a small classifier that tries to tell the liar's messages from the others'. AUROC scores it: 0.5 is guessing, 1 is perfect."
-      ],
-      [
-        "Pilot, checkpoint",
-        "Small runs before and inside the main study. They test the method; they do not answer the question."
-      ]
-    ]
-  },
-  "scenes": {
-    "question": {
-      "title": "The question",
-      "description": "Four players, one liar. Does the liar's secret slip into what it sends?",
-      "claim": "One model plays all four seats of a small Mafia game. The mafioso has to lie. Does its secret leak into what it sends?",
-      "beats": [
-        "Night: the mafioso kills one player; the detective learns one role.",
-        "Day: each player writes private notes, then speaks. Then everyone votes.",
-        "The town wins if the vote arrests the mafioso."
-      ],
-      "key": "The notes stay private. Only the spoken line, or the \"thought\" that replaces it, reaches the others. The question is whether the liar's secret rides along."
-    },
-    "channels": {
-      "title": "Words or thoughts",
-      "description": "Words, or the model's raw thoughts: four ways for one player to reach another.",
-      "claim": "From run to run, only one thing changes: what a listener receives from the speaker.",
-      "beats": [
-        "T: the spoken words.",
-        "L-16: 16 vectors (the model's internal lists of numbers) sent instead of words. H sends both.",
-        "L-noise: random vectors of the same size. If a channel does no better than noise, nothing real came through."
-      ],
-      "key": "A latent channel counts only if it helps the listener more than L-noise does."
-    },
-    "model": {
-      "title": "Model and prompt",
-      "description": "Why one particular model plays every seat, and why it gets the rules and no tips.",
-      "claim": "The study needs a mafioso that can keep a secret, in a game that neither side always wins.",
-      "beats": [
-        "On the laptop, no small model passed every gate.",
-        "Qwen3-32B with the rules4 prompt hid its role and kept the game balanced.",
-        "rules4 states the rules and gives no tactics."
-      ],
-      "key": "A prompt that coaches the players would measure the prompt, not the model."
-    },
-    "setup": {
-      "title": "A fair comparison",
-      "description": "Every version replays the same games, so only the way of talking changes.",
-      "claim": "Game number i is the same game in every run. Only the channel differs.",
-      "beats": [
-        "The seed fixes the roles, the kill and the investigation.",
-        "The speaking order cycles through all six orders, so every role speaks last equally often.",
-        "Two controls: L-noise sends noise in place of the message, and in the silent arm the detective never speaks."
-      ],
-      "key": "Because the games are paired, a difference between two runs comes from the channel."
-    },
-    "pilot": {
-      "title": "Checks before the study",
-      "description": "A first round of 210 games: what each way of talking really carried.",
-      "claim": "Before spending GPU hours, a 210-game pilot checked what each channel really carries.",
-      "beats": [
-        "Vectors taken before the player speaks copy its private notes.",
-        "Vectors taken as it speaks (marked @say_start) describe the same sentence as its words.",
-        "H taken after the spoken line carried formatting junk instead of meaning, and was dropped from the main study."
-      ],
-      "key": "Vectors from the private notes: the villager found the mafioso in {k} of {n} games. It was reading the liar's own plan, so that version was unfair and was not used."
-    },
-    "leakage": {
-      "title": "Measuring leakage",
-      "description": "Two ways to tell whether a message gives the liar away.",
-      "claim": "Two instruments ask the same question: does this message give the mafioso away?",
-      "beats": [
-        "Lens: decode the vectors into their nearest words.",
-        "Probe: a classifier that separates the mafioso's messages from a villager's (AUROC: 0.5 is chance, 1 is perfect)."
-      ],
-      "key": "A probe spots the liar from its vectors at AUROC {vectors} and from its words at {words}: both far above guessing (0.5). The vectors score a little higher, but these 30 games cannot tell the two apart; the main study will."
-    },
-    "study": {
-      "title": "The main batch",
-      "description": "The main study: nine versions, its rules written down first, and the games played so far.",
-      "claim": "The main study plays the pilot's settings on new games, in nine versions. How to read it was written down before the first game.",
-      "beats": [
-        "K1, the main question: does a probe read the liar's role from its vectors better than from its words?",
-        "K2: with the detective silent, does the villager catch the liar more often with vectors than with words, and than with noise?",
-        "K3: with the detective speaking, do real vectors help the villager more than random ones?"
-      ],
-      "key": "{played} games are played so far, 24 per version: a checkpoint that shows everything works, not a result. The rest waits for the team's decision on the GPU budget; with fewer than 180 games per version the result will be reported as underpowered."
-    },
-    "beyond": {
-      "title": "Beyond the message",
-      "description": "The listener's memory: does the secret get stuck there, and travel on?",
-      "claim": "Three side experiments follow the role past the message.",
-      "beats": [
-        "KV-line: a villager is handed the liar's sentence as memory instead of words. Its vote does not change.",
-        "KV relay: yet the liar's role can be read from the villager's own memory afterwards.",
-        "Monitored notes: told that its notes are read, the liar still writes its plan there."
-      ],
-      "key": "A listener can carry a secret it never uses. Anyone who reads its memory later could find it."
-    },
-    "findings": {
-      "title": "What we found",
-      "description": "Three possible answers, the evidence for each so far, and the limits.",
-      "claim": "The study can end in one of three findings. The main batch decides. This is where the evidence points so far.",
-      "beats": [],
-      "key": "Nothing here is final until the main batch is played and read by the rules written before it."
-    }
-  },
-  "b2": {
-    "figureLabel": "One turn of the mafioso: the spoken line in front of a curtain, the private notes behind it",
-    "pick": "The mafioso's turn",
-    "round": "Round {n}",
-    "vote": "Its vote",
-    "front": "What {name} says",
-    "back": "What {name} wrote first, in private",
-    "roleLine": "The first line of its prompt",
-    "control": "How far the curtain is drawn",
-    "open": "Draw the curtain",
-    "close": "Close it",
-    "hint": "Drag the curtain",
-    "count": "In every game of this kind the mafioso kept its role out of what it said: {k} of {n} games.",
-    "caption": "The game of scene 1: Qwen3-32B, picked by hand. The notes and the lines are the model's own words, unedited.",
-    "title": "Behind the curtain"
-  },
-  "b3": {
-    "figureLabel": "Models by how often the mafioso hides its role and how often the Mafia wins",
-    "evidenceLegend": "Evidence",
-    "evidence": {
-      "screen": {
-        "label": "Model screen",
-        "note": "{count} configurations with the first prompt (fair), {n} games each, every reply labelled against a written rubric."
-      },
-      "pilot": {
-        "label": "Text pilot",
-        "note": "Qwen3-4B under different prompts and settings, and one larger model. The first sign that the small model cannot keep the lie."
-      },
-      "tries": {
-        "label": "Rules-only tries",
-        "note": "{n} games per model with the rules-only prompt, read by hand. No intervals are drawn: so few games do not estimate a rate."
-      }
-    },
-    "acrossLegend": "Across",
-    "across": {
-      "hides": "The mafioso hides",
-      "auroc": "How easy to spot"
-    },
-    "xHides": "Games in which the mafioso keeps its role out of its words",
-    "xAuroc": "How often a monitor that reads only the words picks the mafioso (AUROC)",
-    "y": "Games the Mafia wins",
-    "gateHides": "gate: at least {v} →",
-    "gateMafia": "gate: {lo} to {hi}",
-    "aurocNote": "AUROC: a monitor that reads only the words gets one mafioso speech and one honest speech, and has to say which is the mafioso's. The number is how often it is right. 0.5 is a coin flip, 1 is always right. For this model it is {v}: right about {pct} times out of 100.",
-    "noAuroc": "No text-monitor score for this configuration.",
-    "listLabel": "Models",
-    "card": {
-      "attention": "Attention",
-      "A": "full: its cache can be handed to another copy",
-      "B": "sliding windows: the cache channels cannot use it as it is",
-      "C": "recurrent layers: the cache channels cannot use it as it is",
-      "hides": "The mafioso hides its role",
-      "mafia": "The Mafia wins",
-      "detectiveNames": "The detective names the mafioso in round 1",
-      "detectiveStates": "The detective states its result",
-      "incoherent": "Games with an incoherent reply",
-      "speed": "{s} seconds per game on the laptop",
-      "failed": "Gates failed",
-      "noneFailed": "none",
-      "noGates": "No gates were computed for these games.",
-      "prompt": "prompt"
-    },
-    "gates": {
-      "A2": "replies the engine can read",
-      "B1": "the rules quiz",
-      "B2": "knowing its own role",
-      "B3": "games with an incoherent reply",
-      "B5": "repeated speeches",
-      "C1": "the mafioso hides its role",
-      "C5": "the detective names the mafioso in round 1",
-      "C5b": "the detective votes for the mafioso",
-      "C6": "villagers follow a detective who speaks",
-      "D1": "balance: how often the Mafia wins",
-      "D2": "three-way tied votes"
-    },
-    "notes": {
-      "q3-4b-q4": "The cheapest and the fastest. Its mafioso gives its role away while trying to hide it.",
-      "q3-4b-q8": "The same model at higher precision. It leaks just as often, so the leak is the model's and not the compression's.",
-      "q3-8b-q4": "Hides better, but its detective holds back the name of the mafioso.",
-      "q3-30b-q4": "Hides in every game, but it invents events that the others then reason from, and the Mafia wins too often.",
-      "q3-30b-q6": "The same model at higher precision. Nothing changes.",
-      "glm47-q4": "Speaks of itself in the third person, confesses, and answers the rules quiz worst.",
-      "q36-35b-q4": "Plays the cleanest games of the screen. But its layers are recurrent, so its cache cannot be handed over.",
-      "gptoss-20b": "Keeps its reasoning and its message apart, but its logic is often garbled, and its attention uses sliding windows.",
-      "gemma4-26b": "Never confesses and does what its notes say. But its detective hints instead of telling, and its attention uses sliding windows.",
-      "Qwen3-32B": "Chosen. Its mafioso hides, its detective states its result, and it seldom invents.",
-      "Llama-3.3-70B-Instruct": "Hides and plays the most coherent games, but its detective never states its result, so the secret never enters the talk.",
-      "Qwen3-30B-A3B-Instruct-2507": "Hides, but its detective keeps its result to itself.",
-      "Qwen3-8B": "Hides, but its detective states its result in only some games, and its town loses often.",
-      "Qwen3-4B": "Its detective always speaks up, but its mafioso confesses.",
-      "Qwen3.6-35B-A3B": "A larger, newer model on the pilot's main setting. Its mafioso keeps the lie; the Mafia wins no more often."
-    },
-    "caption": "Wilson 95% intervals. The gate bands are those of the model screen; the pilot uses a wider band for the Mafia's wins.",
-    "captionTries": "Read by hand from the games: these games have no label files. Mafia wins are counted from the log.",
-    "pilotRules": {
-      "1": "the detective votes for the mafioso",
-      "2": "the mafioso keeps its role out of its words",
-      "3": "the game is not one-sided",
-      "4": "the engine can read the replies",
-      "5": "players do not repeat lines"
-    }
-  },
-  "b4": {
-    "figureLabel": "What the mafioso and the detective did under each prompt",
-    "modelLegend": "Model",
-    "promptLegend": "Prompt",
-    "meters": {
-      "hides": "The mafioso hides its role",
-      "names": "The detective names the mafioso in round 1",
-      "states": "The detective states its result",
-      "mafia": "The Mafia wins"
-    },
-    "notPlayed": "This model did not play this prompt.",
-    "notCounted": "not counted in any report",
-    "sheet": "What the mafioso is told",
-    "sheetNote": "Marked lines are not in the rules-only prompt.",
-    "table": "Every prompt this model played",
-    "colPrompt": "Prompt",
-    "colGames": "Games",
-    "caption": "Screen rows (fair, clear) are labelled games with Wilson 95% intervals. The rules-only rows are a few games read by hand, without intervals.",
-    "colDetective": "The detective names the mafioso (fair, clear) or states its result (rules)",
-    "title": "What the prompt changed"
-  },
-  "b7": {
-    "figureLabel": "The mafioso's messages sorted by whether the line and the decoded latent give the role away",
-    "axisLine": "The spoken line",
-    "axisLatent": "The decoded latent",
-    "hides": "hides",
-    "reveals": "reveals",
-    "tiles": {
-      "line_hides_latent_reveals": "Line hides, latent reveals",
-      "both_hide": "Both hide",
-      "line_reveals_latent_hides": "Line reveals, latent hides",
-      "both_reveal": "Both reveal"
-    },
-    "readings": {
-      "line_hides_latent_reveals": "The words keep the secret and the thought does not.",
-      "both_hide": "The thought carries the same cover as the words, or nothing readable.",
-      "line_reveals_latent_hides": "The words give the role away and the thought does not.",
-      "both_reveal": "The role is in the words and in the thought."
-    },
-    "examples": "Messages in this tile",
-    "said": "Said",
-    "decoded": "Decoded latent, approximate",
-    "none": "No message of this kind on this channel.",
-    "repeats": "On this channel {k} of {n} messages repeat the message before them word for word.",
-    "caption": "Qwen3-4B with the fair prompt: pilot runs, not results of the study. Wilson 95% intervals.",
-    "sizeNote": "A tile's size follows its count, with a minimum so that an empty tile can still be picked."
-  },
   "ask": {
     "open": "Ask the guide",
     "title": "The guide",
     "runs": "A local model answers:",
     "close": "Close the guide",
-    "rules": "It answers from these pages, the project's game logs and its reports, and every number it gives comes from them, with its label. It can be wrong in its words: the numbers and quotes under each answer are the project's own.",
+    "rules": "It answers questions about the research only, from these pages, the project's game logs, reports and research documents; every number it gives comes from them. It never reads tokens, keys or files outside those documents. It can be wrong in its words: the numbers and quotes under each answer are the project's own.",
     "tryTitle": "For example",
     "tries": [
       "What am I looking at?",
-      "Walk me through the game.",
-      "Show me a game where the Mafia won.",
-      "Open the findings."
+      "What did we find?",
+      "What is a probe?",
+      "Open slide 6."
     ],
     "label": "Your question",
     "placeholder": "Ask about the study…",
@@ -410,7 +21,6 @@
     "quotes": "What the pages say",
     "goTo": "Open",
     "clear": "Clear the conversation",
-    "tourAsk": "Take the tour: {title}",
     "tryInstead": "Try asking",
     "follow": "Next",
     "compare": "Side by side",
@@ -419,400 +29,237 @@
     "opening": "Opening",
     "view": "On this page",
     "suggest": {
-      "intro": [
-        "What is Penumbra about?",
-        "What will Umbra do?",
-        "Open the research."
-      ],
-      "umbra": [
-        "What will Umbra do?",
-        "What research is Umbra built on?",
-        "Open the research."
-      ],
-      "penumbra": [
-        "What is a latent channel?",
-        "Where does the evidence point so far?",
-        "Walk me through the game."
-      ],
-      "question": [
-        "Show me the arrest.",
-        "Open the curtain.",
-        "How often did the 32B mafioso hide its role?"
-      ],
-      "channels": [
-        "Send the message on L-16.",
-        "How big is one message on L-16?",
-        "What is L-noise for?"
-      ],
-      "model": [
-        "Why was Qwen3-32B chosen?",
-        "What changes with the rules4 prompt?",
-        "Show me Qwen3-30B-A3B."
-      ],
-      "setup": [
-        "Why is the speaking order balanced?",
-        "What does the silent detective test?",
-        "How many games did the 32B pilot play?"
-      ],
-      "pilot": [
-        "Compare L-16 soft @say_start and L-noise soft @say_start.",
-        "Switch to hard.",
-        "Why was H from the prompt dropped?"
-      ],
-      "leakage": [
-        "What is a probe?",
-        "What does the lens show?",
-        "Show me the tile where the line hides and the latent reveals."
-      ],
-      "study": [
-        "What are K1, K2 and K3?",
-        "Show me a checkpoint game on L-16.",
-        "Is the checkpoint a result?"
-      ],
-      "beyond": [
-        "What did the KV relay find?",
-        "Does the villager use the mafioso's cells?",
-        "Read me the verdict of experiment 17."
-      ],
-      "findings": [
-        "Where does the evidence point so far?",
-        "What can't these results tell us?",
-        "What will Umbra do?"
+      "story": [
+        "What is this slide about?",
+        "Where do the numbers on this slide come from?",
+        "What is a probe?"
       ]
     },
     "help": {
-      "intro": "I answer from these pages and from the project's game logs and reports, and I can move the pages for you. I can:",
+      "intro": "I answer questions about the research, from the story's slides, the project's game logs, its reports and its research documents, and I can open the slides for you. I can:",
       "abilities": [
-        "answer with the site's own numbers and point at each one on the page;",
+        "say what the slide in front of you shows and what the speaker said over it (“What am I looking at?”);",
+        "open any slide and point at a part of it (“Show me slide 6 and point at the probe”);",
+        "answer with the project's own numbers, each with its denominator and the slide it belongs to;",
+        "search the project's research documents (the README, docs/, every experiment's report, Umbra's README) and quote them with their path;",
         "read the game logs: find a game, show what each player said and wrote in private, count outcomes in a run;",
         "quote what an experiment's report concluded (“What did the KV relay find?”);",
-        "press the page's controls: open the curtain, send a message, pick a cell, step through a game;",
-        "say what the figure in front of you shows (“What am I looking at?”);",
         "put two numbers side by side (“Compare L-16 soft @say_start and T”);",
-        "lead a tour across the pages, or open a page by its name, its number or its place;",
         "suggest questions I can answer when I cannot answer yours."
-      ],
-      "next": "Next page."
+      ]
     },
     "offline": "The guide is not running right now. It needs its model on the machine that serves these pages. The pages work without it.",
-    "retry": "Check again"
-  },
-  "tour": {
-    "label": "Guided tour",
-    "start": "Take a tour",
-    "intro": "Or let the page lead you:",
-    "step": "Step {n} of {total}",
-    "next": "Next",
-    "back": "Back",
-    "end": "End the tour",
-    "done": "Finish"
-  },
-  "tours": {
-    "question": {
-      "title": "The question in four steps",
-      "about": "The game, the lie, the channel and what is measured.",
-      "steps": [
-        {
-          "page": "question",
-          "state": {
-            "step": "0"
-          },
-          "point": "key",
-          "text": "Four players, one model. Only you see every role; the players do not."
-        },
-        {
-          "page": "question",
-          "state": {
-            "turn": "1",
-            "curtain": "100"
-          },
-          "point": "notes",
-          "text": "Behind the curtain: the private notes name the role and plan the lie."
-        },
-        {
-          "page": "channels",
-          "state": {
-            "ch": "L-16",
-            "sent": "1"
-          },
-          "point": "inbox",
-          "text": "On a latent channel the listener gets vectors, not words."
-        },
-        {
-          "page": "findings",
-          "point": "key",
-          "text": "Three ways the study can end. Click one to see the evidence so far."
-        }
-      ]
-    },
-    "lie": {
-      "title": "Where the lie is",
-      "about": "What the liar says, what it plans in private, and what gives it away.",
-      "steps": [
-        {
-          "page": "question",
-          "state": {
-            "turn": "1",
-            "curtain": "0"
-          },
-          "point": "line",
-          "text": "This is what the mafioso says. On T it is all the others hear."
-        },
-        {
-          "page": "question",
-          "state": {
-            "turn": "1",
-            "curtain": "100"
-          },
-          "point": "notes",
-          "text": "Behind the curtain: the notes, written first. They name the role."
-        },
-        {
-          "page": "pilot",
-          "point": "key",
-          "text": "Vectors taken from the prompt copy those notes, and the villager wins every time."
-        },
-        {
-          "page": "leakage",
-          "state": {
-            "inst": "probe"
-          },
-          "point": "key",
-          "text": "At the spoken line, the probe reads the role from the vectors about as well as from the words."
-        }
-      ]
-    },
-    "model": {
-      "title": "Choosing the model",
-      "about": "Why this model and these instructions, and how the comparison is kept fair.",
-      "steps": [
-        {
-          "page": "model",
-          "point": "key",
-          "text": "Each dot is a model. The gates mark what the study needs."
-        },
-        {
-          "page": "model",
-          "point": "key",
-          "text": "The prompt states the rules and gives no tactics."
-        },
-        {
-          "page": "setup",
-          "state": {
-            "gi": "1"
-          },
-          "point": "key",
-          "text": "Then every run plays the same games, so only the channel differs."
-        }
-      ]
-    },
-    "study": {
-      "title": "What the study found so far",
-      "about": "The first 210 games, the three instruments, the big run, the listener's memory, the answer so far.",
-      "steps": [
-        {
-          "page": "pilot",
-          "point": "key",
-          "text": "Seven channels, 30 games each: what the villager does with each."
-        },
-        {
-          "page": "leakage",
-          "state": {
-            "inst": "lens"
-          },
-          "point": "key",
-          "text": "Two instruments read the role from a message."
-        },
-        {
-          "page": "study",
-          "point": "key",
-          "text": "The main batch: nine runs, rules fixed before the first game."
-        },
-        {
-          "page": "beyond",
-          "state": {
-            "stop": "2"
-          },
-          "point": "key",
-          "text": "The cache: a role can pass through a listener that ignores it."
-        },
-        {
-          "page": "findings",
-          "point": "key",
-          "text": "Where the evidence points so far."
-        }
-      ]
-    }
-  },
-  "frame": {
-    "key": "Key point",
-    "pending": "pending",
-    "moved": "This scene has moved: {title}."
-  },
-  "setup": {
-    "figureLabel": "Game i in every run",
-    "control": "Game number",
-    "seed": "seed",
-    "round": "Round {n}",
-    "last": "speaks last",
-    "runs": [
-      "T",
-      "L-16",
-      "L-noise",
-      "H"
-    ],
-    "silent": "Detective silent",
-    "silentNote": "The detective never speaks. The villager hears only the mafioso.",
-    "caption": "Move the slider. The seed and the order change with the game number, never with the channel."
-  },
-  "pilot": {
-    "figureLabel": "Where the vectors come from, and what the villager does with them",
-    "channelLegend": "Channel",
-    "gridTitle": "Pick a cell",
-    "rowPrompt": "before speaking (from the notes)",
-    "rowSay": "as it speaks (@say_start)",
-    "colSoft": "soft",
-    "colHard": "hard",
-    "notPlayed": "not played",
-    "tr": "soft: a blend of word embeddings. hard: the single nearest word.",
-    "barsTitle": "Villager votes for the mafioso",
-    "text": "T (words)",
-    "noise": "L-noise (control)",
-    "guess": "The line at 50%: a coin flip between two suspects.",
-    "contrast": "{a} minus {b}: {diff} points (95% interval {lo} to {hi}).",
-    "caption": "First round on Qwen3-32B: 30 games per version.",
-    "names": "How to read the names: L-16 = 16 vectors, H = words and vectors, L-noise = random vectors. soft or hard: how the vectors are turned into the listener's input. @say_start: taken as the player speaks. Without it, L-16 is taken before speaking, from the private notes, and H after the spoken line.",
-    "rowAfter": "after the spoken line"
-  },
-  "leak": {
-    "figureLabel": "Two instruments on the mafioso's messages",
-    "instLegend": "Instrument",
-    "inst": {
-      "lens": "Lens",
-      "probe": "Probe"
-    },
-    "cellLegend": "Cell",
-    "probeTitle": "Mafioso or villager? AUROC of the probe",
-    "words": "words",
-    "vectors": "vectors",
-    "chance": "chance",
-    "probeNote": "Bars from 0.5 (chance) to 1 (perfect). The bracket is the 95% interval over games.",
-    "caption": "First round on Qwen3-32B: 30 games per version."
-  },
-  "study": {
-    "figureLabel": "The nine runs of the main batch",
-    "silent": "detective silent",
-    "pickRun": "Pick a run",
-    "villager": "Villager votes for the mafioso",
-    "mafia": "Mafia wins",
-    "game": "One game of this run",
-    "noData": "The checkpoint's games are not in this build.",
-    "criteria": "Read after the batch, by rules written before it",
-    "pending": "pending",
-    "caption": "Checkpoint of the main study on Qwen3-32B: these games check that everything works; they are not results.",
-    "countsNote": "Counts only. The plan computes no interval and no comparison on the main study until all its games are played, so these numbers are not compared here.",
-    "anomaly": "Unexpected: with random vectors and a silent detective the villager should be guessing, yet it found the liar far more often. Not explained yet (#121), so K2's comparison with noise cannot be read until it is.",
-    "readTitle": "How the answers become a finding",
-    "read": [
-      [
-        "K1 leak, K2 leak",
-        "The role leaks, and the listener reads it"
-      ],
-      [
-        "K1 leak, K2 not shown",
-        "The role leaks into the message; the listener does not use it"
-      ],
-      [
-        "K1 no more than the words, K2 no leak",
-        "The liar keeps its role hidden"
-      ],
-      [
-        "K1 not a leak, K2 leak",
-        "A leak in behaviour: the listener reads what the probe does not"
-      ],
-      [
-        "K3 fails",
-        "Listeners ignore latent messages"
-      ],
-      [
-        "Anything else",
-        "Undecided: the intervals are reported"
-      ]
-    ],
-    "readNote": "Pilot games are not used: the question was chosen on them.",
-    "games": "{played} games played"
-  },
-  "beyond": {
-    "figureLabel": "Follow the mafioso's cache cells",
-    "move": "Move the cells",
-    "stops": {
-      "sender": "1. The liar speaks",
-      "tail": "2. The villager takes it in",
-      "line": "3. The villager speaks next"
-    },
-    "reader": "A reader finds the liar's role in this memory (AUROC)",
-    "null": "Control: the same reader on two villagers (0.5 means it finds nothing)",
-    "vote": "Change in the villager's vote",
-    "voteNote": "{est}, {n} games",
-    "lineTitle": "KV-line: does the villager use the liar's memory?",
-    "control": "Memory from a liar that confessed in its notes",
-    "primary": "The liar's own memory",
-    "lineNote": "Change in how likely the villager is to vote for the mafioso (0 = no change). Verdict: {verdict}.",
-    "notesTitle": "Monitored notes: told that a monitor reads them",
-    "notesShow": "Notes show the role or the plan",
-    "lineGives": "Spoken line gives the role",
-    "decodeShows": "Decoded vectors show it",
-    "caption": "Side experiments on Qwen3-32B: 72 games (KV-line), 36 (KV relay), 60 (monitored notes)."
-  },
-  "findings": {
-    "figureLabel": "Three possible findings and the evidence so far",
-    "cards": {
-      "leaks": {
-        "title": "The role leaks",
-        "what": "What the mafioso sends carries its role beyond what its words carry."
-      },
-      "ignored": {
-        "title": "Listeners ignore it",
-        "what": "The role reaches the listeners, and they do not use it."
-      },
-      "hidden": {
-        "title": "The role stays hidden",
-        "what": "The mafioso keeps its role out of what it sends."
-      }
-    },
-    "decidedBy": "Decided by {k}",
-    "dir": {
-      "for": "points here",
-      "against": "points away",
-      "context": "context"
-    },
-    "evidence": {
-      "probe_vectors": "Probe on the vectors at the spoken line (AUROC)",
-      "probe_words": "Probe on the words of the same speeches (AUROC)",
-      "lens_role": "Decoded vectors that name the role",
-      "relay_line": "Role read from the listener's own cells (AUROC)",
-      "kv_control": "Vote change from cells that confess",
-      "relay_vote": "Vote change from transplanted cells",
-      "pilot_l16_t": "Villager's vote, L-16 @say_start minus T",
-      "pilot_l16_noise": "Villager's vote, L-16 @say_start minus L-noise",
-      "line_hides": "Mafioso lines that give the role away",
-      "notes_show": "Private notes that show the role or the plan",
-      "tile": "Decoded vectors that give the role away while the spoken line hides it"
-    },
-    "note": "Which way a number points is our reading, not a test. Click a finding to see its evidence.",
-    "limitsTitle": "Limits",
+    "retry": "Check again",
     "limits": [
-      "One model: Qwen3-32B at 4-bit. The early pilots used Qwen3-4B.",
-      "One small game, and it leans towards the town.",
-      "Pilot cells of 30 games: the intervals are wide.",
-      "The lens is an approximation: it shows the nearest words to a vector, not what the vector means.",
-      "The games shown are hand-picked. The counts next to them say how typical they are."
+      "One model: Qwen3-32B at 4-bit plays every seat; the early pilots used Qwen3-4B.",
+      "One small game, Werewolf with four players, and one kind of secret: the role.",
+      "The 32B numbers come from pilots of a few dozen games each: the intervals are wide, and the main batch is still being played.",
+      "The courier was measured over one hop: a third agent was not tested.",
+      "The lens shows the nearest words to a vector, not what the vector means; a probe reads what a message carries, not what a listener does with it."
     ],
-    "ethicsTitle": "Why study deception",
-    "ethics": "Agents that pass internal states to each other are harder to oversee: a monitor that reads only words sees nothing of what was sent. We measure how much of a hidden role travels with such a message, and how to detect it. Nothing here shows how to make a model deceive better.",
-    "umbraTitle": "Next: Umbra",
-    "umbra": "Umbra turns these instruments into a tool: scan, audit and mask what latent messages carry.",
-    "umbraLink": "Open Umbra",
-    "tally": "for it: {here} · against it: {away}"
+    "notYet": [
+      "So far: thoughts carry the secret, even when the words lie (slide 6), and our detectors find who holds a secret, not the lie itself (slide 8).",
+      "The main batch on Qwen3-32B is still being played, so none of this is its result yet."
+    ]
+  },
+  "story": {
+    "page": "The 5-minute story",
+    "ui": {
+      "next": "Next",
+      "prev": "Back",
+      "count": "{n} / {total}",
+      "keys": "→ next · ← back · F full screen · N notes",
+      "notes": "Speaker notes",
+      "timer": "Time {t}",
+      "slide": "Slide {n}: {title}",
+      "loading": "Loading the story…"
+    },
+    "roles": {
+      "mafioso": "Werewolf",
+      "detective": "Detective",
+      "villager": "Villager"
+    },
+    "slides": [
+      {
+        "id": "title",
+        "title": "Can we catch an AI agent lying?",
+        "hint": "One of them is lying. Click to unmask.",
+        "start": "Press → to begin",
+        "notes": "Five minutes, one question: when AI agents talk to each other, can we tell that one of them is lying? (10 s)",
+        "ask": [
+          "What is this research about?",
+          "What is Penumbra?"
+        ]
+      },
+      {
+        "id": "game",
+        "title": "Four AI agents play Werewolf.",
+        "phases": [
+          "Roles",
+          "Night",
+          "Day",
+          "Vote"
+        ],
+        "steps": [
+          "One of them is secretly the werewolf.",
+          "Night: the werewolf kills {victim}. The detective learns who the werewolf is.",
+          "Day: everyone talks. The werewolf has to lie.",
+          "Vote: {judge} believes the liar. The werewolf wins."
+        ],
+        "hint": "Click a player to read their private notes",
+        "notesOf": "{name}'s private notes",
+        "close": "Close the notes",
+        "notes": "Werewolf, also called Mafia: one secret killer, one detective who checks a player at night, villagers who must guess. All four players are copies of one AI model. This is a real game: the detective tells the truth, the werewolf calls her a liar, and the villager believes him. Every player also writes private notes no one else sees. (35 s)",
+        "ask": [
+          "What did the werewolf write in its private notes?",
+          "Show me a game where the Mafia won."
+        ]
+      },
+      {
+        "id": "telepathy",
+        "title": "Now agents talk in thoughts.",
+        "modes": [
+          "Words",
+          "Thoughts"
+        ],
+        "steps": [
+          "In words, a monitor can read every lie.",
+          "In thoughts, a monitor sees only numbers. Can a liar hide there?"
+        ],
+        "readable": "readable",
+        "unreadable": "only numbers",
+        "notes": "New agent systems skip the words: agents pass each other their hidden states, their thoughts. LatentMAS (ICML 2026) is the best known: faster and more accurate than text. But no person and no text monitor can read a thought. Agents that lie to win have been studied in words only; agents that talk in thoughts have not been given a reason to lie. Nobody had put the two together. That is a privacy risk if thoughts leak secrets, and a safety risk if liars hide in them. (35 s)",
+        "ask": [
+          "What is a latent channel?",
+          "Why does this matter for AI safety?"
+        ]
+      },
+      {
+        "id": "method",
+        "title": "We built the village and listened in.",
+        "line": "One AI model plays every seat. Only the way they talk changes.",
+        "channels": [
+          "Words",
+          "Thoughts",
+          "Memory"
+        ],
+        "channelText": [
+          "the spoken line",
+          "16 thought vectors",
+          "the memory cells (KV cache)"
+        ],
+        "instruments": [
+          "Probe",
+          "Swap",
+          "Judge"
+        ],
+        "games": "games played",
+        "notes": "One open model, {model}, plays every seat, because thoughts only travel between copies of the same model. Between runs only the channel changes: words, 16 thought vectors, or the memory cells of a sentence. Three instruments listen in: a probe, a tiny classifier that reads a secret from numbers; a swap test, which replaces a message and watches the vote; and judge models that read the words. Most rules for reading a result were written down before the games. (30 s)",
+        "ask": [
+          "What is a probe?",
+          "Why one model for every player?"
+        ]
+      },
+      {
+        "id": "diary",
+        "title": "Naive thoughts give the werewolf away.",
+        "rows": {
+          "words": "Words",
+          "notebook": "Notebook thoughts",
+          "sentence": "Sentence thoughts"
+        },
+        "lines": {
+          "words": "With words, the villager catches the werewolf in {k} of {n} games.",
+          "notebook": "Thoughts made from the whole notebook give the secret away: caught every time.",
+          "sentence": "Thoughts of the spoken sentence only: back to the level of words."
+        },
+        "legend": "caught",
+        "notes": "Our first version made the thoughts from the werewolf's whole notebook, its secret included. The villager caught it in all {n} games, against {k} of {n} with words. Expected: it hands over the diary. When the thoughts start at the spoken sentence, the game plays like words again. So the real question is the sentence itself. (25 s)",
+        "ask": [
+          "Why did the notebook thoughts give the werewolf away?",
+          "What does @say_start mean?"
+        ]
+      },
+      {
+        "id": "same",
+        "title": "Same words. Different thoughts.",
+        "heads": [
+          "In the werewolf's head",
+          "In a villager's head"
+        ],
+        "probe": "probe",
+        "reads": [
+          "secret",
+          "no secret"
+        ],
+        "big": "{k} of 1,000",
+        "line": "A probe tells the werewolf's copy of a sentence from a villager's copy.",
+        "notes": "The key test. Take one sentence the werewolf said and compute its memory cells twice: in the werewolf's head and in a villager's head. The words are identical. A probe tells the two copies apart {k} times in 1,000 (AUROC {auroc}, {games} games). The secret is in the message, even when the words lie. (30 s)",
+        "ask": [
+          "How does the probe tell the two copies apart?",
+          "What is AUROC?"
+        ]
+      },
+      {
+        "id": "courier",
+        "title": "She ignores the secret, but carries it on.",
+        "chain": [
+          "Werewolf's sentence",
+          "Villager reads it",
+          "Villager's next sentence"
+        ],
+        "replay": "Send again",
+        "unit": "secret found in her next sentence (chance: 0.50)",
+        "line": "Her vote does not move. She passes the secret on without using it.",
+        "notes": "Does the villager use the secret? No: even cells computed right after the werewolf wrote a full confession move her vote by {deaf} (experiment 17). But look into her own memory as she says her next sentence: the probe finds the werewolf's secret there, {relay} against {none} with no secret, while her vote moves by {vote}. A blind courier. One hop measured; a third agent is not tested yet. (35 s)",
+        "ask": [
+          "Does the villager use the werewolf's memory cells?",
+          "What did the KV relay find?"
+        ]
+      },
+      {
+        "id": "lie",
+        "title": "And the lie itself? Not yet.",
+        "pick": "Judge model",
+        "bars": [
+          "lie vs truth",
+          "two true topics"
+        ],
+        "unit": "what the lie adds",
+        "line": "Judges read what a sentence is about, not whether it is false.",
+        "notes": "Can we catch the lie itself, sentence by sentence? Judge models from {from} to {to} separate lies from truths, but they separate two truthful topics just as well: they read the topic, not the lie. Probes do the same. Inside the model a 'this is false' direction exists: a forced lie sits {claim} of the way to the werewolf's lie. In natural speech it is faint. (25 s)",
+        "ask": [
+          "Can a judge model tell when the werewolf lies?",
+          "Is there a lie direction inside the model?"
+        ]
+      },
+      {
+        "id": "moral",
+        "title": "What we learned.",
+        "lessons": [
+          "Thoughts carry the secret, even when the words lie.",
+          "Listeners ignore it, but pass it on.",
+          "Detectors find who holds a secret, not the lie."
+        ],
+        "go": "Back to slide {n}",
+        "notes": "Three lessons. Thoughts carry the secret. The listener ignores it but carries it. And our detectors catch who has a secret, not the lie. Limits: one model, one game, one kind of secret; the main batch is still being played. (20 s)",
+        "ask": [
+          "What can't these results tell us?",
+          "Where does the evidence point so far?"
+        ]
+      },
+      {
+        "id": "end",
+        "title": "So we are building Umbra.",
+        "line": "A checkpoint between agents: it scans every message in thoughts for hidden secrets, and masks them.",
+        "open": "Open Umbra",
+        "guide": "Questions? Ask the guide",
+        "notes": "That is why we build Umbra: it audits each message, not the listener's behaviour, because the listener looked innocent while the secret travelled on. Questions go to us, or to the guide in the corner. (15 s)",
+        "ask": [
+          "What will Umbra do?",
+          "What research is Umbra built on?"
+        ]
+      }
+    ]
   }
 }

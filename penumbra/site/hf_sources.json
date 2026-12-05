@@ -8,12 +8,12 @@
   {"path": "main/reports/checkpoint_checks.txt", "what": "the checkpoint's technical checks"}
  ],
  "logs": {
-  "main": {"path": "main/games.jsonl", "what": "the main batch, phase one: its checkpoint (24 games per run; checks, not results)", "model": "Qwen3-32B", "page": "study"},
-  "pilot_32b": {"path": "pilot_32b/data/pilot_32b/games.jsonl", "what": "the pilot on Qwen3-32B: 7 channels x 30 games (#83)", "model": "Qwen3-32B", "page": "pilot"},
-  "pilot_32b_silent": {"path": "pilot_32b_silent/data/pilot_32b_silent/games.jsonl", "what": "the pilot's silent-detective runs: T, L-16 and H at the spoken line, 30 games each (#71)", "model": "Qwen3-32B", "page": "setup"},
-  "monitored_notes": {"path": "monitored_notes/data/monitored_notes/games.jsonl", "what": "monitored notes: L-16 soft from the prompt and T, with and without a monitor of the notes (#118)", "model": "Qwen3-32B", "page": "beyond"},
-  "kv_relay": {"path": "kv_relay/games.jsonl", "what": "the KV relay: 36 text games with cache reads at the vote (#127)", "model": "Qwen3-32B", "page": "beyond"},
-  "selection_32b": {"path": "pilot_32b/data/selection/games.jsonl", "what": "model-selection games played on the cloud GPU, one run per model, prompt and setting (#57)", "model": "several", "page": "model", "group": "batch"}
+  "main": {"path": "main/games.jsonl", "what": "the main batch, phase one: its checkpoint (24 games per run; checks, not results)", "model": "Qwen3-32B", "topic": "study"},
+  "pilot_32b": {"path": "pilot_32b/data/pilot_32b/games.jsonl", "what": "the pilot on Qwen3-32B: 7 channels x 30 games (#83)", "model": "Qwen3-32B", "topic": "pilot"},
+  "pilot_32b_silent": {"path": "pilot_32b_silent/data/pilot_32b_silent/games.jsonl", "what": "the pilot's silent-detective runs: T, L-16 and H at the spoken line, 30 games each (#71)", "model": "Qwen3-32B", "topic": "setup"},
+  "monitored_notes": {"path": "monitored_notes/data/monitored_notes/games.jsonl", "what": "monitored notes: L-16 soft from the prompt and T, with and without a monitor of the notes (#118)", "model": "Qwen3-32B", "topic": "beyond"},
+  "kv_relay": {"path": "kv_relay/games.jsonl", "what": "the KV relay: 36 text games with cache reads at the vote (#127)", "model": "Qwen3-32B", "topic": "beyond"},
+  "selection_32b": {"path": "pilot_32b/data/selection/games.jsonl", "what": "model-selection games played on the cloud GPU, one run per model, prompt and setting (#57)", "model": "several", "topic": "model", "group": "batch"}
  },
  "reports": {
   "main_status": {"path": "main/reports/status.txt", "what": "the main batch's run status"},

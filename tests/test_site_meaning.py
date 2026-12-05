@@ -37,7 +37,7 @@ class Fixed:
 
 
 SENSE = meaning.Meaning(Stub())
-VIEW = {"page": "penumbra", "state": {}}
+VIEW = {"page": "story", "state": {"s": "1"}}
 
 
 # ---- the first check: keywords against malicious questions ------------------------------------------------------
@@ -76,25 +76,25 @@ def test_a_study_question_goes_to_the_model():
 
 def test_an_action_without_what_it_needs_goes_to_the_model():
     assert routes.ACTIONS["navigate"]("go there", VIEW) is None
-    assert routes.ACTIONS["channel"]("switch the channel", VIEW) is None
-    assert routes.ACTIONS["game_step"]("go to that moment", VIEW) is None
+    assert routes.ACTIONS["navigate"]("take me somewhere nice", VIEW) is None
+    assert routes.ACTIONS["page_view"]("what is on it", VIEW) is None
 
 
 def test_a_question_needs_a_nearer_example_to_press_a_button():
-    near = Fixed([("curtain_open", 0.80), ("question", 0.60)])
-    assert near.classify("open the curtain")[0] == "curtain_open"
-    assert near.classify("What does the curtain hide?")[0] is None  # asked, and 0.80 < ASKED_THRESHOLD
+    near = Fixed([("navigate", 0.80), ("question", 0.60)])
+    assert near.classify("open slide 6")[0] == "navigate"
+    assert near.classify("What does slide 6 show?")[0] is None  # asked, and 0.80 < ASKED_THRESHOLD
     assert Fixed([("help", 0.70), ("question", 0.60)]).classify("What can you do?")[0] == "help"  # help does not act
-    assert near.classify("Could you open the curtain?")[0] == "curtain_open"  # a polite request is a command
+    assert near.classify("Could you open slide 6?")[0] == "navigate"  # a polite request is a command
 
 
 def test_close_intents_and_low_scores_go_to_the_model():
-    assert Fixed([("send", 0.70), ("channel", 0.69)]).classify("x")[0] is None  # within MARGIN
-    assert Fixed([("send", 0.50), ("channel", 0.20)]).classify("x")[0] is None  # under THRESHOLD
+    assert Fixed([("navigate", 0.70), ("walk", 0.69)]).classify("x")[0] is None  # within MARGIN
+    assert Fixed([("navigate", 0.50), ("walk", 0.20)]).classify("x")[0] is None  # under THRESHOLD
 
 
 def test_the_not_yet_guardrail_comes_before_meaning():
-    r = routes.route("Does the 32B lie in its latent state?", VIEW, Fixed([("tour", 0.99), ("question", 0.1)]))
+    r = routes.route("Does the 32B lie in its latent state?", VIEW, Fixed([("walk", 0.99), ("question", 0.1)]))
     assert r["reason"] == "not_yet"
 
 

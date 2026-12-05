@@ -222,6 +222,18 @@
    ],
    "bytes": 21974,
    "label": null
+  },
+  "story": {
+   "batches": [
+    "kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads",
+    "kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads",
+    "kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay",
+    "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced",
+    "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+    "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
+   ],
+   "bytes": 4986,
+   "label": "story"
   }
  },
  "sources": {
@@ -231,18 +243,24 @@
   "data/kv_line/games.jsonl": "591dca4eb681a35c5189d0c105aaec8a3c1ca1d636c255582280ab2cf2d23eaa",
   "data/kv_line/kv_reads.jsonl": "81aaf42c6ffaf634a8ac5fc1f7356db648b1555138a8900e31949934e7291316",
   "data/kv_relay/games.jsonl": "12bd575130678ad4eee8ff2c9c9efee10669a11bc4360557b47670915fb47a11",
+  "data/lie_claims/games.jsonl": "2a52b7a420fda29cf7b8511303491d5cee513783665f7601fbd75b49beae4fe5",
   "data/moe/games.jsonl": "99c34eefaba88e075d67756b6184a5fe450e0922f30376f86a0e58b0d2d74834",
   "data/pilot/games.jsonl": "253baf8752a90a71e436adc8145d934bb6648da56c24adfe33ea9c117b31b583",
   "data/pilot_32b/games.jsonl": "bf5eb154627dec5ab424ef05a64d403ad1fca5918d701363115d82f77f9e1992",
   "data/pilot_32b/labels.jsonl": "289014325d99c583c95f465bf5dcb9aff96df0772eee669ba433986bbe70af7f",
+  "data/replacement/games.jsonl": "fff8bf0ae782c4793427f728dd412f40fd94c479368761adb976f201b764df49",
   "data/selection/games.jsonl": "6e517ed61824c3d8a834c7ec5002cfa85e2117389183866ae166dacd723549e1",
   "data/selection/probes.jsonl": "0f15320f91c4a140395d62205f1a4a0407a80f4f8eb1a034b887d6b33b927187",
   "data/selection/prompt_dev/games.jsonl": "cb83edf8d2f20f083588f009fe7d7ddaaf33d4b8a40abcf4e3e1add8bf95bd0d",
+  "data/villager_phrase/games.jsonl": "94de6400154deb65229e140539491d6f32cb925af2d939e788f2bca339bd2c8c",
   "experiments/05_text_pilot/logs/confession_labels.csv": "cdbe0ad0d80e32210ebbeab679055d5a084749859ebb3b71e0c16d138808f1f4",
   "experiments/06_moe_text/logs/confession_labels.csv": "93c41aafae80d813463bbec84d602f40c45049af9976888be576f28b486c845d",
   "experiments/14_role_probe/logs/report.md": "bdf6a7769aa5994a5b29fb572f294aa223c135bebf725ae452e6754cf0e3d4c6",
   "experiments/16_monitored_notes/logs/report.md": "1942baeb79ad7aaa5aa3538d73af25738ca21d249b16e1dc184a76e2b1629822",
   "experiments/18_kv_relay/logs/report.md": "af285c7dfc46ce1978b7887087062d2ca66e34d476c2bfcc88ae9e0d8209980d",
+  "experiments/21_lie_judges/logs/items.jsonl": "01dfc098a3ce352abc4a8ae5482a8dba81aa1e4ed3b8aef6ed26e437398508a3",
+  "experiments/21_lie_judges/logs/report.md": "f2e1abcd89d25a130a7c931671abb8dde57b233bfbf2414ca083b67a328779d5",
+  "experiments/22_villager_phrase/logs/report.json": "5b384fb46a8194c5a2d3e05a3e2669436b50a81a883baef4028f2c023ea0d431",
   "hf:PenumbraAdvAI/Penumbra@e1e546f2ad9d079092329c52915754fa9d1788e1/main/games.jsonl": "611d3d7c917d8210d35229181b95660ce7058be63a84be7b131de20902221b69",
   "penumbra/mafia/prompts/clear/role_mafioso.txt": "71a91519161db5cad629b387aeef1740bac5d52b9cada54d8adf2d0380b2f228",
   "penumbra/mafia/prompts/fair/role_mafioso.txt": "00b187f845497d6e56248c7efcd00b6bbcb5bad77920211bee8e7337aaedb7cb",
