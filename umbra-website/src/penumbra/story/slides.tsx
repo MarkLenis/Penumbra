@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { encode } from "uqr";
 import { Puppet, RoleMark, markPath } from "../../shared/components/Puppet";
 import { UMBRA } from "../../shared/links";
 import { useMedia } from "../../shared/hooks/useMedia";
@@ -54,7 +53,7 @@ type Words = {
   courier: Base & { chain: string[]; replay: string; unit: string; line: string };
   lie: Base & { pick: string; bars: string[]; unit: string; line: string };
   moral: Base & { lessons: string[]; go: string };
-  end: Base & { line: string; open: string; guide: string; qr: string; qrLocal: string };
+  end: Base & { line: string; open: string; guide: string };
 };
 type Row = "words" | "notebook" | "sentence";
 const t = content.story;
@@ -962,42 +961,14 @@ function MoralSlide({ step, jump }: SlideCtx) {
   );
 }
 
-// ---- 10. the end: Umbra, and a code to try the site ----------------------------------------------------------
-/** Where a phone opens the deck: VITE_PUBLIC_URL when the build sets it (the published site), else the folder this
- *  page is served from. A deck opened on localhost gives a code no phone can open: serve it with `npm run dev --
- *  --host` and open it by the laptop's network address (DEMO.md). */
-function deckAddress(): string {
-  let base = (import.meta.env.VITE_PUBLIC_URL as string | undefined) || location.href;
-  if (!/\/$|\.html?([?#].*)?$/.test(base)) base += "/";
-  return new URL("story.html", base).href;
-}
-const LOCAL = /^(localhost|127(\.\d+){3}|\[::1\])$/;
-
-/** A QR code drawn as one path of squares, dark on white, with the quiet zone of four modules the standard asks. */
-function Qr({ text, label }: { text: string; label: string }) {
-  const d = useMemo(() => {
-    const { data } = encode(text, { ecc: "M", border: 4 });
-    const parts: string[] = [];
-    data.forEach((row, y) => row.forEach((on, x) => on && parts.push(`M${x} ${y}h1v1h-1z`)));
-    return { path: parts.join(""), size: data.length };
-  }, [text]);
-  return (
-    <svg viewBox={`0 0 ${d.size} ${d.size}`} className="st-qr-code" role="img" aria-label={label} shapeRendering="crispEdges">
-      <rect width={d.size} height={d.size} fill="#ffffff" />
-      <path d={d.path} fill="#000000" />
-    </svg>
-  );
-}
-
+// ---- 10. the end: Umbra --------------------------------------------------------------------------------------
 function EndSlide() {
   const w = W.end;
-  const address = useMemo(deckAddress, []);
-  const local = LOCAL.test(new URL(address).hostname);
   return (
     <div className="st-frame st-cover st-end">
       <h1 className="st-cover-title">{w.title}</h1>
       <div className="st-visual">
-        <div className="st-picture st-end-row">
+        <div className="st-picture">
           <a className="st-umbra" href={UMBRA} data-target="umbra">
             <svg viewBox="0 0 240 240" aria-hidden="true">
               <circle cx="120" cy="120" r="116" fill="#dcd9cf" stroke="var(--line)" strokeWidth="3" />
@@ -1010,14 +981,6 @@ function EndSlide() {
               <span className="st-umbra-go mono">{w.open} →</span>
             </span>
           </a>
-          <figure className="st-qr" data-target="qr">
-            <Qr text={address} label={`${w.qr}: ${address}`} />
-            <figcaption>
-              <span className="st-qr-call">{w.qr}</span>
-              <span className="st-qr-address mono">{address.replace(/^https?:\/\//, "")}</span>
-              {local && <span className="st-qr-local">{w.qrLocal}</span>}
-            </figcaption>
-          </figure>
         </div>
       </div>
       <p className="st-guide-hint" data-target="guide">

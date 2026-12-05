@@ -422,11 +422,11 @@ def get_number(id):
 
 
 # ---- the 5-minute story -----------------------------------------------------------------------------------------
-STORY_TARGETS = ("players", "stage", "message", "squares", "probe", "chain", "judges", "lessons", "umbra", "qr", "guide", "control", "number")
+STORY_TARGETS = ("players", "stage", "message", "squares", "probe", "chain", "judges", "lessons", "umbra", "guide", "control", "number")
 # The parts of each slide the guide can point at: the data-target attributes it renders (src/penumbra/story/slides.tsx).
 SLIDE_TARGETS = {1: ("players",), 2: ("control", "stage"), 3: ("control", "message"), 4: ("control", "message", "number"),
                  5: ("control", "squares", "number"), 6: ("control", "probe", "number"), 7: ("control", "chain", "number"),
-                 8: ("control", "judges", "number"), 9: ("lessons",), 10: ("umbra", "qr", "guide")}
+                 8: ("control", "judges", "number"), 9: ("lessons",), 10: ("umbra", "guide")}
 
 
 def _fill(text, **values):
