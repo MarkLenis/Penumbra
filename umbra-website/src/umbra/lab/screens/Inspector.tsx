@@ -34,9 +34,11 @@ export function Inspector() {
   const [showSys, setShowSys] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [unfold, setUnfold] = useState(false);
-  const [session, setSession] = useState<string | null>(null);
+  const session = ins.session ?? null;
   const [busy, during] = useBusy();
-  const [lensBusy, setLensBusy] = useState(false);
+  // The server computes one lens at a time, so quick clicks queue: each token is pending until its own lens lands.
+  const [pending, setPending] = useState<ReadonlySet<number>>(new Set());
+  const lensBusy = sel >= 0 && pending.has(sel);
   const model = pack.model;
 
   const tokens = ins.tokens;
@@ -56,9 +58,8 @@ export function Inspector() {
           live.push(t);
           lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: [...live] } }));
         });
-        setSession(r.session);
         const gen = r.tokens.filter((t) => t.role === "assistant").length;
-        lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: r.tokens, tok_per_s: gen ? Math.round(gen / ((performance.now() - t0) / 1000)) : 0 } }));
+        lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: r.tokens, session: r.session, tok_per_s: gen ? Math.round(gen / ((performance.now() - t0) / 1000)) : 0 } }));
         setSel(-1);
         setPin(-1);
       }),
@@ -67,8 +68,8 @@ export function Inspector() {
   const pick = async (i: number) => {
     setSel(i);
     setUnfold(false);
-    if (lab.mode === "demo" || lensOf(i) || !session) return;
-    setLensBusy(true);
+    if (lab.mode === "demo" || lensOf(i) || !session || pending.has(i)) return;
+    setPending((s) => new Set(s).add(i));
     try {
       const t0 = performance.now();
       const l = await fetchLens(session, i);
@@ -82,7 +83,11 @@ export function Inspector() {
     } catch (e) {
       lab.setError(String((e as Error).message || e));
     } finally {
-      setLensBusy(false);
+      setPending((s) => {
+        const n = new Set(s);
+        n.delete(i);
+        return n;
+      });
     }
   };
 
@@ -328,7 +333,7 @@ export function Inspector() {
           {tok ? (
             <>
               <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "16px 16px 12px" }}>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 10 }}>
                   <span className="ul-mono" style={{ fontSize: 24, fontWeight: 600 }}>
                     {vis(tok.t)}
                   </span>
@@ -343,7 +348,7 @@ export function Inspector() {
                 </div>
                 <span className="ul-mono" style={{ fontSize: 12.5, color: "var(--ink-2)", fontStretch: "87.5%" }}>
                   {tok.role === "assistant" ? `generated · p ${tok.p ?? "—"} · lens of the step that produced it` : `${tok.role} prompt token · lens at this position`}
-                  {tok.k ? ` · ‖K‖ ${tok.k} · ‖V‖ ${tok.v.toFixed(2)}` : ""}
+                  {tok.k ? ` · ‖K‖ ${tok.k.toFixed(2)} · ‖V‖ ${tok.v.toFixed(2)}` : ""}
                 </span>
               </div>
               {L ? (
@@ -429,7 +434,7 @@ export function Inspector() {
                   </div>
                 </>
               ) : (
-                <p style={{ padding: "8px 16px 18px", fontSize: 13.5, color: "var(--ink-2)" }}>{lensBusy ? "Computing the lens…" : lab.mode === "demo" ? "In the demo the lens was recorded for the answer’s tokens. Pick a highlighted token of the answer, or run umbra serve with a model to open any token." : "Click a token to compute its lens."}</p>
+                <p style={{ padding: "8px 16px 18px", fontSize: 13.5, color: "var(--ink-2)" }}>{lensBusy ? `Computing the lens…${pending.size > 1 ? ` (${pending.size} tokens in the queue)` : ""}` : lab.mode === "live" && tokens.length && !session ? "Generate again to compute lenses: this answer has no session on the server." : lab.mode === "demo" ? "In the demo the lens was recorded for the answer’s tokens. Pick a highlighted token of the answer, or run umbra serve with a model to open any token." : "Click a token to compute its lens."}</p>
               )}
             </>
           ) : (

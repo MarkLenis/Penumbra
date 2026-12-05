@@ -84,6 +84,8 @@ export interface Inspector {
   pinned: number;
   lens_seconds: number;
   lens_device: string;
+  /** Live mode: the server's session of this answer, which the lens is computed from. */
+  session?: string;
 }
 
 export interface ReaderAfter {
