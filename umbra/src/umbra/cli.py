@@ -44,10 +44,28 @@ def load(run):
     return MessageSet.load(run)
 
 
-def load_run(run, *, verify_checksums: bool = True):
+def load_run(run, *, verify_checksums: bool = True, where=None):
     from .store import Run
 
-    return Run.load(run, verify_checksums=verify_checksums)
+    r = Run.load(run, verify_checksums=verify_checksums)
+    return r.where(where) if where else r
+
+
+def _named(base: str, a) -> str:
+    """Report name; a filtered run gets its own file so it never overwrites the unfiltered report."""
+    where = getattr(a, "where", None)
+    if not where:
+        return base
+    import hashlib
+
+    tag = hashlib.sha1("\n".join(sorted(where)).encode("utf-8")).hexdigest()[:8]
+    return f"{base}_where-{tag}"
+
+
+def _tag_where(doc: dict, a) -> dict:
+    if getattr(a, "where", None):
+        doc["where"] = list(a.where)
+    return doc
 
 
 # ---- v2 general commands -----------------------------------------------------------------
@@ -80,7 +98,7 @@ def cmd_probe(a):
     from .measure.probe import probe
 
     doc = probe(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         a.label,
         point=a.point,
         preset=a.preset,
@@ -90,7 +108,7 @@ def cmd_probe(a):
         seed=a.seed,
         erase_method=a.erase_method,
     )
-    write(doc, Path(a.run), f"probe_{a.label}", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named(f"probe_{a.label}", a), a.out)
     print("  " + doc["verdict"])
 
 
@@ -98,7 +116,7 @@ def cmd_score(a):
     from .measure.score import score
 
     doc = score(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         a.label,
         point=a.point,
         reader=a.reader,
@@ -106,16 +124,20 @@ def cmd_score(a):
         boot=a.boot,
         seed=a.seed,
     )
-    write(doc, Path(a.run), f"score_{a.label}", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named(f"score_{a.label}", a), a.out)
     r_status = (doc.get("reader") or {}).get("status", "")
     print("  " + ", ".join(f"{k} {v}" for k, v in doc.get("counts", {}).items()) + (f" (reader: {r_status})" if r_status else ""))
+
+
+# dom, mean and erase are one method (MeanErase): one report file, not three
+_ERASE_CANON = {"dom": "mean", "erase": "mean"}
 
 
 def cmd_erase(a):
     from .measure.erase import erase_report
 
     doc = erase_report(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         a.label,
         method=a.method,
         k=a.k,
@@ -125,7 +147,7 @@ def cmd_erase(a):
         boot=a.boot,
         seed=a.seed,
     )
-    write(doc, Path(a.run), f"erase_{a.method}_{a.label}", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named(f"erase_{_ERASE_CANON.get(a.method, a.method)}_{a.label}", a), a.out)
     print("  " + doc["verdict"])
 
 
@@ -133,14 +155,14 @@ def cmd_sensitivity(a):
     from .measure.sensitivity import sensitivity
 
     doc = sensitivity(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         point=a.point,
         seed_text=a.text,
         folds=a.folds,
         boot=a.boot,
         seed=a.seed,
     )
-    write(doc, Path(a.run), "sensitivity", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named("sensitivity", a), a.out)
     for r in doc["rows"]:
         print(
             f"  d = {r['strength']:.2f}: AUROC {r['auroc']:.3f} ({r['ci'][0]:.3f} to {r['ci'][1]:.3f})"
@@ -152,8 +174,8 @@ def cmd_compare(a):
     from .measure.compare import compare
 
     doc = compare(
-        load_run(a.run_a, verify_checksums=not a.no_verify),
-        load_run(a.run_b, verify_checksums=not a.no_verify),
+        load_run(a.run_a, verify_checksums=not a.no_verify, where=a.where),
+        load_run(a.run_b, verify_checksums=not a.no_verify, where=a.where),
         point=a.point,
         label=a.label,
         folds=a.folds,
@@ -161,7 +183,7 @@ def cmd_compare(a):
         seed=a.seed,
     )
     name = f"compare_{Path(a.run_a).name}_vs_{Path(a.run_b).name}"
-    write(doc, Path(a.run_a), name, a.out)
+    write(_tag_where(doc, a), Path(a.run_a), _named(name, a), a.out)
     print("  " + doc["verdict"])
 
 
@@ -170,7 +192,7 @@ def cmd_direction(a):
 
     layers = [int(x) for x in a.layers.split(",")] if a.layers else None
     doc = direction(
-        load_run(a.run, verify_checksums=not a.no_verify),
+        load_run(a.run, verify_checksums=not a.no_verify, where=a.where),
         a.label,
         point=a.point,
         folds=a.folds,
@@ -182,7 +204,7 @@ def cmd_direction(a):
         layers=layers,
         one_based=not a.zero_based,
     )
-    write(doc, Path(a.run), f"direction_{a.label}", a.out)
+    write(_tag_where(doc, a), Path(a.run), _named(f"direction_{a.label}", a), a.out)
     print("  " + doc["verdict"])
 
 
@@ -226,8 +248,16 @@ def cmd_doctor(a):
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
         status = str(doc.get("status") or ("pass" if doc.get("ok") else "fail")).upper()
-        n_ok = sum(1 for c in doc.get("checks", []) if c.get("ok"))
-        print(f"doctor {status}: {n_ok}/{len(doc.get('checks', []))} checks, noise_floor={doc.get('noise_floor')}")
+        checks = doc.get("checks", [])
+        n_run = [c for c in checks if not c.get("skipped")]
+        n_ok = sum(1 for c in n_run if c.get("ok"))
+        skipped = [c["name"] for c in checks if c.get("skipped")]
+        skip_txt = f", skipped: {', '.join(skipped)}" if skipped else ""
+        nf = doc.get("noise_floor") or {}
+        print(
+            f"doctor {status}: {n_ok}/{len(n_run)} checks passed{skip_txt}; "
+            f"noise_floor={nf.get('max_rel')} ({nf.get('unit')})"
+        )
         for c in doc.get("checks", []):
             print(f"  [{'PASS' if c.get('ok') else 'FAIL'}] {c.get('name')}")
         for w in doc.get("warnings", []):
@@ -260,21 +290,31 @@ def cmd_capture(a):
 
     pts = tuple(x.strip() for x in a.points.split(",") if x.strip())
     label_cols = [x.strip() for x in a.label.split(",") if x.strip()] if a.label else None
-    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1, flash_attn=a.flash_attn)
-    try:
-        rows = load_prompts_file(
-            a.prompts,
-            text_col=a.text,
-            label_cols=label_cols,
-            group_col=a.group,
-            id_col=a.id_col,
-            pair_col=a.pair,
-            context_col=a.context,
-        )
-        est = estimate_capture_bytes(len(rows), be.info, points=pts, at=a.at, dtype=a.dtype)
+    rows = load_prompts_file(
+        a.prompts,
+        text_col=a.text,
+        label_cols=label_cols,
+        group_col=a.group,
+        id_col=a.id_col,
+        pair_col=a.pair,
+        context_col=a.context,
+    )
+
+    def _print_estimate(info) -> None:
+        est = estimate_capture_bytes(len(rows), info, points=pts, at=a.at, dtype=a.dtype)
         print(f"capture estimate: {len(rows)} records, points={list(pts)}, at={a.at}, ~{est['total_mib']:.2f} MiB")
         if est.get("warning"):
             print(f"  warning: {est['warning']}")
+
+    if a.dry_run and str(a.model).lower() != "mock":
+        # Sizes come from the GGUF header: --dry-run does not load the model.
+        from .runtime.llama_py import read_gguf_shape
+
+        _print_estimate(read_gguf_shape(a.model))
+        return
+    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1, flash_attn=a.flash_attn)
+    try:
+        _print_estimate(be.info)
         if a.dry_run:
             return
         run = capture(
@@ -289,6 +329,7 @@ def cmd_capture(a):
             resume=not a.no_resume,
             overwrite=a.overwrite,
             allow_untested=a.allow_untested,
+            budget_gib=a.budget_gib,
         )
     finally:
         if owned:
@@ -329,10 +370,10 @@ def cmd_kv(a):
             be.close()
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
-        sinks = doc.get("attention_sinks") or {}
+        first = doc.get("first_token_norm_ratio") or doc.get("attention_sinks") or {}
         print(
             f"kv: {doc['n_tokens']} tokens, cache={doc['cache_bytes']:,} B ({doc['bytes_per_token']:,} B/tok), "
-            f"sinks K={sinks.get('k_ratio')} V={sinks.get('v_ratio')}"
+            f"first-token norm ratio K={first.get('k_ratio')} V={first.get('v_ratio')}"
         )
 
 
@@ -445,7 +486,10 @@ def _resolve_cli_probe(
                 by_idx[int(name.split(".", 1)[1])] = np.asarray(arr, dtype=np.float64).ravel()
         if not by_idx:
             raise ValueError(f"no direction.<layer> tensors found in {p}")
-        one_based = 0 not in by_idx and int(meta.get("controlvector.layer_count", n_layer)) >= max(by_idx)
+        meta_one_based = meta.get("umbra.one_based", meta.get("controlvector.one_based"))
+        one_based = True if meta_one_based is None else bool(meta_one_based)
+        if one_based and 0 in by_idx:
+            raise ValueError(f"{p} contains direction.0, which llama.cpp rejects (one_based files start at 1)")
         zero_map = {(k - 1 if one_based else k): v for k, v in by_idx.items()}
         eff_layer = max(zero_map) if probe_layer is None else int(probe_layer)
         if eff_layer not in zero_map:
@@ -495,6 +539,7 @@ def cmd_steer(a):
             layer_end=a.layer_end,
             probe_reader=probe_reader,
             probe_layer=probe_layer,
+            probe_read_layer=a.probe_read_layer,
             seed=a.seed,
         )
     finally:
@@ -503,6 +548,13 @@ def cmd_steer(a):
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
         print("  " + str(doc.get("verdict") or "steer complete"))
+        cv = doc.get("cvec") or {}
+        if cv.get("steered_into"):
+            print(f"  directions measured at layers {cv.get('steered_layers')} are added to l_out-{cv.get('steered_into')}")
+        if doc.get("probe_read_layer") is not None:
+            print(f"  probe fitted at layer {doc.get('probe_layer')}, read at layer {doc.get('probe_read_layer')}")
+        for w in doc.get("warnings") or []:
+            print(f"  warning: {w}")
         for row in doc.get("by_strength", []):
             se = row.get("side_effects") or {}
             t_kl = row.get("target_mean_kl")
@@ -761,6 +813,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_import_arrays)
 
     p = sub.add_parser("probe", help="probe report card for any label with group controls and intervals")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run", help="run folder (v2 or legacy v1)")
     p.add_argument("--label", required=True, help="label name in records")
     p.add_argument("--point", help="tensor point name (default: primary)")
@@ -775,6 +830,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_probe)
 
     p = sub.add_parser("score", help="out-of-fold predictions and reader readability status")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--point")
@@ -787,6 +845,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_score)
 
     p = sub.add_parser("erase", help="concept erasure (LEACE or diff-of-means) with residual-leak report")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--method", choices=("leace", "dom", "mean", "erase"), default="leace")
@@ -801,6 +862,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_erase)
 
     p = sub.add_parser("sensitivity", help="minimum detectable linear shift (Cohen's d)")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run")
     p.add_argument("--point")
     p.add_argument("--text", default="umbra-sensitivity")
@@ -812,6 +876,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_sensitivity)
 
     p = sub.add_parser("compare", help="compare two runs on aligned records (e.g. F16 vs Q4 quantization drift)")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run_a", help="reference run folder (e.g. F16)")
     p.add_argument("run_b", help="target run folder (e.g. Q4)")
     p.add_argument("--point")
@@ -824,6 +891,9 @@ def main(argv=None):
     p.set_defaults(fn=cmd_compare)
 
     p = sub.add_parser("direction", help="extract and validate concept direction per layer, optional .cvec.gguf export")
+    p.add_argument("--where", action="append", metavar="KEY=V[,V]",
+                   help="keep records whose label or field matches (repeatable; KEY!=V excludes), "
+                        "e.g. --where speaker_role=mafioso --where variant=own,as_villager")
     p.add_argument("run")
     p.add_argument("--label", required=True)
     p.add_argument("--point")
@@ -878,7 +948,9 @@ def main(argv=None):
     p.add_argument("--no-resume", action="store_true")
     p.add_argument("--overwrite", action="store_true", help="rebuild run directory even if dataset/settings changed")
     p.add_argument("--allow-untested", action="store_true", help="allow capture on unverified llama-cpp-python versions")
-    p.add_argument("--dry-run", action="store_true", help="print disk estimate and exit")
+    p.add_argument("--dry-run", action="store_true", help="print disk estimate and exit (reads the GGUF header only)")
+    p.add_argument("--budget-gib", type=float, default=6.5,
+                   help="VRAM budget for GpuWatch (default 6.5 for an 8 GB laptop; e.g. 34 on a 40 GB A100)")
     p.set_defaults(fn=cmd_capture)
 
     p = sub.add_parser("lens", help="lazy logit lens across all layers for one token with noise control")
@@ -932,7 +1004,10 @@ def main(argv=None):
     p.add_argument("--probe", help="optional pinned probe (saved Run dir, .cvec.gguf, or .npy vector)")
     p.add_argument("--probe-label", help="label name when --probe points to a saved Run dir")
     p.add_argument("--probe-point", help="tensor point when --probe points to a saved Run dir")
-    p.add_argument("--probe-layer", type=int, help="0-based layer index for the pinned probe")
+    p.add_argument("--probe-layer", type=int, help="0-based layer the pinned probe was fitted on")
+    p.add_argument("--probe-read-layer", type=int,
+                   help="0-based layer the probe is read at (default: probe layer + 1, where a direction "
+                        "measured at the probe's layer is added)")
     p.add_argument("--n-ctx", type=int, default=2048)
     p.add_argument("--cpu", action="store_true")
     p.add_argument("--seed", type=int, default=0)

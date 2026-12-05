@@ -462,3 +462,17 @@ def test_probe_partial_pairs_does_not_short_circuit_text_baseline():
     assert tb["by_construction"] is False
     assert tb["auroc"] > 0.85
 
+
+
+def test_score_reader_status_needs_the_permutation_test():
+    null_reads = 0
+    for seed in range(12):
+        run = make_run(n_groups=12, per_group=4, n_layers=None, width=20, signal=0.0, seed=500 + seed)
+        res = score.score(run, "target", reader="diff_means", folds=4, seed=seed, boot=100, n_perm=60)
+        assert res["reader"]["strength"]["permutation"]["method"] == "group_permutation_diff_means"
+        null_reads += res["reader"]["status"] == "reads"
+    assert null_reads <= 2
+    sig = make_run(n_groups=12, per_group=4, n_layers=None, width=20, signal=3.0, seed=7)
+    res = score.score(sig, "target", reader="diff_means", folds=4, seed=0, boot=100, n_perm=60)
+    assert res["reader"]["status"] == "reads"
+    assert res["reader"]["strength"]["permutation"]["p_value"] < 0.05

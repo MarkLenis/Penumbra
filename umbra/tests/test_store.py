@@ -488,6 +488,7 @@ def test_checksum_tokens_tables_and_backward_compat(tmp_path: Path):
     rj3.write_text(json.dumps(raw3), encoding="utf-8")
     reloaded = Run.load(out_dir3)
     assert len(reloaded) == 4 and reloaded.tables["receiver"] == run.tables["receiver"]
+    assert any("tokens.jsonl was not verified" in w for w in reloaded.manifest.warnings)
 
 
 def test_point_filename_collisions_and_path_traversal(tmp_path: Path):
@@ -562,3 +563,22 @@ def test_paired_indices_bool_and_int_labels():
     p_side, n_side = run_int.paired_sides("y")
     assert p_side.ids() == ["i1", "i2"]
     assert n_side.ids() == ["i0", "i3"]
+
+
+def test_where_filters_records_by_label_and_field():
+    from umbra.store.run import parse_where
+
+    run = _make_v2_run()
+    labels = sorted({k for r in run.records for k in r.labels})
+    key = labels[0]
+    vals = sorted({str(r.labels[key]) for r in run.records if key in r.labels})
+    sub = run.where([f"{key}={vals[0]}"])
+    assert 0 < len(sub) <= len(run)
+    assert all(str(r.labels[key]) == vals[0] or str(r.labels[key]).lower() == vals[0].lower() for r in sub.records)
+    assert len(run.where([f"{key}!={vals[0]}"])) == len(run) - len(sub)
+    assert len(run.where([f"id={run.records[0].id}"])) == 1
+    assert len(run.where(["id=*"])) == len(run)
+    with pytest.raises(ValueError, match="matched no records"):
+        run.where(["id=nope"])
+    with pytest.raises(ValueError, match="bad --where"):
+        parse_where(["novalue"])

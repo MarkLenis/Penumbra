@@ -201,7 +201,7 @@ def test_main_checkpoint_from_the_hugging_face_cache(tmp_path, monkeypatch, mock
             for e in mock_game(seed=seed)[1]:
                 f.write(json.dumps({**e, "game_id": f"game-{seed}"}) + "\n")
     out = site_data.build_main(src)
-    assert out["played"] == 2 and out["label"] == "checkpoint" and out["plan"]["games"] == 1920
+    assert out["played"] == 2 and out["label"] == "checkpoint" and out["plan"]["games"] == 1704
     (run,) = out["runs"]
     assert run["cell"] == "T" and run["games"] == 2 and run["villager"]["n"] == 2
     assert out["sources"][-1]["path"] == "hf:team/repo@abc123/main/games.jsonl"

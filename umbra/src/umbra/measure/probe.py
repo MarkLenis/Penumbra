@@ -629,11 +629,17 @@ def probe(
             g_pair = groups[pos_idx[valid_p]]
             lo_d, hi_d = stats.boot_mean(diffs, g_pair, b=max(200, min(n_boot, stats.BOOT)), seed=seed)
             paired_p_val = float(perm["p_value"])
+            # The p is the headline's max-over-layers permutation p (the permutation keeps pairs and
+            # groups together), not a second test. The bootstrap interval of the mean difference is
+            # descriptive only: out-of-fold differences share fold readers, so it excludes 0 under the
+            # null far more often than 5% of the time.
             paired_test = {
                 "mean": float(np.mean(diffs)),
                 "ci": [float(lo_d), float(hi_d)],
-                "ci_method": "oof_group_bootstrap",
+                "ci_method": "oof_group_bootstrap_descriptive",
+                "ci_is_test": False,
                 "p_value": paired_p_val,
+                "p_value_source": "headline.max_layer_permutation",
                 "method": "paired_group_permutation_layers",
                 "n_groups": int(np.unique(g_pair).size),
                 "n_perm": int(perm["n_perm"]),

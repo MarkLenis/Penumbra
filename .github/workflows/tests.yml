@@ -92,6 +92,10 @@ jobs:
           python -m pip install -e ".[test]"
           python -m pip install "llama-cpp-python==0.3.37" gguf --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 
+      - name: Check the runtime imports
+        # the tiny tests skip without llama_cpp; fail here instead of passing with nothing run
+        run: python -c "import llama_cpp, gguf; assert llama_cpp.__version__ == '0.3.37', llama_cpp.__version__"
+
       - name: Run tiny GGUF tests
         run: python -m pytest -m tiny -v
 

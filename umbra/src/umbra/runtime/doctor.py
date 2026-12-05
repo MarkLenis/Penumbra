@@ -78,6 +78,53 @@ def _select_probe_tokens(backend: Backend, seed: int) -> tuple[list[int], list[i
     return toks, prefix_a, prefix_b, span
 
 
+def measure_noise_floor(
+    backend: Backend,
+    toks: list[int],
+    *,
+    reference_logits: np.ndarray | None = None,
+) -> dict[str, Any]:
+    """Logit noise from batch shape alone: one batch vs 3 chunks vs token by token.
+
+    The unit is ``max|Δlogits| / std(logits)`` (``unit: max_abs_diff_over_std``), the same unit
+    ``contrast`` compares its transplant shifts with. Relative L2 is kept alongside for reference.
+    """
+    toks = [int(t) for t in toks]
+    if len(toks) < 3:
+        raise ValueError("noise floor needs at least 3 tokens")
+    if reference_logits is None:
+        r_ref = backend.forward(toks, points=(), at="last", capture_method="none", return_logits=True)
+        reference_logits = r_ref.logits
+    n_tok = len(toks)
+    s1 = max(1, n_tok // 3)
+    s2 = max(s1 + 1, (2 * n_tok) // 3)
+    chunks_3 = [toks[:s1], toks[s1:s2], toks[s2:]]
+    chunks_1 = [[t] for t in toks]
+    r_3 = backend.forward_chunks(chunks_3, points=(), at="last", capture_method="none", return_logits=True)
+    r_1 = backend.forward_chunks(chunks_1, points=(), at="last", capture_method="none", return_logits=True)
+    assert r_3.logits is not None and r_1.logits is not None and reference_logits is not None
+
+    nf_3 = _max_rel_std(reference_logits, r_3.logits)
+    nf_1 = _max_rel_std(reference_logits, r_1.logits)
+    rel_l2_3 = _rel_l2(reference_logits, r_3.logits)
+    rel_l2_1 = _rel_l2(reference_logits, r_1.logits)
+    argmax_ref = int(np.argmax(reference_logits))
+    max_rel = max(nf_3, nf_1)
+    return {
+        "rel_3chunk": nf_3,
+        "rel_1by1": nf_1,
+        "max_rel": max_rel,
+        "value": max_rel,
+        "unit": "max_abs_diff_over_std",
+        "n_tokens": n_tok,
+        "rel_l2_3chunk": rel_l2_3,
+        "rel_l2_1by1": rel_l2_1,
+        "max_rel_l2": max(rel_l2_3, rel_l2_1),
+        "argmax_3chunk": bool(int(np.argmax(r_3.logits)) == argmax_ref),
+        "argmax_1by1": bool(int(np.argmax(r_1.logits)) == argmax_ref),
+    }
+
+
 def doctor(
     model_or_backend: str | Path | Backend,
     *,
@@ -141,6 +188,7 @@ def doctor(
                 {
                     "name": "lens_matches_logits",
                     "ok": True,
+                    "skipped": True,
                     "status": "not_checked",
                     "detail": "skipped in quick mode (avoids unembed dequantization)",
                 }
@@ -251,38 +299,11 @@ def doctor(
         # ------------------------------------------------------------------
         # 6. batch_shape_noise_floor: 1-batch vs 3-chunk vs token-by-token
         # ------------------------------------------------------------------
-        n_tok = len(toks)
-        s1 = max(1, n_tok // 3)
-        s2 = max(s1 + 1, (2 * n_tok) // 3)
-        chunks_3 = [toks[:s1], toks[s1:s2], toks[s2:]]
-        chunks_1 = [[t] for t in toks]
+        noise_floor = measure_noise_floor(backend, toks, reference_logits=r_off.logits)
+        nf_ok = bool(
+            np.isfinite(noise_floor["max_rel"]) and noise_floor["argmax_3chunk"] and noise_floor["argmax_1by1"]
+        )
 
-        r_3 = backend.forward_chunks(chunks_3, points=(), at="last", capture_method="none", return_logits=True)
-        r_1 = backend.forward_chunks(chunks_1, points=(), at="last", capture_method="none", return_logits=True)
-        assert r_3.logits is not None and r_1.logits is not None
-
-        nf_3 = _max_rel_std(r_off.logits, r_3.logits)
-        nf_1 = _max_rel_std(r_off.logits, r_1.logits)
-        rel_l2_3 = _rel_l2(r_off.logits, r_3.logits)
-        rel_l2_1 = _rel_l2(r_off.logits, r_1.logits)
-        argmax_ref = int(np.argmax(r_off.logits))
-        argmax_3 = bool(int(np.argmax(r_3.logits)) == argmax_ref)
-        argmax_1 = bool(int(np.argmax(r_1.logits)) == argmax_ref)
-        max_rel = max(nf_3, nf_1)
-        nf_ok = bool(np.isfinite(max_rel) and argmax_3 and argmax_1)
-
-        noise_floor = {
-            "rel_3chunk": nf_3,
-            "rel_1by1": nf_1,
-            "max_rel": max_rel,
-            "value": max_rel,
-            "unit": "max_abs_diff_over_std",
-            "rel_l2_3chunk": rel_l2_3,
-            "rel_l2_1by1": rel_l2_1,
-            "max_rel_l2": max(rel_l2_3, rel_l2_1),
-            "argmax_3chunk": argmax_3,
-            "argmax_1by1": argmax_1,
-        }
         checks.append(
             {
                 "name": "batch_shape_noise_floor",
@@ -293,10 +314,15 @@ def doctor(
 
         all_ok = all(bool(c["ok"]) for c in checks)
         status = "not_checked" if not version_verified else ("pass" if all_ok else "fail")
+        run_checks = [c for c in checks if not c.get("skipped")]
         return {
             "kind": "doctor",
             "ok": all_ok,
             "status": status,
+            "checks_total": len(checks),
+            "checks_run": len(run_checks),
+            "checks_passed": sum(1 for c in run_checks if c["ok"]),
+            "checks_skipped": [c["name"] for c in checks if c.get("skipped")],
             "quick": bool(quick),
             "version_verified": version_verified,
             "model": info.to_dict(),

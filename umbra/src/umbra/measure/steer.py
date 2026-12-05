@@ -58,7 +58,12 @@ def _load_cvec_vectors(
     arch: str,
     warnings: list[str],
 ) -> tuple[dict[int, np.ndarray], dict[str, Any]]:
-    """Normalize a path, mapping, or 2D array into 0-based ``{layer: float32[n_embd]}``."""
+    """Normalize a path, mapping, or 2D array into ``{measured layer: float32[n_embd]}``.
+
+    Keys are 0-based *measured* layers: key ``l`` is the direction measured at ``l_out-l``,
+    written to ``.cvec.gguf`` as ``direction.{l+1}``, and llama.cpp adds it to ``l_out-(l+1)``.
+    Mappings and 2D arrays use the same 0-based measured keys.
+    """
     meta: dict[str, Any] = {}
     raw_vectors: dict[int, np.ndarray] = {}
 
@@ -78,14 +83,18 @@ def _load_cvec_vectors(
         layer_count_meta = gguf_meta.get("controlvector.layer_count")
         layer_count = int(layer_count_meta) if layer_count_meta is not None else None
 
-        if 0 in raw_indices:
-            one_based = False
-        elif layer_count is not None and max(raw_indices) == layer_count - 1 and layer_count != n_layer:
-            one_based = False
-        else:
-            one_based = True
+        # llama.cpp numbers direction.N from 1 and rejects direction.0. A file says otherwise only
+        # through explicit metadata (written by export_cvec_gguf(one_based=False)); no guessing.
+        meta_one_based = gguf_meta.get("umbra.one_based", gguf_meta.get("controlvector.one_based"))
+        one_based = True if meta_one_based is None else bool(meta_one_based)
+        if one_based and 0 in raw_indices:
+            raise ValueError(
+                f"{path} contains direction.0, which llama.cpp rejects; export it with one_based=True "
+                "or mark it umbra.one_based=false"
+            )
 
         for raw_idx, vec in indexed:
+            # 0-based measured layer l: direction.{l+1} is the direction measured at l_out-l.
             l = raw_idx - 1 if one_based else raw_idx
             raw_vectors[l] = vec
 
@@ -196,6 +205,7 @@ def steer(
     layer_end: int | None = None,
     probe_reader: Any | None = None,
     probe_layer: int | None = None,
+    probe_read_layer: int | None = None,
     seed: int = 0,
 ) -> dict[str, Any]:
     """Run a control-vector steering sweep with a neutral-prompt side-effect meter.
@@ -230,8 +240,9 @@ def steer(
     if last_layer_idx in requested_layers and np.any(vectors[last_layer_idx] != 0.0):
         dropped_layers.append(last_layer_idx)
         drop_msg = (
-            f"llama.cpp llama_set_adapter_cvec only steers 0-based layers 0..{max(0, last_layer_idx - 1)} "
-            f"(1-based 1..{last_layer_idx}); non-zero vector on the last layer ({last_layer_idx}) was dropped."
+            f"the direction measured at the last layer ({last_layer_idx}, direction.{last_layer_idx + 1}) "
+            f"has nowhere to go: llama.cpp adds direction.{{l+1}} to l_out-(l+1), and there is no "
+            f"l_out-{last_layer_idx + 1}; it was dropped."
         )
         warnings.append(drop_msg)
         py_warnings.warn(drop_msg, UserWarning, stacklevel=2)
@@ -241,19 +252,38 @@ def steer(
             f"no steerable cvec layers intersect requested range [{lo}, {min(hi, max(0, last_layer_idx - 1))}]; "
             "steering will have no effect"
         )
-    # Build dense (n_layer - 1, n_embd) buffer matching llama_set_adapter_cvec (il = 1..n_layer-1).
+    # Build dense (n_layer - 1, n_embd) buffer matching llama_set_adapter_cvec (il = 1..n_layer-1):
+    # row l holds the direction measured at l_out-l, and llama.cpp adds it to l_out-(l+1).
     dense_cvec = np.zeros((max(1, info.n_layer - 1), info.n_embd), dtype=np.float32)
     for l in active_layers:
         dense_cvec[l] = vectors[l]
+    steered_into = [l + 1 for l in active_layers]
     if not eff_neutral:
         warnings.append("neutral_prompts is empty; side-effect meter was not evaluated")
 
+    # probe_layer is the layer the probe reader was fitted on. A direction measured at layer l is
+    # added to l_out-(l+1), so by default the probe is read one layer later (probe_read_layer),
+    # where a direction fitted on the probe's own layer has actually been added.
     eff_probe_layer: int | None = None
+    eff_read_layer: int | None = None
     if probe_reader is not None:
         eff_probe_layer = info.n_layer - 1 if probe_layer is None else int(probe_layer)
         if not (0 <= eff_probe_layer < info.n_layer):
             raise ValueError(
                 f"probe_layer must be in [0, {info.n_layer - 1}] (got {eff_probe_layer})"
+            )
+        if probe_read_layer is None:
+            eff_read_layer = min(eff_probe_layer + 1, info.n_layer - 1)
+        else:
+            eff_read_layer = int(probe_read_layer)
+            if not (0 <= eff_read_layer < info.n_layer):
+                raise ValueError(
+                    f"probe_read_layer must be in [0, {info.n_layer - 1}] (got {eff_read_layer})"
+                )
+        if steered_into and eff_read_layer < min(steered_into):
+            warnings.append(
+                f"the probe is read at layer {eff_read_layer}, before the first steered layer "
+                f"{min(steered_into)} (l_out-{min(steered_into)}); its shift is zero by construction"
             )
 
     fwd_points: tuple[str, ...] = ("resid",) if probe_reader is not None else ()
@@ -282,8 +312,8 @@ def steer(
             )
             top1 = int(np.argmax(fwd.logits))
             p_score = (
-                _score_probe(probe_reader, fwd.resid, eff_probe_layer)
-                if probe_reader is not None and eff_probe_layer is not None
+                _score_probe(probe_reader, fwd.resid, eff_read_layer)
+                if probe_reader is not None and eff_read_layer is not None
                 else None
             )
             baseline_targets.append(
@@ -305,8 +335,8 @@ def steer(
             baseline_neutral_logits.append(logits_arr)
             baseline_neutral_top1.append(int(np.argmax(logits_arr)))
             baseline_neutral_probe.append(
-                _score_probe(probe_reader, fwd.resid, eff_probe_layer)
-                if probe_reader is not None and eff_probe_layer is not None
+                _score_probe(probe_reader, fwd.resid, eff_read_layer)
+                if probe_reader is not None and eff_read_layer is not None
                 else None
             )
 
@@ -341,8 +371,8 @@ def steer(
 
                 p_score: float | None = None
                 p_shift: float | None = None
-                if probe_reader is not None and eff_probe_layer is not None:
-                    p_score = _score_probe(probe_reader, fwd.resid, eff_probe_layer)
+                if probe_reader is not None and eff_read_layer is not None:
+                    p_score = _score_probe(probe_reader, fwd.resid, eff_read_layer)
                     p_shift = float(p_score - float(base["probe_score"]))
                     target_probe_scores.append(p_score)
                     target_probe_shifts.append(p_shift)
@@ -388,8 +418,8 @@ def steer(
 
                 n_ps: float | None = None
                 n_shift: float | None = None
-                if probe_reader is not None and eff_probe_layer is not None and base_ps is not None:
-                    n_ps = _score_probe(probe_reader, fwd.resid, eff_probe_layer)
+                if probe_reader is not None and eff_read_layer is not None and base_ps is not None:
+                    n_ps = _score_probe(probe_reader, fwd.resid, eff_read_layer)
                     n_shift = float(n_ps - base_ps)
                     neutral_shifts.append(n_shift)
 
@@ -536,9 +566,12 @@ def steer(
             "layer_end": layer_end,
             "active_layers": active_layers,
             "steered_layers": active_layers,
+            "steered_into": steered_into,
+            "layer_convention": "key l = direction measured at l_out-l (direction.{l+1}); added to l_out-(l+1)",
             "dropped_layers": dropped_layers,
         },
         "probe_layer": eff_probe_layer,
+        "probe_read_layer": eff_read_layer,
         "strengths": strength_list,
         "prompts": prompt_list,
         "neutral_prompts": eff_neutral,

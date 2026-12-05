@@ -235,3 +235,47 @@ def test_tiny_qwen3_capture_without_logits_and_kqv_shape(tmp_path: Path):
         assert run.manifest.doctor["ok"] is True
         assert run.manifest.runtime["capture_method"] == "cb_eval"
         assert run.manifest.runtime["layer_origin"] == "l_out"
+
+
+@pytest.mark.parametrize(
+    ("arch", "builder"),
+    [
+        ("qwen3", make_tiny_qwen3),
+        ("llama", make_tiny_llama3),
+    ],
+)
+def test_tiny_cvec_layers_match_mock(tmp_path: Path, arch: str, builder):
+    """llama.cpp and MockBackend add cvec row il-1 to the same node, l_out-il."""
+    from umbra.runtime.mock import MockBackend
+    from test_runtime_core import cvec_changed_layers
+
+    _require_llama_runtime()
+    gguf_path = builder(tmp_path / f"tiny-{arch}.gguf", n_layer=4, n_embd=64, n_head=4,
+                        n_head_kv=2, n_ff=128, seed=0 if arch == "qwen3" else 1)
+    mock = MockBackend(n_layer=4, n_embd=64, seed=0)
+    with LlamaPyBackend(gguf_path, n_ctx=256, n_gpu_layers=0, flash_attn=False) as backend:
+        for il in (1, 2, 3):
+            real = cvec_changed_layers(backend, il=il)
+            assert real == cvec_changed_layers(mock, il=il), (il, real)
+            assert real == [l >= il for l in range(4)], (il, real)
+
+
+def test_capture_dry_run_reads_the_header_without_loading(tmp_path: Path, monkeypatch, capsys):
+    pytest.importorskip("gguf")
+    import umbra.runtime as runtime_pkg
+    from umbra.cli import main
+
+    gguf_path = make_tiny_qwen3(tmp_path / "tiny.gguf", n_layer=4, n_embd=64, n_head=4,
+                                n_head_kv=2, n_ff=128, seed=0)
+    prompts = tmp_path / "p.csv"
+    prompts.write_text("text,y\nalpha,1\nbeta,0\n", encoding="utf-8")
+
+    def _no_load(*args, **kwargs):
+        raise AssertionError("--dry-run must not load the model")
+
+    monkeypatch.setattr(runtime_pkg, "open_backend", _no_load)
+    assert main(["capture", str(gguf_path), "--prompts", str(prompts), "--label", "y",
+                 "--out", str(tmp_path / "run"), "--dry-run"]) in (0, None)
+    out = capsys.readouterr().out
+    assert "capture estimate: 2 records" in out
+    assert not (tmp_path / "run").exists()

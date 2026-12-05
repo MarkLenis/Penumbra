@@ -285,13 +285,14 @@ def test_cvec_load_from_gguf_mapping_and_array(tmp_path: Path):
         buf_a2, _, _ = load_cvec_array(arr_l, n_layer, n_embd, strength=1.0)
     np.testing.assert_allclose(buf_a2, arr_l[: n_layer - 1], rtol=1e-6)
 
-    # MockBackend.set_cvec matches LlamaPyBackend (1-based il_start/il_end, drops last layer)
+    # MockBackend.set_cvec matches LlamaPyBackend (1-based il_start/il_end, row il-1 -> l_out-il)
     mb = MockBackend(n_layer=4, n_embd=16, seed=0)
     with pytest.warns(UserWarning, match="last layer"):
         mb.set_cvec({4: np.ones(16, dtype=np.float32)}, strength=2.0, one_based=True)
     assert mb._cvec == {}
     mb.set_cvec({1: np.ones(16, dtype=np.float32)}, strength=2.0, layer_start=1, layer_end=1, one_based=True)
-    assert list(mb._cvec.keys()) == [0]
+    # buf[il - 1] is added to the output of block il (l_out-il), as in llama.cpp
+    assert list(mb._cvec.keys()) == [1]
 
     with pytest.raises(ValueError):
         load_cvec_array(np.zeros((2, n_embd), dtype=np.float32), n_layer, n_embd)
@@ -441,3 +442,25 @@ def test_gpu_helpers_and_watch():
     assert rt["ok"] is True
     assert rt["blob_format"] == "mock-0.3.37"
     assert rt["n_cells"] >= 2
+
+
+def cvec_changed_layers(backend, il: int = 1, scale: float = 4.0) -> list[bool]:
+    """Which resid layers (l_out-0..l_out-(L-1)) move when only cvec row il-1 is set."""
+    info = backend.info
+    toks = backend.tokenize("steering parity check", add_bos=True)
+    base = backend.forward(toks, points=("resid",), at="last", return_logits=False).resid
+    buf = np.zeros((info.n_layer - 1, info.n_embd), dtype=np.float32)
+    buf[il - 1] = scale
+    backend.set_cvec(buf, strength=1.0)
+    try:
+        steered = backend.forward(toks, points=("resid",), at="last", return_logits=False).resid
+    finally:
+        backend.set_cvec(None)
+    return [bool(np.max(np.abs(steered[l] - base[l])) > 1e-6) for l in range(info.n_layer)]
+
+
+def test_mock_cvec_row_il_lands_in_l_out_il():
+    """llama.cpp adds row il-1 to l_out-il: row 0 leaves l_out-0 untouched (tiny test checks the real one)."""
+    mb = MockBackend(n_layer=4, n_embd=16, seed=0)
+    assert cvec_changed_layers(mb, il=1) == [False, True, True, True]
+    assert cvec_changed_layers(mb, il=3) == [False, False, False, True]

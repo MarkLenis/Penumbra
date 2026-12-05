@@ -85,8 +85,9 @@ def test_cli_import_and_full_v2_pipeline(tmp_path: Path):
     meta, tensors = read_cvec_gguf(cvec_path)
     assert meta["general.architecture"] == "controlvector"
     assert meta["controlvector.model_hint"] == "qwen3"
-    assert meta["controlvector.layer_count"] == n_layers
-    assert len(tensors) == n_layers
+    # direction.{n_layers} (measured at the last layer) is skipped by default: llama.cpp never applies it
+    assert meta["controlvector.layer_count"] == n_layers - 1
+    assert len(tensors) == n_layers - 1
 
     # Sparse subset export (--layers 1,3): layer_count must be max(selected) + 1 = 4 for llama.cpp
     sparse_cvec = tmp_path / "y_sparse.cvec.gguf"

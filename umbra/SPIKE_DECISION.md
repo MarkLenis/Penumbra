@@ -32,6 +32,8 @@ pip install "llama-cpp-python==0.3.37" --extra-index-url https://abetlen.github.
 
 > **Noise-floor unit (`rel`):** throughout this document, `doctor.py`, `contrast.py`, and `FEASIBILITY.md`, `noise_floor` / `rel` is **`max|Δlogits| / std(logits)`**, where `std(logits)` is computed over finite logit entries of the reference pass (not L2 relative error `||Δ||₂/||ref||₂`).
 
+> **Check 3 is not in that unit yet.** The `noise_floor` row below (`0.081` / `0.058`, `0.044` / `0.055`) was recorded before the unit was fixed and matches relative L2, not `max|Δ|/std`: on the same Qwen3-4B `Q4_K_M`, `umbra doctor` reported `0.112` in `max|Δ|/std` (PR #162). `contrast` now measures the floor itself in `max|Δ|/std` when none is given. To confirm or correct every number of this table, run `python spikes/bench_capture.py <model.gguf> --out <name>.json` (one command, JSON out) on the laptop and replace the row (issue #165).
+
 | Metric | Qwen3-4B (`Q4_K_M`, 36L × 2560) | Llama-3.2-3B-Instruct (`Q4_K_M`, 28L × 3072) |
 |---|---|---|
 | VRAM delta on load (`n_gpu_layers=-1`) | `+2490 MiB` (load `1.09 s`) | `+2032 MiB` (load `0.95 s`) |
@@ -72,13 +74,14 @@ Track B (`umbra/runtime/`) **must** follow these six invariants verified against
    - `llama_kv_self_update` was removed in `0.3.37`. Guard with `if hasattr(L, "llama_kv_self_update"): L.llama_kv_self_update(ctx)`.
    - Position shifts via `llama_memory_seq_add` apply K-rotation **lazily on the next `llama_decode`** (verified: layer-0 K matches to `rel < 0.0041` after decode, not before).
    - Binary format of `llama_state_seq_get_data` changed in `0.3.37`:
-     - Prepends an 8-byte header `<2I` = `(magic, seq_id)` before `u32 n_stream`, where observed magic values are `0xAF143CD8` and `0xAF1470D8` (e.g. across stream/state variants).
-     - Inserts 8 bytes `<2I` = `(n_rot_k, n_rot_v)` immediately after `(u32 v_trans, u32 n_layer)` (often `(0, 0)` when no RoPE dims are folded/split there, rather than anonymous padding).
+     - Prepends an 8-byte header `<2I` = `(magic, seq_id)` before `u32 n_stream`. The magic is one constant, `io_magic = 0xaf143cd8` (`llama-context.cpp:3839` in the vendored llama.cpp of 0.3.37), written by both `state_seq_get_size` and `state_seq_get_data`. An earlier version of this note also listed `0xAF1470D8`; no code path in 0.3.37 writes it, so `parse_state()` accepts only `0xAF143CD8` and refuses an unknown prefix.
+     - Inserts 8 bytes `<2I` = `(n_rot_k, n_rot_v)` immediately after `(u32 v_trans, u32 n_layer)` (`llama-kv-cache.cpp:2424-2425`). They are the size of the Hadamard rotation llama.cpp applies to a quantized KV cache (`llama-kv-cache.cpp:311-347`), not RoPE dimensions; they are `(0, 0)` for the f16/f32/bf16 caches of the MVP, and `parse_state()` refuses a non-zero value.
      - `parse_state()` supports both legacy `0.3.16` KV blobs and `0.3.37` layouts cleanly (with strict total-byte verification). Note: restoring a blob saved from `seq A` into `seq B` updates `seq_id` in the header/cell metadata while keeping K/V tensors and positions identical.
 
 5. **Control Vector API (`runtime/cvec.py`):**
    - Use `llama_set_adapter_cvec(ctx, data_ptr, len_floats, n_embd, il_start, il_end)` (`llama_apply_adapter_cvec` is a deprecated alias).
    - `data` is a contiguous float32 buffer of shape `(n_layer - 1, n_embd)` indexed from 1-based layer `il = 1` (`data[il - 1]`), with inclusive range `[il_start, il_end]`. Pass `NULL, 0, n_embd, -1, -1` to clear.
+   - Row `data[il - 1]` is added to the output of 0-based block `il` (graph node `l_out-il`), never to `l_out-0`. `direction.N` in a `.cvec.gguf` is row `il = N`. `umbra direction` (like `cvector-generator`) writes the direction measured at `l_out-l` as `direction.{l+1}`, so it is added one block later than where it was measured; `steer` reports both (`steered_layers`, `steered_into`) and reads a pinned probe at `probe_layer + 1` by default. The mock backend adds the row at the same node, and a tiny test checks that both change the same layers.
    - Track A's `export_cvec_gguf(..., one_based=True)` produces GGUF v3 files readable cleanly by `gguf.GGUFReader` and directly loadable into `llama_set_adapter_cvec`.
 
 6. **Unembed Cache & Windows File Locking (`view/lens.py`):**

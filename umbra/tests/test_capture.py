@@ -362,8 +362,13 @@ def test_capture_rejects_edited_dataset_without_overwrite_and_untested_version(t
     with pytest.raises(ValueError, match="overwrite=True"):
         capture(backend, prompts_v2, out_dir=out_dir, points=("resid",), at="last")
 
+    stale = out_dir / "reports" / "probe_y.json"
+    stale.parent.mkdir(parents=True, exist_ok=True)
+    stale.write_text("{}", encoding="utf-8")
     rebuilt = capture(backend, prompts_v2, out_dir=out_dir, points=("resid",), at="last", overwrite=True)
     assert [r.labels["y"] for r in rebuilt.records] == [0, 1]
+    # reports computed on the old labels must not survive the rebuild
+    assert not stale.exists()
 
     # Untested llama-cpp-python version is refused unless allow_untested=True
     untested_info = ModelInfo(

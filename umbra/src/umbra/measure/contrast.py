@@ -264,16 +264,31 @@ def _run_kv_transplant(
             "top1_changed": cmp["top1_changed"],
         }
 
+    noise_floor_measured: dict[str, Any] | None = None
     if noise_floor is None:
-        eff_floor = DEFAULT_NOISE_FLOOR
-        noise_floor_defaulted = True
-        warnings.append(
-            f"noise_floor not provided; using default {DEFAULT_NOISE_FLOOR:.2f} "
-            "(run doctor to calibrate the backend's actual numerical noise floor)."
-        )
+        # Measure it here, on this model and on the destination sequence, in the unit the shifts
+        # below use (max|Δlogits| / std): batch-shape noise alone, as doctor's check 6 does.
+        from ..runtime.doctor import measure_noise_floor
+
+        try:
+            noise_floor_measured = measure_noise_floor(backend, list(tok_b) + list(tok_text) + list(tok_suffix))
+            eff_floor = float(noise_floor_measured["max_rel"])
+            noise_floor_source = "measured"
+        except Exception as exc:  # pragma: no cover - only on a backend that cannot chunk
+            eff_floor = DEFAULT_NOISE_FLOOR
+            noise_floor_source = "default"
+            warnings.append(
+                f"could not measure the noise floor ({exc}); using default {DEFAULT_NOISE_FLOOR:.2f}"
+            )
+        if noise_floor_source == "measured" and not np.isfinite(eff_floor):
+            eff_floor = DEFAULT_NOISE_FLOOR
+            noise_floor_source = "default"
+            warnings.append(f"measured noise floor is not finite; using default {DEFAULT_NOISE_FLOOR:.2f}")
+        noise_floor_defaulted = noise_floor_source == "default"
     else:
         eff_floor = float(noise_floor)
         noise_floor_defaulted = False
+        noise_floor_source = "given"
 
     t_rel = float(shifts["transplant"]["rel_diff"])
     cmp_t_noise = _logit_comparison(modes["transplant"]["logits"], modes["noise"]["logits"], backend)
@@ -324,6 +339,9 @@ def _run_kv_transplant(
         "shifts": shifts,
         "transplant_vs_controls": transplant_vs_controls,
         "noise_floor": eff_floor,
+        "noise_floor_unit": "max_abs_diff_over_std",
+        "noise_floor_source": noise_floor_source,
+        "noise_floor_measured": noise_floor_measured,
         "noise_floor_defaulted": noise_floor_defaulted,
         "transplant_exceeds_noise_floor": exceeds,
         "transplant_differs_from_noise": differs_from_noise,

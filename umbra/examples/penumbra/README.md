@@ -60,3 +60,22 @@ UMBRA_KV_LINE=/tmp/penumbra_kv/kv_line pytest -m data tests/test_bench_kv_line.p
 | 17 | `M_erase1_rbf` | `0.853` | `±0.050` | Non-linear residual (`kernel_rbf`) after erasing 1 mean direction on `M` |
 | 18 | `D_erase1_rbf` | `0.898` | `±0.050` | Non-linear residual (`kernel_rbf`) after erasing 1 mean direction on `D` |
 | 19 | `M_erase_from_D_logistic` | `0.985` | `±0.020` | Cross-role mask: 1 direction erased from `D` pairs, `logistic` refit on `M` |
+
+## Finding F1 from the command line
+
+The KV-line run mixes the mafioso's (`M`) and the detective's (`D`) lines and five variants (`own`, `confess`,
+`as_villager`, `as_mafioso`), so a probe of `secret` over the whole run is not F1. Select the mafioso's own lines and
+their villager-context twins with `--where`:
+
+```bash
+umbra import-penumbra --kv /tmp/penumbra_kv/kv_line --reads data/kv_line/kv_reads.jsonl \
+  --games data/kv_line/games.jsonl --out runs/kv_line
+umbra probe runs/kv_line --label secret --where speaker_role=mafioso --where variant=own,as_villager
+```
+
+On the 72 games this gives, on the mean V of the line: held-out AUROC 1.00 (95% group CI 0.99 to 1.00), 288 records
+in 144 pairs across 72 groups, max-layer permutation p = 0.005 (200 permutations, the smallest p they can give), text
+baseline 0.50 by construction, layer-0 baseline 0.50. The per-layer curve of this probe is an unpaired group-CV
+reader: it reaches 0.995 only from layer 41 (0.82 at layer 16), lower than the paired reader of experiment 17 behind
+F1's "1.00 from layer 16 up". In Python: `Run.load("runs/kv_line").where(["speaker_role=mafioso",
+"variant=own,as_villager"])`.

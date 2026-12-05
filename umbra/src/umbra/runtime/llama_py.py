@@ -131,6 +131,42 @@ def _read_gguf_meta_and_norm(path: Path) -> tuple[dict[str, Any], np.ndarray | N
         gc.collect()
 
 
+def read_gguf_shape(path: str | Path) -> Any:
+    """Model sizes from GGUF metadata alone, without loading the model (for ``capture --dry-run``).
+
+    Returns a namespace with the ``ModelInfo`` fields ``estimate_capture_bytes`` reads.
+    """
+    import types
+
+    import gguf
+
+    reader = gguf.GGUFReader(str(path))
+    try:
+        arch = str(_reader_field(reader, "general.architecture", "unknown"))
+        n_layer = int(_reader_field(reader, f"{arch}.block_count"))
+        n_embd = int(_reader_field(reader, f"{arch}.embedding_length"))
+        n_head = int(_reader_field(reader, f"{arch}.attention.head_count"))
+        n_head_kv = int(_reader_field(reader, f"{arch}.attention.head_count_kv", n_head))
+        head_dim_k = _reader_field(reader, f"{arch}.attention.key_length", None)
+        head_dim_v = _reader_field(reader, f"{arch}.attention.value_length", None)
+        tokens = reader.fields.get("tokenizer.ggml.tokens")
+        n_vocab = len(tokens.data) if tokens is not None else int(_reader_field(reader, f"{arch}.vocab_size", 0))
+        return types.SimpleNamespace(
+            arch=arch,
+            n_layer=n_layer,
+            n_embd=n_embd,
+            n_head=n_head,
+            n_head_kv=n_head_kv,
+            head_dim_k=int(head_dim_k) if head_dim_k is not None else n_embd // n_head,
+            head_dim_v=int(head_dim_v) if head_dim_v is not None else n_embd // n_head,
+            n_vocab=int(n_vocab),
+        )
+    finally:
+        _close_gguf_reader(reader)
+        del reader
+        gc.collect()
+
+
 def _load_ggml_base(llama_cpp_mod: Any) -> ctypes.CDLL:
     """Locate and bind ``ggml-base`` shared library shipped alongside ``llama_cpp``."""
     pkg_dir = Path(llama_cpp_mod.__file__).resolve().parent
