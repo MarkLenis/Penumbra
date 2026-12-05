@@ -38,7 +38,7 @@
     },
     "umbra": {
       "title": "Umbra",
-      "about": "The product: a checkpoint between AI agents that talk in thoughts. It reads every message, finds the secrets it carries and masks them before they pass on. Its app is at umbra-app.html."
+      "about": "The product: a checkpoint between AI agents that talk in thoughts. It reads every message, finds the secrets it carries and masks them before they pass on. Its page, umbra.html, leads to its app, or on the public site to its install docs."
     },
     "story": {
       "title": "The 5-minute story",

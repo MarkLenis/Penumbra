@@ -107,3 +107,10 @@ def test_serve_needs_the_azure_settings():
     app = serve.build({"AZURE_OPENAI_ENDPOINT": "https://r.openai.azure.com", "AZURE_OPENAI_API_KEY": "k",
                        "AZURE_OPENAI_DEPLOYMENT": "dep", "GUIDE_DAILY_CAP": "0"})
     assert app.test_client().get("/health").json["model"] == "dep"
+
+
+@pytest.mark.parametrize("page", ["umbra-app", "umbra-lab", "umbra-audit", "umbra-app.html"])
+def test_the_guide_offers_no_page_of_the_local_umbra(page):
+    from penumbra.site import tools
+    assert "error" in tools.show(page)
+    assert not any(p.startswith("umbra-") for p in tools.PAGES)
