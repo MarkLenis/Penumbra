@@ -364,8 +364,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            lie_judges.py (the lie judges: one judge's reads of the frozen claims in two
                            orders, AUROC per side and contrast, the readings; experiments/21_lie_judges),
                            site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
-                           tables and the main batch's log on Hugging Face (--hf) with the functions above;
-                           docs/site_design.md)
+                           tables and the main batch's log on Hugging Face (--hf) with the functions above, and
+                           story.json, the numbers of the 5-minute story; docs/site_design.md)
   site/                    the explainer site's guide and MCP server (#101): tools.py (read-only tools over the site's
                            data), logs.py (read-only tools over every game log and report on Hugging Face, downloaded
                            on first use: summarise a log, find and read a game, a run's outcome, two runs compared, a
@@ -427,7 +427,8 @@ umbra/                     Umbra, the product stage: README.md (goal, findings F
                            runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research: nine scenes, from the question to what the 32B study found so far, #141), Umbra
-                           (the product) and one page per scene. Three areas with owners (#137,
+                           (the product), one page per scene, and story.html, the 5-minute story (twelve slides
+                           for a talk, src/penumbra/story/). Three areas with owners (#137,
                            .github/CODEOWNERS; docs/site_design.md, "Areas and owners"): src/shared/ (shell, theme,
                            hooks, navbar, intro; both review), src/penumbra/ (DmytroYolkin: the research pages, the
                            guide's drawer; readings.json the counts read by hand) and src/umbra/ (MarkLenis: the

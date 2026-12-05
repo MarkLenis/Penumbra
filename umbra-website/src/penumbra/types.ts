@@ -324,3 +324,27 @@ export interface Findings {
   findings: Finding[];
   batches: string[];
 }
+
+/** A reader's AUROC at one site of the KV relay (kv.json, copied into story.json). */
+export interface Reader {
+  site: string;
+  pair: string;
+  games: number;
+  auroc: number;
+  lo: number;
+  hi: number;
+}
+
+/** story.json: the numbers of the 5-minute story (story.html), built by build_story in site_data.py. */
+export interface Story {
+  model: string;
+  games: { all: number; qwen3_32b: number; checkpoint: number; logs: number };
+  caught: { id: "words" | "notebook" | "sentence"; cell: string; k: number; n: number; batches: string[] }[];
+  same_words: Reader;
+  ignored: { control: Estimate; primary: Estimate; verdict: string; games: number };
+  courier: { relay: Reader; null: Reader; vote: Estimate; verdict: string };
+  judges: { items: number; rows: { judge: string; size: string; lie: Estimate; topic: Estimate; diff: Estimate }[] };
+  forced_lie: { claim: Estimate; context: Estimate };
+  sources: SourceFile[];
+  batches: string[];
+}

@@ -39,6 +39,7 @@ owner of each part for a review.
 |---|---|---|
 | `index.html` | shared | the intro: what the project is; the doors to Penumbra and Umbra |
 | `penumbra.html` | Penumbra | the research: the opening, the four tours, and the nine scenes as blocks |
+| `story.html` | Penumbra | the 5-minute story: the research as twelve slides for a talk. → / Space / PageDown next, ← / PageUp back, F full screen, N speaker notes and a timer; `story.html#6` opens slide 6 |
 | `umbra.html` | Umbra | the product: what it will be (to be done) |
 | `umbra-audit.html` | Umbra | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
 | `umbra-app.html` | Umbra | Umbra's app (version 0.1), the "Umbra Chain v2" design: runs as chains of places, the checks of each place, readers, reports; `umbra serve` or the recorded runs |
@@ -182,6 +183,7 @@ reads no tensors and writes the same bytes on every run.
 | `src/penumbra/scenes.ts` | the nine scenes: id, order, light or dark |
 | `src/penumbra/components/` | `Thumbs` (the pictures on the main page), `Charts` (meters, the lens strip), `SceneNav`, `Ask` (the guide's drawer), `Spotlight` (the pointer), `Tour` (the tours) |
 | `src/penumbra/pages/`, `src/penumbra/blocks/` | `Home` (Penumbra), `ScenePage`; the scenes' figures (`ScenePage` lists which blocks make each scene) |
+| `src/penumbra/story/` | the 5-minute story: `Story.tsx` (the deck), `slides.tsx` (the slides), `story.css`; numbers from `public/data/penumbra/story.json` |
 | `src/umbra/pages/` | `Umbra` |
 | `penumbra/site/` | `tools.py` (the read-only tools over the site's data), `logs.py` (the tools over the logs and reports), `hf_sources.json` (the Hugging Face files), `routes.py` (plain requests, no model), `guard.py` (the guardrails), `chat.py` (the guide's server), `mcp_server.py` |
 

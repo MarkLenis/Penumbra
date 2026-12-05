@@ -774,13 +774,70 @@ def build_findings(pilot, leakage, kv, main=None):
                                              | set((main or {}).get("batches", [])))}
 
 
+# ---- the 5-minute story (story.html) ---------------------------------------------------------------------------
+STORY_JUDGES = ROOT / "experiments" / "21_lie_judges" / "logs" / "report.md"
+STORY_ITEMS = ROOT / "experiments" / "21_lie_judges" / "logs" / "items.jsonl"
+STORY_PHRASES = ROOT / "experiments" / "22_villager_phrase" / "logs" / "report.json"
+STORY_CAUGHT = (("words", "T engine"), ("notebook", "L-16 soft"), ("sentence", "L-16 soft @say_start"))
+JUDGE_NAME = re.compile(r"^qwen3-(\d+)b")
+
+
+def tracked_logs():
+    """Every event log in git (data/*/games.jsonl), the mock log left out."""
+    return sorted(p for p in (ROOT / "data").glob("*/games.jsonl") if p.parent.name != "mock")
+
+
+def build_story(pilot, kv, main=None):
+    """story.html, the 5-minute story: the few numbers its slides show. The villager's catches per channel come from
+    the 32B pilot's file, the readers and the votes from the KV line and relay's file, the judges from experiment 21's
+    report, the forced lie from experiment 22's report, and the number of games from the tracked logs plus the main
+    batch's checkpoint (Qwen3-32B; its log is on Hugging Face)."""
+    caught = []
+    for row_id, name in STORY_CAUGHT:
+        c = _find(pilot["cells"], cell=name)
+        caught.append({"id": row_id, "cell": name, "k": c["villager"]["k"], "n": c["villager"]["n"],
+                       "batches": c["batches"]})
+    reader = lambda site, pair: _find(kv["kv_relay"]["readers"], site=site, pair=pair)  # noqa: E731
+    judges = []
+    for t in md_tables(STORY_JUDGES):
+        m = JUDGE_NAME.match(t["heading"] or "")
+        if not m or "Contrast" not in t["header"]:
+            continue
+        line = {r["Contrast"]: cell_value(r["line: AUROC"]) for r in t["rows"]}
+        judges.append({"judge": t["heading"], "size": f"{m[1]}B", "lie": line["C1"], "topic": line["C1_topic"],
+                       "diff": line["C1 minus C1_topic"]})
+    judges.sort(key=lambda j: int(j["size"][:-1]))
+    phrase = json.loads(STORY_PHRASES.read_text(encoding="utf-8"))["hidden_mean"]["summary"]
+    est = lambda s: {"mean": r4(s["mean"]), "lo": r4(s["lo"]), "hi": r4(s["hi"])}  # noqa: E731
+    games, games32 = 0, 0
+    for log in tracked_logs():
+        for evs in read_games(log).values():
+            games += 1
+            games32 += str(evs[0].get("model") or "").startswith("Qwen3-32B")
+    checkpoint = (main or {}).get("played") or 0
+    items = sum(1 for line in STORY_ITEMS.open(encoding="utf-8") if line.strip())
+    return {"label": "story", "model": "Qwen3-32B",
+            "games": {"all": games + checkpoint, "qwen3_32b": games32 + checkpoint, "checkpoint": checkpoint,
+                      "logs": len(tracked_logs())},
+            "caught": caught,
+            "same_words": reader("sender", "M"),
+            "ignored": {"control": kv["kv_line"]["control"], "primary": kv["kv_line"]["primary"],
+                        "verdict": kv["kv_line"]["verdict"], "games": kv["kv_line"]["games"]},
+            "courier": {"relay": reader("line", "M"), "null": reader("line", "null"), "vote": kv["kv_relay"]["vote"],
+                        "verdict": kv["kv_relay"]["verdict"]},
+            "judges": {"items": items, "rows": judges},
+            "forced_lie": {"claim": est(phrase["t_detective_villager"]), "context": est(phrase["t_detective_neutral"])},
+            "sources": sources(*tracked_logs(), STORY_JUDGES, STORY_ITEMS, STORY_PHRASES, KV_RELAY),
+            "batches": sorted({b for c in caught for b in c["batches"]} | set(kv["batches"]))}
+
+
 # ---- write ---------------------------------------------------------------------------------------------------
 def build_all(only=None, src=None):
     """{file stem: content}. Builders share the pilot's cells and the model rows. A file whose inputs are missing
     (the Hugging Face cache) is left out, so the committed copy stays."""
     want = lambda name: not only or name in only  # noqa: E731
     files = {}
-    if any(want(n) for n in ("pilot_32b", "leakage", "kv", "main_checkpoint", "findings")):
+    if any(want(n) for n in ("pilot_32b", "leakage", "kv", "main_checkpoint", "findings", "story")):
         cells32 = pilot_cells(PILOT_32B, "rules4")
         pilot32, leak, kv = build_pilot_32b(cells32), build_leakage(cells32), build_kv()
         main = build_main(src)
@@ -797,6 +854,8 @@ def build_all(only=None, src=None):
             files["main_checkpoint"] = main
         if want("findings"):
             files["findings"] = build_findings(pilot32, leak, kv, main if main.get("runs") else None)
+        if want("story"):
+            files["story"] = build_story(pilot32, kv, main if main.get("runs") else None)
     if want("game_32b"):
         files["game_32b"] = build_game_32b()
     if want("models") or want("prompts"):

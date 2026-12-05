@@ -2,7 +2,7 @@ import { Stamp } from "../components/Bits";
 import { Navbar } from "../components/Navbar";
 import { Puppet } from "../components/Puppet";
 import { content } from "../content";
-import { PENUMBRA, UMBRA } from "../links";
+import { PENUMBRA, STORY, UMBRA } from "../links";
 import "./intro.css";
 
 const t = content.intro;
@@ -21,6 +21,9 @@ export function Intro() {
             <span className="intro-umbra">{content.pages.umbra.title}</span>
           </h1>
           <p className="lede intro-lede">{t.lede}</p>
+          <a className="intro-story mono" href={STORY} data-target="door:story">
+            {t.story} →
+          </a>
 
           <div className="intro-doors">
             <a className="intro-door zone-light panel" href={PENUMBRA} data-target="door:penumbra">

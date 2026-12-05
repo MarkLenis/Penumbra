@@ -69,6 +69,7 @@
       "text": "A toolkit to read, scan, and mask latent messages and KV-cache handoffs—so agents keep what should stay hidden.",
       "go": "See what is planned"
     },
-    "state": "in development"
+    "state": "in development",
+    "story": "New here? The 5-minute story"
   }
 }

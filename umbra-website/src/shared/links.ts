@@ -2,6 +2,8 @@
 export const INTRO = "./index.html";
 export const PENUMBRA = "./penumbra.html";
 export const UMBRA = "./umbra.html";
+/** The 5-minute story: the research as a short deck for a talk (a Penumbra page). */
+export const STORY = "./story.html";
 
 /** The file of a page, as links write it. */
 export function hrefOf(page: string): string {

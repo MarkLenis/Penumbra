@@ -72,6 +72,16 @@ the web face of `umbra audit`, and to Umbra's app `umbra-app.html`, the "Umbra C
 `notebooks`, `prompt`, `first-games`, `latent-lie`, `limits`) are one-line redirects to the scene that took their
 place (`MOVED` in `src/penumbra/scenes.ts`).
 
+**The 5-minute story** (`story.html`, added 2026-12-05 for the class demo): the research as a deck of twelve slides
+for a talk, one claim and one picture per slide, Next and Back with the arrows, the keyboard (presentation clickers
+send PageDown and PageUp), a swipe, or the progress bar; F is full screen, N shows the speaker notes and a timer. The
+arc: the question (can we catch an AI agent lying?) → the game told as Werewolf, on the showcase game of `game_32b`
+→ latent channels (why it matters) → the gap in earlier work → what we did → five findings (latent from the whole
+prompt gives the role away: 30 of 30; the same line's KV cells read by a probe: AUROC 0.999; the listener does not
+use them: experiment 17; the blind courier: experiment 18; judges and probes read the topic, not the lie: experiment
+21) → the moral and Umbra → the limits. The intro links to it. Pictures of messages, cells and vectors are pictograms;
+only the printed numbers are data, from `story.json` and `game_32b.json`. The guide's layers are not drawn on it.
+
 **For a first-time reader** (checked 2026-11-17 by reading the pages as someone new to the study): the Penumbra page
 says where the study stands before the scenes (`home.sofar`: our reading of the pilots, the main study decides), and
 has a glossary (`home.glossary`) and the stamps' legend (`home.legend`), both folded. Figures that show run names
@@ -126,7 +136,7 @@ Labels: a checkpoint number is shown with the `pilot` stamp and the word "checkp
 - **Readings:** `umbra-website/src/penumbra/readings.json` (honesty rule 1). The script fails if a reading's Mafia wins differ
   from the log.
 - **Test:** `tests/test_site_data.py` builds the files from the tracked logs and checks them against the numbers
-  in the reports (experiments 07, 12, 13, 14, 16, 17, 18), builds the checkpoint from a fake Hugging Face cache, checks that a second run gives the same bytes, and checks that the tracked
+  in the reports (experiments 07, 12, 13, 14, 16, 17, 18, 21, 22), builds the checkpoint from a fake Hugging Face cache, checks that a second run gives the same bytes, and checks that the tracked
   copies in `public/data/penumbra/` are current. A scripted latent game goes through the same view. No GPU; 20 seconds.
 
 | File | Shape | Size |
@@ -142,6 +152,7 @@ Labels: a checkpoint number is shown with the `pilot` stamp and the word "checkp
 | `main_checkpoint.json` | `plan` (configs/main.json), `runs: [{cell, silent, games, planned, villager, mafia, game}]` from the Hugging Face log, `played` | 1-60 KB |
 | `kv.json` | `kv_line` (its contrasts and verdict, from `kv_reads.jsonl`), `kv_relay` (readers per site and pair, the vote, the verdict: experiment 18's report), `notes` (experiment 16's report) | 5 KB |
 | `findings.json` | `findings: [{id, decided_by, evidence: [{id, dir, value, file}]}]`: numbers of the other files, each with the way it points (the team's reading) | 3 KB |
+| `story.json` | the 5-minute story: `caught` (the villager's catches on T, L-16 soft from the prompt and @say_start, from `pilot_32b`), `same_words` and `courier` (readers and vote of experiment 18, from `kv`), `ignored` (experiment 17's control), `judges` (experiment 21's report: AUROC of C1 and C1_topic on the line per judge, the number of claims), `forced_lie` (experiment 22's `report.json`), `games` (complete games of the tracked logs, plus the checkpoint's) | 5 KB |
 | `design.json` | `pilot_32b` and `main`: `{config, seed, model, prompt, runs, games}`; `cards: [{id, status, waits_for: [issue], pilot_runs, main_runs}]`. The cards' words are in the content file | 8 KB |
 
 About 215 KB in all (indented JSON, so that diffs read), fetched by the block that needs each file.
@@ -208,6 +219,7 @@ umbra-website/
   index.html                  the intro (shared)
   penumbra.html, question.html, channels.html, ... findings.html
                               the Penumbra pages: the research and the nine scenes
+  story.html                  the 5-minute story, a Penumbra page (a deck for a talk)
   game.html, notebooks.html, prompt.html, first-games.html, latent-lie.html, limits.html
                               redirects from the first version's scene pages
   umbra.html, umbra-*.html    the Umbra pages
@@ -238,6 +250,8 @@ umbra-website/
                               SceneNav (the navbar's row of scenes), Charts (Meter, LensStrip), Ask (the guide's
                               drawer), Spotlight (the pointer), Tour (the bar and the list)
       pages/                  Home (Penumbra: the opening, the tours, the blocks), ScenePage
+      story/                  the 5-minute story (story.html): Story.tsx (the deck: slide and step, keys, swipe,
+                              notes), slides.tsx (the twelve slides), story.css; its words in content/en.json, story
       blocks/                 Hero, Interval; Block1Game, Block2Notebooks (scene 1), Block5Channels (2), Block3Models,
                               Block4Prompts (3), Setup, Pilot, Leakage, Study, Beyond, Findings (4-9); scenes.css
     umbra/                    the product
@@ -490,6 +504,7 @@ Each step ends with a check. Nothing is committed until you ask.
 | S7 | Contrast at both ends, axe, reduced motion, phone pass, page weight | no axe errors; contrast ≥ 4.5:1 | partly: mouse, touch, keyboard, reduced motion and phone width in Chrome; no axe, contrast measurement, Firefox or Safari |
 | S8 | Docs (rule 3): `umbra-website/README.md`; `README.md` "Contents"; `docs/project_context.md` Layout and Commands; this file updated to what was built; deploy workflow if hosting is decided | the docs match the code | kept up to date with each step; a deploy workflow is not written |
 | S9 | The chatbot: a drawer on the page, llama-server with Qwen3-8B, the validator in front of it | the guardrail tests run against the local model | done: the guide on Qwen3-8B Q4_K_M; tried on the laptop |
+| S11 | The 5-minute story (`story.html`): twelve slides for a 5-minute talk, `story.json` from `build_story`, a link from the intro | pytest green (`test_story_numbers_match_the_reports`); `npm run build`; every slide and build step looked at in Chrome (Playwright) at 1440 x 900, 1920 x 1080 and 390 px, no console error | built 2026-12-05; no Firefox, Safari, axe or contrast check |
 | S10 | #141: nine new scenes on the 32B study (section 4), their data (`pilot_32b`, `leakage`, `main_checkpoint`, `kv`, `findings`), the Hugging Face pull, the log tools, the guide on the Penumbra pages only | pytest green; `npm run build`; the numbers against the reports | built; the checkpoint pulled at revision e1e546f (216 games). Tried 2026-11-17 in Chrome (Playwright): every scene's controls, no console error, no horizontal scroll at 360 px, the drawer on the Penumbra pages only; the guide on Qwen3-8B answered log questions from Hugging Face. No Firefox, Safari, axe or contrast check |
 
 **Done when:**

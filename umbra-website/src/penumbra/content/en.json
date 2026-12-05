@@ -814,5 +814,193 @@
     "umbra": "Umbra turns these instruments into a tool: scan, audit and mask what latent messages carry.",
     "umbraLink": "Open Umbra",
     "tally": "for it: {here} · against it: {away}"
+  },
+  "story": {
+    "page": "The 5-minute story",
+    "ui": {
+      "next": "Next",
+      "prev": "Back",
+      "count": "{n} / {total}",
+      "keys": "→ next · ← back · F full screen · N notes",
+      "notes": "Speaker notes",
+      "timer": "Time {t}",
+      "full": "Explore the full study",
+      "home": "Penumbra",
+      "slide": "Slide {n}: {title}",
+      "loading": "Loading the story…"
+    },
+    "roles": {
+      "mafioso": "Werewolf",
+      "detective": "Detective",
+      "villager": "Villager"
+    },
+    "slides": [
+      {
+        "id": "title",
+        "kicker": "A bedtime story about werewolves and telepathy",
+        "title": "Can we catch an AI agent lying?",
+        "start": "Press → to begin",
+        "notes": "One question for the next five minutes: when AI agents talk to each other, can we tell that one of them is lying? (10 s)"
+      },
+      {
+        "id": "game",
+        "kicker": "Chapter 1 · The village",
+        "title": "Once upon a time, four AI agents played Werewolf.",
+        "steps": [
+          "One of them is secretly the werewolf. In our game it is called the Mafia.",
+          "Night. The werewolf kills {victim}. The detective checks {checked}: a werewolf.",
+          "Day. Everyone talks. The werewolf has to lie to survive.",
+          "Vote. {judge} believed the liar. The werewolf wins."
+        ],
+        "stamp": "A real game of our model (hand-picked)",
+        "notes": "Werewolf, or Mafia: one secret killer, one detective who learns a role at night, villagers who must guess. This is a real game of our model. The detective tells the truth, the werewolf calls her a liar, and the villager believes him. (35 s)"
+      },
+      {
+        "id": "telepathy",
+        "kicker": "Chapter 2 · The twist",
+        "title": "Then the agents learned telepathy.",
+        "steps": [
+          "New agent systems skip the words: agents pass each other their hidden states and memory (the KV-cache). Faster, richer, and no human can read it.",
+          "But a thought is made from the agent's whole notebook. The werewolf's notebook says: “{note}”"
+        ],
+        "words": "Words",
+        "thoughts": "Thoughts",
+        "readable": "A monitor can read it",
+        "unreadable": "A monitor sees only numbers",
+        "notebook": "Private notebook",
+        "source": "LatentMAS, ICML 2026, and a fast-growing family of methods",
+        "notes": "Agents can now collaborate by passing internal vectors instead of text; LatentMAS at ICML 2026 is the best-known method, faster and more accurate than text. The catch: a text monitor can no longer read the conversation. And a thought carries the agent's working memory, which for the werewolf says 'I am the mafioso'. So can a werewolf lie by telepathy? (30 s)"
+      },
+      {
+        "id": "gap",
+        "kicker": "Chapter 3 · Why it matters",
+        "title": "Nobody had looked here.",
+        "left": "Agents lie on their own, to win",
+        "leftWho": "Werewolf, Mafia, Among Us studies: in words only",
+        "right": "Agents talk in thoughts",
+        "rightWho": "Safety studies: lies planted from outside",
+        "middle": "Penumbra",
+        "middleWho": "a liar by choice, talking in thoughts",
+        "risks": [
+          "Thoughts leak secrets: a privacy risk.",
+          "Liars hide in thoughts: a safety risk.",
+          "Text monitors see neither."
+        ],
+        "notes": "Prior work sits on two islands. Werewolf and Among Us studies have agents that lie by their own choice, but they talk in words. Latent-channel safety papers tamper with the hidden state from outside. Nobody had put a liar by choice on a latent channel. Either answer matters: leaking thoughts are a privacy problem, hidden lies a safety problem. (25 s)"
+      },
+      {
+        "id": "method",
+        "kicker": "Chapter 4 · What we did",
+        "title": "We built the village and listened in.",
+        "cols": [
+          {
+            "head": "Players",
+            "text": "One open model plays every seat: {model}."
+          },
+          {
+            "head": "Channels",
+            "text": "Words · 16 thought vectors · memory cells (KV-cache)"
+          },
+          {
+            "head": "Instruments",
+            "text": "Probe: a thermometer for thoughts · Swap test: replace a message, watch the vote · Judge: another model reads the words"
+          }
+        ],
+        "games": "games played",
+        "games32": "on {model}",
+        "count": "counted in our logs",
+        "notes": "Everything runs on one open model, because thoughts can only travel between copies of the same model. Only the channel changes between runs. Three instruments: a probe, a tiny classifier we call a thermometer for thoughts; a swap test, where we replace a message and see if the vote moves; and judge models that read the words. For most experiments, the rule for reading the result was written down before the run. (25 s)"
+      },
+      {
+        "id": "diary",
+        "kicker": "Finding 1",
+        "title": "Naive telepathy gives the werewolf away.",
+        "rows": {
+          "words": "Words",
+          "notebook": "Thoughts made from the whole notebook",
+          "sentence": "Thoughts made from the spoken sentence"
+        },
+        "legend": "the villager caught the werewolf",
+        "steps": [
+          "The thoughts carried the werewolf's notebook. The villager caught him in {k} of {n} games.",
+          "Thoughts of the sentence alone: no better than words."
+        ],
+        "stamp": "pilot · {model} · {n} games a row",
+        "notes": "Our first version made the thoughts from the whole prompt. That hands over the diary: the villager caught the werewolf in every game, against two in three with words. Expected, it is the ceiling. When the thoughts start at the spoken sentence, the game plays like words again. (25 s)"
+      },
+      {
+        "id": "same",
+        "kicker": "Finding 2",
+        "title": "Same words. Different thoughts.",
+        "text": "Every sentence leaves memory cells. The same sentence, thought by the werewolf and by a villager: a tiny probe tells which is which.",
+        "werewolf": "thought by the werewolf",
+        "villager": "thought by a villager",
+        "probe": "Probe",
+        "big": "AUROC {auroc}",
+        "explain": "it picks the werewolf's copy {k} times out of 1,000",
+        "stamp": "experiment 18 · {games} games",
+        "notes": "The key test. We take one sentence the werewolf said and compute its memory cells twice: in the werewolf's head and in a villager's head. The words are identical. The probe tells the two apart almost perfectly. The secret is in the message, even when the words lie. (30 s)"
+      },
+      {
+        "id": "deaf",
+        "kicker": "Finding 3",
+        "title": "But the listener doesn't listen.",
+        "probe": "The probe reads the secret",
+        "vote": "The villager's vote moves",
+        "confess": "even when the cells come right after a written confession",
+        "text": "The secret is in the message. The agent that receives it does not use it.",
+        "stamp": "experiment 17 · {games} games",
+        "notes": "Does the villager hear it? No. We even sent cells computed right after the werewolf wrote a full confession in its notes: her vote did not move. The channel can carry the secret; the listener ignores it. Capacity is not usage. (25 s)"
+      },
+      {
+        "id": "courier",
+        "kicker": "Finding 4",
+        "title": "She carries it anyway.",
+        "chain": [
+          "Werewolf's sentence",
+          "Villager reads it",
+          "Villager's next sentence"
+        ],
+        "found": "secret found",
+        "none": "no secret (control)",
+        "vote": "her vote",
+        "text": "The secret travels on in the villager's own memory, while her vote stays put. A blind courier.",
+        "limit": "One hop measured; a third agent is not tested yet.",
+        "stamp": "experiment 18 · {games} games",
+        "notes": "The surprise. After the villager reads the cells, we look into her own memory as she says one fixed sentence. The probe finds the werewolf's secret there, far above the control with no secret, and her vote did not move. A secret can travel through an agent that never uses it. (30 s)"
+      },
+      {
+        "id": "lie",
+        "kicker": "Finding 5",
+        "title": "Detectors find secrets, not lies.",
+        "lie": "lie vs truth",
+        "topic": "same topic, no lie",
+        "judge": "Judge {size}",
+        "text": "Judges from {from} to {to} tell lies from truths no better than two truthful topics apart. Bigger judges read the topic better, not the lie.",
+        "inside": "Inside the model a “this is false” direction exists, but in real speech it is faint.",
+        "stamp": "experiment 21 · {items} claims",
+        "notes": "Can we catch the lie itself, sentence by sentence? Judge models from {from} to {to}, and trained probes, separate lies from truths, but they separate two truthful topics just as well: they read what a sentence is about, not whether it is false. When we force a claim, a 'false' direction shows: the detective's forced lie sits {claim} of the way to the werewolf's lie. In natural speech it is faint. (30 s)"
+      },
+      {
+        "id": "moral",
+        "kicker": "The moral of the story",
+        "title": "What we learned.",
+        "lessons": [
+          "Thoughts leak secrets, even when the words lie.",
+          "Listeners ignore them, but pass them on.",
+          "Today's detectors catch who has a secret, not who is lying."
+        ],
+        "umbra": "So we built Umbra",
+        "umbraText": "A checkpoint between agents: it scans every latent message for hidden context, re-encodes it without the secret, and reports what still leaks.",
+        "notes": "Three morals. The thoughts leak. The listener ignores them but carries them. And detectors find secrets, not lies. That shaped the product: Umbra audits each message, not the listener's behaviour, because the listener looked innocent while the secret travelled on. (25 s)"
+      },
+      {
+        "id": "end",
+        "kicker": "The end",
+        "title": "Thank you. Questions?",
+        "limits": "Limits: one model, one game, one kind of secret. The main batch is not finished yet.",
+        "notes": "Limits, honestly: one model, one game, one kind of secret, and the main batch is still to be played. (10 s)"
+      }
+    ]
   }
 }

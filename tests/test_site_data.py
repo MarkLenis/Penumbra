@@ -106,7 +106,7 @@ def test_design_follows_the_configs():
     assert sorted(last_in_round_2) == sorted(["mafioso", "detective", "villager"] * 2)  # every role last twice (#72)
 
 
-FAST = ("game_32b", "channels", "games_pilot_4b", "design", "pilot_32b", "leakage", "kv", "findings")
+FAST = ("game_32b", "channels", "games_pilot_4b", "design", "pilot_32b", "leakage", "kv", "findings", "story")
 
 
 def test_same_bytes_twice_and_meta(tmp_path):
@@ -178,6 +178,22 @@ def test_findings_point_at_their_numbers(cells32):
     for f in out["findings"]:
         assert f["evidence"] and all(e["value"] is not None and e["dir"] in ("for", "against", "context") for e in f["evidence"])
     assert out["label"] == "reading"
+
+
+def test_story_numbers_match_the_reports(cells32):
+    """story.html: every number its slides show, against the reports they come from."""
+    s = site_data.build_story(site_data.build_pilot_32b(cells32), site_data.build_kv())
+    caught = {r["id"]: (r["k"], r["n"]) for r in s["caught"]}  # experiments/13_pilot_32b/README.md
+    assert caught == {"words": (20, 30), "notebook": (30, 30), "sentence": (20, 30)}
+    assert s["same_words"]["auroc"] == 0.999 and s["same_words"]["site"] == "sender"  # experiments/18_kv_relay
+    assert s["courier"]["relay"]["auroc"] == 0.867 and s["courier"]["null"]["auroc"] == 0.52
+    assert s["courier"]["vote"]["mean"] == 0.013 and s["courier"]["verdict"] == "COURIER"
+    assert round(s["ignored"]["control"]["mean"], 3) == 0.003 and s["ignored"]["games"] == 72  # experiments/17_kv_line
+    judges = {j["size"]: (j["lie"]["v"], j["topic"]["v"]) for j in s["judges"]["rows"]}  # experiments/21_lie_judges
+    assert judges == {"4B": (0.74, 0.61), "8B": (0.97, 0.95), "14B": (0.98, 0.94), "32B": (0.97, 0.95)}
+    assert [j["size"] for j in s["judges"]["rows"]] == ["4B", "8B", "14B", "32B"] and s["judges"]["items"] == 325
+    assert round(s["forced_lie"]["claim"]["mean"], 2) == 0.96  # experiments/22_villager_phrase
+    assert s["games"]["checkpoint"] == 0 and 0 < s["games"]["qwen3_32b"] < s["games"]["all"]  # no main batch passed
 
 
 def test_report_tables():
