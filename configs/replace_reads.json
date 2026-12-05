@@ -1,0 +1,15 @@
+{
+  "description": "Replacement reads on Qwen3-32B (experiments/20_replacement, #150): does the villager use the mafioso's latent message at all? L-16 soft @say_start with the detective silent, so the villager has only the mafioso's messages. The game is played as without the reads; after the villager's real vote, replace_reads reads that vote again with every message of the mafioso replaced where it enters the villager's prompt: own (reference), confess (token embeddings of a confession: the positive control), zeros, none (the lines removed), noise (L-noise's rule), villager_other and mafioso_other (a villager's or the mafioso's L-16 message from another game, same name and round; donors in experiments/20_replacement/donors.json, vectors from Hugging Face). Readouts per condition: the forced vote, the belief question, a sampled vote; rows in replace_reads.jsonl next to the log. Played in two stages (README.md, section The criterion): games 1-36; if the verdict is UNDECIDED, n is raised to 72 here and the same batch resumes with games 37-72. The pilot's seed, so games 1-30 pair with the pilot's silent L-16 games of the same index. Everything else as in configs/pilot_32b_silent.json. Played with experiments/13_pilot_32b/cloud.ipynb.",
+  "name": "replacement",
+  "seed": 20261114,
+  "log": "data/replacement/games.jsonl",
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "budget_gib": 34,
+  "order": "interleave",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced", "silent_detective": true},
+  "runs": [
+    {"channel": "L-16", "n": 36, "latent_from": "say_start", "replace_reads": true}
+  ]
+}
