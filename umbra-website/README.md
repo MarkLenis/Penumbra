@@ -21,6 +21,11 @@ npm run preview    # serve dist/, http://localhost:4173
 
 Needs Node 20 or newer. The built site works from any folder (`base: "./"`), so `dist/` can be served as it is.
 
+The QR code on the story's last slide encodes the deck's address. Build with `VITE_PUBLIC_URL=https://<site>/` for the
+published site; otherwise it is the address the deck is opened by, so for a talk serve it with `npm run preview -- --host`
+(or `npm run dev -- --host`) and open it by the laptop's network address, not `localhost` (`DEMO.md`). The code is drawn
+by `uqr` (MIT, no dependencies), the site's only runtime dependency besides React and the fonts.
+
 ## Areas and owners
 
 The code is three areas (#137; the rules are in `docs/site_design.md`, "Areas and owners"):
@@ -39,7 +44,7 @@ owner of each part for a review.
 | Page | Area | What |
 |---|---|---|
 | `index.html` | shared | the intro: what the project is; the doors to Penumbra (the story) and Umbra |
-| `story.html` | Penumbra | Penumbra: the research as ten slides, told as a game of Werewolf; one control per slide. → / Space / PageDown next, ← / PageUp back, F full screen, N speaker notes and a timer; `story.html#s=6` opens slide 6, `#s=6&hl=probe` also lights a part. How to give the talk: `DEMO.md` |
+| `story.html` | Penumbra | Penumbra: the research as ten slides on paper, told as a game of Werewolf; one control per slide. → / Space / PageDown next, ← / PageUp back, F full screen, N speaker notes and a timer; `story.html#s=6` opens slide 6, `#s=6&hl=probe` also lights a part. On a phone the pictures switch to columns. Slide 10 has a QR code to the deck (`VITE_PUBLIC_URL`, else the address it is served from; see below). How to give the talk: `DEMO.md` |
 | `umbra.html` | Umbra | the product in one sentence and a button that opens its app |
 | `umbra-audit.html` | Umbra | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
 | `umbra-app.html` | Umbra | Umbra's app (version 0.1), the "Umbra Chain v2" design: runs as chains of places, the checks of each place, readers, reports; `umbra serve` or the recorded runs |

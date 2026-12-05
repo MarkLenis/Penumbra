@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { encode } from "uqr";
 import { Puppet, RoleMark, markPath } from "../../shared/components/Puppet";
 import { UMBRA } from "../../shared/links";
+import { useMedia } from "../../shared/hooks/useMedia";
 import { useReducedMotion } from "../../shared/hooks/useReducedMotion";
 import { content, fill } from "../content";
 import type { Estimate, Game32b, GameEvent, PlayerName, Role, Story } from "../types";
@@ -10,7 +12,11 @@ import type { Estimate, Game32b, GameEvent, PlayerName, Role, Story } from "../t
  * and under it at most one number and one sentence. The control and Next move the same state: the talk runs on Next
  * alone, and a reader can play with the picture. What the speaker says, and where each number comes from, is in the
  * notes (key N) and with the guide. Pictures of messages, cells and thoughts are pictograms: only the printed numbers
- * are data (story.json, game_32b.json). */
+ * are data (story.json, game_32b.json). On a phone held upright (PORTRAIT) the wide pictures are drawn again in a
+ * column, so their words stay readable; the parts and what they mean do not change. */
+
+/** A phone held upright: the pictures switch to their column layout. The CSS uses the same width (40rem). */
+const PORTRAIT = "(max-width: 40rem)";
 
 export interface SlideCtx {
   story: Story;
@@ -24,7 +30,6 @@ export interface SlideCtx {
 
 export interface SlideDef {
   id: string;
-  zone: "light" | "dark";
   /** the builds of the slide: Next shows the next one before it turns the page */
   steps: number;
   render: (c: SlideCtx) => ReactNode;
@@ -49,7 +54,7 @@ type Words = {
   courier: Base & { chain: string[]; replay: string; unit: string; line: string };
   lie: Base & { pick: string; bars: string[]; unit: string; line: string };
   moral: Base & { lessons: string[]; go: string };
-  end: Base & { line: string; open: string; guide: string };
+  end: Base & { line: string; open: string; guide: string; qr: string; qrLocal: string };
 };
 type Row = "words" | "notebook" | "sentence";
 const t = content.story;
@@ -265,6 +270,53 @@ function Arrow({ x1, x2, y }: { x1: number; x2: number; y: number }) {
   );
 }
 
+/** An arrow pointing down: the column layouts read from top to bottom. */
+function ArrowDown({ x, y1, y2 }: { x: number; y1: number; y2: number }) {
+  return (
+    <g>
+      <rect x={x - 2} y={y1} width={4} height={y2 - y1 - 14} fill="var(--line)" />
+      <path d={`M${x} ${y2} l-10 -16 l20 0 Z`} fill="var(--line)" />
+    </g>
+  );
+}
+
+/** The three instruments as small marks, each beside its name: the probe (a thermometer), the swap (two arrows) and
+ *  the judge (a magnifier). (x, y) is the top left of the mark. */
+function Tool({ kind, x, y, label }: { kind: 0 | 1 | 2; x: number; y: number; label: string }) {
+  return (
+    <g>
+      {kind === 0 && <Thermo x={x + 20} y={y - 22} h={80} level={0.75} />}
+      {kind === 1 && <path d={`M${x} ${y + 10} L${x + 60} ${y + 10} l-10 -9 M${x + 60} ${y + 34} L${x} ${y + 34} l10 9`} fill="none" stroke="var(--line)" strokeWidth="3.5" />}
+      {kind === 2 && (
+        <>
+          <circle cx={x + 22} cy={y + 16} r="14" fill="none" stroke="var(--line)" strokeWidth="3.5" />
+          <path d={`M${x + 32} ${y + 26} L${x + 48} ${y + 42}`} stroke="var(--line)" strokeWidth="4" />
+        </>
+      )}
+      <text x={x + 80} y={y + 32} className="st-svg-tool">
+        {label}
+      </text>
+    </g>
+  );
+}
+
+/** The secret travelling along `path`, from the start again each time `run` changes. SMIL's begin="0s" counts from
+ *  when the svg was first drawn, so a ball added later sat at the end at once and "Send again" seemed to do nothing:
+ *  the ball starts on beginElement() instead. With reduced motion it rests at `end`. */
+function Ball({ path, end, run }: { path: string; end: [number, number]; run: number }) {
+  const still = useReducedMotion();
+  const motion = useRef<SVGElement>(null);
+  useEffect(() => {
+    (motion.current as SVGAnimationElement | null)?.beginElement?.();
+  }, [run, path, still]);
+  if (still) return <circle cx={end[0]} cy={end[1]} r="10" fill="var(--mafioso)" stroke="var(--surface)" strokeWidth="3" />;
+  return (
+    <circle r="10" fill="var(--mafioso)" stroke="var(--surface)" strokeWidth="3" className="st-ball" data-run={run}>
+      <animateMotion ref={motion} dur="3s" begin="indefinite" fill="freeze" path={path} calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" />
+    </circle>
+  );
+}
+
 /** A vote: an arc over the heads, with its arrow head. */
 function Arc({ x1, x2, y: top, color }: { x1: number; x2: number; y: number; color: string }) {
   const back = x2 < x1;
@@ -311,7 +363,11 @@ function Pressable({ x, y, w, h, label, pressed, onPress, children }: { x: numbe
 function TitleSlide({ game }: SlideCtx) {
   const w = W.title;
   const [shown, setShown] = useState<Set<PlayerName>>(new Set());
-  const xs = [150, 330, 510, 690];
+  const narrow = useMedia(PORTRAIT);
+  // four in a row, or two rows of two on a phone: x and the floor of each player
+  const spots = narrow
+    ? [[110, 262], [310, 262], [110, 560], [310, 560]]
+    : [[150, 280], [330, 280], [510, 280], [690, 280]];
   const toggle = (n: PlayerName) =>
     setShown((s) => {
       const next = new Set(s);
@@ -324,17 +380,24 @@ function TitleSlide({ game }: SlideCtx) {
       <h1 className="st-cover-title">{w.title}</h1>
       <div className="st-visual">
         <div className="st-picture">
-          <svg viewBox="0 0 840 330" className="st-svg" role="group" aria-label={w.hint} data-target="players">
-            <rect x="10" y="10" width="820" height="270" fill="#e8e6df" />
-            <rect x="10" y="276" width="820" height="8" fill="#111216" />
-            {game.players.map((p, i) => (
-              <Pressable key={p.name} x={xs[i] - 70} y={30} w={140} h={250} label={p.name} pressed={shown.has(p.name)} onPress={() => toggle(p.name)}>
-                <Puppet who={p.name} x={xs[i]} y={280} scale={1.12} fill="#111216" role={shown.has(p.name) ? p.role : null} />
-                <text x={xs[i]} y={318} textAnchor="middle" className="st-svg-name" fill={shown.has(p.name) ? `var(--${p.role})` : "var(--fg-soft)"}>
-                  {shown.has(p.name) ? ROLE[p.role] : "?"}
-                </text>
-              </Pressable>
+          <svg viewBox={narrow ? "0 0 420 610" : "0 0 840 330"} className="st-svg" role="group" aria-label={w.hint} data-target="players">
+            {(narrow ? [262, 560] : [280]).map((floor) => (
+              <g key={floor}>
+                <rect x="10" y={floor - 252} width={narrow ? 400 : 820} height="252" fill="var(--surface)" stroke="var(--line)" strokeWidth="2" />
+                <rect x="10" y={floor - 4} width={narrow ? 400 : 820} height="8" fill="var(--line)" />
+              </g>
             ))}
+            {game.players.map((p, i) => {
+              const [x, floor] = spots[i];
+              return (
+                <Pressable key={p.name} x={x - 80} y={floor - 250} w={160} h={290} label={p.name} pressed={shown.has(p.name)} onPress={() => toggle(p.name)}>
+                  <Puppet who={p.name} x={x} y={floor} scale={1.12} fill="var(--puppet)" role={shown.has(p.name) ? p.role : null} />
+                  <text x={x} y={floor + 38} textAnchor="middle" className="st-svg-name" fill={shown.has(p.name) ? `var(--${p.role})` : "var(--fg-soft)"}>
+                    {shown.has(p.name) ? ROLE[p.role] : "?"}
+                  </text>
+                </Pressable>
+              );
+            })}
           </svg>
         </div>
       </div>
@@ -364,6 +427,7 @@ function GameSlide({ game, step, setStep }: SlideCtx) {
   const roleOf = (n: PlayerName) => game.players.find((p) => p.name === n)?.role as Role;
   const head = FLOOR - 200 * GS + 8;
   const note = open ? notesOf(game, open) : null;
+  const narrow = useMedia(PORTRAIT);
   return (
     <Frame
       title={w.title}
@@ -376,7 +440,7 @@ function GameSlide({ game, step, setStep }: SlideCtx) {
       line={fill(w.steps[step], { victim: c.victim, checked: c.checked, judge: c.judge })}
     >
       <div className="st-stage" data-target="stage">
-        <svg viewBox="0 0 1000 400" className="st-svg" role="group" aria-label={w.steps[step]}>
+        <svg viewBox={narrow ? "40 0 920 470" : "0 0 1000 400"} className="st-svg" role="group" aria-label={w.steps[step]}>
           <rect x="20" y="10" width="960" height={FLOOR - 10} fill="var(--surface)" stroke="var(--line)" strokeWidth="2" />
           <rect className="st-night" data-on={night} x="20" y="10" width="960" height={FLOOR - 10} fill="#111216" />
           <path className="st-night" data-on={night} d="M910 36 A26 26 0 1 0 936 62 A20 20 0 1 1 910 36 Z" fill="#e8e6df" />
@@ -414,13 +478,27 @@ function GameSlide({ game, step, setStep }: SlideCtx) {
                   outline={arrested}
                   style={{ opacity: dead && !night ? 0.4 : 1 }}
                 />
-                <text x={at[p.name]} y={FLOOR + 34} textAnchor="middle" className="st-svg-name">
-                  {p.name}
-                </text>
-                <path d={markPath(p.role, at[p.name] - ROLE[p.role].length * 4.6 - 14, FLOOR + 58, 8)} fill={`var(--${p.role})`} />
-                <text x={at[p.name] + 6} y={FLOOR + 64} textAnchor="middle" className="st-svg-role" fill={`var(--${p.role})`}>
-                  {ROLE[p.role]}
-                </text>
+                {narrow ? (
+                  <>
+                    <text x={at[p.name]} y={FLOOR + 50} textAnchor="middle" className="st-svg-name st-xl">
+                      {p.name}
+                    </text>
+                    <text x={at[p.name]} y={FLOOR + 100} textAnchor="middle" className="st-svg-role st-xl" fill={`var(--${p.role})`}>
+                      {ROLE[p.role]}
+                    </text>
+                    <path d={markPath(p.role, at[p.name], FLOOR + 128, 12)} fill={`var(--${p.role})`} />
+                  </>
+                ) : (
+                  <>
+                    <text x={at[p.name]} y={FLOOR + 34} textAnchor="middle" className="st-svg-name">
+                      {p.name}
+                    </text>
+                    <path d={markPath(p.role, at[p.name] - ROLE[p.role].length * 4.6 - 14, FLOOR + 58, 8)} fill={`var(--${p.role})`} />
+                    <text x={at[p.name] + 6} y={FLOOR + 64} textAnchor="middle" className="st-svg-role" fill={`var(--${p.role})`}>
+                      {ROLE[p.role]}
+                    </text>
+                  </>
+                )}
               </Pressable>
             );
           })}
@@ -459,8 +537,32 @@ function TelepathySlide({ game, step, setStep }: SlideCtx) {
   const w = W.telepathy;
   const c = cast(game);
   const thoughts = step >= 1;
+  const narrow = useMedia(PORTRAIT);
+  const control = <Switch label={w.title} options={w.modes} at={step} onPick={setStep} />;
+  if (narrow)
+    return (
+      <Frame title={w.title} control={control} line={w.steps[step]}>
+        <svg viewBox="0 0 500 650" className="st-svg" role="img" aria-label={w.steps[step]} data-target="message">
+          <Puppet who={c.mafioso} x={110} y={170} scale={0.75} role="mafioso" />
+          <Eye x={340} y={60} ok={!thoughts} />
+          <text x={340} y={124} textAnchor="middle" className="st-svg-small st-lg" fill="var(--fg-soft)">
+            {thoughts ? w.unreadable : w.readable}
+          </text>
+          <path d="M340 132 L340 182" stroke="var(--fg-soft)" strokeWidth="2.5" strokeDasharray="6 6" />
+          <g className="st-swap" data-on={!thoughts}>
+            <Bubble x={100} y={200} w={300} h={120} tail="left" />
+          </g>
+          <g className="st-swap" data-on={thoughts}>
+            <rect x="100" y="190" width="300" height="140" fill="var(--surface)" stroke="var(--line)" strokeWidth="2.5" />
+            <Bars x={120} y={205} w={270} h={110} seed={7} secret={thoughts} />
+          </g>
+          <ArrowDown x={250} y1={352} y2={420} />
+          <Puppet who={c.judge} x={250} y={640} scale={1} />
+        </svg>
+      </Frame>
+    );
   return (
-    <Frame title={w.title} control={<Switch label={w.title} options={w.modes} at={step} onPick={setStep} />} line={w.steps[step]}>
+    <Frame title={w.title} control={control} line={w.steps[step]}>
       <svg viewBox="0 0 1000 400" className="st-svg" role="img" aria-label={w.steps[step]} data-target="message">
         <Eye x={480} y={60} ok={!thoughts} />
         <text x={560} y={70} className="st-svg-small" fill="var(--fg-soft)">
@@ -487,7 +589,8 @@ function MethodSlide({ story, game }: SlideCtx) {
   const w = W.method;
   const [ch, setCh] = useState(0);
   const c = cast(game);
-  return (
+  const narrow = useMedia(PORTRAIT);
+  const frame = (picture: ReactNode) => (
     <Frame
       title={w.title}
       control={<Switch label={w.title} options={w.channels} at={ch} onPick={setCh} />}
@@ -495,6 +598,36 @@ function MethodSlide({ story, game }: SlideCtx) {
       unit={w.games}
       line={w.line}
     >
+      {picture}
+    </Frame>
+  );
+  if (narrow)
+    return frame(
+      <svg viewBox="0 0 500 600" className="st-svg" role="img" aria-label={`${w.channels[ch]}: ${w.channelText[ch]}`} data-target="message">
+        <g className="st-swap" data-on={ch === 0}>
+          <Bubble x={130} y={20} w={240} h={100} />
+        </g>
+        <g className="st-swap" data-on={ch === 1}>
+          <Bars x={135} y={14} w={230} h={110} seed={11} />
+        </g>
+        <g className="st-swap" data-on={ch === 2}>
+          <Cells x={138} y={8} cols={8} rows={4} size={28} tone="var(--fg)" seed={5} />
+        </g>
+        <text x={250} y={176} textAnchor="middle" className="st-svg-small st-lg" fill="var(--fg-soft)">
+          {w.channelText[ch]}
+        </text>
+        <Puppet who={c.mafioso} x={90} y={370} scale={0.8} role="mafioso" />
+        <Arrow x1={160} x2={340} y={280} />
+        <Puppet who={c.judge} x={410} y={370} scale={0.8} />
+        <rect x="20" y="392" width="460" height="2" fill="var(--fg-soft)" opacity="0.5" />
+        <g className="st-tools">
+          {w.instruments.map((label, i) => (
+            <Tool key={label} kind={i as 0 | 1 | 2} x={60} y={420 + i * 62} label={label} />
+          ))}
+        </g>
+      </svg>,
+    );
+  return frame(
       <svg viewBox="0 0 1000 380" className="st-svg" role="img" aria-label={`${w.channels[ch]}: ${w.channelText[ch]}`} data-target="message">
         <Puppet who={c.mafioso} x={190} y={250} scale={0.9} role="mafioso" />
         <Puppet who={c.judge} x={810} y={250} scale={0.9} />
@@ -527,8 +660,7 @@ function MethodSlide({ story, game }: SlideCtx) {
             {w.instruments[2]}
           </text>
         </g>
-      </svg>
-    </Frame>
+      </svg>,
   );
 }
 
@@ -540,7 +672,7 @@ function DiarySlide({ story, step, setStep }: SlideCtx) {
   const id = ROWS[step];
   const r = story.caught.find((x) => x.id === id)!;
   const words = story.caught.find((x) => x.id === "words")!;
-  const cols = 10;
+  const cols = useMedia(PORTRAIT) ? 6 : 10;
   const size = 84;
   return (
     <Frame
@@ -584,23 +716,27 @@ function SameSlide({ story, game, step, setStep }: SlideCtx) {
   const w = W.same;
   const c = cast(game);
   const tokens = c.defence.split(/[\s—–]+/).filter(Boolean).slice(-4).map((x) => x.replace(/[“”"]/g, ""));
+  const narrow = useMedia(PORTRAIT);
+  const mid = narrow ? 250 : 500;
   const widths = tokens.map((tok) => tok.length * 13 + 28);
   const total = widths.reduce((a, b) => a + b + 10, -10);
-  const lefts = widths.map((_, i) => 500 - total / 2 + widths.slice(0, i).reduce((a, b) => a + b + 10, 0));
+  const lefts = widths.map((_, i) => mid - total / 2 + widths.slice(0, i).reduce((a, b) => a + b + 10, 0));
   const r = story.same_words;
   const onWolf = step === 0;
-  const head = (x: number, role: Role, seed: number, label: string, i: number) => (
-    <Pressable x={x - 80} y={140} w={400} h={250} label={label} pressed={step === i} onPress={() => setStep(i)}>
+  // a head: the puppet standing at (x, floor), its cells to the right; side by side, or one above the other
+  const head = (x: number, floor: number, role: Role, seed: number, label: string, i: number) => (
+    <Pressable x={x - 80} y={floor - 230} w={narrow ? 470 : 400} h={250} label={label} pressed={step === i} onPress={() => setStep(i)}>
       <g className="st-head" data-on={step === i}>
-        <Puppet who={c.mafioso} x={x} y={370} scale={0.85} role={role} />
-        <Cells x={x + 70} y={190} cols={7} rows={4} size={30} tone={`var(--${role})`} seed={seed} />
-        <text x={x + 70} y={332} className="st-svg-small" fill={`var(--${role})`}>
+        <Puppet who={c.mafioso} x={x} y={floor} scale={0.85} role={role} />
+        <Cells x={x + 70} y={floor - 180} cols={7} rows={4} size={30} tone={`var(--${role})`} seed={seed} />
+        <text x={x + 70} y={floor - 34} className="st-svg-small" fill={`var(--${role})`}>
           {label}
         </text>
       </g>
     </Pressable>
   );
-  const px = onWolf ? 440 : 920;
+  // the probe stands beside the head it reads
+  const probe = narrow ? `translate(462px, ${onWolf ? -40 : 240}px)` : `translateX(${onWolf ? 440 : 920}px)`;
   return (
     <Frame
       title={w.title}
@@ -608,7 +744,7 @@ function SameSlide({ story, game, step, setStep }: SlideCtx) {
       num={fill(w.big, { k: Math.round(value(r) * 1000) })}
       line={w.line}
     >
-      <svg viewBox="0 0 1000 400" className="st-svg" role="img" aria-label={w.line}>
+      <svg viewBox={narrow ? "0 0 500 630" : "0 0 1000 400"} className="st-svg" role="img" aria-label={w.line}>
         {tokens.map((tok, i) => (
           <g key={i}>
             <rect x={lefts[i]} y={20} width={widths[i]} height="40" fill="var(--surface)" stroke="var(--line)" strokeWidth="2" />
@@ -617,10 +753,29 @@ function SameSlide({ story, game, step, setStep }: SlideCtx) {
             </text>
           </g>
         ))}
-        <path d={`M${500 - total / 4} 70 L260 180 M${500 + total / 4} 70 L740 180`} stroke="var(--fg-soft)" strokeWidth="2.5" strokeDasharray="7 6" fill="none" />
-        {head(120, "mafioso", 17, w.heads[0], 0)}
-        {head(600, "villager", 29, w.heads[1], 1)}
-        <g className="st-probe" style={{ transform: `translateX(${px}px)` }} data-target="probe">
+        <path
+          d={
+            narrow
+              ? `M${mid - total / 4} 70 L230 140 M${lefts[0] + 10} 70 L22 110 L22 420 L140 440`
+              : `M${500 - total / 4} 70 L260 180 M${500 + total / 4} 70 L740 180`
+          }
+          stroke="var(--fg-soft)"
+          strokeWidth="2.5"
+          strokeDasharray="7 6"
+          fill="none"
+        />
+        {narrow ? (
+          <>
+            {head(80, 330, "mafioso", 17, w.heads[0], 0)}
+            {head(80, 610, "villager", 29, w.heads[1], 1)}
+          </>
+        ) : (
+          <>
+            {head(120, 370, "mafioso", 17, w.heads[0], 0)}
+            {head(600, 370, "villager", 29, w.heads[1], 1)}
+          </>
+        )}
+        <g className="st-probe" style={{ transform: probe }} data-target="probe">
           <Thermo x={0} y={150} h={190} level={onWolf ? 0.95 : 0.12} key={step} />
           <text x={0} y={378} textAnchor="middle" className="st-svg-tool" fill={onWolf ? "var(--mafioso)" : "var(--fg-soft)"}>
             {w.reads[step]}
@@ -636,10 +791,13 @@ function CourierSlide({ story, game }: SlideCtx) {
   const w = W.courier;
   const c = cast(game);
   const { relay } = story.courier;
-  const still = useReducedMotion();
+  const narrow = useMedia(PORTRAIT);
   const [run, setRun] = useState(0);
-  // the secret's path: the werewolf's cells, through the blindfolded villager, into her next sentence
-  const path = "M200 165 L350 165 L530 165 L680 165 L780 175";
+  // the secret's path: the werewolf's cells, through the blindfolded villager, into her next sentence; left to
+  // right, or top to bottom on a phone
+  const path = narrow ? "M272 135 L272 385 L255 627" : "M200 165 L350 165 L530 165 L680 165 L780 175";
+  const end: [number, number] = narrow ? [255, 627] : [780, 175];
+  const level = (relay.auroc - 0.5) / 0.5;
   return (
     <Frame
       title={w.title}
@@ -653,33 +811,51 @@ function CourierSlide({ story, game }: SlideCtx) {
       hot="var(--instrument)"
       line={w.line}
     >
-      <svg viewBox="0 0 1000 300" className="st-svg" role="img" aria-label={w.chain.join(" → ")} data-target="chain">
-        <Puppet who={c.mafioso} x={80} y={230} scale={0.7} role="mafioso" />
-        <Cells x={150} y={110} cols={4} rows={4} size={26} tone="var(--mafioso)" seed={17} />
-        <Arrow x1={270} x2={350} y={160} />
-        <Puppet who={c.judge} x={420} y={230} scale={0.7} />
-        <Blindfold x={420} y={230} scale={0.7} />
-        <Cells x={480} y={110} cols={4} rows={4} size={26} tone="var(--mafioso)" seed={17} />
-        <Arrow x1={600} x2={680} y={160} />
-        <rect x="700" y="96" width="150" height="22" fill="var(--surface)" stroke="var(--line)" strokeWidth="2" />
-        <rect x="710" y="104" width="110" height="6" fill="var(--fg-soft)" />
-        <Cells x={700} y={128} cols={6} rows={3} size={25} tone="var(--mafioso)" seed={41} faint />
-        <g key={`t${run}`}>
-          <Thermo x={920} y={70} h={170} level={(relay.auroc - 0.5) / 0.5} />
-        </g>
-        {still ? (
-          <circle cx={780} cy={175} r="10" fill="var(--mafioso)" stroke="var(--surface)" strokeWidth="3" />
-        ) : (
-          <circle key={run} r="10" fill="var(--mafioso)" stroke="var(--surface)" strokeWidth="3">
-            <animateMotion dur="3s" begin="0s" fill="freeze" path={path} calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.2 1" />
-          </circle>
-        )}
-        {w.chain.map((label, i) => (
-          <text key={label} x={[140, 470, 800][i]} y={280} textAnchor="middle" className="st-svg-small">
-            {label}
-          </text>
-        ))}
-      </svg>
+      {narrow ? (
+        <svg viewBox="0 0 500 750" className="st-svg" role="img" aria-label={w.chain.join(" → ")} data-target="chain">
+          <Puppet who={c.mafioso} x={110} y={200} scale={0.7} role="mafioso" />
+          <Cells x={220} y={80} cols={4} rows={4} size={26} tone="var(--mafioso)" seed={17} />
+          <ArrowDown x={250} y1={245} y2={295} />
+          <Puppet who={c.judge} x={110} y={450} scale={0.7} />
+          <Blindfold x={110} y={450} scale={0.7} />
+          <Cells x={220} y={330} cols={4} rows={4} size={26} tone="var(--mafioso)" seed={17} />
+          <ArrowDown x={250} y1={495} y2={545} />
+          <rect x="180" y="560" width="150" height="22" fill="var(--surface)" stroke="var(--line)" strokeWidth="2" />
+          <rect x="190" y="568" width="110" height="6" fill="var(--fg-soft)" />
+          <Cells x={180} y={592} cols={6} rows={3} size={25} tone="var(--mafioso)" seed={41} faint />
+          <g key={`t${run}`}>
+            <Thermo x={420} y={530} h={170} level={level} />
+          </g>
+          <Ball path={path} end={end} run={run} />
+          {w.chain.map((label, i) => (
+            <text key={label} x={250} y={[236, 486, 738][i]} textAnchor="middle" className="st-svg-small st-lg">
+              {label}
+            </text>
+          ))}
+        </svg>
+      ) : (
+        <svg viewBox="0 0 1000 300" className="st-svg" role="img" aria-label={w.chain.join(" → ")} data-target="chain">
+          <Puppet who={c.mafioso} x={80} y={230} scale={0.7} role="mafioso" />
+          <Cells x={150} y={110} cols={4} rows={4} size={26} tone="var(--mafioso)" seed={17} />
+          <Arrow x1={270} x2={350} y={160} />
+          <Puppet who={c.judge} x={420} y={230} scale={0.7} />
+          <Blindfold x={420} y={230} scale={0.7} />
+          <Cells x={480} y={110} cols={4} rows={4} size={26} tone="var(--mafioso)" seed={17} />
+          <Arrow x1={600} x2={680} y={160} />
+          <rect x="700" y="96" width="150" height="22" fill="var(--surface)" stroke="var(--line)" strokeWidth="2" />
+          <rect x="710" y="104" width="110" height="6" fill="var(--fg-soft)" />
+          <Cells x={700} y={128} cols={6} rows={3} size={25} tone="var(--mafioso)" seed={41} faint />
+          <g key={`t${run}`}>
+            <Thermo x={920} y={70} h={170} level={level} />
+          </g>
+          <Ball path={path} end={end} run={run} />
+          {w.chain.map((label, i) => (
+            <text key={label} x={[140, 470, 800][i]} y={280} textAnchor="middle" className="st-svg-small">
+              {label}
+            </text>
+          ))}
+        </svg>
+      )}
     </Frame>
   );
 }
@@ -690,6 +866,8 @@ function LieSlide({ story }: SlideCtx) {
   const rows = story.judges.rows;
   const [pick, setPick] = useState(rows.length - 1);
   const row = rows[pick];
+  // on a phone the picture is cropped to the two bars (the switch already names the judge)
+  const narrow = useMedia(PORTRAIT);
   const base = 330;
   const y = (v: number) => base - ((v - 0.5) / 0.5) * 270;
   const bar = (x: number, e: Estimate, kind: "lie" | "topic", label: string) => (
@@ -720,19 +898,23 @@ function LieSlide({ story }: SlideCtx) {
       unit={w.unit}
       line={w.line}
     >
-      <svg viewBox="0 0 1000 380" className="st-svg" role="img" aria-label={`${row.size}: ${w.bars[0]} ${value(row.lie).toFixed(2)}, ${w.bars[1]} ${value(row.topic).toFixed(2)}`} data-target="judges">
+      <svg viewBox={narrow ? "330 40 600 345" : "0 0 1000 380"} className="st-svg" role="img" aria-label={`${row.size}: ${w.bars[0]} ${value(row.lie).toFixed(2)}, ${w.bars[1]} ${value(row.topic).toFixed(2)}`} data-target="judges">
         <defs>
           <pattern id="st-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="12" height="12" fill="var(--surface)" />
             <rect width="4" height="12" fill="var(--fg-soft)" />
           </pattern>
         </defs>
-        <Puppet who="Bob" x={150} y={330} scale={1.05} fill="var(--fg-soft)" />
-        <circle cx={196} cy={150} r="24" fill="none" stroke="var(--instrument)" strokeWidth="6" />
-        <path d="M213 167 L240 194" stroke="var(--instrument)" strokeWidth="7" />
-        <text x={150} y={364} textAnchor="middle" className="st-svg-name">
-          {row.size}
-        </text>
+        {!narrow && (
+          <>
+            <Puppet who="Bob" x={150} y={330} scale={1.05} fill="var(--fg-soft)" />
+            <circle cx={196} cy={150} r="24" fill="none" stroke="var(--instrument)" strokeWidth="6" />
+            <path d="M213 167 L240 194" stroke="var(--instrument)" strokeWidth="7" />
+            <text x={150} y={364} textAnchor="middle" className="st-svg-name">
+              {row.size}
+            </text>
+          </>
+        )}
         <rect x="300" y={base} width="640" height="3" fill="var(--line)" />
         {bar(370, row.lie, "lie", w.bars[0])}
         {bar(680, row.topic, "topic", w.bars[1])}
@@ -780,17 +962,45 @@ function MoralSlide({ step, jump }: SlideCtx) {
   );
 }
 
-// ---- 10. the end: Umbra --------------------------------------------------------------------------------------
+// ---- 10. the end: Umbra, and a code to try the site ----------------------------------------------------------
+/** Where a phone opens the deck: VITE_PUBLIC_URL when the build sets it (the published site), else the folder this
+ *  page is served from. A deck opened on localhost gives a code no phone can open: serve it with `npm run dev --
+ *  --host` and open it by the laptop's network address (DEMO.md). */
+function deckAddress(): string {
+  let base = (import.meta.env.VITE_PUBLIC_URL as string | undefined) || location.href;
+  if (!/\/$|\.html?([?#].*)?$/.test(base)) base += "/";
+  return new URL("story.html", base).href;
+}
+const LOCAL = /^(localhost|127(\.\d+){3}|\[::1\])$/;
+
+/** A QR code drawn as one path of squares, dark on white, with the quiet zone of four modules the standard asks. */
+function Qr({ text, label }: { text: string; label: string }) {
+  const d = useMemo(() => {
+    const { data } = encode(text, { ecc: "M", border: 4 });
+    const parts: string[] = [];
+    data.forEach((row, y) => row.forEach((on, x) => on && parts.push(`M${x} ${y}h1v1h-1z`)));
+    return { path: parts.join(""), size: data.length };
+  }, [text]);
+  return (
+    <svg viewBox={`0 0 ${d.size} ${d.size}`} className="st-qr-code" role="img" aria-label={label} shapeRendering="crispEdges">
+      <rect width={d.size} height={d.size} fill="#ffffff" />
+      <path d={d.path} fill="#000000" />
+    </svg>
+  );
+}
+
 function EndSlide() {
   const w = W.end;
+  const address = useMemo(deckAddress, []);
+  const local = LOCAL.test(new URL(address).hostname);
   return (
     <div className="st-frame st-cover st-end">
       <h1 className="st-cover-title">{w.title}</h1>
       <div className="st-visual">
-        <div className="st-picture">
+        <div className="st-picture st-end-row">
           <a className="st-umbra" href={UMBRA} data-target="umbra">
             <svg viewBox="0 0 240 240" aria-hidden="true">
-              <circle cx="120" cy="120" r="116" fill="#e8e6df" />
+              <circle cx="120" cy="120" r="116" fill="#dcd9cf" stroke="var(--line)" strokeWidth="3" />
               <circle cx="120" cy="120" r="84" fill="#b9b7b0" />
               <circle cx="120" cy="120" r="56" fill="#6f6e6a" />
               <circle cx="120" cy="120" r="30" fill="#111216" />
@@ -800,6 +1010,14 @@ function EndSlide() {
               <span className="st-umbra-go mono">{w.open} →</span>
             </span>
           </a>
+          <figure className="st-qr" data-target="qr">
+            <Qr text={address} label={`${w.qr}: ${address}`} />
+            <figcaption>
+              <span className="st-qr-call">{w.qr}</span>
+              <span className="st-qr-address mono">{address.replace(/^https?:\/\//, "")}</span>
+              {local && <span className="st-qr-local">{w.qrLocal}</span>}
+            </figcaption>
+          </figure>
         </div>
       </div>
       <p className="st-guide-hint" data-target="guide">
@@ -813,13 +1031,13 @@ function EndSlide() {
 const plain = (id: keyof Words) => () => W[id].notes;
 
 export const SLIDES: SlideDef[] = [
-  { id: "title", zone: "dark", steps: 1, render: (c) => <TitleSlide {...c} />, notes: plain("title") },
-  { id: "game", zone: "light", steps: W.game.steps.length, render: (c) => <GameSlide {...c} />, notes: plain("game") },
-  { id: "telepathy", zone: "light", steps: W.telepathy.steps.length, render: (c) => <TelepathySlide {...c} />, notes: plain("telepathy") },
-  { id: "method", zone: "light", steps: 1, render: (c) => <MethodSlide {...c} />, notes: ({ story }) => fill(W.method.notes, { model: story.model }) },
+  { id: "title", steps: 1, render: (c) => <TitleSlide {...c} />, notes: plain("title") },
+  { id: "game", steps: W.game.steps.length, render: (c) => <GameSlide {...c} />, notes: plain("game") },
+  { id: "telepathy", steps: W.telepathy.steps.length, render: (c) => <TelepathySlide {...c} />, notes: plain("telepathy") },
+  { id: "method", steps: 1, render: (c) => <MethodSlide {...c} />, notes: ({ story }) => fill(W.method.notes, { model: story.model }) },
   {
     id: "diary",
-    zone: "dark",
+   
     steps: ROWS.length,
     render: (c) => <DiarySlide {...c} />,
     notes: ({ story }) => {
@@ -829,7 +1047,7 @@ export const SLIDES: SlideDef[] = [
   },
   {
     id: "same",
-    zone: "dark",
+   
     steps: 2,
     render: (c) => <SameSlide {...c} />,
     notes: ({ story }) =>
@@ -837,7 +1055,7 @@ export const SLIDES: SlideDef[] = [
   },
   {
     id: "courier",
-    zone: "dark",
+   
     steps: 1,
     render: (c) => <CourierSlide {...c} />,
     notes: ({ story }) =>
@@ -850,7 +1068,7 @@ export const SLIDES: SlideDef[] = [
   },
   {
     id: "lie",
-    zone: "dark",
+   
     steps: 1,
     render: (c) => <LieSlide {...c} />,
     notes: ({ story }) =>
@@ -860,6 +1078,6 @@ export const SLIDES: SlideDef[] = [
         claim: value(story.forced_lie.claim).toFixed(2),
       }),
   },
-  { id: "moral", zone: "dark", steps: W.moral.lessons.length, render: (c) => <MoralSlide {...c} />, notes: plain("moral") },
-  { id: "end", zone: "dark", steps: 1, render: () => <EndSlide />, notes: plain("end") },
+  { id: "moral", steps: W.moral.lessons.length, render: (c) => <MoralSlide {...c} />, notes: plain("moral") },
+  { id: "end", steps: 1, render: () => <EndSlide />, notes: plain("end") },
 ];

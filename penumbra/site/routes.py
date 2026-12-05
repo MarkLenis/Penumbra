@@ -61,7 +61,8 @@ SLIDE_WORDS = {
 # A part of a slide the guide can point at, and the slide that has it when none is named.
 PARTS = {"probe": "probe", "thermometer": "probe", "judge": "judges", "judges": "judges", "courier": "chain", "chain": "chain",
          "relay": "chain", "squares": "squares", "players": "players", "stage": "stage", "lessons": "lessons", "message": "message",
-         "number": "number", "control": "control", "switch": "control", "button": "control"}
+         "number": "number", "control": "control", "switch": "control", "button": "control",
+         "qr": "qr", "code": "qr"}
 
 # Slides by number ("slide 6", "page 6", "the sixth slide") and by place ("next slide"). OUT: a number or a place the
 # story does not have.

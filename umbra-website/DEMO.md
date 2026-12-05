@@ -16,13 +16,18 @@ and 8 first: their notes are the densest.
 
 ## Before the talk
 
-1. On the laptop that will present: `cd umbra-website && npm run build && npm run preview`, then open
-   `http://localhost:4173/story.html`. Without a network, the built site works the same.
+1. On the laptop that will present: `cd umbra-website && npm run build && npm run preview -- --host`, then open the
+   deck by the laptop's **network** address that the command prints (`http://192.168.x.x:4173/story.html`), not by
+   `localhost`. The QR code on slide 10 encodes the address the deck is opened by, so the audience's phones on the
+   same Wi-Fi can open it; on `localhost` the slide shows a red note under the code instead. Check once that a phone
+   opens the code (Windows may ask to let Node through the firewall; a guest Wi-Fi may keep devices apart). For the
+   published site, build with `VITE_PUBLIC_URL=https://<its address>/` and the code points there. Without a network,
+   the built site works the same, only the code leads nowhere.
 2. The guide (optional, for questions): start the model and the guide as in `README.md`, "The guide and the MCP
    server". The chat icon at the bottom right appears only when the guide answers. Without the model,
    `python -m penumbra.site.chat --mock` gives a scripted guide that still opens slides and refuses what it should.
-3. Press F for full screen. The deck was checked at 1920 x 1080, 1280 x 720, 1024 x 768 and 390 px wide; check it once
-   on the projector itself.
+3. Press F for full screen. The slides are light, for the projector. The deck was checked at 1920 x 1080, 1280 x 720,
+   1024 x 768 and on phone sizes (360 to 430 px wide, and sideways); check it once on the projector itself.
 4. A clicker works: it sends PageDown and PageUp.
 
 ## The slides
@@ -41,7 +46,7 @@ control and Next move the same step, so either works. Back is ←.
 | 7 | 35 | She ignores the secret, but carries it on. 0.87 | Send again | Does the villager use it? No: her vote does not move, even after a full confession. But in her own memory, as she says her next sentence, the probe finds the werewolf's secret: 0.87, where chance is 0.50. A blind courier. One hop measured; a third agent not tested. |
 | 8 | 25 | And the lie itself? Not yet. +0.02 | the judge: 4B, 8B, 14B, 32B | Judges from 4B to 32B separate lies from truths, but two true topics just as well: they read the topic, not the lie. Probes do the same. A "this is false" direction exists inside the model, but in natural speech it is faint. |
 | 9 | 20 | What we learned. | Next shows each lesson; a lesson opens its slide | Thoughts carry the secret. The listener ignores it but carries it. Our detectors catch who has a secret, not the lie. Limits: one model, one game, one kind of secret; the main batch is still being played. |
-| 10 | 15 | So we are building Umbra. | Open Umbra (only if there is time) | That is why we build Umbra: it audits each message, not the listener's behaviour, because the listener looked innocent while the secret travelled on. Questions go to us, or to the guide in the corner. |
+| 10 | 15 | So we are building Umbra. QR code | Open Umbra (only if there is time); leave the code on screen during questions | That is why we build Umbra: it audits each message, not the listener's behaviour, because the listener looked innocent while the secret travelled on. Questions go to us, or to the guide in the corner. |
 
 Total: 260 s, 4:20.
 

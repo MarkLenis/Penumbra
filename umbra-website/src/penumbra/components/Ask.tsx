@@ -177,7 +177,7 @@ export function Ask({ page }: { page: string }) {
   };
 
   return (
-    <div className="ask zone-dark" data-open={opened}>
+    <div className="ask zone-light" data-open={opened}>
       {!opened ? (
         <button type="button" className="ask-toggle" onClick={() => setOpened(true)} aria-expanded="false" aria-label={t.open} title={t.open} data-target="guide-icon">
           <ChatIcon />

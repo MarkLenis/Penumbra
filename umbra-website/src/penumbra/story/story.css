@@ -1,7 +1,7 @@
-/* The 5-minute story (story.html): one slide fills the window. Light slides (the game, the method) rest on paper,
-   dark ones (the findings) on ink, as on the Penumbra page. Every slide has the same three parts: the claim, the
-   picture (its one control above it, on the right) and the foot (at most one number and one sentence). Sizes follow
-   the window, so the deck reads on a projector and on a laptop. */
+/* The 5-minute story (story.html): one slide fills the window. Every slide rests on paper: a projector shows light
+   slides better than dark ones. Every slide has the same three parts: the claim, the picture (its one control above
+   it, on the right) and the foot (at most one number and one sentence). Sizes follow the window, so the deck reads on
+   a projector, a laptop and a phone (the phone gets portrait pictures, slides.tsx). */
 
 .story {
   --pad: clamp(1rem, 3.2vw, 3.5rem);
@@ -14,10 +14,6 @@
   transition: background-color 600ms ease;
   overflow: hidden;
   touch-action: pan-y;
-}
-
-.story[data-zone="dark"] {
-  background: var(--ink);
 }
 
 .st-loading {
@@ -312,6 +308,20 @@ g.st-build[data-show="false"] {
   font: 800 44px var(--font-display);
 }
 
+/* the game slide on a phone: the picture is drawn at a third of its size, so its names are drawn larger */
+.st-svg-name.st-xl {
+  font-size: 46px;
+}
+
+.st-svg-role.st-xl {
+  font-size: 30px;
+}
+
+/* the words of the column pictures on a phone, drawn larger for the same reason */
+.st-svg-small.st-lg {
+  font-size: 27px;
+}
+
 /* ---- cover: the first and the last slide ----------------------------------------------------------------- */
 .st-cover {
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -597,6 +607,61 @@ g.st-build[data-show="false"] {
   padding: 0.55rem 0.95rem;
 }
 
+.st-end-row {
+  gap: clamp(1.5rem, 3.5vw, 3.5rem);
+}
+
+.st-end-row .st-umbra {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* the code to try the site on a phone: large enough to scan from the back of a room */
+.st-qr {
+  flex: none;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: clamp(0.6rem, 1.2vw, 1rem);
+  background: #ffffff;
+  color: #16171c;
+  border: var(--edge) solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.st-qr-code {
+  display: block;
+  width: clamp(9rem, min(30vh, 20vw), 19rem);
+  height: auto;
+}
+
+.st-qr figcaption {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  max-width: clamp(9rem, min(30vh, 20vw), 19rem);
+  text-align: center;
+}
+
+.st-qr-call {
+  font: 800 clamp(1.3rem, 2vw, 2rem) / 1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.st-qr-address {
+  font-size: clamp(0.7rem, 0.85vw, 0.9rem);
+  overflow-wrap: anywhere;
+  color: #4b4c54;
+}
+
+.st-qr-local {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: #b4410f;
+}
+
 .st-guide-hint {
   margin: 0;
   justify-self: end;
@@ -762,5 +827,190 @@ g.st-build[data-show="false"] {
   .st-umbra {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* ---- a phone held upright: the column pictures, bubbles under the stage, larger touch targets -------------- */
+@media (max-width: 40rem) {
+  .st-title {
+    font-size: clamp(1.9rem, 9vw, 2.6rem);
+  }
+
+  .st-cover-title {
+    font-size: clamp(2.4rem, 12vw, 3.4rem);
+  }
+
+  /* the slide is a plain column that scrolls when it is taller than the screen: nothing is squeezed */
+  .st-slide {
+    display: block;
+  }
+
+  .st-frame {
+    min-height: 100%;
+    grid-template-rows: auto auto auto;
+  }
+
+  .st-visual,
+  .st-picture {
+    min-height: auto;
+    flex: none;
+  }
+
+  .st-picture {
+    container-type: normal;
+  }
+
+  .st-picture > .st-svg {
+    width: 100%;
+    height: auto;
+    max-width: 30rem;
+    max-height: max(17rem, calc(100svh - 29.5rem));
+    margin: 0 auto;
+  }
+
+  .st-switch {
+    width: 100%;
+  }
+
+  .st-switch button {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+  }
+
+  .st-replay {
+    min-height: 2.75rem;
+  }
+
+  .st-control-row .st-hint {
+    width: 100%;
+  }
+
+  /* the game: the stage keeps its own height, the words come under it */
+  .st-stage {
+    aspect-ratio: auto;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .st-stage > .st-svg {
+    height: auto;
+  }
+
+  .st-bubble,
+  .st-diary {
+    position: relative;
+    top: auto;
+    left: auto !important;
+    right: auto;
+    width: auto;
+    font-size: 1rem;
+  }
+
+  .st-bubble::after {
+    display: none;
+  }
+
+  .st-bubble[data-show="false"] {
+    display: none;
+  }
+
+  .st-num-value {
+    font-size: clamp(2.4rem, 12vw, 3.4rem);
+  }
+
+  .st-line {
+    font-size: 1.15rem;
+  }
+
+  .st-lessons button {
+    font-size: 1.2rem;
+  }
+
+  /* the reader is on the phone already: no code to scan */
+  .st-qr {
+    display: none;
+  }
+
+  .st-end-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .st-end-row .st-umbra {
+    flex: none;
+    max-width: 100%;
+  }
+
+  .st-umbra svg {
+    width: 6rem;
+  }
+
+  .st-guide-hint {
+    justify-self: start;
+  }
+}
+
+/* ---- a phone turned sideways: the wide pictures at full width, the slide scrolls ---------------------------- */
+@media (max-height: 32rem) and (orientation: landscape) {
+  .st-slide {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .st-frame {
+    min-height: 100%;
+    grid-template-rows: auto auto auto;
+  }
+
+  .st-visual,
+  .st-picture {
+    min-height: auto;
+    flex: none;
+  }
+
+  .st-picture {
+    container-type: normal;
+  }
+
+  .st-picture > .st-svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .st-stage {
+    width: 100%;
+  }
+
+  .st-title {
+    font-size: 1.9rem;
+  }
+
+  .st-cover-title {
+    font-size: 2.6rem;
+  }
+
+  .st-num-value {
+    font-size: 2.4rem;
+  }
+
+  .st-line {
+    font-size: 1.1rem;
+  }
+
+  .st-lessons button {
+    font-size: 1.15rem;
+  }
+
+  .st-bubble,
+  .st-diary {
+    font-size: 1.6cqw;
+  }
+
+  /* the reader holds the phone: no code to scan */
+  .st-qr {
+    display: none;
   }
 }

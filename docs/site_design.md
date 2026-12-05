@@ -87,7 +87,27 @@ slides: the guide gives them. The arc:
 | 7 | She ignores the secret, but carries it on. | send again | 0.87 at the relay line (chance 0.50) |
 | 8 | And the lie itself? Not yet. | the judge model, 4B to 32B | what the lie adds over the topic |
 | 9 | What we learned. | three lessons, each opens its slide | none |
-| 10 | So we are building Umbra. | Open Umbra; questions go to the guide (the icon) | none |
+| 10 | So we are building Umbra. | Open Umbra; a QR code to try the site on a phone; questions go to the guide (the icon) | none |
+
+**Light, for the projector** (2026-12-05): every slide rests on paper (`zone-light`, `--dusk` 0); the dark findings
+slides of the first deck looked worse on a projector. Only the speaker notes (key N) stay dark. The guide's drawer is
+on paper too.
+
+**Phones** (2026-12-05). Below 40rem (`PORTRAIT` in `slides.tsx`, the same width in `story.css`) the wide pictures are
+drawn again as columns of the same parts: slide 1 two rows of two players; 2 larger names and roles under the players,
+the speech bubbles and the notes under the stage; 3 speaker and monitor, the message, the listener, top to bottom; 4 the
+message over the two players, the instruments as a list; 5 six squares a row; 6 the two heads one above the other, the
+probe moving down; 7 the chain top to bottom; 8 the two bars alone. Their words are drawn larger (`st-xl`, `st-lg`), the
+switches fill the width with 44 px targets, and the picture gets the height left after the title, the control and the
+foot (at least 17rem), so a slide fits a 360 x 740, 390 x 844 or 430 x 932 screen without scrolling; a 375 x 667 screen
+scrolls up to 64 px. A phone turned sideways (height under 32rem) shows the wide pictures at full width and scrolls.
+
+**The QR code** (slide 10, `uqr`, MIT, no dependencies) opens `story.html` on the audience's phones: the address is
+`VITE_PUBLIC_URL` when the build sets it (a slash is added when missing), else the folder the deck is served from. On
+`localhost` no phone can open it, so the slide then says so under the code (seen during a rehearsal, not in the talk if
+the deck is opened by the laptop's network address, `DEMO.md`). The code is dark on white with a quiet zone of four
+modules, 304 px wide at 1920 x 1080 and 216 px at 1280 x 720, and is hidden on phones. The guide can point at it
+("point at the QR code", part `qr`). Phones reach the deck but not the guide, which listens on the laptop only.
 
 A slide's control and Next share one step, so the speaker can click either. Next and Back work with the arrows, the
 keyboard (presentation clickers send PageDown and PageUp), a swipe, or the progress bar; F is full screen, N shows the
@@ -516,6 +536,7 @@ Each step ends with a check. Nothing is committed until you ask.
 | S11 | The 5-minute story (`story.html`): twelve slides for a 5-minute talk, `story.json` from `build_story`, a link from the intro | pytest green (`test_story_numbers_match_the_reports`); `npm run build`; every slide and build step looked at in Chrome (Playwright) at 1440 x 900, 1920 x 1080 and 390 px, no console error | built 2026-12-05; no Firefox, Safari, axe or contrast check |
 | S12 | #183: the deck reworked to ten slides with one control each, the shared navbar, the guide behind a chat icon on every Penumbra page and on the deck, the research documents for the guide, its research-only and no-secrets rules | pytest green (`test_site_guide_rules.py`); `npm run build`; every slide and step looked at in Edge (Playwright) at 1920 x 1080, 1280 x 720, 1024 x 768 and 390 px, no horizontal scroll, no console error; the guide on the deck with `--mock` | built 2026-12-05; the guide not tried on the real model; no Firefox, Safari, axe or contrast check; the talk not yet rehearsed against the clock (`DEMO.md`) |
 | S13 | #183, decided by the user: the story replaces the earlier Penumbra. The Penumbra page, the nine scenes, the tours and the guide's controls removed; their addresses redirect to the matching slide; the navbar and the intro's door open the deck; the guide's tools, routes and meaning rewritten for slides (16 tools, 15 for the chat model); the Umbra page cut to one sentence and a button to its app | pytest green; `npm run build`; in Edge (Playwright): the redirects, the intro's doors, every slide part, the guide with `--mock`, the Umbra page at 1600 x 900 and 390 px, no console error | built 2026-12-05; the meaning check not measured again; the guide not tried on the real model |
+| S14 | #183, asked 2026-12-05: every slide light; "Send again" on slide 7 restarts the ball (SMIL's `begin="0s"` counted from the svg's first draw, so a re-mounted ball sat at the end; now `beginElement()`); the phone layout of every slide; the QR code on slide 10; the guide's drawer on paper and its part `qr` | pytest green; `npm run build`; in Edge (Playwright): every slide and step at 1920 x 1080 and 390 x 844, the fit and the smallest picture text per slide at 360 x 740, 375 x 667, 390 x 844, 430 x 932, 844 x 390, 1280 x 720 and 1920 x 1080; the ball's position sampled after two presses at 1920 and 390 px; the QR decoded with OpenCV from screenshots for `localhost`, a network address and a build with `VITE_PUBLIC_URL`; the intro, Umbra and the audit page at 360 and 390 px with no sideways scroll | built 2026-12-05; Umbra's app scrolls sideways on phones (#188, MarkLenis's area); not checked on a real phone or a projector, nor in Firefox or Safari |
 | S10 | #141: nine new scenes on the 32B study (section 4), their data (`pilot_32b`, `leakage`, `main_checkpoint`, `kv`, `findings`), the Hugging Face pull, the log tools, the guide on the Penumbra pages only | pytest green; `npm run build`; the numbers against the reports | built; the checkpoint pulled at revision e1e546f (216 games). Tried 2026-11-17 in Chrome (Playwright): every scene's controls, no console error, no horizontal scroll at 360 px, the drawer on the Penumbra pages only; the guide on Qwen3-8B answered log questions from Hugging Face. No Firefox, Safari, axe or contrast check |
 
 **Done when:**

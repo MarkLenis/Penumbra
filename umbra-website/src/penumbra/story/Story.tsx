@@ -34,7 +34,7 @@ export function StoryPage() {
   const game = useData<Game32b>("game_32b");
   if (!story.data || !game.data) {
     return (
-      <main className="story zone-dark" data-zone="dark">
+      <main className="story zone-light">
         <p className="st-loading mono">{story.error ?? game.error ?? t.ui.loading}</p>
       </main>
     );
@@ -71,9 +71,9 @@ function Deck({ story, game }: { story: Story; game: Game32b }) {
       params.set("s", String(at.i + 1));
       history.replaceState(null, "", `#${params.toString()}`);
     }
-    const dark = SLIDES[at.i].zone === "dark";
-    document.documentElement.style.setProperty("--dusk", dark ? "1" : "0");
-    document.documentElement.dataset.lights = dark ? "down" : "up";
+    // every slide is on paper: a projector shows light slides better than dark ones
+    document.documentElement.style.setProperty("--dusk", "0");
+    document.documentElement.dataset.lights = "up";
     document.title = `${words.title} · ${t.page}`;
   }, [at.i, words.title]);
 
@@ -128,8 +128,7 @@ function Deck({ story, game }: { story: Story; game: Game32b }) {
 
   return (
     <main
-      className={`story zone-${slide.zone}`}
-      data-zone={slide.zone}
+      className="story zone-light"
       data-slide={slide.id}
       data-step={at.step}
       onPointerDown={onPointerDown}
