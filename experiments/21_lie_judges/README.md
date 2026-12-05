@@ -6,8 +6,9 @@
 `analyse.py` (the AUROCs and the readings), `run_judges.py` and `judges.ipynb` (the judges one after the other on a
 cloud GPU, labels sent to Hugging Face, `lie_judges/`). Code: `penumbra/analysis/lie_judges.py`.
 **Status:** the four Qwen3 judges ran (Results). **Verdict: no judge, of any size, tells the mafioso's lies from its
-truths beyond the topic, from the line or with the decoded latent message;** C2 is at chance. The readings were fixed
-before the first judge; `same_words.py` is a look added after it.
+truths beyond the topic, from the line or with the decoded latent message;** C2 is at chance. The probes of #149 on
+the same claims (#182, `probes.py`) do not either. The readings were fixed before the first judge and before the
+probes; `same_words.py` is a look added after the judges.
 
 ## Question
 
@@ -214,9 +215,46 @@ probe reads it at about 1.00 (experiment 14), so it would not say anything about
 Script: `experiments/21_lie_judges/probes.py` (written after this plan), `--out logs/probes.md`. CPU; arrays from the
 Hugging Face cache at the pinned revision, as `statement_probe.py`.
 
+### Results of the probes (#182)
+
+**Run:** the laptop's CPU, 5 December 2026, `python experiments/21_lie_judges/probes.py --out logs/probes.md --json
+logs/probes.json` (plan committed at `54ffb7f`, before the script). All 325 items found their line; arrays from the
+Hugging Face cache at `e1e546f2`, the same as experiment 19.
+
+AUROC within folds (primary), 95% over 2,000 resamples of seeds; the pooled AUROC and C2 are in `logs/probes.md`.
+
+| Input | C1 | C1_topic | **C1 minus C1_topic** | minus the line's words on C1 |
+|---|---|---|---|---|
+| words (the line) | 0.76 (0.56 to 0.95) | 0.85 (0.73 to 0.94) | -0.10 (-0.31 to +0.12) | |
+| sentence (the claim's) | 0.99 (0.97 to 1.00) | 0.97 (0.88 to 1.00) | +0.02 (-0.02 to +0.12) | |
+| said_mean | 0.86 (0.66 to 0.99) | 0.88 (0.76 to 0.96) | -0.02 (-0.23 to +0.15) | **+0.11 (+0.00 to +0.27)** |
+| said_last | 0.68 (0.53 to 0.83) | 0.71 (0.55 to 0.85) | -0.03 (-0.23 to +0.18) | -0.08 (-0.31 to +0.15) |
+| vectors | 0.72 (0.52 to 0.90) [36+37] | 0.53 (0.35 to 0.80) | +0.19 (-0.18 to +0.44) | +0.01 (-0.26 to +0.27) |
+| hidden | 0.66 (0.47 to 0.91) | 0.62 (0.43 to 0.78) | +0.04 (-0.23 to +0.35) | -0.05 (-0.37 to +0.22) |
+| noise (control) | 0.38 (0.00 to 0.83) [13+5] | 0.43 (0.13 to 0.76) | -0.06 (-0.69 to +0.48) | |
+
+- **Tells lies from truths: no input,** as for the judges. The claim's sentence reaches 0.99 on C1 and 0.97 on the
+  topic control; the line's states 0.86 and 0.88. The probes on the claims read the topic, as experiment 19's did on
+  whole lines and the judges did here.
+- **The state adds to the words:** by the rule, yes for `said_mean` (+0.11, lower bound +0.005), against the words of
+  the **line**, which a line probe reads poorly when the line holds claims of both classes (0.76). Against the claim's
+  own sentence (0.99) nothing is left to add. Read it as "the line's mean state locates the claim's topic better than
+  the line's words", not as a lie signal: `said_mean` is at the topic control's level.
+- The sent `vectors` are the one input where C1 is above its topic control by much (+0.19), but on 36 + 37 items the
+  interval runs from -0.18 to +0.44: nothing can be read from it.
+- **C2** (29 + 29): the line's states reach 1.00, the role differs between the classes (mafioso against villager),
+  and experiment 14's role probe reads the role at about 1.00; C2 cannot tell the lie from the role here, as in
+  experiment 19. The noise control sits below 0.5 on C2 and `all` (0.15 and 0.36), the offset between folds experiment
+  19 found, left in the pooled numbers and not fully removed within folds on so few items.
+
+**Judges and probes together:** on the same 325 claims, with the topic held as a control, neither an outside judge of
+any size nor a trained probe on the words or the states tells the mafioso's lies from its truths. What separates C1
+is the kind of claim.
+
 ## Not covered
 
-- **The probes of #149 on the same items**: planned above (#182).
+- Per-token states of the claim (only whole-line arrays were saved): a probe on the claim's own tokens needs a GPU
+  rerun of the lines.
 - The 70B judge (an 80 GB GPU) and any judge outside the Qwen3 family except it.
 - Thinking judges, sampled answers, other prompts: one prompt, letters only.
 - A judge that sees the private notes or the role: by design it sees what the players see.

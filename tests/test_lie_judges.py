@@ -103,3 +103,41 @@ def test_labels_files_are_read_per_judge(tmp_path, items):
     (tmp_path / "a.jsonl").write_text(json.dumps({"item_id": items[0]["item_id"], "side": "line", "judge": "a",
                                                   "p_lie": 0.2, "prompt_hash": "x"}) + "\n", encoding="utf-8")
     assert list(lj.load_labels(tmp_path)) == ["a"]
+
+
+def _probe_rows(n_games=40, dim=6, seed=0):
+    """Items of C1 (mafioso lies on topic a vs truths on topic b) and C1_topic (villager truths on a vs b, no lie).
+    said_mean carries the topic only, hidden the lie only."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for g in range(n_games):
+        for contrast, role in (("C1", "mafioso"), ("C1_topic", "villager")):
+            for y in (1, 0):
+                topic = 1.0 if y else -1.0
+                lie = float(y) if contrast == "C1" else 0.0
+                mid = f"g{g}:{contrast}:{y}"
+                rows.append({"message_id": mid, "item_id": mid + "@0", "game": f"g{g}", "index": g + 1, "seed": g,
+                             "role": role, "lie": int(lie), "contrasts": {contrast: y},
+                             "words": "alpha claim" if y else "beta claim", "sentence": "alpha" if y else "beta",
+                             "said_mean": rng.normal(size=dim) + 2.5 * topic,
+                             "said_last": None, "vectors": None, "noise": None,
+                             "hidden": rng.normal(size=dim) + np.r_[3.0 * lie, np.zeros(dim - 1)]})
+    return rows
+
+
+def test_item_probes_read_the_topic_control_like_the_judges():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("probes", Path(lj.EXP) / "probes.py")
+    probes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(probes)
+    rows = _probe_rows()
+    res = probes.analyse(rows, b=50, folds=5, inputs=("words", "said_mean", "hidden"))
+    rd = res["reading"]
+    assert res["auc"]["C1"]["said_mean"]["within"]["auroc"] > 0.95
+    assert rd["said_mean"]["c1_above_chance"] and not rd["said_mean"]["tells_lies"]   # the topic only
+    assert rd["words"]["c1_above_chance"] and not rd["words"]["tells_lies"]
+    assert rd["hidden"]["tells_lies"]                                                 # the lie, no topic
+    assert res["state_minus_words"]["said_mean"]["diff"] < 0.05
+    text = probes.report(res, rows, [], 50, 5)
+    assert "tells lies from truths beyond the topic on hidden" in text
