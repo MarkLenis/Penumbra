@@ -19,6 +19,10 @@ Umbra becomes an open lab for the hidden states and KV cache of GGUF models in `
 - **Service** (PR #163): `umbra serve` (HTTP + SSE, Host/Origin/Content-Type checks, FIFO GPU queue, jobs with
   `queued`/`running`), `umbra mcp` (14 tools), `umbra open`, `umbra demo`; the CLI and MCP send their model work to a
   running `umbra serve`, so the model is loaded once.
+- **Laptop acceptance** (#169, #165, 5 December): `pytest -m gpu`, `doctor` and the full cycle pass on Qwen3-4B Q4_K_M
+  and Q8_0 and Llama-3.2-3B Q4_K_M and F16 (`benchmarks/gpu_laptop_2026-12-05/`); the spike's numbers re-run
+  (`SPIKE_DECISION.md`). The interface's demo pack is recorded from `umbra serve` on Qwen3-4B
+  (`umbra-website/src/umbra/lab/demo/record.mjs`, #173).
 - Legacy v0.1 commands (`audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `serve --legacy`,
   `mcp --legacy`) keep working.
 

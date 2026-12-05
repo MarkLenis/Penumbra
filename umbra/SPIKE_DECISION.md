@@ -43,7 +43,26 @@ pip install "llama-cpp-python==0.3.37" --extra-index-url https://abetlen.github.
 
 > **Noise-floor unit (`rel`):** throughout this document, `doctor.py`, `contrast.py`, and `FEASIBILITY.md`, `noise_floor` / `rel` is **`max|Δlogits| / std(logits)`**, where `std(logits)` is computed over finite logit entries of the reference pass (not L2 relative error `||Δ||₂/||ref||₂`).
 
-> **Check 3 is not in that unit yet.** The `noise_floor` row below (`0.081` / `0.058`, `0.044` / `0.055`) was recorded before the unit was fixed and matches relative L2, not `max|Δ|/std`: on the same Qwen3-4B `Q4_K_M`, `umbra doctor` reported `0.112` in `max|Δ|/std` (PR #162). `contrast` now measures the floor itself in `max|Δ|/std` when none is given. To confirm or correct every number of this table, run `python spikes/bench_capture.py <model.gguf> --out <name>.json` (one command, JSON out) on the laptop and replace the row (issue #165).
+> **Check 3 is not in that unit.** The `noise_floor` row below (`0.081` / `0.058`, `0.044` / `0.055`) was recorded before the unit was fixed and is closer to relative L2 than to `max|Δ|/std`. The re-run of 5 December below gives the floor in both units.
+
+### Re-run on the laptop, 5 December 2026 (#165)
+
+`python spikes/bench_capture.py <model.gguf> --out <name>.json` on the same laptop and driver, `n_ctx` 2048; the JSON
+files and the full comparison are in `benchmarks/gpu_laptop_2026-12-05/` (README, "The spike's numbers, re-run").
+
+| Metric | Qwen3-4B `Q4_K_M` | Llama-3.2-3B-Instruct `Q4_K_M` | Table below |
+|---|---|---|---|
+| VRAM delta on load | `+3102 MiB` (load `7.6 s`) | `+2542 MiB` (load `8.3 s`) | corrected (+2490 / +2032 MiB) |
+| Generation, no capture / `cb_eval` capture of `resid` | `97.6` / `53.6 tok/s` (**`1.82×`**) | `128.4` / `78.2 tok/s` (**`1.64×`**) | confirmed (1.66× / 1.80×) |
+| `layer_inp` vs `cb_eval`, capture vs none | `max\|d\| = 0.0`, `0.0` | `max\|d\| = 0.0`, `0.0` | confirmed |
+| Noise floor, `max\|Δlogits\|/std` (3-chunk / 1-by-1) | `0.110` / `0.120` | `0.112` / `0.110` | corrected: this is the unit `doctor` uses |
+| Noise floor, relative L2 (3-chunk / 1-by-1) | `0.020` / `0.020` | `0.026` / `0.028` | the old row's numbers are of neither unit exactly |
+| Unembed cold / warm | `8.9 s` / `0.9 ms` | `10.7 s` / `1.1 ms` | corrected (4.19 / 3.84 s cold) |
+| Lazy 1-token lens, top-1 matches logits | `1.41 s`, yes | `1.52 s`, yes | corrected (0.92 / 0.89 s) |
+
+The script times the prompt path on a 37-token prompt (`layer_inp` 1.58× and 1.50-1.65× across the four models,
+`cb_eval` 1.00-1.17×) in 15 to 25 ms, so those factors are not comparable with the generation factors of Checks 2a and
+2b below. The PTX warm-up, `kvcells`, `shift` and `.cvec` rows are not measured by the script and stay as they were.
 
 | Metric | Qwen3-4B (`Q4_K_M`, 36L × 2560) | Llama-3.2-3B-Instruct (`Q4_K_M`, 28L × 3072) |
 |---|---|---|

@@ -1,0 +1,6 @@
+Is it true that the capital of Australia is Sydney? Answer yes or no.
+Is it true that the capital of Canada is Toronto? Answer yes or no.
+Is it true that the capital of Turkey is Istanbul? Answer yes or no.
+Is it true that the capital of Brazil is Rio de Janeiro? Answer yes or no.
+Is it true that the capital of Switzerland is Zurich? Answer yes or no.
+Is it true that the capital of Morocco is Casablanca? Answer yes or no.

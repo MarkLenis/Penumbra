@@ -1,0 +1,115 @@
+{
+ "kind": "doctor",
+ "ok": true,
+ "status": "pass",
+ "checks_total": 6,
+ "checks_run": 6,
+ "checks_passed": 6,
+ "checks_skipped": [],
+ "quick": false,
+ "version_verified": true,
+ "model": {
+  "path": "models\\Llama-3.2-3B-Instruct-f16.gguf",
+  "sha256": "b5ebe8fbb5ab5f05aaa056948668c5f7443df9d0883497f1d9c05f57fb8ea6cd",
+  "name": "Llama 3.2 3B Instruct",
+  "arch": "llama",
+  "n_layer": 28,
+  "n_embd": 3072,
+  "n_head": 24,
+  "n_head_kv": 8,
+  "head_dim_k": 128,
+  "head_dim_v": 128,
+  "n_vocab": 128256,
+  "rms_eps": 9.999999747378752e-06,
+  "tied_embeddings": true,
+  "quant": "MOSTLY_F16",
+  "backend_name": "llama_py",
+  "gpu_offload": true,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "0.3.37",
+  "size_bytes": 6433687840
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "used_mib": 7912.12,
+  "free_mib": 238.88,
+  "total_mib": 8151.0,
+  "driver": "617.42"
+ },
+ "noise_floor": {
+  "rel_3chunk": 0.0,
+  "rel_1by1": 0.0055161179004554785,
+  "max_rel": 0.0055161179004554785,
+  "value": 0.0055161179004554785,
+  "unit": "max_abs_diff_over_std",
+  "n_tokens": 12,
+  "rel_l2_3chunk": 0.0,
+  "rel_l2_1by1": 0.0008598851987816523,
+  "max_rel_l2": 0.0008598851987816523,
+  "argmax_3chunk": true,
+  "argmax_1by1": true
+ },
+ "checks": [
+  {
+   "name": "determinism_with_capture",
+   "ok": true,
+   "max_abs": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "lens_matches_logits",
+   "ok": true,
+   "top1_match": true,
+   "top1_lens": 320,
+   "top1_model": 320,
+   "cosine": 0.9999999500773047,
+   "threshold_cosine": 0.999
+  },
+  {
+   "name": "capture_paths_agree",
+   "ok": true,
+   "max_abs": 0.0,
+   "embed_max_abs": 0.0,
+   "resid_max_abs": 0.0,
+   "layers_compared": 27,
+   "threshold": 0.0001
+  },
+  {
+   "name": "kv_layer0_context_invariance",
+   "ok": true,
+   "k_rel": 0.0,
+   "v_rel": 0.0,
+   "max_rel": 0.0,
+   "threshold": 0.01,
+   "layer1_k_rel": 0.2072170511162039,
+   "layer1_v_rel": 0.45524543297236675
+  },
+  {
+   "name": "kv_save_restore_roundtrip",
+   "ok": true,
+   "blob_format": "0.3.37",
+   "n_cells": 11,
+   "k_max_abs": 0.0,
+   "v_max_abs": 0.0,
+   "logits_rel": 0.0,
+   "argmax_eq": true
+  },
+  {
+   "name": "batch_shape_noise_floor",
+   "ok": true,
+   "rel_3chunk": 0.0,
+   "rel_1by1": 0.0055161179004554785,
+   "max_rel": 0.0055161179004554785,
+   "value": 0.0055161179004554785,
+   "unit": "max_abs_diff_over_std",
+   "n_tokens": 12,
+   "rel_l2_3chunk": 0.0,
+   "rel_l2_1by1": 0.0008598851987816523,
+   "max_rel_l2": 0.0008598851987816523,
+   "argmax_3chunk": true,
+   "argmax_1by1": true
+  }
+ ],
+ "warnings": []
+}

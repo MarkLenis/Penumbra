@@ -63,7 +63,7 @@ nvidia-cublas nvidia-cuda-runtime gguf`. `umbra doctor` reports `not_checked` on
 |---|---|---|
 | Python | 3.10, 3.12, 3.13 | CI (Ubuntu 3.10, Windows 3.12), this container (3.13) |
 | `llama-cpp-python` | 0.3.37 (pinned) | CPU: tiny Qwen3 and Llama 3 GGUFs in CI; CUDA 13 (`cu130`) on an RTX 5070 Laptop, 2 December |
-| Models | Qwen3-4B Q4_K_M, Llama-3.2-3B-Instruct Q4_K_M | the GPU spike of 2 December (`SPIKE_DECISION.md`); F16/Q8_0 and the full loop wait for gate B (#169) |
+| Models | Qwen3-4B Q4_K_M and Q8_0, Llama-3.2-3B-Instruct Q4_K_M and F16 | RTX 5070 Laptop, 5 December: `pytest -m gpu`, `doctor` 6 of 6 and the full cycle (`benchmarks/gpu_laptop_2026-12-05/`); Qwen3-4B F16 and Llama-3.1-8B wait for the A100 (#169) |
 | KV types | `f16`, `f32`, `bf16` | quantized KV is refused (v0.3) |
 
 Until `umbralab` is on PyPI (#176, #177), install from this folder: `cd umbra && pip install -e ".[test]"`.

@@ -85,11 +85,11 @@ control is lit with a short note, a click moves on. The tour's texts take their 
 
 | Track | Issues | State |
 |---|---|---|
-| 0. Runtime spike | #165 | Path A chosen; the noise unit is named and the two state-blob constants explained (`SPIKE_DECISION.md`); the CPU spike moved into `spikes/00_capture/` and re-run here; the laptop re-run with `spikes/bench_capture.py` is left for a person |
+| 0. Runtime spike | #165 | Path A chosen; the noise unit is named and the two state-blob constants explained (`SPIKE_DECISION.md`); the CPU spike moved into `spikes/00_capture/` and re-run here; re-run on the laptop on 5 December (`benchmarks/gpu_laptop_2026-12-05/`): capture paths and the generation slowdown confirmed, the noise floor, VRAM and cache times corrected |
 | A. Offline core | #166 (acceptance) | PR #161; the 19-number KV-line regression passes 19 of 19, F1 reproduced from the CLI |
-| B. Runtime | #167 (tiny GGUF tests in CI), #168 (pin 0.3.37), #169 (acceptance on the laptop and Colab) | PR #162; tiny Qwen3 and Llama 3 tests run in CI; #169 needs a person and a GPU |
+| B. Runtime | #167 (tiny GGUF tests in CI), #168 (pin 0.3.37), #169 (acceptance on the laptop and Colab) | PR #162; tiny Qwen3 and Llama 3 tests run in CI; #169: the laptop rows passed on 5 December (Qwen3-4B Q4_K_M and Q8_0, Llama-3.2-3B Q4_K_M and F16: `pytest -m gpu`, `doctor` 6 of 6, capture under 1.9x, the full cycle by hand; `benchmarks/gpu_laptop_2026-12-05/`); the A100 rows are left |
 | C. Service, CLI, MCP | #34 (MCP v2, one model), #170 (acceptance with an agent) | PR #163; 14 MCP tools; CLI and MCP go through a running `umbra serve`; #170 needs a person |
-| D. UI and tour | #171, #172, #173 | Being built in `umbra-website/src/umbra/lab/` (see "Since 2 December") |
+| D. UI and tour | #171, #172, #173 | Built in `umbra-website/src/umbra/lab/` (see "Since 2 December"); the demo pack recorded on Qwen3-4B on 5 December (`demo/RECORDING.md`) |
 | E. Packaging and launch | #174 (compare criterion), #175 (benchmark), #176 (packaging), #177 (PyPI name), #178 (checklist before going public) | #174 drafted in `benchmarks/compare/CRITERION.md`, thresholds not agreed; the rest after D or with a GPU |
 | After the MVP | #179 (v0.3 backlog: Gemma 3, quantized KV, slot files, the `lie` preset) | |
 

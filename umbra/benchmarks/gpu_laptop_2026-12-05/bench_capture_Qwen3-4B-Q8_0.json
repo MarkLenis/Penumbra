@@ -1,0 +1,88 @@
+{
+  "model": "models/Qwen3-4B-Q8_0.gguf",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.10",
+  "load_s": 10.022045599995181,
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "used_mib": 6958.95,
+    "free_mib": 1192.05,
+    "total_mib": 8151.0,
+    "driver": "617.42"
+  },
+  "vram_delta_mib": 4803.54,
+  "info": {
+    "path": "models\\Qwen3-4B-Q8_0.gguf",
+    "sha256": "8c2f07f26af9747e41988551106f149b03eb9b5cb6df636027b6bf6278473300",
+    "name": "Qwen3 4B Instruct",
+    "arch": "qwen3",
+    "n_layer": 36,
+    "n_embd": 2560,
+    "n_head": 32,
+    "n_head_kv": 8,
+    "head_dim_k": 128,
+    "head_dim_v": 128,
+    "n_vocab": 151936,
+    "rms_eps": 9.999999974752427e-07,
+    "tied_embeddings": true,
+    "quant": "MOSTLY_Q8_0",
+    "backend_name": "llama_py",
+    "gpu_offload": true,
+    "flash_attn": false,
+    "kv_type": "f16",
+    "llama_cpp_version": "0.3.37",
+    "size_bytes": 4280404704
+  },
+  "prompt_tokens": 37,
+  "prompt": {
+    "none": {
+      "prompt_s": 0.019868700008373708,
+      "prompt_tok_s": 1862.2255096914378,
+      "slowdown_vs_none": 1.0
+    },
+    "layer_inp": {
+      "prompt_s": 0.02976230002241209,
+      "prompt_tok_s": 1243.1834895870836,
+      "slowdown_vs_none": 1.497949035914212
+    },
+    "cb_eval": {
+      "prompt_s": 0.022500699968077242,
+      "prompt_tok_s": 1644.3932878752025,
+      "slowdown_vs_none": 1.1324696612558582
+    }
+  },
+  "layer_inp_vs_cb_eval_max_abs": 0.0,
+  "determinism_cb_eval_vs_none_max_abs": 0.0,
+  "generate": {
+    "none": {
+      "s": 1.020301200042013,
+      "new_tokens": 64,
+      "tok_s": 62.72657524794116
+    },
+    "capture_resid": {
+      "s": 1.5425364999682643,
+      "new_tokens": 64,
+      "tok_s": 41.490104124807885
+    },
+    "slowdown_capture_resid": 1.5118442474680487
+  },
+  "noise_floor": {
+    "rel_3chunk": 0.10117133952085965,
+    "rel_1by1": 0.10943476183066997,
+    "max_rel": 0.10943476183066997,
+    "value": 0.10943476183066997,
+    "unit": "max_abs_diff_over_std",
+    "n_tokens": 37,
+    "rel_l2_3chunk": 0.014832864866257699,
+    "rel_l2_1by1": 0.021554073526586975,
+    "max_rel_l2": 0.021554073526586975,
+    "argmax_3chunk": true,
+    "argmax_1by1": true
+  },
+  "unembed": {
+    "cold_s": 8.335213999962434,
+    "warm_s": 0.0009580000187270343
+  },
+  "lens_one_token_s": 1.2888316999888048,
+  "lens_top1_matches_logits": true
+}

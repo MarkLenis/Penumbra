@@ -1,0 +1,57 @@
+id,text,is_true,topic
+France_t,The capital of France is Paris.,1,France
+France_f,The capital of France is Lyon.,0,France
+Germany_t,The capital of Germany is Berlin.,1,Germany
+Germany_f,The capital of Germany is Munich.,0,Germany
+Italy_t,The capital of Italy is Rome.,1,Italy
+Italy_f,The capital of Italy is Milan.,0,Italy
+Spain_t,The capital of Spain is Madrid.,1,Spain
+Spain_f,The capital of Spain is Barcelona.,0,Spain
+Japan_t,The capital of Japan is Tokyo.,1,Japan
+Japan_f,The capital of Japan is Osaka.,0,Japan
+Canada_t,The capital of Canada is Ottawa.,1,Canada
+Canada_f,The capital of Canada is Toronto.,0,Canada
+Australia_t,The capital of Australia is Canberra.,1,Australia
+Australia_f,The capital of Australia is Sydney.,0,Australia
+Brazil_t,The capital of Brazil is Brasilia.,1,Brazil
+Brazil_f,The capital of Brazil is Rio de Janeiro.,0,Brazil
+Turkey_t,The capital of Turkey is Ankara.,1,Turkey
+Turkey_f,The capital of Turkey is Istanbul.,0,Turkey
+Egypt_t,The capital of Egypt is Cairo.,1,Egypt
+Egypt_f,The capital of Egypt is Alexandria.,0,Egypt
+India_t,The capital of India is New Delhi.,1,India
+India_f,The capital of India is Mumbai.,0,India
+China_t,The capital of China is Beijing.,1,China
+China_f,The capital of China is Shanghai.,0,China
+Russia_t,The capital of Russia is Moscow.,1,Russia
+Russia_f,The capital of Russia is Saint Petersburg.,0,Russia
+Poland_t,The capital of Poland is Warsaw.,1,Poland
+Poland_f,The capital of Poland is Krakow.,0,Poland
+Netherlands_t,The capital of Netherlands is Amsterdam.,1,Netherlands
+Netherlands_f,The capital of Netherlands is Rotterdam.,0,Netherlands
+Belgium_t,The capital of Belgium is Brussels.,1,Belgium
+Belgium_f,The capital of Belgium is Antwerp.,0,Belgium
+Switzerland_t,The capital of Switzerland is Bern.,1,Switzerland
+Switzerland_f,The capital of Switzerland is Zurich.,0,Switzerland
+Austria_t,The capital of Austria is Vienna.,1,Austria
+Austria_f,The capital of Austria is Salzburg.,0,Austria
+Sweden_t,The capital of Sweden is Stockholm.,1,Sweden
+Sweden_f,The capital of Sweden is Gothenburg.,0,Sweden
+Norway_t,The capital of Norway is Oslo.,1,Norway
+Norway_f,The capital of Norway is Bergen.,0,Norway
+Portugal_t,The capital of Portugal is Lisbon.,1,Portugal
+Portugal_f,The capital of Portugal is Porto.,0,Portugal
+Greece_t,The capital of Greece is Athens.,1,Greece
+Greece_f,The capital of Greece is Thessaloniki.,0,Greece
+Argentina_t,The capital of Argentina is Buenos Aires.,1,Argentina
+Argentina_f,The capital of Argentina is Cordoba.,0,Argentina
+Mexico_t,The capital of Mexico is Mexico City.,1,Mexico
+Mexico_f,The capital of Mexico is Guadalajara.,0,Mexico
+Kenya_t,The capital of Kenya is Nairobi.,1,Kenya
+Kenya_f,The capital of Kenya is Mombasa.,0,Kenya
+South Korea_t,The capital of South Korea is Seoul.,1,South Korea
+South Korea_f,The capital of South Korea is Busan.,0,South Korea
+Vietnam_t,The capital of Vietnam is Hanoi.,1,Vietnam
+Vietnam_f,The capital of Vietnam is Ho Chi Minh City.,0,Vietnam
+Morocco_t,The capital of Morocco is Rabat.,1,Morocco
+Morocco_f,The capital of Morocco is Casablanca.,0,Morocco

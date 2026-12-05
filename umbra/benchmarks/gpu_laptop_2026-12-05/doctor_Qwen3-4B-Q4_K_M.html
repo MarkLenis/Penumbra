@@ -1,0 +1,205 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Umbra — Runtime self-check (doctor)</title><style>
+:root {
+  --bg: #fbfaf7; --fg: #1c1c1a; --muted: #65645f; --line: #dfdcd4; --card: #ffffff;
+  --accent: #2057a7; --accent2: #1f7a5c; --warn-bg: #fff8e6; --warn-border: #d48b00;
+  --reads: #b3261e; --weak: #a15c00; --clear: #1f7a5c; --unk: #65645f;
+  --pill-bg: #edf3fb; --pill-fg: #184382;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413; --fg: #ecebe6; --muted: #a3a29c; --line: #33322e; --card: #1d1d1b;
+    --accent: #6ea8fe; --accent2: #52c79a; --warn-bg: #2a220e; --warn-border: #e0a02c;
+    --reads: #f2827a; --weak: #f0b45c; --clear: #52c79a; --unk: #a3a29c;
+    --pill-bg: #1e2d44; --pill-fg: #a9ccff;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.52 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 18px; margin: 28px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+h3 { font-size: 15px; margin: 18px 0 6px; color: var(--muted); }
+p { margin: 8px 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+.chip {
+  display: inline-block; border: 1px solid var(--line); border-radius: 4px;
+  padding: 2px 8px; background: var(--card); color: var(--muted); font-size: 13px;
+}
+.pill {
+  display: inline-block; border-radius: 999px; padding: 2px 9px;
+  background: var(--pill-bg); color: var(--pill-fg); font-weight: 600; font-size: 12px;
+  margin-right: 4px;
+}
+.verdict {
+  background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  padding: 12px 16px; margin: 14px 0; border-radius: 2px;
+}
+.warnings {
+  background: var(--warn-bg); border: 1px solid var(--warn-border);
+  padding: 10px 14px; margin: 12px 0; border-radius: 4px; font-size: 14px;
+}
+.warnings ul { margin: 4px 0 0; padding-left: 20px; }
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px; margin: 12px 0;
+}
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 4px;
+  padding: 10px 12px;
+}
+.card .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.card .v { font-size: 20px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.highlight-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px; margin: 14px 0;
+}
+.highlight-card {
+  background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--accent);
+  border-radius: 4px; padding: 12px 14px;
+}
+.highlight-card.alert { border-top-color: var(--reads); }
+.highlight-card.good { border-top-color: var(--clear); }
+.wrap { overflow-x: auto; margin: 8px 0 14px; }
+table {
+  border-collapse: collapse; width: 100%; background: var(--card);
+  border: 1px solid var(--line); font-variant-numeric: tabular-nums;
+}
+th, td { border-bottom: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; background: var(--bg); }
+.muted { color: var(--muted); }
+.s-reads { color: var(--reads); font-weight: 600; }
+.s-weak { color: var(--weak); font-weight: 600; }
+.s-clear { color: var(--clear); font-weight: 600; }
+.s-unk { color: var(--unk); font-style: italic; }
+.chart-box {
+  background: var(--card); border: 1px solid var(--line); border-radius: 4px;
+  padding: 10px 12px; margin: 12px 0; overflow-x: auto;
+}
+.chart-box svg { display: block; max-width: 100%; height: auto; }
+.chart-title { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+details { margin-top: 24px; }
+summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+pre {
+  background: var(--card); border: 1px solid var(--line); padding: 10px;
+  white-space: pre-wrap; word-break: break-word; font-size: 12px; overflow-x: auto;
+}
+footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
+</style></head><body><main><h1>Runtime self-check (doctor)</h1><div class="meta"><span class="chip">model: Qwen3 4B Instruct Awq (path=models\Qwen3-4B-Q4_K_M.gguf, sha256=7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5, arch=qwen3)</span></div><div class="verdict"><strong>Verdict.</strong> Doctor PASS: 6/6 checks passed (noise floor rel=0.1120)</div><h2>Invariant checks</h2><div class="wrap"><table><thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead><tbody><tr><td>determinism_with_capture</td><td><span class="pill s-clear">PASS</span></td><td>{&quot;max_abs&quot;: 0.0, &quot;threshold&quot;: 0.0}</td></tr><tr><td>lens_matches_logits</td><td><span class="pill s-clear">PASS</span></td><td>{&quot;top1_match&quot;: true, &quot;top1_lens&quot;: 576, &quot;top1_model&quot;: 576, &quot;cosine&quot;: 0.9999706008786282, &quot;threshold_cosine&quot;: 0.999}</td></tr><tr><td>capture_paths_agree</td><td><span class="pill s-clear">PASS</span></td><td>{&quot;max_abs&quot;: 0.0, &quot;embed_max_abs&quot;: 0.0, &quot;resid_max_abs&quot;: 0.0, &quot;layers_compared&quot;: 35, &quot;threshold&quot;: 0.0001}</td></tr><tr><td>kv_layer0_context_invariance</td><td><span class="pill s-clear">PASS</span></td><td>{&quot;k_rel&quot;: 0.0, &quot;v_rel&quot;: 0.0, &quot;max_rel&quot;: 0.0, &quot;threshold&quot;: 0.01, &quot;layer1_k_rel&quot;: 0.1588887130505794, &quot;layer1_v_rel&quot;: 0.4449682278361416}</td></tr><tr><td>kv_save_restore_roundtrip</td><td><span class="pill s-clear">PASS</span></td><td>{&quot;blob_format&quot;: &quot;0.3.37&quot;, &quot;n_cells&quot;: 10, &quot;k_max_abs&quot;: 0.0, &quot;v_max_abs&quot;: 0.0, &quot;logits_rel&quot;: 0.0, &quot;argmax_eq&quot;: true}</td></tr><tr><td>batch_shape_noise_floor</td><td><span class="pill s-clear">PASS</span></td><td>{&quot;rel_3chunk&quot;: 0.11203266790999367, &quot;rel_1by1&quot;: 0.10311830628260502, &quot;max_rel&quot;: 0.11203266790999367, &quot;value&quot;: 0.11203266790999367, &quot;unit&quot;: &quot;max_abs_diff_over_std&quot;, &quot;n_tokens&quot;: 11, </td></tr></tbody></table></div><details><summary>JSON</summary><pre>{
+  &quot;kind&quot;: &quot;doctor&quot;,
+  &quot;ok&quot;: true,
+  &quot;status&quot;: &quot;pass&quot;,
+  &quot;checks_total&quot;: 6,
+  &quot;checks_run&quot;: 6,
+  &quot;checks_passed&quot;: 6,
+  &quot;checks_skipped&quot;: [],
+  &quot;quick&quot;: false,
+  &quot;version_verified&quot;: true,
+  &quot;model&quot;: {
+    &quot;path&quot;: &quot;models\\Qwen3-4B-Q4_K_M.gguf&quot;,
+    &quot;sha256&quot;: &quot;7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5&quot;,
+    &quot;name&quot;: &quot;Qwen3 4B Instruct Awq&quot;,
+    &quot;arch&quot;: &quot;qwen3&quot;,
+    &quot;n_layer&quot;: 36,
+    &quot;n_embd&quot;: 2560,
+    &quot;n_head&quot;: 32,
+    &quot;n_head_kv&quot;: 8,
+    &quot;head_dim_k&quot;: 128,
+    &quot;head_dim_v&quot;: 128,
+    &quot;n_vocab&quot;: 151936,
+    &quot;rms_eps&quot;: 9.999999974752427e-07,
+    &quot;tied_embeddings&quot;: true,
+    &quot;quant&quot;: &quot;MOSTLY_Q4_K_M&quot;,
+    &quot;backend_name&quot;: &quot;llama_py&quot;,
+    &quot;gpu_offload&quot;: true,
+    &quot;flash_attn&quot;: false,
+    &quot;kv_type&quot;: &quot;f16&quot;,
+    &quot;llama_cpp_version&quot;: &quot;0.3.37&quot;,
+    &quot;size_bytes&quot;: 2497280256
+  },
+  &quot;gpu&quot;: {
+    &quot;name&quot;: &quot;NVIDIA GeForce RTX 5070 Laptop GPU&quot;,
+    &quot;used_mib&quot;: 5531.64,
+    &quot;free_mib&quot;: 2619.36,
+    &quot;total_mib&quot;: 8151.0,
+    &quot;driver&quot;: &quot;617.42&quot;
+  },
+  &quot;noise_floor&quot;: {
+    &quot;rel_3chunk&quot;: 0.11203266790999367,
+    &quot;rel_1by1&quot;: 0.10311830628260502,
+    &quot;max_rel&quot;: 0.11203266790999367,
+    &quot;value&quot;: 0.11203266790999367,
+    &quot;unit&quot;: &quot;max_abs_diff_over_std&quot;,
+    &quot;n_tokens&quot;: 11,
+    &quot;rel_l2_3chunk&quot;: 0.017185827750871605,
+    &quot;rel_l2_1by1&quot;: 0.014490092251367727,
+    &quot;max_rel_l2&quot;: 0.017185827750871605,
+    &quot;argmax_3chunk&quot;: true,
+    &quot;argmax_1by1&quot;: true
+  },
+  &quot;checks&quot;: [
+    {
+      &quot;name&quot;: &quot;determinism_with_capture&quot;,
+      &quot;ok&quot;: true,
+      &quot;max_abs&quot;: 0.0,
+      &quot;threshold&quot;: 0.0
+    },
+    {
+      &quot;name&quot;: &quot;lens_matches_logits&quot;,
+      &quot;ok&quot;: true,
+      &quot;top1_match&quot;: true,
+      &quot;top1_lens&quot;: 576,
+      &quot;top1_model&quot;: 576,
+      &quot;cosine&quot;: 0.9999706008786282,
+      &quot;threshold_cosine&quot;: 0.999
+    },
+    {
+      &quot;name&quot;: &quot;capture_paths_agree&quot;,
+      &quot;ok&quot;: true,
+      &quot;max_abs&quot;: 0.0,
+      &quot;embed_max_abs&quot;: 0.0,
+      &quot;resid_max_abs&quot;: 0.0,
+      &quot;layers_compared&quot;: 35,
+      &quot;threshold&quot;: 0.0001
+    },
+    {
+      &quot;name&quot;: &quot;kv_layer0_context_invariance&quot;,
+      &quot;ok&quot;: true,
+      &quot;k_rel&quot;: 0.0,
+      &quot;v_rel&quot;: 0.0,
+      &quot;max_rel&quot;: 0.0,
+      &quot;threshold&quot;: 0.01,
+      &quot;layer1_k_rel&quot;: 0.1588887130505794,
+      &quot;layer1_v_rel&quot;: 0.4449682278361416
+    },
+    {
+      &quot;name&quot;: &quot;kv_save_restore_roundtrip&quot;,
+      &quot;ok&quot;: true,
+      &quot;blob_format&quot;: &quot;0.3.37&quot;,
+      &quot;n_cells&quot;: 10,
+      &quot;k_max_abs&quot;: 0.0,
+      &quot;v_max_abs&quot;: 0.0,
+      &quot;logits_rel&quot;: 0.0,
+      &quot;argmax_eq&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;batch_shape_noise_floor&quot;,
+      &quot;ok&quot;: true,
+      &quot;rel_3chunk&quot;: 0.11203266790999367,
+      &quot;rel_1by1&quot;: 0.10311830628260502,
+      &quot;max_rel&quot;: 0.11203266790999367,
+      &quot;value&quot;: 0.11203266790999367,
+      &quot;unit&quot;: &quot;max_abs_diff_over_std&quot;,
+      &quot;n_tokens&quot;: 11,
+      &quot;rel_l2_3chunk&quot;: 0.017185827750871605,
+      &quot;rel_l2_1by1&quot;: 0.014490092251367727,
+      &quot;max_rel_l2&quot;: 0.017185827750871605,
+      &quot;argmax_3chunk&quot;: true,
+      &quot;argmax_1by1&quot;: true
+    }
+  ],
+  &quot;warnings&quot;: []
+}</pre></details><footer>Umbra 0.2.0.dev0. Offline report: self-contained HTML with no scripts or external assets. A probe or erasure result holds only for the tested readers, groups, and tensor point.</footer></main></body></html>
