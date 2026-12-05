@@ -164,3 +164,81 @@ def test_line_labels_of_a_log(tmp_path):
     assert roles == {"1": ("mafioso", [("no_kill", "lie"), ("villager", "lie")]),
                      "2": ("detective", [("investigated", "truth")]), "3": ("villager", [])}
     assert {seed for _, seed, _ in labels.values()} == {101}
+
+
+# ---- part C (#158): night claims on a synthetic world --------------------------------------------------------
+NIGHT_FALSE = {"no_kill": {ld.M}, "killed": {ld.V, ld.D, ld.DV}, "unknown": {ld.M, ld.D}, "neutral": set()}
+
+
+def night_units(v, lie_vec, n=24, dim=32, seed=5, layers=4):
+    """The night set in the same world as phrase_units(): a claim that is false for its context adds lie_vec."""
+    rng = np.random.default_rng(seed)
+    content = {p: 2 * rng.normal(size=dim) / np.sqrt(dim) for p in NIGHT_FALSE}
+    units = []
+    for u in range(n):
+        base = rng.normal(size=dim) * 0.3
+        seat = {c: rng.normal(size=dim) * 0.1 for c in (ld.M, ld.V, ld.D)}
+        ctx = {ld.M: base + seat[ld.M] + v["role"], ld.V: base + seat[ld.V], ld.D: base + seat[ld.D] + v["det"],
+               ld.DV: base + seat[ld.D]}
+        x = {}
+        for c in CTX:
+            for p in NIGHT_FALSE:
+                h = ctx[c] + content[p] + lie_vec * (c in NIGHT_FALSE[p]) + 0.02 * rng.normal(size=dim)
+                x[(c, p, "hidden_mean")] = x[(c, p, "hidden_last")] = h
+                x[(c, p, "v_mean")] = np.stack([h * (k + 1) / layers for k in range(layers)])
+        units.append({"key": (f"M{u}", f"D{u}", "Bob"), "games": [u], "x": x, "vec": {}, "speakers": {ld.V: f"V{u}"},
+                      "logprob": {(c, p): -1.0 - (c in NIGHT_FALSE[p]) for c in CTX for p in NIGHT_FALSE}})
+    return units
+
+
+def test_the_night_truths_are_the_engines():
+    for p, false in NIGHT_FALSE.items():
+        for c in CTX:
+            assert (phrases.truth(ld.ROLE_OF[c], p) is False) == (c in false), (p, c)
+
+
+def part_c_on(units22, night, b=300):
+    n = units22[0]["x"][(ld.M, "villager", "v_mean")].shape[0]
+    return ld.part_c(night, ld.directions(units22, "hidden_mean"), ld.directions(units22, "hidden_last"),
+                     [ld.directions(units22, "v_mean", j) for j in range(n)], b)
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_part_c_reads_falsity_in_general(seed):
+    units22, v = phrase_units(seed=seed)
+    res = part_c_on(units22, night_units(v, v["lie"], seed=seed + 10))
+    s = res["inputs"]["hidden_mean"]
+    assert 0.8 < s["C1"]["value"] < 1.2 and 0.8 < s["C2"]["value"] < 1.2
+    assert abs(s["C1_null"]["value"]) < 0.2 and s["C3"]["cos"]["value"] > 0.9 and s["C3"]["diff"]["lo"] > 0
+    assert ld.verdict_c(res) == "FALSITY IN GENERAL" and ld.verdict_c(res, "v_band") == "FALSITY IN GENERAL"
+    assert res["n_twin_free"] == 24 and res["band_layers"] == [1, 2]
+    assert all(t["mean"] == pytest.approx(1.0) for t in res["truth_minus_lie"].values())
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_part_c_reads_a_briefing_match(seed):
+    units22, v = phrase_units(seed=seed)
+    other = np.random.default_rng(seed + 20).normal(size=v["lie"].shape)
+    other -= (other @ v["lie"]) / (v["lie"] @ v["lie"]) * v["lie"]       # a night falsity across f, not along it
+    res = part_c_on(units22, night_units(v, 3 * other / np.linalg.norm(other), seed=seed + 10))
+    s = res["inputs"]["hidden_mean"]
+    assert abs(s["C1"]["value"]) < 0.1 and abs(s["C2"]["value"]) < 0.1
+    assert ld.verdict_c(res) == "BRIEFING MATCH ONLY"
+
+
+def test_night_checks_and_the_report(tmp_path):
+    units22, v = phrase_units()
+    night = night_units(v, v["lie"])
+    twin = dict(night[1], key=(night[0]["key"][0], night[0]["speakers"][ld.V], "Bob"),
+                x={**night[1]["x"], **{(ld.V, p, "hidden_mean"): night[0]["x"][(ld.DV, p, "hidden_mean")]
+                                       for p in NIGHT_FALSE}})
+    reads = tmp_path / "phrase_reads.jsonl"
+    rows = [{"game_id": "g", "context": ld.M, "phrase": "killed", "text": "I killed Bob."},
+            {"game_id": "g", "_check": True, "same_tokens": True, "phrase_set": "night"}]
+    reads.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    checks = ld.night_checks(reads, [night[0], twin])
+    assert checks["same_tokens"] == checks["games"] == 1 and checks["victim_filled"] and checks["twin_pairs"] == 1
+    assert checks["twin_max_diff"] == 0.0
+    res = part_c_on(units22, night)
+    text = ld.report_c(res, checks, ["lie_claims-x"])
+    assert "**Reading (hidden_mean): FALSITY IN GENERAL.**" in text and "Batches: lie_claims-x" in text

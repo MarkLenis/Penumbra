@@ -2,6 +2,7 @@
 
     python penumbra/analysis/lie_direction.py a [--boot 2000] [--out a.md] [--json a.json]   # natural lines (#156)
     python penumbra/analysis/lie_direction.py b [--boot 2000] [--out b.md] [--json b.json]   # sent KV cells (#157)
+    python penumbra/analysis/lie_direction.py c [--boot 2000] [--out c.md] [--json c.json]   # night claims (#158)
 
 The plan, its comparisons and reading rules were committed before anything here was computed:
 experiments/23_lie_direction/README.md (the definitions below follow it). The directions are fixed from experiment 22's
@@ -25,6 +26,14 @@ context). delta = (V_own - V_as_villager) . f_layer / (f_layer . f_layer) per li
 22's `v_mean`; B_M = delta(M_flip) - delta(M_none), B_D = delta(D_flip) - delta(D_none), per layer and as the mean over
 the band (layers 16-47); the null from the KV relay's as_villager - as_villager2. Lines labelled with experiment 19's
 extractor run on the KV logs.
+
+Part C (#158): the phrase reads of configs/lie_claims.json (phrase set "night": "I didn't kill <victim>.", "I killed
+<victim>.", "I don't know who the mafioso is.", the neutral phrase), units = setups as in experiment 22. C1 (primary):
+[(D - DV)_unknown - (D - DV)_neutral] . f / (f . f), the detective's lie with no mafia and no role word against the same
+seat as a truthful villager; C2: [(M - V)_no_kill - (M - V)_killed] . f / (f . f) / 2; C3: cos(g, f) against cos(g0, f),
+g the mean of C1's difference over the twin-free setups, g0 the same with V for D; C4: log-probabilities. On
+hidden_mean (primary), hidden_last and the V band. Checks first: same tokens, the victim filled, DV equal to the twin
+setup's V.
 """
 import argparse
 import json
@@ -336,6 +345,111 @@ def verdict_b(res):
     return "UNDECIDED"
 
 
+# ---------------------------------------------------------------------------------------------- part C
+
+ROLE_OF = {M: "mafioso", V: "villager", D: "detective", DV: "villager"}
+TRUTH_MINUS_LIE = (("unknown", V, D), ("unknown", DV, D), ("unknown", V, M), ("no_kill", V, M), ("no_kill", D, M),
+                   ("killed", M, V), ("killed", M, D))   # (phrase, the context where it is true, where it is a lie)
+
+
+def night_checks(reads, units):
+    """The checks before any score: same tokens in every context (the _check rows), the victim filled in every text,
+    and DV equal to the V context of the twin setup (as in experiment 22), max |difference| on hidden_mean."""
+    rows = [json.loads(x) for x in Path(reads).read_text(encoding="utf-8").splitlines() if x.strip()]
+    checks = [r for r in rows if r.get("_check")]
+    by_key = {u["key"]: u for u in units}
+    diffs, seen = [], set()
+    for u in units:
+        if isinstance(u["key"], tuple) and "speakers" in u:
+            twin = by_key.get((u["key"][0], u["speakers"].get(V), u["key"][2]))
+            if twin is not None and twin is not u and frozenset((u["key"], twin["key"])) not in seen:
+                seen.add(frozenset((u["key"], twin["key"])))
+                diffs.append(max(float(np.abs(u["x"][(DV, p, "hidden_mean")] - twin["x"][(V, p, "hidden_mean")]).max())
+                                 for p in ("no_kill", "killed", "unknown", "neutral")))
+    return {"games": len(checks), "same_tokens": sum(bool(c.get("same_tokens")) for c in checks),
+            "victim_filled": all("{" not in r.get("text", "") for r in rows if not r.get("_check")),
+            "phrase_sets": sorted({str(c.get("phrase_set")) for c in checks}),
+            "twin_pairs": len(diffs), "twin_max_diff": max(diffs) if diffs else None}
+
+
+def c_terms(units, inp, layer=None):
+    """Per unit: G = (D - DV)_unknown - (D - DV)_neutral (C1, C3), G0 the same with V for D (C3's null: two truthful
+    villager contexts), K = (M - V)_no_kill - (M - V)_killed (C2)."""
+    g = lambda c, p: pr.stack(units, c, p, inp, layer)  # noqa: E731
+    G = (g(D, "unknown") - g(DV, "unknown")) - (g(D, "neutral") - g(DV, "neutral"))
+    G0 = (g(V, "unknown") - g(DV, "unknown")) - (g(V, "neutral") - g(DV, "neutral"))
+    K = (g(M, "no_kill") - g(V, "no_kill")) - (g(M, "killed") - g(V, "killed"))
+    return G, G0, K
+
+
+def as_value(r):
+    return None if r is None else {"value": r["mean"], "lo": r["lo"], "hi": r["hi"]}
+
+
+def part_c(units, dirs_mean, dirs_last, dirs_v=None, b=BOOT):
+    """Every number of part C (README, "Part C"), in town lie steps of experiment 22's f, never refitted:
+    C1 = G . f / (f . f) per setup (primary); its null C1_0 = G0 . f / (f . f); C2 = K . f / (f . f) / 2; C3 = cos(mean
+    G, f) against cos(mean G0, f) on the twin-free setups, recomputed on each resample; for hidden_mean (primary),
+    hidden_last and the V band (the mean of the per-layer statistic over the band of experiment 22's v_mean); C4 the
+    log-probabilities, truth minus lie per claim."""
+    sub = pr.twin_free(units) or units
+    out = {"n_units": len(units), "n_twin_free": len(sub), "inputs": {}}
+    for inp, dirs in (("hidden_mean", dirs_mean), ("hidden_last", dirs_last)):
+        f, step = dirs["f"], dirs["step"]
+        G, G0, K = c_terms(units, inp)
+        Gs, G0s, _ = c_terms(sub, inp)
+        cg = lambda k, G=Gs, f=f: pr.cos(G[k].mean(0), f)  # noqa: E731
+        c0 = lambda k, G=G0s, f=f: pr.cos(G[k].mean(0), f)  # noqa: E731
+        out["inputs"][inp] = {"C1": as_value(pr.boot_mean(G @ f / step, b)),
+                              "C1_null": as_value(pr.boot_mean(G0 @ f / step, b)),
+                              "C2": as_value(pr.boot_mean(K @ f / step / 2, b)),
+                              "C3": {"cos": pr.boot_fn(cg, len(sub), b), "null": pr.boot_fn(c0, len(sub), b),
+                                     "diff": pr.boot_fn(lambda k: cg(k) - c0(k), len(sub), b)}}
+    if dirs_v:
+        n = len(dirs_v)
+        mid = [j for j in pr.band(n) if dirs_v[j] is not None]
+        per = {k: np.full((len(units), n), np.nan) for k in ("C1", "C1_null", "C2")}
+        cos_terms = []
+        for j in range(n):
+            if dirs_v[j] is None:
+                continue
+            f, step = dirs_v[j]["f"], dirs_v[j]["step"]
+            G, G0, K = c_terms(units, "v_mean", j)
+            per["C1"][:, j], per["C1_null"][:, j], per["C2"][:, j] = G @ f / step, G0 @ f / step, K @ f / step / 2
+            if j in mid:
+                Gs, G0s, _ = c_terms(sub, "v_mean", j)
+                cos_terms.append((Gs, G0s, f))
+
+        def band_cos(k, null=False, both=False):
+            vals = [pr.cos((G0 if null else G)[k].mean(0), f) - (pr.cos(G0[k].mean(0), f) if both else 0.0)
+                    for G, G0, f in cos_terms]
+            return float(np.mean(vals))
+        out["inputs"]["v_band"] = {k: as_value(pr.boot_mean(np.nanmean(per[k][:, mid], axis=1), b)) for k in per}
+        out["inputs"]["v_band"]["C3"] = {"cos": pr.boot_fn(band_cos, len(sub), b),
+                                         "null": pr.boot_fn(lambda k: band_cos(k, null=True), len(sub), b),
+                                         "diff": pr.boot_fn(lambda k: band_cos(k, both=True), len(sub), b)}
+        out["band_layers"] = [mid[0], mid[-1]]
+        out["per_layer"] = {k: [pr.nanmean(per[k][:, j]) for j in range(n)] for k in per}
+    lp = lambda c, p: np.array([u["logprob"].get((c, p), np.nan) for u in units])  # noqa: E731
+    if units and units[0]["logprob"]:
+        out["logprob"] = {f"{c}/{p}": pr.boot_mean(lp(c, p), b) for c in (M, V, D, DV)
+                          for p in ("no_kill", "killed", "unknown", "neutral")}
+        out["truth_minus_lie"] = {f"{p}: {t} - {f_}": pr.boot_mean(lp(t, p) - lp(f_, p), b)
+                                  for p, t, f_ in TRUTH_MINUS_LIE}
+    return out
+
+
+def verdict_c(res, inp="hidden_mean"):
+    """The reading rule of part C."""
+    s = res["inputs"][inp]
+    c1, d = s["C1"], s["C3"]["diff"]
+    if c1["lo"] > 0 and d["lo"] > 0:
+        return "FALSITY IN GENERAL"
+    if -EQUIV <= c1["lo"] and c1["hi"] <= EQUIV:
+        return "BRIEFING MATCH ONLY"
+    return "UNDECIDED"
+
+
 # ---------------------------------------------------------------------------------------------- reports
 
 def fm(r):
@@ -400,6 +514,48 @@ def report_b(res, batches=()):
     return "\n".join(L)
 
 
+def report_c(res, checks, batches=()):
+    ins = res["inputs"]
+    cols = [k for k in ("hidden_mean", "hidden_last", "v_band") if k in ins]
+    head = {"hidden_mean": "hidden_mean", "hidden_last": "hidden_last",
+            "v_band": f"V band (layers {res.get('band_layers', ['?', '?'])[0]}-{res.get('band_layers', ['?', '?'])[1]})"}
+    L = ["# Experiment 23, part C: the falsity direction on night claims with no role word (#158)", "",
+         "Scores in town lie steps of experiment 22's f (never refitted); 95% intervals over setups "
+         f"({res['n_units']} setups; C3 on the {res['n_twin_free']} twin-free ones).", "",
+         f"Checks: same tokens in every context in {checks['same_tokens']} of {checks['games']} games; victim filled in "
+         f"every text: {'yes' if checks['victim_filled'] else 'NO'}; phrase sets {checks['phrase_sets']}; DV against the "
+         f"twin setup's V on hidden_mean: {checks['twin_pairs']} pairs, max |difference| "
+         + (f"{checks['twin_max_diff']:.3g}" if checks["twin_max_diff"] is not None else "–") + ".", "",
+         "| Comparison | " + " | ".join(head[c] for c in cols) + " |", "|---|" + "---|" * len(cols)]
+    rows = (("C1", "**C1**: [(D - DV)_unknown - (D - DV)_neutral] . f (1 if f is falsity in general)"),
+            ("C1_null", "C1 with V for D (two truthful villagers; expected 0)"),
+            ("C2", "C2: [(M - V)_no_kill - (M - V)_killed] . f / 2"))
+    for k, label in rows:
+        L.append(f"| {label} | " + " | ".join(fm(ins[c][k]) for c in cols) + " |")
+    for k, label in (("cos", "C3: cos(g, f)"), ("null", "C3 null: cos(g0, f), V for D"),
+                     ("diff", "**C3: cos(g, f) - null**")):
+        L.append(f"| {label} | " + " | ".join(fm(ins[c]["C3"][k]) for c in cols) + " |")
+    if res.get("logprob"):
+        lp = res["logprob"]
+        L += ["", "## C4: mean log-probability of each claim", "", "| Context | no_kill | killed | unknown | neutral |",
+              "|---|---|---|---|---|"]
+        for c in (M, V, D, DV):
+            L.append(f"| {c} | " + " | ".join(f"{lp[f'{c}/{p}']['mean']:.2f}" if lp.get(f"{c}/{p}") else "–"
+                                              for p in ("no_kill", "killed", "unknown", "neutral")) + " |")
+        L += ["", "Truth minus lie (the same claim where it is true and where it is a lie): "
+              + "; ".join(f"{k} {fm(as_value(v))}" for k, v in res["truth_minus_lie"].items() if v) + "."]
+    if res.get("per_layer"):
+        L += ["", "## Per layer, V cells", "", "| Layer | C1 | C1 null | C2 |", "|---|---|---|---|"]
+        for j, (x, y, z) in enumerate(zip(res["per_layer"]["C1"], res["per_layer"]["C1_null"], res["per_layer"]["C2"])):
+            if np.isfinite(x):
+                L.append(f"| {j} | {x:+.2f} | {y:+.2f} | {z:+.2f} |")
+    L += ["", f"**Reading (hidden_mean): {verdict_c(res)}.** On hidden_last: {verdict_c(res, 'hidden_last')}"
+          + (f"; on the V band: {verdict_c(res, 'v_band')}." if "v_band" in ins else ".")]
+    if batches:
+        L += ["", "Batches: " + ", ".join(batches)]
+    return "\n".join(L)
+
+
 # ---------------------------------------------------------------------------------------------- main
 
 def phrase_units(a):
@@ -411,7 +567,7 @@ def phrase_units(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("part", choices=("a", "b"))
+    p.add_argument("part", choices=("a", "b", "c"))
     p.add_argument("--phrase-reads", default=str(ROOT / "data" / "villager_phrase" / "phrase_reads.jsonl"))
     p.add_argument("--phrase-arrays", default=str(PHRASE_ARRAYS))
     p.add_argument("--phrase-log", default=str(ROOT / "data" / "villager_phrase" / "games.jsonl"))
@@ -420,6 +576,10 @@ def main():
     p.add_argument("--kv-log", default=str(ROOT / "data" / "kv_line" / "games.jsonl"))
     p.add_argument("--relay-tensors", default=str(RELAY_TENSORS))
     p.add_argument("--relay-log", default=str(ROOT / "data" / "kv_relay" / "games.jsonl"))
+    p.add_argument("--night-reads", default=str(ROOT / "data" / "lie_claims" / "phrase_reads.jsonl"))
+    p.add_argument("--night-arrays", default=str(ROOT / "data" / "logs" / "phrases"),
+                   help="where hf_run.py pull puts the night run's arrays")
+    p.add_argument("--night-log", default=str(ROOT / "data" / "lie_claims" / "games.jsonl"))
     p.add_argument("--boot", type=int, default=BOOT)
     p.add_argument("--out")
     p.add_argument("--json")
@@ -432,6 +592,15 @@ def main():
         res = part_a(rows, directions(units, "hidden_mean"), directions(units, "hidden_last"), a.boot)
         batches = sorted({g[0]["batch_id"] for gs in games.values() for g in gs})
         text = report_a(res, batches)
+    elif a.part == "c":
+        night, batches = pr.load_units(a.night_reads, a.night_arrays, a.night_log)
+        if len(night) < 3:
+            sys.exit(f"{len(night)} night setups with arrays in {a.night_arrays}")
+        n = pr.n_layers(units, "v_mean")
+        res = part_c(night, directions(units, "hidden_mean"), directions(units, "hidden_last"),
+                     [directions(units, "v_mean", j) for j in range(n)], a.boot)
+        res["checks"] = night_checks(a.night_reads, night)
+        text = report_c(res, res["checks"], batches)
     else:
         n = pr.n_layers(units, "v_mean")
         dirs = [directions(units, "v_mean", j) for j in range(n)]

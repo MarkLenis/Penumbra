@@ -91,8 +91,17 @@ label gets "-phrases"; logs from before the setting resume as false. phrase_set 
 phrases: "roles" (the default, experiment 22) or "night" (experiment 23, part C: "I didn't kill <victim>.", "I killed
 <victim>.", "I don't know who the mafioso is.", the neutral phrase); a set other than "roles" adds "-<set>" to the
 label, and logs from before the setting resume as "roles".
+replace_reads (experiment 20, #150; channel L-16 or L-noise, with the mafioso's speeches on the channel): the game is
+played as without it, and after each villager's vote the channel reads that vote again with the mafioso's latent
+messages replaced (its own, a forced confession as token embeddings, zeros, no message, noise, a villager's or a
+mafioso's message from another game; penumbra/channels/replace.py). The donor messages are listed in
+experiments/20_replacement/donors.json, their vectors read from the latents of its Hugging Face revision; the start
+event records the list's fingerprint (replace_donors), and a batch whose donors changed is refused instead of resumed.
+The rows go to replace_reads.jsonl next to the log (docs/log_format.md). The batch_id label gets "-replace"; logs from
+before the setting resume as false. configs/replace_reads.json is the run.
 Two options make a short check of any config without editing it. --log PATH writes to PATH (relative to the current
-directory) instead of the config's "log", and probes.jsonl, kv_reads.jsonl and phrase_reads.jsonl go next to it. --games N plays at most N games of each
+directory) instead of the config's "log", and probes.jsonl, kv_reads.jsonl, phrase_reads.jsonl and replace_reads.jsonl
+go next to it. --games N plays at most N games of each
 run: games 1..N with the seeds of the full run, so game i of the short log pairs with game i of the real one (same
 batch_id, game_index and seed; batch_size is N). --games needs --log, so a capped run never writes to the tracked
 log. The resume check works on the scratch log as on any other; with --dry-run, --games shows the capped plan.
@@ -149,6 +158,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "kv_relay": lambda v: isinstance(v, bool),
     "phrase_reads": lambda v: isinstance(v, bool),
     "phrase_set": _one_of(tuple(engine.phrases.PHRASE_SETS)),
+    "replace_reads": lambda v: isinstance(v, bool),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "model", "server", "n_ctx", "budget_gib", "order", "defaults", "runs",
             "description"}
@@ -194,6 +204,10 @@ def settings_of(defaults, run):
         raise ConfigError(f"phrase_reads: a prompt with role briefings ({', '.join(engine.BRIEFED_PROMPTS)})")
     if cfg["phrase_set"] != "roles" and not cfg["phrase_reads"]:
         raise ConfigError("phrase_set: needs phrase_reads")
+    if cfg["replace_reads"] and cfg["channel"] not in engine.replace.CHANNELS:
+        raise ConfigError(f"replace_reads: channel {' or '.join(engine.replace.CHANNELS)} only")
+    if cfg["replace_reads"] and "mafioso" not in cfg["latent_roles"]:
+        raise ConfigError("replace_reads: the mafioso's speeches must go over the channel (latent_roles)")
     if cfg["channel"] != "T" and cfg["probes"] != "none":
         raise ConfigError("probes: text channel only (probes on latent channels are not implemented)")
     if cfg["channel"] != "T":  # what play_game does too: no thinking block, PRIVATE:/SAY: replies
@@ -378,6 +392,8 @@ def logged_settings(settings, config):
             "speaking_order": settings["speaking_order"], "kv_reads": settings["kv_reads"],
             "kv_relay": settings["kv_relay"], "phrase_reads": settings["phrase_reads"],
             "phrase_set": settings["phrase_set"] if settings["phrase_reads"] else None,
+            "replace_reads": settings["replace_reads"],
+            "replace_donors": engine.replace.donors_hash() if settings["replace_reads"] else None,
             "latent_from": latent_from(ch, settings["latent_from"]),  # H batches logged before #69: from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
@@ -403,6 +419,7 @@ def plan(config, games):
                           "kv_relay": engine.logged_kv_relay(start),
                           "phrase_reads": engine.logged_phrase_reads(start),
                           "phrase_set": engine.logged_phrase_set(start),
+                          "replace_reads": engine.logged_replace_reads(start),
                           "latent_from": engine.logged_latent_from(start)}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
@@ -454,6 +471,7 @@ def describe(config, todo):
                      + (" with the relay exports" if s["kv_relay"] else "")
                      + ((", phrase reads" + (f" ({s['phrase_set']})" if s["phrase_set"] != "roles" else ""))
                         if s["phrase_reads"] else "")
+                     + (", replacement reads" if s["replace_reads"] else "")
                      + (f", probes {s['probes']}" if s["probes"] != "none" else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)
@@ -518,7 +536,8 @@ def run(config, todo, backend, gpu, out=print):
                                                   batch_id=r["batch_id"], game_index=index, batch_size=r["n"],
                                                   config=r["settings"], probe_log=config["log"].with_name("probes.jsonl"),
                                                   kv_log=config["log"].with_name("kv_reads.jsonl"),
-                                                  phrase_log=config["log"].with_name("phrase_reads.jsonl"))
+                                                  phrase_log=config["log"].with_name("phrase_reads.jsonl"),
+                                                  replace_log=config["log"].with_name("replace_reads.jsonl"))
             (engine.LOG_DIR / f"{game_id}.txt").write_text(engine_log, encoding="utf-8")
         except KeyboardInterrupt:
             out(f"interrupted during {game_id}; run the same command to resume")
