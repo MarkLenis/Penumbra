@@ -26,4 +26,5 @@
 /umbra-website/src/umbra/                      @MarkLenis
 /umbra-website/public/data/umbra/              @MarkLenis
 /umbra-website/umbra*.html                     @MarkLenis
+/umbra-website/vite.lab.config.ts              @MarkLenis
 /umbra/                                        @MarkLenis

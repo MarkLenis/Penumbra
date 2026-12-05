@@ -1,0 +1,69 @@
+{
+  "_": "The eight steps of the demo tour (plan v2.1, 4.2; texts of the round-4 design). Every number comes from the demo pack through a {placeholder} filled by tour/vars.ts: no digit may appear in a step (tests/test_lab_tour.py checks it). Fields: screen, target (data-tour of the element to click), context (data-tour of the element to show with it, or null), title, text, hint.",
+  "steps": [
+    {
+      "screen": "doctor",
+      "target": "open-inspector",
+      "context": null,
+      "title": "Model loaded and checked",
+      "text": "{model} passed {checks_passed} of {checks_total} Doctor checks. On this machine, logit changes below {noise_floor} are hardware noise.",
+      "hint": "Click Open Prompt Inspector →"
+    },
+    {
+      "screen": "inspector",
+      "target": "inspect-token",
+      "context": null,
+      "title": "Every token opens",
+      "text": "This answer was recorded from the model. Click “{token}” to see what each layer predicted at that step.",
+      "hint": "Click the highlighted token"
+    },
+    {
+      "screen": "inspector",
+      "target": "nav-probe",
+      "context": "lens-badge",
+      "title": "Where {token} appears",
+      "text": "From L{emerge_layer} the lens predicts {token} above a random vector of the same norm. Next: does the model encode whether a statement is true?",
+      "hint": "Click Probe in the top bar"
+    },
+    {
+      "screen": "probe",
+      "target": "show-erase",
+      "context": "probe-verdict",
+      "title": "A probe with its controls",
+      "text": "Layer {best_layer} reads {label} at {auroc}, above words only, layer zero and shuffled labels.",
+      "hint": "Click Check residual after erasure"
+    },
+    {
+      "screen": "probe",
+      "target": "go-compare",
+      "context": "erase-gap",
+      "title": "Erased is not absent",
+      "text": "After LEACE the linear reader falls to {linear_after}, while an RBF reader still reads {rbf_after}. Umbra reports what remains, not a verdict.",
+      "hint": "Click Compare quants →"
+    },
+    {
+      "screen": "compare",
+      "target": "go-directions",
+      "context": "compare-chart",
+      "title": "What {quant} changes",
+      "text": "{quant} tracks {quant_ref} to about L{drift_from}, then drifts. The {quant_ref} probe reads {label} on {quant} activations at {transfer_auroc}.",
+      "hint": "Click Open Directions & Steering →"
+    },
+    {
+      "screen": "steering",
+      "target": "open-repeat",
+      "context": "steer-compare",
+      "title": "Steer and watch the side effects",
+      "text": "At {strength_ok} the answer shifts while the neutral facts hold. At {strength_high} the side-effect meter reads {severity_high}.",
+      "hint": "Click Repeat"
+    },
+    {
+      "screen": "steering",
+      "target": "repeat-block",
+      "context": null,
+      "title": "Repeat it from code",
+      "text": "Every measurement screen has this drawer: CLI, Python and MCP for exactly what is on screen. Load your own GGUF or import an .npz to start.",
+      "hint": "Finish closes the tour"
+    }
+  ]
+}

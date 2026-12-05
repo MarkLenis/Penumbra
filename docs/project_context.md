@@ -453,10 +453,12 @@ umbra-website/             the explainer site (#101): React + TypeScript + Vite,
                            talks to umbra serve, else shows public/data/umbra/audit_kv_line.json) and umbra-app.html
                            (src/umbra/app/: Umbra's app, the "Umbra Chain v2" design: a run as a chain of places, the
                            checks of a place, readers, reports; umbra serve, else the recorded runs in
-                           public/data/umbra/: kv_line, certificates, kv_relay, latent_16). public/data/penumbra/
+                           public/data/umbra/: kv_line, certificates, kv_relay, latent_16) and umbra-lab.html
+                           (src/umbra/lab/: Umbra's MVP interface of plan v2.1, the round-4 design: eight screens, the
+                           Spotlight tour, the demo pack demo/demo.json; npm run build:lab writes it into
+                           umbra/src/umbra/static/, git-ignored, which umbra serve, open and demo serve). public/data/penumbra/
                            holds the JSON that analysis/site_data.py builds from the logs; public/data/umbra/ Umbra's
-                           recorded runs, which umbra-app.html shows when no umbra serve answers. src/umbra/lab/: the
-                           Umbra MVP's web UI and its guided tour (`umbra demo`), built into umbra/src/umbra/static/
+                           recorded runs, which umbra-app.html shows when no umbra serve answers
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
 CLAUDE.md                  what Claude Code loads at the start of a session; points here
@@ -580,6 +582,8 @@ umbra canary <runs>/<run> --text "..."; umbra seal <runs>/<run>; umbra verify <r
 umbra serve --runs <runs> [--model model.gguf] [--legacy]  # v2 HTTP+SSE API on 127.0.0.1:8765 (legacy site routes preserved; --legacy forces v1); holds the one copy of the model
 umbra open [model.gguf]; umbra demo                # umbra serve + the web UI in the browser / the guided tour on the UI's demo pack (no model; says so when the UI is not built)
 umbra-website\umbra-app.cmd [<runs>]               # Windows: umbra serve and the dev server in two windows, then opens the app
+cd umbra-website && npm run build:lab              # Umbra's MVP interface into umbra/src/umbra/static/ (served by umbra serve at /; umbra demo opens /?demo=1, the tour)
+cd umbra-website && npm run dev:lab                # the same with reloads on http://localhost:5173/, /api sent to umbra serve on :8765
 umbra mcp --runs <runs> [--model model.gguf] [--legacy]    # 14-tool v2 MCP server over stdio (--legacy forces v1 MCP); model tools go to a running umbra serve
 # While umbra serve or umbra open runs, doctor, capture, lens, kv, contrast, steer and umbra mcp send their model work to it
 # (state file ~/.umbra/serve.json or $UMBRA_HOME; UMBRA_SERVER=<url> or off; --no-server loads a second copy here)
@@ -711,8 +715,9 @@ command lists are concise and factual, not lessons.
    - **How it was checked**: what was run and what it showed (test counts, mock games, comparisons with
      `main`), and what was **not** run, e.g. "not run on the real model: no GPU here".
 4. CI (`.github/workflows/tests.yml`) runs pytest on Ubuntu (3.10, 3.13) and Windows (3.12), plays one
-   mock game through the server, expecting 13 events, and tests the `umbra` package in `umbra/` (Ubuntu 3.10,
-   Windows 3.12). The `gpu` tests do not run there.
+   mock game through the server, expecting 13 events, tests the `umbra` package in `umbra/` (Ubuntu 3.10,
+   Windows 3.12), runs its `tiny` tests on CPU with llama-cpp-python 0.3.37 (Ubuntu 3.12), and builds the site and Umbra's interface (`npm run build`, `npm run build:lab`). The `gpu` tests do
+   not run there.
 5. The other teammate reviews and approves. `@codex review` in a PR comment asks for an automated review;
    `@claude` or `@codex` in an issue or comment runs those agents (only the two teammates can trigger them).
 6. Before merging, bring the branch up to date with `main` and let CI rerun if anything merged since.
