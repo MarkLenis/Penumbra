@@ -46,7 +46,7 @@
       "target": "go-directions",
       "context": "compare-chart",
       "title": "What {quant} changes",
-      "text": "{quant} tracks {quant_ref} to about L{drift_from}, then drifts. The {quant_ref} probe reads {label} on {quant} activations at {transfer_auroc}.",
+      "text": "{quant} drifts furthest from {quant_ref} at L{worst_layer}, cosine {worst_cosine}. The {quant_ref} probe reads {label} on {quant} activations at {transfer_auroc}.",
       "hint": "Click Open Directions & Steering →"
     },
     {
@@ -54,7 +54,7 @@
       "target": "open-repeat",
       "context": "steer-compare",
       "title": "Steer and watch the side effects",
-      "text": "At {strength_ok} the answer shifts while the neutral facts hold. At {strength_high} the side-effect meter reads {severity_high}.",
+      "text": "At {strength_first} the answer shifts and the side-effect meter reads {severity_first}. At {strength_high} it reads {severity_high}.",
       "hint": "Click Repeat"
     },
     {

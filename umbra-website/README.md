@@ -118,7 +118,8 @@ locked until its gate test passes. Code layout:
 Runs, Probe, Compare, Context & KV, Directions & Steering, and Reports, Settings & MCP. Every measurement screen has
 Simple / Detailed and a Repeat drawer with the same call as CLI, Python and MCP. With `umbra serve` behind it the badge
 says LIVE and every button runs on the service (`data/live.ts` turns the service's reports into what the screens draw);
-without it, or with `umbra serve --demo`, it shows the demo pack `demo/demo.json` (`demo/SCHEMA.md`) under a DEMO badge.
+without it, or with `umbra serve --demo`, it shows the demo pack `demo/demo.json` (`demo/SCHEMA.md`) under a DEMO badge. The pack is recorded from a running
+`umbra serve` by `demo/record.mjs` with `demo/record_spec.json` (how its runs were made: `demo/RECORDING.md`).
 `?demo=1` (what `umbra demo` opens) or `?tour=1` starts the eight-step Spotlight tour, which always runs on the demo
 pack; its texts (`tour/tour.json`) hold no numbers, only placeholders filled from the pack
 (`tests/test_umbra_lab_tour.py`).
@@ -132,7 +133,7 @@ cd umbra-website && npm run dev:lab       # http://localhost:5173/ with edits re
 Code layout: `App.tsx` (navigation, mode, footer, tour), `screens/` (one file per screen, `common.tsx` the shared
 header line), `ui/` (`bits.tsx` the pieces, `charts.tsx` the one chart, `shell.ts` density and navigation), `data/`
 (`types.ts` the view models, `source.ts` the service client, `live.ts` the adapter, `derive.ts` severity and the tour's
-numbers, `repeat.ts` the CLI / Python / MCP of each screen), `tour/`, `demo/` (`make_demo.mjs` writes `demo.json`),
+numbers, `repeat.ts` the CLI / Python / MCP of each screen), `tour/`, `demo/` (`record.mjs` records `demo.json` from the service, `make_demo.mjs` the old illustrative one),
 `lab.css` (the tokens).
 
 ## The guide and the MCP server

@@ -131,9 +131,9 @@ STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
 STAGE 4  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs;  #36 hosted website (Penumbra's site)
          #132 Umbra 0.1, the offline audit (legacy commands, umbra/examples/penumbra) ─▶ #148 the site's recorded Umbra files (command to be renamed umbra site-data)
          umbra/: Umbra, MVP plan v2.1 of 2 December (umbra/PLAN.md); tracks with a gate each (a person passes it):
-           0 #165 spike (path A; laptop re-run left) ─▶ A #161 core, #166 acceptance ─▶ B #162 runtime, #167 tiny CI, #168 pin 0.3.37,
-             #169 acceptance on GPU ─▶ C #163 serve, CLI, MCP (#34: 14 tools, one model), #170 acceptance with an agent
-           D #171 UI shell ─▶ #172 ten screens ─▶ #173 tour and recorded demo run (umbra-website/src/umbra/lab/, built into umbra/src/umbra/static/)
+           0 #165 spike (path A; re-run on the laptop 5 December) ─▶ A #161 core, #166 acceptance ─▶ B #162 runtime, #167 tiny CI, #168 pin 0.3.37,
+             #169 acceptance on GPU (laptop rows passed 5 December, A100 rows left) ─▶ C #163 serve, CLI, MCP (#34: 14 tools, one model), #170 acceptance with an agent
+           D #171 UI shell ─▶ #172 ten screens ─▶ #173 tour and recorded demo run (umbra-website/src/umbra/lab/, built into umbra/src/umbra/static/; pack recorded 5 December)
            E #174 compare criterion (before the run) ─▶ #175 benchmark F16, Q8_0, Q4_K_M;  #177 PyPI name ─▶ #176 packaging (after #171) ─▶ #178 checklist before going public
            after the MVP: #179 v0.3 backlog (Gemma 3, quantized KV, slot files, the lie preset);  #33 comm, live relay between agents;  #35 Docker (v0.3+)
 ```
@@ -427,7 +427,7 @@ umbra/                     Umbra, the product stage: README.md (what it is, limi
                            Russian; background/: Umbra of 16 November, findings F1-F11, the plan of 16 November),
                            AGENT_CONTEXT.md (for an agent working on Umbra), PORTING.md (what to carry over from here),
                            CONTRIBUTING.md, CHANGELOG.md, CITATION.cff, SPIKE_DECISION.md (track 0),
-                           benchmarks/compare/CRITERION.md (#174), examples/ (tutorials/, reports/, penumbra/),
+                           benchmarks/compare/CRITERION.md (#174), benchmarks/gpu_laptop_2026-12-05/ (#169 and #165 on the laptop), examples/ (tutorials/, reports/, penumbra/),
                            sources/ (the plan, the product design and the reader-cost note of 16 November in Russian,
                            their scratch scripts, section 3 of the project explanation); pyproject.toml, src/umbra/ and tests/: v0.2. store/ (run format v2 with
                            .safetensors, SHA-256 verification, BF16 import, v1 compat, --where filters); measure/
@@ -455,7 +455,7 @@ umbra-website/             the explainer site (#101): React + TypeScript + Vite,
                            checks of a place, readers, reports; umbra serve, else the recorded runs in
                            public/data/umbra/: kv_line, certificates, kv_relay, latent_16) and umbra-lab.html
                            (src/umbra/lab/: Umbra's MVP interface of plan v2.1, the round-4 design: eight screens, the
-                           Spotlight tour, the demo pack demo/demo.json; npm run build:lab writes it into
+                           Spotlight tour, the demo pack demo/demo.json, recorded from umbra serve by demo/record.mjs; npm run build:lab writes it into
                            umbra/src/umbra/static/, git-ignored, which umbra serve, open and demo serve). public/data/penumbra/
                            holds the JSON that analysis/site_data.py builds from the logs; public/data/umbra/ Umbra's
                            recorded runs, which umbra-app.html shows when no umbra serve answers
@@ -584,6 +584,8 @@ umbra open [model.gguf]; umbra demo                # umbra serve + the web UI in
 umbra-website\umbra-app.cmd [<runs>]               # Windows: umbra serve and the dev server in two windows, then opens the app
 cd umbra-website && npm run build:lab              # Umbra's MVP interface into umbra/src/umbra/static/ (served by umbra serve at /; umbra demo opens /?demo=1, the tour)
 cd umbra-website && npm run dev:lab                # the same with reloads on http://localhost:5173/, /api sent to umbra serve on :8765
+cd umbra-website && node src/umbra/lab/demo/record.mjs src/umbra/lab/demo/record_spec.json  # record the demo pack from a running umbra serve (demo/RECORDING.md)
+cd umbra && python spikes/bench_capture.py ../models/<model>.gguf --out <name>.json  # the spike's numbers on this machine (#165)
 umbra mcp --runs <runs> [--model model.gguf] [--legacy]    # 14-tool v2 MCP server over stdio (--legacy forces v1 MCP); model tools go to a running umbra serve
 # While umbra serve or umbra open runs, doctor, capture, lens, kv, contrast, steer and umbra mcp send their model work to it
 # (state file ~/.umbra/serve.json or $UMBRA_HOME; UMBRA_SERVER=<url> or off; --no-server loads a second copy here)

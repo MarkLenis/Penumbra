@@ -13,6 +13,8 @@ const pair = (x: unknown, v: number): [number, number] => (Array.isArray(x) && x
 const bytes = (b: number) => (b >= 2 ** 30 ? (b / 2 ** 30).toFixed(1) + " GiB" : b >= 2 ** 20 ? (b / 2 ** 20).toFixed(0) + " MiB" : b > 0 ? (b / 1024).toFixed(0) + " KiB" : "");
 const warns = (w: unknown): Warning[] => (Array.isArray(w) ? w.map((t) => String(t)).map((t) => ({ head: "", text: t })) : []);
 const clock = () => new Date().toTimeString().slice(0, 5);
+// GGUF file types read MOSTLY_Q4_K_M; the screens name the quantization as the file name does (Q4_K_M).
+const quantName = (q: unknown) => String(q ?? "").replace(/^MOSTLY_/, "");
 
 export function status(s: unknown): Status {
   const t = String(s ?? "");
@@ -26,7 +28,7 @@ export function model(m: J | null): Model | null {
   const path = String(m.path ?? "");
   return {
     name: String(m.name ?? path.split(/[\\/]/).pop() ?? "model"),
-    quant: String(m.quant ?? ""),
+    quant: quantName(m.quant),
     file: path.split(/[\\/]/).pop() ?? path,
     path,
     size: bytes(num(m.size_bytes)),
@@ -255,8 +257,8 @@ export function compareView(d: J): Compare {
   return {
     run_a: String(d.run_a),
     run_b: String(d.run_b),
-    quant_a: String(d.model_a?.quant ?? "A"),
-    quant_b: String(d.model_b?.quant ?? "B"),
+    quant_a: quantName(d.model_a?.quant) || "A",
+    quant_b: quantName(d.model_b?.quant) || "B",
     label: String(d.label ?? ""),
     matched: num(al.aligned),
     total: Math.max(num(al.n_a), num(al.n_b)),
@@ -302,7 +304,7 @@ export function contrastView(d: J): Contrast {
     text: String(d.text ?? ""),
     suffix: String(d.suffix ?? ""),
     pairs: num(tp.denominator?.n_pairs, 1),
-    noise_floor: num(d.noise_floor),
+    noise_floor: num(d.noise_floor ?? tp.noise_floor),
     kv_heads: num(d.k?.n_heads),
     drift: { resid: by(d.resid, "rel_drift"), k: by(d.k, "rel_drift"), v: by(d.v, "rel_drift") },
     twin_noise: null,
@@ -344,7 +346,7 @@ export function steeringView(dir: J, st: J): Steering {
   const best = num(dir.best_layer);
   const neutral = (st.neutral_prompts ?? []) as string[];
   const answers: Record<string, string> = {};
-  bs.forEach((s) => (answers[String(num(s.strength))] = String(s.target_output ?? "")));
+  bs.forEach((s) => (answers[String(num(s.strength))] = String(s.prompts?.[0]?.text ?? "")));
   if (!bs.some((s) => num(s.strength) === 0) && st.baseline?.[0]) answers["0"] = String(st.baseline[0].text ?? "");
   return {
     run: String(dir.run),
@@ -355,9 +357,9 @@ export function steeringView(dir: J, st: J): Steering {
     raw_auroc: ((dir.by_layer ?? []) as J[]).map((r) => num(r.raw_auroc)),
     prompt: String(st.steer_prompt ?? st.prompts?.[0] ?? ""),
     strengths: bs.map((s) => num(s.strength)),
-    target_kl: bs.map((s) => num(s.target_kl)),
-    neutral_kl: bs.map((s) => num(s.neutral_mean_kl)),
-    facts_flipped: bs.map((s) => Math.round(num(s.neutral_top1_flip_rate) * num(s.neutral_n_prompts))),
+    target_kl: bs.map((s) => num(s.target_mean_kl)),
+    neutral_kl: bs.map((s) => num(s.side_effects?.mean_kl_from_base)),
+    facts_flipped: bs.map((s) => ((s.side_effects?.prompts ?? []) as J[]).filter((p) => p.top1_changed).length),
     probe_auroc: [],
     top1_flips: bs.map((s) => num(s.target_top1_flip_rate)),
     severity: { minimal_below: 0.03, moderate_below: 0.15, facts_moderate: 1 },
@@ -422,11 +424,15 @@ export async function inspect(system: string, user: string, maxTokens: number, t
   return { session, tokens };
 }
 
-/** The lens for one token of the session (POST /api/inspect/lens) as the Inspector's lens table. */
+/** The lens for one token of the session (POST /api/inspect/lens) as the Inspector's lens table: what each layer
+ * predicted at the step that produced the token. The state at position i predicts token i + 1, so the lens is read at
+ * index - 1; read at the token's own position, a tied-embedding model shows the token itself from layer 0. The K and V
+ * norms stay those of the token's own position. */
 export async function lens(session: string, index: number): Promise<Lens> {
-  const d: J = await post("/api/inspect/lens", { session_id: session, token_index: index, top_k: 5 });
+  const own: J = await post("/api/inspect/lens", { session_id: session, token_index: index, top_k: 5 });
+  const d: J = index > 0 ? await post("/api/inspect/lens", { session_id: session, token_index: index - 1, top_k: 5 }) : own;
   const layers = (d.layers ?? []) as J[];
-  const target = String(d.token_text ?? d.token ?? "");
+  const target = String(own.token_text ?? own.token ?? "");
   const last = layers[layers.length - 1];
   return {
     target,
@@ -435,7 +441,7 @@ export async function lens(session: string, index: number): Promise<Lens> {
       return { tok: String(l.top?.[0]?.token ?? ""), p: num(l.top1_prob), noise: num(l.noise_top1_prob), p_target: num(hit?.prob), entropy: num(l.entropy) };
     }),
     top5: ((last?.top ?? []) as J[]).map((x) => [String(x.token), num(x.prob)] as [string, number]),
-    kv_by_layer: ((d.k_norm_by_layer ?? []) as number[]).map((k, i) => [num(k), num(d.v_norm_by_layer?.[i])] as [number, number]),
+    kv_by_layer: ((own.k_norm_by_layer ?? []) as number[]).map((k, i) => [num(k), num(own.v_norm_by_layer?.[i])] as [number, number]),
   };
 }
 

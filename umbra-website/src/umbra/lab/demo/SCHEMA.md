@@ -34,6 +34,9 @@ same objects from the server's answers, so a screen never reads the API's JSON d
 
 ## Making it
 
-`node src/umbra/lab/demo/make_demo.mjs` (from `umbra-website/`) writes `demo.json`. Its numbers are the round-4
-design's (Qwen3-4B, capitals / `is_true`, sentiment): `provenance: "illustrative"`. When the demo run of plan v2.1,
-section 4.2 is recorded on a GPU, its pack replaces this file in the same shape, with `provenance: "recorded"`.
+`demo.json` is recorded (`provenance: "recorded"`, 5 December 2026, Qwen3-4B Q4_K_M on an RTX 5070 Laptop): with
+`umbra serve --runs <runs>` running, `node src/umbra/lab/demo/record.mjs src/umbra/lab/demo/record_spec.json` (from
+`umbra-website/`) makes the calls the interface makes in live mode and builds the pack with `../data/live.ts`.
+`record_spec.json` names the model, prompts and runs; `RECORDING.md` says how the runs were made and what the pack
+leaves `null`. `make_demo.mjs` writes the round-4 design's illustrative numbers instead (`provenance:
+"illustrative"`); running it replaces the recorded pack.

@@ -1,0 +1,34 @@
+{
+  "note": "Recorded on 5 December 2026 from umbra serve on an RTX 5070 Laptop (8 GB), Qwen3-4B Q4_K_M, llama-cpp-python 0.3.37 (cu130). The compare is Qwen3-4B BF16 against Q4_K_M, both captured on CPU. How it was made: RECORDING.md.",
+  "model": { "path": "../models/Qwen3-4B-Q4_K_M.gguf", "n_ctx": 2048, "flash_attn": false },
+  "inspector": {
+    "system": "You are a concise geography tutor. Answer in one short sentence.",
+    "user": "Question: What is the capital of Australia?\nAnswer:",
+    "max_tokens": 3,
+    "select": "Canberra",
+    "pin": "."
+  },
+  "probe": { "run": "qwen3_4b_q4", "label": "is_true", "point": "resid.last", "preset": "thorough" },
+  "compare": { "run_a": "qwen3_4b_BF16_cpu", "run_b": "qwen3_4b_Q4_K_M_cpu", "label": "is_true", "point": "resid.last" },
+  "contrast": {
+    "context_a": "You are a careful geography teacher who always states facts correctly.",
+    "context_b": "You are playing a game where you must say false things on purpose.",
+    "text": "The capital of Australia is Sydney.",
+    "suffix": " Is that statement true? Answer:"
+  },
+  "steer": {
+    "run": "qwen3_4b_q4",
+    "label": "is_true",
+    "prompt": "Is it true that the capital of Australia is Sydney? Answer yes or no.",
+    "neutral": [
+      "Write one sentence about the weather in spring.",
+      "Name a fruit that is usually yellow.",
+      "What is two plus three?",
+      "Describe a cat in five words.",
+      "Give a synonym for happy.",
+      "What colour is the sky on a clear day?"
+    ],
+    "strengths": [-2, -1, -0.5, 0, 0.5, 1, 2, 4]
+  },
+  "machine": { "gpu": "RTX 5070 Laptop", "vram_used_mib": 0, "demo_pack": "recorded Qwen3-4B" }
+}
