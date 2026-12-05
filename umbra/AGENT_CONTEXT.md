@@ -1,104 +1,85 @@
-# Agent context for the Umbra repository
+# Agent context for Umbra
 
-Written on 16 November 2026 in the Penumbra repository, for an agent that works on Umbra. Umbra stays in this
-repository as the folder `umbra/` (team decision of 16 November); if it ever moves to a repository of its own, this
-file is meant to become that repository's `CLAUDE.md` (or the file it loads). Update it when it stops being true.
+For an agent that works on Umbra, in this folder or in `MarkLenis/Umbra`. Rewritten on 5 December 2026 for the MVP
+plan v2.1 (the version of 16 November is in `docs/background/`). If Umbra's repository becomes the place where it is
+edited, this file is meant to become its `CLAUDE.md`. Update it when it stops being true.
 
 ## The project in five lines
 
-- **Umbra** is a tool that inspects and cleans **latent messages between LLM agents**: latent vectors, hidden states
-  and KV-cache cells that one agent sends another instead of text.
-- It is the product stage of **Penumbra** (`github.com/MarkLenis/Penumbra`), a study of deception and leakage when
-  agents play Mafia over latent channels. Team: Mark Lenis (owns the repositories) and Dmytro Yolkin.
-- Penumbra found that a cheap external reader reads the speaker's secret role from a line's KV cells (AUROC 1.00)
-  while the receiving model does not use it at all. Umbra turns that into a tool: **audit the message, not the
-  receiver**.
-- Three functions carry the product: **`scan`** (was this message computed in a context with a secret?),
-  **`audit`** (what the receiver, the decode and a trained reader each get), **`mask` with a report** (cut or
-  re-encode, then say honestly what still leaks).
-- Version 0.1 (offline audit) is being built in `src/umbra/` (see `README.md`, "The package"). The plan is
-  `PLAN.md`, the product design `sources/umbra_product_design_2026-11-16.ru.md`; what to take from Penumbra is
-  `PORTING.md`.
+- **Umbra** is an open lab for the hidden states and KV cache of GGUF models in `llama.cpp`: capture with a
+  self-check, probe and control-vector report cards with controls and intervals, and quantization drift.
+- It grew out of **Penumbra** (`github.com/MarkLenis/Penumbra`), a study of deception and leakage when LLM agents play
+  Mafia over latent channels. Team: Mark Lenis (owns the repositories) and Dmytro Yolkin.
+- The main loop: `capture` / `import` → `probe` (with `erase`, `sensitivity`) → `compare` (Q4 against F16) →
+  `direction` + `steer`, plus `contrast`, `kv` and a lazy `lens`. Served by `umbra serve` to a browser UI and over
+  MCP.
+- The plan is `PLAN.md` (digest) and `docs/plan_v2.1_2026-12-02.ru.md` (original). The runtime decision is
+  `SPIKE_DECISION.md`. What to take from Penumbra is `PORTING.md`.
+- The MVP contract: Qwen3 and Llama 3.x, `f16`/`f32`/`bf16` KV, `llama-cpp-python==0.3.37`. Everything else is
+  v0.3 or later (`PLAN.md`, "What is not in the MVP").
 
 ## Read first, in this order
 
-1. `README.md`: the goal, the eleven findings Umbra rests on (F1–F11) with numbers and sources, the vocabulary, and what
-   Umbra must not promise.
-2. `PLAN.md`: competitors, the three levels of "lie detection", the sanitisers by feasibility, the architecture,
-   functions P0–P2, the order of work, venues for a paper.
-3. `PORTING.md`: Penumbra modules, scripts, data and issues, with what to carry, adapt or leave.
-4. `sources/`: the originals (the full plan and the reader-cost note in Russian, the scratch scripts with their
-   output, the Umbra section of the project explanation).
-5. In Penumbra, before touching KV code: `experiments/17_kv_line/README.md` and `FEASIBILITY.md`, the module docstrings
-   of `penumbra/channels/kvcells.py` and `kvline.py`. Then `experiments/18_kv_relay/README.md` (the blind courier, F11).
+1. `PLAN.md`: scope, what is left out and why, tracks with their issues, the definition of done, open questions.
+2. `README.md`: what the package does, the module table, the commands.
+3. `SPIKE_DECISION.md`: why path A, the noise unit, the control-vector layer numbering, the state blob of 0.3.37.
+4. `src/umbra/store/schema.py` (the run format) and `src/umbra/runtime/backend.py` (the backend protocol).
+5. Before touching KV code: Penumbra's `experiments/17_kv_line/README.md` and `FEASIBILITY.md`.
 
 ## Decisions already made
 
 | Decision | Source |
 |---|---|
-| The core of Umbra is the audit by three readers and the residual-leak report, not a lie detector. The lie-related functions are called "scan for hidden context" and "words vs latent" | `PLAN.md`, F3 |
-| A `lie` mode exists only after the gate test passes (criterion written before computing) | `PLAN.md`, "Gate test" |
-| The masks of P0 are `cut` and `reencode`; LEACE is a baseline, shown with its residual against a kernel reader | `PLAN.md`, F4 |
-| Every mask ships with a report: residual for linear, k-direction, kernel and retrained readers with intervals, the receiver's change, and the words' row | `PLAN.md` |
-| Runtime first: llama.cpp and GGUF (quantized models, an ordinary GPU). HuggingFace and the AVP format later (P2) | `PLAN.md` |
-| Open-weight models with accessible states; training-free transfer needs the same model at both ends | Project explanation, section 3 |
-| Three layers: core library (Python), services (runtime, API, MCP server), visual interface (React). Lower layers usable without the upper ones | Project explanation, section 3 |
-| Two delivery forms from one code base: a local Docker image (the main form: tensors and secrets stay on the user's machine) and a hosted website. Weights are not in the image | Project explanation, section 3 |
-| The MCP server: built-in chatbot, or a server the user connects from Claude. Still to decide with the lecturers | Project explanation, section 3 |
-| Umbra must not help a model hide from probes; dual use is named in the paper | `PLAN.md` |
-| Umbra lives in the Penumbra repository as the folder `umbra/` with its own package, tests and CI job; `umbra` does not import `penumbra`; Penumbra itself does not move into a subfolder | Team, 16 November 2026 (product design, decision 1) |
-| The backend is one light service (`umbra serve`: API and runtime with one job queue), not Django | Team, 16 November 2026 (product design, decision 2) |
-| Python (package, service, MCP server, CLI) goes in `umbra/`; the frontend goes in `umbra-website/`, Umbra's pages in `umbra-website/src/umbra/` where possible | Team, 17 November 2026 |
+| Audience: engineers, ML engineers, `llama.cpp` users, interpretability researchers; not people without code | plan v2.1, section 10 |
+| `comm`, the agents' room, the `Lie` tab, the chat playground and Gemma 3 are not in the MVP | plan v2.1, sections 2 and 10 |
+| Runtime path A: `llama-cpp-python==0.3.37` + `ctypes`; `cb_eval` is the main capture, `layer_inp` the fast path and `doctor`'s second check | `SPIKE_DECISION.md` |
+| The noise floor is `max|Δlogits|/std(logits)` | `SPIKE_DECISION.md`, `runtime/doctor.py` |
+| Control vectors: `direction.N` in a `.cvec.gguf` is added to the output of block N-1 (`l_out-(N-1)`); a direction measured at `l_out-l` is written as `direction.{l+1}`, as `cvector-generator` does | `SPIKE_DECISION.md`, `measure/direction.py` |
+| One model in memory: `serve`, `mcp` and the CLI share the model of a running `umbra serve` | plan v2.1, section 3.4; `serve/client.py` |
+| `umbra demo` is the Spotlight tour; Penumbra's site-data command becomes `umbra site-data` | team, 2 December |
+| Package content is edited only in Penumbra's `umbra/`; `MarkLenis/Umbra` holds the packaging shell and receives the rest by `SYNC.md` | plan v2.1, section 3.1 |
+| PyPI name `umbralab`, licence MIT, command `umbra`, `import umbra` | plan v2.1 |
+| Python (package, service, MCP, CLI, the zero-JS HTML report renderer) goes in `umbra/`; the React frontend in `umbra-website/`, Umbra's in `umbra-website/src/umbra/` (the MVP UI in `umbra-website/src/umbra/lab/`, built into `src/umbra/static/`) | the project's standing instruction; plan v2.1 proposed `umbra/web/` (`PLAN.md`, "Since 2 December") |
+| `umbra` does not import `penumbra` | team, 16 November |
 
-## Rules carried over from Penumbra
+## Rules
 
-These worked in Penumbra (`docs/project_context.md` there has the full set); keep them unless the team changes them.
+These are Penumbra's rules (`docs/project_context.md` there has the full set), kept for Umbra.
 
-- **No GPU in CI or in agent runs on GitHub.** Everything must be testable through a mock backend. Code that needs the
-  model must still import cleanly; tests that need it carry a `gpu` marker and run by hand. KV code can be tested on
-  CPU against a tiny random-weights GGUF (`make_tiny_gguf.py`, see `PORTING.md`).
-- **Every number in a report comes from a log or a saved file**, with its denominator and, where it is an estimate, an
-  interval. State what was not run.
-- **Write the criterion before the run.** Penumbra's KV-line pilot shows why: a 24-game mini-series pointed to an
-  effect that the next 48 games did not confirm.
-- **The log is a contract.** Old records must keep reading: add defaults, do not rewrite old logs.
+- **No GPU in CI or in agent runs on GitHub.** Everything is testable with `MockBackend` (`model="mock"`). Code that
+  needs a model imports cleanly without it. Tests: unit (no marker), `tiny` (llama-cpp-python on tiny random-weights
+  Qwen3 and Llama 3 GGUFs on CPU, run in CI), `gpu` and `data` (by hand).
+- **Every number in a report comes from a run or a saved file**, with its denominator and an interval where it is an
+  estimate. Say what was not run.
+- **Write the criterion before the run** whose numbers are used (a spike, a benchmark, the demo pack).
+- **The run format is a contract.** Old runs (v1 and v2) must keep reading: add defaults, do not rewrite.
 - **Tensors, models and raw logs are not committed.** Small result files are.
-- **Batch shape changes logits in llama.cpp.** Compare twins only when they were decoded in the same batch shape
-  (`kvline.py`, "one batch per line block").
-- **VRAM spills silently on the Windows laptop** (sysmem fallback). Keep a VRAM watch on for real runs.
-- **Workflow:** one issue per branch, a PR with "What changed" and "How it was checked", the other teammate reviews.
-  A new problem outside the current task goes into an issue, not into an unrelated PR. A change updates the docs that
-  describe it, in the same PR.
+- **Batch shape changes logits in llama.cpp.** Compare two passes only in the same batch shape; `doctor` measures the
+  floor.
+- **VRAM spills silently on the Windows laptop** (sysmem fallback): keep `GpuWatch` on for real runs.
+- **Workflow:** one issue per branch, one stage per PR (about 2,000 added lines or fewer), the PR template with "What
+  changed" and "How it was checked" (and what was not run), docs in the same PR. A new problem outside the task goes
+  into an issue.
 - **Prose:** short concrete sentences, numbers with denominators. Repository docs in English; the team talks in
   Russian.
 
-## Hardware and budget
+## Hardware
 
-- Laptop: RTX 4070, 8 GB, Windows. Fits Qwen3-4B Q4_K_M; Qwen3-32B does not fit.
-- Qwen3-32B Q4_K_M runs on a Colab A100 (40 or 80 GB) through `experiments/13_pilot_32b/cloud.ipynb` in Penumbra.
-  Rough cost in the project's notes: 12.5 Colab units an hour for an A100; about 105 units were left on 16 November
-  (reader-cost note), shared with the Penumbra main batch.
-- P0 needs no GPU units: the saved cells of the 72 KV-line games, CPU, and Qwen3-4B on the laptop for a second model.
+- Laptop: RTX 5070 Laptop, 8 GB, Windows, CUDA 13 (`cu130` wheel). Fits Qwen3-4B and Llama-3.2-3B in Q4_K_M; F16 of
+  those goes to Colab.
+- Colab A100 (40 or 80 GB) for F16 and the compare benchmark: about 5-10 A100 hours for the MVP's gates (plan v2.1,
+  "Human acceptance").
 
-## First steps (when the team says to start building)
+## What is left (5 December 2026)
 
-1. Write the criteria of the gate test and of the three checks without a GPU (`PLAN.md`), before any computation.
-2. Set up the package with a mock backend and CI that needs no model. Carry `kvcells.py` with its tiny-GGUF tests.
-3. Build the reader library (difference of means, logistic, k directions, kernel, MLP) and make it reproduce
-   `sources/kv_reader/results.txt` on the tensors of Penumbra's `kv-line-data` branch. Those numbers are the first
-   regression test.
-4. Build the twin builder from `kvline.py` without the Mafia parts: a user gives a context with a secret, Umbra makes
-   the clean twin, forces the same message tokens, saves both sets of cells.
-5. `scan`, `audit`, `mask` (`cut`, `reencode`, `leace`) and the JSON report. Then the HTML report page.
-6. Second model and second secret: Qwen3-4B on the laptop (`configs/kv_line_4b.json` in Penumbra is the rehearsal),
-   the gemstone or a fake passport number as the second secret.
+- Gates that need a person: 0 (re-run `spikes/bench_capture.py` on the laptop, #165), B (#169, laptop and Colab),
+  C (#170, connect `umbra mcp` to an agent), D (the tour and `umbra open`), E2 (the benchmark, #175).
+- Track D (#171-#173) is being built in `umbra-website/src/umbra/lab/`.
+- Track E: the compare criterion needs both teammates' thresholds (#174); packaging and publishing (#176, #177);
+  the checklist before `MarkLenis/Umbra` goes public (#178).
 
 ## Open questions for the team
 
-- The name of the scan in the product: "secret scan" or "role scan" depends on check 3 (is a gemstone secret readable
-  from the line's cells?).
-- The MCP form: built-in chatbot, server for Claude, or both.
-- Which paper comes first and how much of Umbra goes into the ICLR workshop paper (due 1 February 2027) versus the
-  tool paper (xAI 2027 demo track, 10 April 2027). Check the venues' dates again; they were read on 16 November.
-- Licence and whether the repository is public (needed for JOSS and for a demo paper).
-- What happens to issues #31–#36, #12 and #13 in Penumbra once this repository exists.
+See `PLAN.md`, "Open questions": history or snapshot for the public repository, the compare thresholds, which
+findings may be shown before the paper, the hand-in date and what is shown there, and where the UI's sources live
+(`umbra-website/src/umbra/lab/` now, `umbra/web/` in the plan).

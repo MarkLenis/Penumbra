@@ -1,0 +1,231 @@
+{
+ "model": "tiny-qwen3-q8_0.gguf",
+ "arch": "qwen3",
+ "quant": "q8_0",
+ "n_layer": 6,
+ "n_embd": 256,
+ "n_head_kv": 2,
+ "C1": {
+  "layer_inp_supported": true,
+  "cb_eval_shape": [
+   7,
+   20,
+   256
+  ],
+  "rel_per_layer": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "rel_max": 0.0,
+  "bit_identical": true,
+  "pass": true
+ },
+ "C2": {
+  "modes": [
+   "plain",
+   "layer_inp",
+   "cb_eval"
+  ],
+  "tokens_plain": [
+   358,
+   106,
+   98,
+   288,
+   224,
+   29,
+   201,
+   365,
+   16,
+   322,
+   260,
+   35,
+   322,
+   34,
+   165,
+   181,
+   59,
+   93,
+   214,
+   360,
+   192,
+   13,
+   353,
+   196
+  ],
+  "layer_inp": {
+   "same_tokens": true,
+   "logits_rel": 0.0,
+   "logits_bit_identical": true
+  },
+  "cb_eval": {
+   "same_tokens": true,
+   "logits_rel": 0.0,
+   "logits_bit_identical": true
+  },
+  "pass": true
+ },
+ "C3": {
+  "f32_nofa": {
+   "bytes": 123296,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 6,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 0,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0,
+   "v_rel_max": 0.0,
+   "v_trans_expected": true,
+   "pass": true
+  },
+  "f32_fa": {
+   "bytes": 123296,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 6,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 0,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0,
+   "v_rel_max": 0.0,
+   "v_trans_expected": false,
+   "pass": true
+  },
+  "f16_nofa": {
+   "bytes": 61856,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 6,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 0,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.00027636312135738433,
+   "v_rel_max": 0.0003703731434061669,
+   "v_trans_expected": true,
+   "pass": true
+  },
+  "f16_fa": {
+   "bytes": 61856,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 6,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 0,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.00027713925615741676,
+   "v_rel_max": 0.0003690819259153037,
+   "v_trans_expected": false,
+   "pass": true
+  },
+  "pass": true
+ },
+ "C4": {
+  "f32_nofa": {
+   "rel_same_seq": 0.0,
+   "rel_other_seq": 0.0,
+   "bit_identical": true,
+   "pass": true
+  },
+  "f16_nofa": {
+   "rel_same_seq": 0.0,
+   "rel_other_seq": 0.0,
+   "bit_identical": true,
+   "pass": true
+  },
+  "f16_fa": {
+   "rel_same_seq": 0.0,
+   "rel_other_seq": 0.0,
+   "bit_identical": true,
+   "pass": true
+  },
+  "pass": true
+ },
+ "C5": {
+  "layer0": {
+   "k": 0.0,
+   "positions": 8,
+   "v": 0.0
+  },
+  "layer1": {
+   "k": 0.852876196716137,
+   "positions": 8,
+   "v": 0.9643905897042647
+  },
+  "pass": true
+ },
+ "C6": {
+  "tied": false,
+  "output_weight_type": "Q8_0",
+  "positions": 20,
+  "top1_agree": 20,
+  "logits_rel": 0.0050708434979117485,
+  "pass": true
+ },
+ "C7": {
+  "file_seen_by_ggml": {
+   "arch": "controlvector",
+   "tensors": [
+    [
+     "direction.2",
+     0
+    ]
+   ]
+  },
+  "steered_layer_l_out": 2,
+  "moved_max_per_l_out": [
+   0.0,
+   0.0,
+   1.6257193088531494,
+   2.2535629272460938,
+   2.676769256591797,
+   3.1892900466918945
+  ],
+  "delta_rel_to_vector": 2.933084392683978e-07,
+  "direction_n_layer_moves_anything": false,
+  "pass": true
+ },
+ "batch_noise": {
+  "rel_per_layer_input": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "bytes_per_token": {
+  "resid_all_layers_f32": 7168,
+  "kv_all_layers_f16": 3072
+ },
+ "pass": true
+}

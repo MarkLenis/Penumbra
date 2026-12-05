@@ -78,7 +78,24 @@ def summary(doc: dict) -> dict:
     elif what == "certificate":
         out["verdict"] = doc.get("verdict")
         out["mask"] = (doc.get("mask") or {}).get("mask")
+    elif what in ("probe", "erase", "compare", "direction", "sensitivity"):
+        out["verdict"] = doc.get("verdict")
+        if "headline" in doc:
+            out["headline"] = doc["headline"]
+    elif what == "score":
+        out["counts"] = doc.get("counts")
+        out["reader"] = doc.get("reader")
     return out
+
+
+def _model_string(raw: object) -> str | None:
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        return raw
+    if isinstance(raw, dict):
+        return str(raw.get("name") or raw.get("model") or raw.get("id") or "")
+    return str(raw)
 
 
 class Workspace:
@@ -103,10 +120,20 @@ class Workspace:
         for d in sorted(p for p in self.root.iterdir() if (p / "run.json").exists()):
             info = json.loads((d / "run.json").read_text(encoding="utf-8"))
             info = {k: v for k, v in info.items() if k not in PRIVATE_INFO}
-            out.append({"id": d.name, "messages": info.get("messages"), "kinds": info.get("kinds"),
-                        "model": info.get("model"), "stamp": info.get("stamp"), "games": info.get("games"),
-                        "kind": info.get("kind"), "source": info.get("source"), "channel": info.get("channel"),
-                        "pairs": sorted((info.get("pairs") or {}).keys()), "reports": self.reports(d.name)})
+            raw_pairs = info.get("pairs")
+            if isinstance(raw_pairs, dict):
+                pairs = sorted(raw_pairs.keys())
+            elif isinstance(raw_pairs, list):
+                pairs = sorted(str(x) for x in raw_pairs)
+            else:
+                pairs = []
+            messages = info.get("messages") if info.get("messages") is not None else info.get("n_records")
+            out.append({"id": d.name, "messages": messages, "kinds": info.get("kinds"),
+                        "model": _model_string(info.get("model")),
+                        "stamp": info.get("stamp") or info.get("created_at"),
+                        "games": info.get("games"), "kind": info.get("kind"),
+                        "source": info.get("source"), "channel": info.get("channel"),
+                        "pairs": pairs, "reports": self.reports(d.name)})
         return out
 
     def reports(self, run: str) -> list[str]:
@@ -122,12 +149,12 @@ class Workspace:
         return json.loads(p.read_text(encoding="utf-8"))
 
     def report_html(self, run: str, name: str) -> str:
-        self.report(run, name)  # checks the names
+        doc = self.report(run, name)  # checks the names
         p = self.run_dir(run) / "reports" / f"{name}.html"
         if not p.exists():
-            from .report import render
+            from .view import render
 
-            return render(self.report(run, name))
+            return render(doc)
         return p.read_text(encoding="utf-8")
 
     # ---- checks ----
@@ -135,7 +162,7 @@ class Workspace:
     def check(self, check: str, run: str, args: dict | None = None) -> dict:
         """Run one check now and save its report; returns the report."""
         from .message import MessageSet
-        from .report import render
+        from .view import render
 
         args = dict(args or {})
         if check not in CHECKS:

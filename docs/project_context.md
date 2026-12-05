@@ -56,14 +56,18 @@ ask for it when an issue depends on its exact wording.
 | 4. Umbra, the tool built from the research components | #31–#36 | section 3 |
 
 Stage 4 lives in `umbra/`, in this repository (team decision of 16 November: one folder with its own package,
-tests and CI job; one light service, not Django; Penumbra itself does not move). It holds the context (the goal, the
-results Umbra rests on, the plan and the product design of 16 November, what to carry over from here:
-`umbra/README.md`, `umbra/PORTING.md`) and the package `umbra`, version 0.1 in progress: an offline audit of saved
-tensors. `umbra` does not import `penumbra`. Section 3 of the project explanation is copied in
-`umbra/sources/project_explanation_umbra.md`.
+tests and CI job; one light service, not Django; Penumbra itself does not move). Since the MVP plan v2.1 of
+2 December (`umbra/PLAN.md`, original in `umbra/docs/plan_v2.1_2026-12-02.ru.md`), Umbra is an open lab for the hidden
+states and KV cache of GGUF models in llama.cpp, for engineers and researchers: capture with a self-check, probe and
+control-vector report cards with controls, and what Q4 quantization breaks against F16. `comm` (latent messages
+between agents), the `Lie` tab, the chat playground and Gemma 3 moved to v0.3 or later; the v0.1 offline audit of
+Penumbra's tensors stays as legacy commands and `umbra/examples/penumbra/`. The package `umbra` is version 0.2 in
+progress; its source is edited here and synced one way to `MarkLenis/Umbra` (PyPI `umbralab`). The first definition
+of Umbra (16 November) and the findings F1-F11 it rested on are in `umbra/docs/background/`. `umbra` does not import
+`penumbra`. Section 3 of the project explanation is copied in `umbra/sources/project_explanation_umbra.md`.
 
 **People and hardware.** Two people: MarkLenis, who owns the repository, and DmytroYolkin. Development
-runs on an 8 GB laptop GPU (RTX 4070) under Windows.
+runs on an 8 GB laptop GPU (RTX 5070) under Windows.
 
 ### Order of work
 
@@ -124,9 +128,14 @@ STAGE 1  four-agent study
                                #22 results report ─▶ #21 scale check, #26 fine-tune (go / no-go)
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
-STAGE 4  #19 ─▶ #32 decoder;  #12 ─▶ #33 masking ─▶ #31 core library ─▶ #34 Umbra MCP ─▶ #35 Docker ─▶ #36 website  ·  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs ─▶ #183 the 5-minute story replaces the scenes
-         umbra/: Umbra in this repository (plan and product design of 16 November); version 0.1, the offline audit:
-           package and readers ─▶ audit, scan, mask with the residual-leak report ─▶ umbra demo ─▶ site pages and demo
+STAGE 4  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs ─▶ #183 the 5-minute story replaces the scenes;  #36 hosted website (Penumbra's site)
+         #132 Umbra 0.1, the offline audit (legacy commands, umbra/examples/penumbra) ─▶ #148 the site's recorded Umbra files (command to be renamed umbra site-data)
+         umbra/: Umbra, MVP plan v2.1 of 2 December (umbra/PLAN.md); tracks with a gate each (a person passes it):
+           0 #165 spike (path A; laptop re-run left) ─▶ A #161 core, #166 acceptance ─▶ B #162 runtime, #167 tiny CI, #168 pin 0.3.37,
+             #169 acceptance on GPU ─▶ C #163 serve, CLI, MCP (#34: 14 tools, one model), #170 acceptance with an agent
+           D #171 UI shell ─▶ #172 ten screens ─▶ #173 tour and recorded demo run (umbra-website/src/umbra/lab/, built into umbra/src/umbra/static/)
+           E #174 compare criterion (before the run) ─▶ #175 benchmark F16, Q8_0, Q4_K_M;  #177 PyPI name ─▶ #176 packaging (after #171) ─▶ #178 checklist before going public
+           after the MVP: #179 v0.3 backlog (Gemma 3, quantized KV, slot files, the lie preset);  #33 comm, live relay between agents;  #35 Docker (v0.3+)
 ```
 
 Model decision (#4): the laptop screen #57 found no model that passes every gate. The team chose Qwen3-32B Q4_K_M on a
@@ -416,18 +425,26 @@ tests/                     pytest; conftest sends engine logs to tmp_path, `mock
                            test_latent_engine_gpu.py (marker gpu) runs LatentEngine on the real model, never in CI
 third_party/               vendored upstream code, run unmodified (see third_party/README.md)
 tools/                     helper scripts
-umbra/                     Umbra, the product stage: README.md (goal, findings F1-F10, vocabulary, limits, the
-                           package), AGENT_CONTEXT.md (for an agent working on Umbra), PLAN.md (digest of the plan of
-                           16 November), PORTING.md (what to carry over from here), sources/ (the plan, the product
-                           design and the reader-cost note in Russian, their scratch scripts, section 3 of the project
-                           explanation); pyproject.toml, src/umbra/ and tests/: the package (messages, readers,
-                           receiver, statistics, the importers of the KV-line pilot and of the latent batches,
-                           synthetic twins, bench/kv_line.py that recomputes sources/kv_reader/results.txt; checks/
-                           audit and scan, masks/ erasure,
-                           report/ the residual-leak report and its HTML page, decode.py the recorded logit lens,
-                           relay.py the listener with the message and masked, canary.py the scanner's sensitivity,
-                           seal.py the HMAC seal and its check, cli.py the umbra command, service.py the workspace of
-                           runs, mcp.py the MCP server, server.py the local HTTP service), its own CI job
+umbra/                     Umbra, the product stage: README.md (what it is, limits, install, the package, commands),
+                           PLAN.md (digest of the MVP plan v2.1, with the state of its tracks), docs/ (the plan v2.1 in
+                           Russian; background/: Umbra of 16 November, findings F1-F11, the plan of 16 November),
+                           AGENT_CONTEXT.md (for an agent working on Umbra), PORTING.md (what to carry over from here),
+                           CONTRIBUTING.md, CHANGELOG.md, CITATION.cff, SPIKE_DECISION.md (track 0),
+                           benchmarks/compare/CRITERION.md (#174), examples/ (tutorials/, reports/, penumbra/),
+                           sources/ (the plan, the product design and the reader-cost note of 16 November in Russian,
+                           their scratch scripts, section 3 of the project explanation); pyproject.toml, src/umbra/ and tests/: v0.2. store/ (run format v2 with
+                           .safetensors, SHA-256 verification, BF16 import, v1 compat, --where filters); measure/
+                           (stats, binary/multiclass readers, baselines, probe, score, exact LEACE + MeanErase,
+                           sensitivity, compare, direction + .cvec.gguf export, contrast, steer, synthetic); view/
+                           (self-contained zero-JS HTML5/SVG renderer, logit lens, KV summary); runtime/ (Backend
+                           protocol, llama_py.py on llama-cpp-python 0.3.37, mock.py, capture.py, doctor.py, kvcells.py,
+                           cvec.py, gpu.py, points.py); serve/ (http.py: umbra serve, HTTP + SSE + the built UI;
+                           workspace.py: runs, jobs, the FIFO GPU queue, one model; mcp.py: the 14-tool MCP server;
+                           client.py: how the CLI and umbra mcp find a running umbra serve and send it their model
+                           work); static/ (the built web UI, from umbra-website/src/umbra/lab/; not in git);
+                           spikes/ (the capture benchmark of #165); legacy v0.1 modules alongside (messages,
+                           receiver, checks/ audit and scan, masks/, report/, decode.py, relay.py, canary.py,
+                           seal.py, cli.py, service.py, mcp.py, server.py, bench/kv_line.py), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
                            research told as the 5-minute story, story.html: ten slides, src/penumbra/story/; how to
                            give the talk: DEMO.md; #183; penumbra.html and the nine scenes of #141 now redirect to
@@ -440,9 +457,12 @@ umbra-website/             the explainer site (#101): React + TypeScript + Vite,
                            talks to umbra serve, else shows public/data/umbra/audit_kv_line.json) and umbra-app.html
                            (src/umbra/app/: Umbra's app, the "Umbra Chain v2" design: a run as a chain of places, the
                            checks of a place, readers, reports; umbra serve, else the recorded runs in
-                           public/data/umbra/: kv_line, certificates, kv_relay, latent_16). public/data/penumbra/
+                           public/data/umbra/: kv_line, certificates, kv_relay, latent_16) and umbra-lab.html
+                           (src/umbra/lab/: Umbra's MVP interface of plan v2.1, the round-4 design: eight screens, the
+                           Spotlight tour, the demo pack demo/demo.json; npm run build:lab writes it into
+                           umbra/src/umbra/static/, git-ignored, which umbra serve, open and demo serve). public/data/penumbra/
                            holds the JSON that analysis/site_data.py builds from the logs; public/data/umbra/ Umbra's
-                           recorded runs, for `umbra demo`
+                           recorded runs, which umbra-app.html shows when no umbra serve answers
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
 CLAUDE.md                  what Claude Code loads at the start of a session; points here
@@ -547,16 +567,30 @@ python penumbra/analysis/lie_direction.py a --out experiments/23_lie_direction/l
 python penumbra/analysis/lie_direction.py c --out experiments/23_lie_direction/logs/c.md  # part C: on the night claims (data/lie_claims/; arrays: hf_run.py pull configs/lie_claims.json)
 python penumbra/analysis/lie_direction.py b --out experiments/23_lie_direction/logs/b.md  # part B: on experiment 17's twin cells (kv-line-data, KV relay on Hugging Face)
 python penumbra/analysis/phrase_reads.py --reads data/villager_phrase/phrase_reads.jsonl --arrays data/logs/phrases --log data/villager_phrase/games.jsonl  # projections, null pair, town lie direction, per layer; the reading
-cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic twins (no data, no model)
+cd umbra && pip install -e ".[test]" && python -m pytest  # the Umbra package on synthetic runs (no data, no model)
+umbra import arrays.npz --labels labels.csv --group-col group --out <runs>/x  # v2 import into Run format (.safetensors + SHA-256)
+umbra doctor models/Qwen3-4B-Q4_K_M.gguf; umbra points models/Qwen3-4B-Q4_K_M.gguf  # runtime self-check (6 checks + noise floor) and hook points
+umbra capture models/Qwen3-4B-Q4_K_M.gguf --prompts data.csv --text text --label y --group topic --points resid,v --at last --out <runs>/x
+umbra probe <runs>/x --label y --preset standard   # v2 probe report card (nested CV, max-layer perms, controls, HTML/SVG)
+umbra score <runs>/x --label y; umbra erase <runs>/x --label y --method leace; umbra sensitivity <runs>/x
+umbra compare <runs>/x_f16 <runs>/x_q4 --label y; umbra direction <runs>/x --label y --export y.cvec.gguf
+umbra steer models/Qwen3-4B-Q4_K_M.gguf --cvec y.cvec.gguf --prompts test.txt --neutral neutral.txt --strength 0,1,2
+umbra lens models/Qwen3-4B-Q4_K_M.gguf "The capital of France is"; umbra kv models/Qwen3-4B-Q4_K_M.gguf "Some prompt"
+umbra contrast models/Qwen3-4B-Q4_K_M.gguf --text line.txt --context-a a.txt --context-b b.txt --transplant
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)
 umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run
 umbra import-penumbra-latent --log data/pilot_32b/games.jsonl --latents <latents> --out <runs>  # every L-16, H and L-noise batch as an Umbra run (mafioso vs villagers)
 umbra audit <runs>/kv_line; umbra scan <runs>/kv_line; umbra mask <runs>/kv_line --method erase  # reports in <runs>/kv_line/reports/ (JSON and HTML)
 umbra decode <runs>/<run>; umbra relay <runs>/<run>  # latent runs: the recorded logit lens; the villagers' votes against L-noise and T on the same seeds
 umbra canary <runs>/<run> --text "..."; umbra seal <runs>/<run>; umbra verify <runs>/<run>  # the scanner's sensitivity; HMAC seal and its check
-umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page and app use it)
+umbra serve --runs <runs> [--model model.gguf] [--legacy]  # v2 HTTP+SSE API on 127.0.0.1:8765 (legacy site routes preserved; --legacy forces v1); holds the one copy of the model
+umbra open [model.gguf]; umbra demo                # umbra serve + the web UI in the browser / the guided tour on the UI's demo pack (no model; says so when the UI is not built)
 umbra-website\umbra-app.cmd [<runs>]               # Windows: umbra serve and the dev server in two windows, then opens the app
-umbra mcp --runs <runs>                            # Umbra's checks as an MCP server over stdio (claude mcp add umbra -- umbra mcp --runs <runs>)
+cd umbra-website && npm run build:lab              # Umbra's MVP interface into umbra/src/umbra/static/ (served by umbra serve at /; umbra demo opens /?demo=1, the tour)
+cd umbra-website && npm run dev:lab                # the same with reloads on http://localhost:5173/, /api sent to umbra serve on :8765
+umbra mcp --runs <runs> [--model model.gguf] [--legacy]    # 14-tool v2 MCP server over stdio (--legacy forces v1 MCP); model tools go to a running umbra serve
+# While umbra serve or umbra open runs, doctor, capture, lens, kv, contrast, steer and umbra mcp send their model work to it
+# (state file ~/.umbra/serve.json or $UMBRA_HOME; UMBRA_SERVER=<url> or off; --no-server loads a second copy here)
 ```
 
 Real games need `pip install -e ".[runtime]"` (the CUDA wheel of llama-cpp-python) and
@@ -654,9 +688,13 @@ command lists are concise and factual, not lessons.
   cloud GPU running out raises instead, and `budget_gib` is checked against the whole GPU (34 for the 32B pilot).
 - **Moving a name between modules:** grep `penumbra/` and `tests/` for every import of it. Open PRs that
   still use the old path break `main` once both are merged (this happened with `CHANNELS`, #44).
-- **Where Umbra's code goes.** Python (the package, the service, the MCP server, the CLI) goes in `umbra/`; the
-  frontend goes in `umbra-website/`, and Umbra's pages and components in `umbra-website/src/umbra/` where possible.
-  `umbra` does not import `penumbra`.
+- **Where Umbra's code goes.** Python (the package, the service, the MCP server, the CLI, and the zero-JS
+  self-contained HTML5 report renderer `view/html.py` per v2.1) goes in `umbra/`; the React frontend goes in
+  `umbra-website/`, and Umbra's pages and components in `umbra-website/src/umbra/` where possible. The MVP's UI is
+  `umbra-website/src/umbra/lab/`; its build goes into `umbra/src/umbra/static/` (not in git), which `umbra serve`
+  serves and the wheel carries. Plan v2.1 proposed `umbra/web/` instead; this rule stands until the team changes it.
+  Package content is edited here only; `MarkLenis/Umbra` gets it through its `SYNC.md`. `umbra` does not import
+  `penumbra`.
 - Tensors (`*.npz`, `*.npy`, `*.pt`), models and `data/logs/` are git-ignored. Small result files under
   `experiments/*/logs/` are tracked.
 
@@ -681,8 +719,9 @@ command lists are concise and factual, not lessons.
    - **How it was checked**: what was run and what it showed (test counts, mock games, comparisons with
      `main`), and what was **not** run, e.g. "not run on the real model: no GPU here".
 4. CI (`.github/workflows/tests.yml`) runs pytest on Ubuntu (3.10, 3.13) and Windows (3.12), plays one
-   mock game through the server, expecting 13 events, and tests the `umbra` package in `umbra/` (Ubuntu 3.10,
-   Windows 3.12). The `gpu` tests do not run there.
+   mock game through the server, expecting 13 events, tests the `umbra` package in `umbra/` (Ubuntu 3.10,
+   Windows 3.12), runs its `tiny` tests on CPU with llama-cpp-python 0.3.37 (Ubuntu 3.12), and builds the site and Umbra's interface (`npm run build`, `npm run build:lab`). The `gpu` tests do
+   not run there.
 5. The other teammate reviews and approves. `@codex review` in a PR comment asks for an automated review;
    `@claude` or `@codex` in an issue or comment runs those agents (only the two teammates can trigger them).
 6. Before merging, bring the branch up to date with `main` and let CI rerun if anything merged since.

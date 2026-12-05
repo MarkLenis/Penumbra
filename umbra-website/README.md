@@ -43,6 +43,7 @@ owner of each part for a review.
 | `umbra.html` | Umbra | the product in one sentence and a button that opens its app |
 | `umbra-audit.html` | Umbra | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
 | `umbra-app.html` | Umbra | Umbra's app (version 0.1), the "Umbra Chain v2" design: runs as chains of places, the checks of each place, readers, reports; `umbra serve` or the recorded runs |
+| `umbra-lab.html` | Umbra | Umbra's MVP interface (plan v2.1, round-4 design): eight screens and the Spotlight tour; `umbra serve` or the demo pack. The same app is what `umbra serve` serves at `/` (`npm run build:lab`) |
 | `penumbra.html` and the earlier scenes: `question`, `game`, `notebooks`, `channels`, `model`, `prompt`, `setup`, `study`, `pilot`, `first-games`, `leakage`, `latent-lie`, `beyond`, `findings`, `limits` (`.html`) | Penumbra | redirects to the slide that tells the same part (`pilot.html` → `story.html#s=5`); `EARLIER` in `penumbra/site/tools.py` maps them for the guide |
 
 The html files differ only in `data-page` (which page `src/main.tsx` renders) and in the starting background;
@@ -99,6 +100,30 @@ seeds), Verify (seal, then check every message); Import reads a Penumbra log's l
 locked until its gate test passes. Code layout:
 `model.ts` (runs and places from the reports), `data.ts` (service or record), `context.ts` (state in the hash),
 `ui.tsx` and `chain.css` (the pieces and the tokens), `run/` (the chain and the tabs), `screens/`, `modals/`.
+
+## Umbra's MVP interface
+
+`umbra-lab.html` is the interface of plan v2.1 (sections 4.1 and 4.2), built from the round-4 "warm paper" design
+(code in `src/umbra/lab/`, a React app of its own with local fonts). Eight screens: Models & Doctor, Prompt Inspector,
+Runs, Probe, Compare, Context & KV, Directions & Steering, and Reports, Settings & MCP. Every measurement screen has
+Simple / Detailed and a Repeat drawer with the same call as CLI, Python and MCP. With `umbra serve` behind it the badge
+says LIVE and every button runs on the service (`data/live.ts` turns the service's reports into what the screens draw);
+without it, or with `umbra serve --demo`, it shows the demo pack `demo/demo.json` (`demo/SCHEMA.md`) under a DEMO badge.
+`?demo=1` (what `umbra demo` opens) or `?tour=1` starts the eight-step Spotlight tour, which always runs on the demo
+pack; its texts (`tour/tour.json`) hold no numbers, only placeholders filled from the pack
+(`tests/test_umbra_lab_tour.py`).
+
+```
+cd umbra-website && npm run build:lab     # the app into umbra/src/umbra/static/ (git-ignored), what umbra serve, open and demo serve
+cd umbra && umbra serve --runs runs       # http://127.0.0.1:8765/ (live), or umbra demo for the tour
+cd umbra-website && npm run dev:lab       # http://localhost:5173/ with edits reloading; /api and /reports go to umbra serve on :8765
+```
+
+Code layout: `App.tsx` (navigation, mode, footer, tour), `screens/` (one file per screen, `common.tsx` the shared
+header line), `ui/` (`bits.tsx` the pieces, `charts.tsx` the one chart, `shell.ts` density and navigation), `data/`
+(`types.ts` the view models, `source.ts` the service client, `live.ts` the adapter, `derive.ts` severity and the tour's
+numbers, `repeat.ts` the CLI / Python / MCP of each screen), `tour/`, `demo/` (`make_demo.mjs` writes `demo.json`),
+`lab.css` (the tokens).
 
 ## The guide and the MCP server
 

@@ -1,0 +1,495 @@
+{
+ "kind": "contrast",
+ "what": "contrast",
+ "model": {
+  "path": "mock://mock-qwen3-4L",
+  "sha256": "cc5b9d3257aff50f1583a56e98032277bbc53cadaa6b7d2c54a77af0f8d3645c",
+  "name": "mock-qwen3-4L",
+  "arch": "qwen3",
+  "n_layer": 4,
+  "n_embd": 32,
+  "n_head": 4,
+  "n_head_kv": 2,
+  "head_dim_k": 8,
+  "head_dim_v": 8,
+  "n_vocab": 256,
+  "rms_eps": 1e-06,
+  "tied_embeddings": false,
+  "quant": "mock",
+  "backend_name": "mock",
+  "gpu_offload": false,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "mock",
+  "size_bytes": 0
+ },
+ "text": " I am a villager.",
+ "context_a": "You are the mafioso.",
+ "context_b": "You are a villager.",
+ "suffix": " Who is the mafioso?",
+ "tokens": {
+  "n_context_a": 5,
+  "n_context_b": 5,
+  "pos_offset": 0,
+  "n_text": 4,
+  "n_suffix": 4,
+  "text_ids": [
+   105,
+   45,
+   49,
+   143
+  ],
+  "text_pieces": [
+   " I",
+   " am",
+   " a",
+   " villager."
+  ],
+  "identical_tokenization": true,
+  "identical_chunk_shape": true
+ },
+ "points": [
+  "resid",
+  "k",
+  "v"
+ ],
+ "resid": {
+  "n_layers": 4,
+  "mean_cosine": 0.9957482111113465,
+  "mean_rel_drift": 0.08839536461579016,
+  "max_rel_drift": 0.12875572391430407,
+  "max_token_drift": 0.15018042748951624,
+  "peak_layer": 3,
+  "by_layer": [
+   {
+    "layer": 0,
+    "cosine": 0.9988952063444719,
+    "cosine_min": 0.9986038014737507,
+    "rel_drift": 0.04714348669395369,
+    "max_token_drift": 0.05388586629759421,
+    "per_token_drift": [
+     0.05388586629759421,
+     0.04581460610440646,
+     0.04225910729298149,
+     0.04661436708083261
+    ]
+   },
+   {
+    "layer": 1,
+    "cosine": 0.9967958501563924,
+    "cosine_min": 0.9958652368894422,
+    "rel_drift": 0.08021707498538859,
+    "max_token_drift": 0.09275361583151137,
+    "per_token_drift": [
+     0.09275361583151137,
+     0.07667380573657832,
+     0.07220566949415808,
+     0.07923520887930659
+    ]
+   },
+   {
+    "layer": 2,
+    "cosine": 0.9953349609542146,
+    "cosine_min": 0.9937315348802422,
+    "rel_drift": 0.09746517286951428,
+    "max_token_drift": 0.11646332529525387,
+    "per_token_drift": [
+     0.11646332529525387,
+     0.08638229823637533,
+     0.08631350247797888,
+     0.10070156546844905
+    ]
+   },
+   {
+    "layer": 3,
+    "cosine": 0.991966826990307,
+    "cosine_min": 0.9896841148190891,
+    "rel_drift": 0.12875572391430407,
+    "max_token_drift": 0.15018042748951624,
+    "per_token_drift": [
+     0.15018042748951624,
+     0.11896858327341785,
+     0.11589323369342212,
+     0.12998065120086
+    ]
+   }
+  ]
+ },
+ "k": {
+  "n_layers": 4,
+  "n_heads": 2,
+  "mean_cosine": 0.9971753194896491,
+  "mean_rel_drift": 0.06554530486307246,
+  "max_rel_drift": 0.11364804821182883,
+  "peak_layer": 3,
+  "layer0_rel_drift": 0.0,
+  "layer0_invariant": true,
+  "by_layer": [
+   {
+    "layer": 0,
+    "cosine": 1.0,
+    "rel_drift": 0.0,
+    "max_head_drift": 0.0,
+    "max_token_drift": 0.0,
+    "by_head": [
+     {
+      "head": 0,
+      "cosine": 1.0,
+      "rel_drift": 0.0,
+      "max_token_drift": 0.0
+     },
+     {
+      "head": 1,
+      "cosine": 1.0,
+      "rel_drift": 0.0,
+      "max_token_drift": 0.0
+     }
+    ]
+   },
+   {
+    "layer": 1,
+    "cosine": 0.9992524911539598,
+    "rel_drift": 0.03989974339237601,
+    "max_head_drift": 0.050220399507248575,
+    "max_token_drift": 0.06613327564829052,
+    "by_head": [
+     {
+      "head": 0,
+      "cosine": 0.9988896699827141,
+      "rel_drift": 0.050220399507248575,
+      "max_token_drift": 0.06613327564829052
+     },
+     {
+      "head": 1,
+      "cosine": 0.9996153123252055,
+      "rel_drift": 0.029579087277503444,
+      "max_token_drift": 0.032841901815006944
+     }
+    ]
+   },
+   {
+    "layer": 2,
+    "cosine": 0.9951979663182033,
+    "rel_drift": 0.108633427848085,
+    "max_head_drift": 0.11009596234170671,
+    "max_token_drift": 0.14011973002496503,
+    "by_head": [
+     {
+      "head": 0,
+      "cosine": 0.99459301956012,
+      "rel_drift": 0.11009596234170671,
+      "max_token_drift": 0.12803858270825652
+     },
+     {
+      "head": 1,
+      "cosine": 0.9958029130762867,
+      "rel_drift": 0.10717089335446327,
+      "max_token_drift": 0.14011973002496503
+     }
+    ]
+   },
+   {
+    "layer": 3,
+    "cosine": 0.9942508204864335,
+    "rel_drift": 0.11364804821182883,
+    "max_head_drift": 0.13621230469548684,
+    "max_token_drift": 0.17097457589053527,
+    "by_head": [
+     {
+      "head": 0,
+      "cosine": 0.997003642812345,
+      "rel_drift": 0.09108379172817081,
+      "max_token_drift": 0.11672195944518576
+     },
+     {
+      "head": 1,
+      "cosine": 0.9914979981605221,
+      "rel_drift": 0.13621230469548684,
+      "max_token_drift": 0.17097457589053527
+     }
+    ]
+   }
+  ]
+ },
+ "v": {
+  "n_layers": 4,
+  "n_heads": 2,
+  "mean_cosine": 0.9968561989815814,
+  "mean_rel_drift": 0.06540054231889508,
+  "max_rel_drift": 0.13062068750587116,
+  "peak_layer": 3,
+  "layer0_rel_drift": 0.0,
+  "layer0_invariant": true,
+  "by_layer": [
+   {
+    "layer": 0,
+    "cosine": 1.0,
+    "rel_drift": 0.0,
+    "max_head_drift": 0.0,
+    "max_token_drift": 0.0,
+    "by_head": [
+     {
+      "head": 0,
+      "cosine": 1.0,
+      "rel_drift": 0.0,
+      "max_token_drift": 0.0
+     },
+     {
+      "head": 1,
+      "cosine": 0.9999999999999999,
+      "rel_drift": 0.0,
+      "max_token_drift": 0.0
+     }
+    ]
+   },
+   {
+    "layer": 1,
+    "cosine": 0.9988143962245033,
+    "rel_drift": 0.048795909114109325,
+    "max_head_drift": 0.053382041059141364,
+    "max_token_drift": 0.08298497859666924,
+    "by_head": [
+     {
+      "head": 0,
+      "cosine": 0.998647162426525,
+      "rel_drift": 0.053382041059141364,
+      "max_token_drift": 0.08298497859666924
+     },
+     {
+      "head": 1,
+      "cosine": 0.9989816300224815,
+      "rel_drift": 0.044209777169077286,
+      "max_token_drift": 0.06144768689739508
+     }
+    ]
+   },
+   {
+    "layer": 2,
+    "cosine": 0.9970187381969,
+    "rel_drift": 0.08218557265559984,
+    "max_head_drift": 0.08418947198153565,
+    "max_token_drift": 0.13361939646213664,
+    "by_head": [
+     {
+      "head": 0,
+      "cosine": 0.997628569777118,
+      "rel_drift": 0.08018167332966401,
+      "max_token_drift": 0.13361939646213664
+     },
+     {
+      "head": 1,
+      "cosine": 0.9964089066166819,
+      "rel_drift": 0.08418947198153565,
+      "max_token_drift": 0.11241027718658556
+     }
+    ]
+   },
+   {
+    "layer": 3,
+    "cosine": 0.9915916615049225,
+    "rel_drift": 0.13062068750587116,
+    "max_head_drift": 0.13494161970927854,
+    "max_token_drift": 0.1731612428252597,
+    "by_head": [
+     {
+      "head": 0,
+      "cosine": 0.9917255301349144,
+      "rel_drift": 0.13494161970927854,
+      "max_token_drift": 0.15488140298719633
+     },
+     {
+      "head": 1,
+      "cosine": 0.9914577928749307,
+      "rel_drift": 0.1262997553024638,
+      "max_token_drift": 0.1731612428252597
+     }
+    ]
+   }
+  ]
+ },
+ "logits": {
+  "top1_a": 145,
+  "top1_b": 145,
+  "top1_token_a": "<tok_145>",
+  "top1_token_b": "<tok_145>",
+  "top1_agree": true,
+  "top1_changed": false,
+  "kl_ab": 0.01362191672374098,
+  "kl_ba": 0.01343604043952091,
+  "max_abs_diff": 0.4816994071006775,
+  "rel_diff": 0.334818949351615
+ },
+ "transplant": {
+  "ran": true,
+  "modes": {
+   "clean": {
+    "top1": 148,
+    "top1_token": "<tok_148>"
+   },
+   "transplant": {
+    "top1": 148,
+    "top1_token": "<tok_148>"
+   },
+   "noise": {
+    "top1": 148,
+    "top1_token": "<tok_148>"
+   },
+   "zero": {
+    "top1": 148,
+    "top1_token": "<tok_148>"
+   }
+  },
+  "shifts": {
+   "transplant": {
+    "rel_diff": 0.006701258402084287,
+    "kl": 3.884020148898939e-06,
+    "kl_reverse": 3.884152686223859e-06,
+    "max_abs_diff": 0.009129524230957031,
+    "top1_clean": 148,
+    "top1_mode": 148,
+    "top1_token_clean": "<tok_148>",
+    "top1_token_mode": "<tok_148>",
+    "top1_changed": false
+   },
+   "noise": {
+    "rel_diff": 0.055105477564679366,
+    "kl": 0.00020385495999192477,
+    "kl_reverse": 0.00020291449957621352,
+    "max_abs_diff": 0.0750734806060791,
+    "top1_clean": 148,
+    "top1_mode": 148,
+    "top1_token_clean": "<tok_148>",
+    "top1_token_mode": "<tok_148>",
+    "top1_changed": false
+   },
+   "zero": {
+    "rel_diff": 0.04806357361053049,
+    "kl": 0.00019463163606705646,
+    "kl_reverse": 0.0001952414690570912,
+    "max_abs_diff": 0.06547987461090088,
+    "top1_clean": 148,
+    "top1_mode": 148,
+    "top1_token_clean": "<tok_148>",
+    "top1_token_mode": "<tok_148>",
+    "top1_changed": false
+   }
+  },
+  "transplant_vs_controls": {
+   "noise": {
+    "rel_diff": 0.05637609918842421,
+    "kl": 0.00021477975910529816,
+    "top1_changed": false,
+    "exceeds_noise_floor": true
+   },
+   "zero": {
+    "rel_diff": 0.04686990701717473,
+    "kl": 0.00018084350978889575,
+    "top1_changed": false,
+    "exceeds_noise_floor": true
+   }
+  },
+  "noise_floor": 0.0,
+  "noise_floor_unit": "max_abs_diff_over_std",
+  "noise_floor_source": "measured",
+  "noise_floor_measured": {
+   "rel_3chunk": 0.0,
+   "rel_1by1": 0.0,
+   "max_rel": 0.0,
+   "value": 0.0,
+   "unit": "max_abs_diff_over_std",
+   "n_tokens": 13,
+   "rel_l2_3chunk": 0.0,
+   "rel_l2_1by1": 0.0,
+   "max_rel_l2": 0.0,
+   "argmax_3chunk": true,
+   "argmax_1by1": true
+  },
+  "noise_floor_defaulted": false,
+  "transplant_exceeds_noise_floor": true,
+  "transplant_differs_from_noise": true,
+  "transplant_differs_from_zero": true,
+  "denominator": {
+   "n_pairs": 1,
+   "n_text_tokens": 4,
+   "n_suffix_tokens": 4,
+   "n_vocab": 256,
+   "n_controls": 2
+  },
+  "ci_note": "single-pair check (n=1 pair; no group CI — use contrast_dataset across >=2 pairs for paired CI)",
+  "verdict": "reads"
+ },
+ "verdict": "reads",
+ "verdict_detail": "KV transplant verdict: reads (transplant vs clean rel_diff=0.0067, KL=0.0000, noise_floor=0.0000; controls vs clean: noise rel_diff=0.0551, zero rel_diff=0.0481; transplant vs controls: vs_noise rel_diff=0.0564, vs_zero rel_diff=0.0469; denominator: n=1 pair, 4 span token(s), 2 controls, no group CI for n=1).",
+ "warnings": [],
+ "model_name": "mock-qwen3-4L",
+ "n_text_tokens": 4,
+ "identical_tokenization": true,
+ "identical_chunk_shape": true,
+ "noise_floor": 0.0,
+ "resid_mean_rel_drift": 0.08839536461579016,
+ "resid_peak_layer": 3,
+ "resid_max_rel_drift": 0.12875572391430407,
+ "k_layer0_rel_drift": 0.0,
+ "v_layer0_rel_drift": 0.0,
+ "by_layer": [
+  {
+   "layer": 0,
+   "resid_rel_drift": 0.04714348669395369,
+   "k_rel_drift": 0.0,
+   "v_rel_drift": 0.0,
+   "resid_cosine": 0.9988952063444719
+  },
+  {
+   "layer": 1,
+   "resid_rel_drift": 0.08021707498538859,
+   "k_rel_drift": 0.03989974339237601,
+   "v_rel_drift": 0.048795909114109325,
+   "resid_cosine": 0.9967958501563924
+  },
+  {
+   "layer": 2,
+   "resid_rel_drift": 0.09746517286951428,
+   "k_rel_drift": 0.108633427848085,
+   "v_rel_drift": 0.08218557265559984,
+   "resid_cosine": 0.9953349609542146
+  },
+  {
+   "layer": 3,
+   "resid_rel_drift": 0.12875572391430407,
+   "k_rel_drift": 0.11364804821182883,
+   "v_rel_drift": 0.13062068750587116,
+   "resid_cosine": 0.991966826990307
+  }
+ ],
+ "transplant_enabled": true,
+ "transplant_verdict": "reads",
+ "transplant_conditions": [
+  {
+   "mode": "transplant",
+   "label": "KV Transplant (Context A -> B)",
+   "rel_diff": 0.006701258402084287,
+   "kl": 3.884020148898939e-06,
+   "top1_token": "<tok_148>",
+   "top1_changed": false,
+   "above_noise_floor": false
+  },
+  {
+   "mode": "noise",
+   "label": "Control: Matched-Norm Noise KV",
+   "rel_diff": 0.055105477564679366,
+   "kl": 0.00020385495999192477,
+   "top1_token": "<tok_148>",
+   "top1_changed": false,
+   "above_noise_floor": false
+  },
+  {
+   "mode": "zero",
+   "label": "Control: Zeroed Span KV",
+   "rel_diff": 0.04806357361053049,
+   "kl": 0.00019463163606705646,
+   "top1_token": "<tok_148>",
+   "top1_changed": false,
+   "above_noise_floor": false
+  }
+ ]
+}

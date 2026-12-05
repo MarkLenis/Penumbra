@@ -263,6 +263,8 @@ umbra-website/
       AuditPage.tsx, AuditView.tsx  the audit page (umbra-audit.html)
       api.ts, types.ts, bits.tsx, umbra.css  the client of `umbra serve`, the report shapes, small pieces
       app/                    Umbra's app (umbra-app.html): model, data, context, ui, run/, screens/, modals/
+      lab/                    Umbra's MVP interface (umbra-lab.html; npm run build:lab for umbra serve): App, screens/,
+                              ui/, data/ (types, source, live, derive, repeat), tour/, demo/ (demo.json, SCHEMA.md)
   README.md                   run, rebuild the data, what is built
 penumbra/site/                the guide and the MCP server (section 9): tools.py, logs.py, docs.py, meaning.py,
                               routes.py, guard.py, chat.py, mcp_server.py

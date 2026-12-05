@@ -1,0 +1,256 @@
+{
+ "model": "tiny-gemma3-f16.gguf",
+ "arch": "gemma3",
+ "quant": "f16",
+ "n_layer": 6,
+ "n_embd": 256,
+ "n_head_kv": 2,
+ "C1": {
+  "layer_inp_supported": false,
+  "cb_eval_shape": [
+   7,
+   20,
+   256
+  ],
+  "pass": true,
+  "note": "no layer_inp on this architecture: cb_eval only"
+ },
+ "C2": {
+  "modes": [
+   "plain",
+   "cb_eval"
+  ],
+  "tokens_plain": [
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10,
+   10
+  ],
+  "cb_eval": {
+   "same_tokens": true,
+   "logits_rel": 0.0,
+   "logits_bit_identical": true
+  },
+  "pass": true
+ },
+ "C3": {
+  "f32_nofa": {
+   "bytes": 61976,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0,
+   "v_rel_max": 0.0,
+   "v_trans_expected": true,
+   "pass": true
+  },
+  "f32_fa": {
+   "bytes": 61976,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 0,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0,
+   "v_rel_max": 0.0,
+   "v_trans_expected": false,
+   "pass": true
+  },
+  "f16_nofa": {
+   "bytes": 31256,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": true,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0003156824464627984,
+   "v_rel_max": 0.0003586319971009365,
+   "v_trans_expected": true,
+   "pass": true
+  },
+  "f16_fa": {
+   "bytes": 31256,
+   "blocks": [
+    {
+     "cells": 20,
+     "layers": 1,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 0,
+     "pos_max": 19
+    },
+    {
+     "cells": 8,
+     "layers": 5,
+     "v_trans": false,
+     "n_rot_k": 0,
+     "n_rot_v": 0,
+     "k_type": 1,
+     "pos_min": 12,
+     "pos_max": 19
+    }
+   ],
+   "k_rel_max": 0.0003151337810901235,
+   "v_rel_max": 0.0003872961446372404,
+   "v_trans_expected": false,
+   "pass": true
+  },
+  "pass": true
+ },
+ "C4": {
+  "f32_nofa": {
+   "rel_same_seq": 7.739723657370842e-05,
+   "rel_other_seq": 7.739723657370842e-05,
+   "bit_identical": false,
+   "pass": false
+  },
+  "f16_nofa": {
+   "rel_same_seq": 2.155755954629098e-07,
+   "rel_other_seq": 2.155755954629098e-07,
+   "bit_identical": false,
+   "pass": true
+  },
+  "f16_fa": {
+   "rel_same_seq": 0.0,
+   "rel_other_seq": 0.0,
+   "bit_identical": true,
+   "pass": true
+  },
+  "pass": false
+ },
+ "C5": {
+  "layer0": {
+   "k": 0.0,
+   "positions": 8,
+   "v": 0.0
+  },
+  "layer1": {
+   "k": 0.8437638147374436,
+   "positions": 8,
+   "v": 0.8117533081007197
+  },
+  "pass": true
+ },
+ "C6": {
+  "tied": true,
+  "output_weight_type": "F16",
+  "positions": 20,
+  "top1_agree": 20,
+  "logits_rel": 8.576051451289096e-08,
+  "pass": true
+ },
+ "C7": {
+  "file_seen_by_ggml": {
+   "arch": "controlvector",
+   "tensors": [
+    [
+     "direction.2",
+     0
+    ]
+   ]
+  },
+  "steered_layer_l_out": 2,
+  "moved_max_per_l_out": [
+   0.0,
+   0.0,
+   1.6257193088531494,
+   1.9495766162872314,
+   2.717963218688965,
+   2.847907781600952
+  ],
+  "delta_rel_to_vector": 2.933084392683978e-07,
+  "direction_n_layer_moves_anything": false,
+  "pass": true
+ },
+ "batch_noise": {
+  "rel_per_layer_input": [
+   0.0,
+   1.0227718386475146e-06,
+   3.8693044431593545e-06,
+   1.2248898821501264e-05,
+   5.5643389726391135e-05,
+   9.301677721493651e-05,
+   0.00011688406957913067
+  ]
+ },
+ "bytes_per_token": {
+  "resid_all_layers_f32": 7168,
+  "kv_all_layers_f16": 3072
+ },
+ "pass": false
+}
