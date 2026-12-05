@@ -13,7 +13,7 @@ same objects from the server's answers, so a screen never reads the API's JSON d
 | `machine` | `Machine` | footer (VRAM, queue), Runs, Settings | `GET /api/health` |
 | `model` | `Model` or null | model pill, Models & Doctor, Capture | `GET /api/model`, `POST /api/model/load` |
 | `doctor` | `Doctor` or null | Models & Doctor, footer's noise floor, every noise-floor line | `POST /api/model/doctor` |
-| `inspector` | `Inspector` or null | Prompt Inspector (tokens, lens per token, K and V norms) | `POST /api/inspect/stream`, `POST /api/inspect/lens` |
+| `inspector` | `Inspector` or null | Prompt Inspector (tokens, lens per token, K and V norms) | `POST /api/inspect/stream`, `POST /api/inspect/lens`, `POST /api/inspect/probe` (probe shading, live only) |
 | `probes` | `ProbeView[]` | Probe (one per run, label and point) | `POST /api/runs/<id>/probe` |
 | `probe_extras` | `ProbeExtras` or null | Probe's Sensitivity, Efficiency and Records tabs | the same report |
 | `compare` | `Compare` or null | Compare | `POST /api/compare` |

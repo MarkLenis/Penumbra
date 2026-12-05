@@ -120,7 +120,8 @@ export function Context() {
       {editor}
       <section className="ul-panel ul-hero" style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "minmax(0,5fr) minmax(0,7fr)", gap: "24px 56px" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
-          <Status k={c.reader ? c.reader.status : moved ? "reads" : "not_read"} />
+          {/* The badge is the reader's: the transplant has its own above/below mark on the right. */}
+          <Status k={c.reader ? c.reader.status : "not_checked"} />
           <span className="ul-verdict">{verdict}</span>
           <span className="ul-denom">
             {c.pairs} twin pair{c.pairs === 1 ? "" : "s"} · {n} layers · {c.kv_heads} KV heads
@@ -171,7 +172,7 @@ export function Context() {
             <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
               <span style={{ fontSize: 13.5, fontWeight: 600 }}>Each condition against the noise floor</span>
               <span style={{ flex: 1 }} />
-              <span className="ul-ci">logit Δ rel. vs clean B{nf !== null ? ` · floor ${nf.toFixed(3)}` : ""}</span>
+              <span className="ul-ci">logit Δ rel. vs clean B{nf !== null ? ` · floor ${nf.toFixed(3)}${c?.noise_floor != null ? " (this report's)" : " (Doctor's)"}` : ""}</span>
             </div>
             {bars.map((r) => (
               <div key={r.name} style={{ display: "grid", gridTemplateColumns: "100px minmax(0,1fr) 56px", gap: 12, alignItems: "center", height: 24 }}>

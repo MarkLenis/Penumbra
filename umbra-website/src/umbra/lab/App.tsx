@@ -186,7 +186,7 @@ export function App() {
             ) : (
               <span title="umbra serve reports no VRAM budget: no GPU, or a mock model">VRAM not reported</span>
             )}
-            <span title="Relative change in logits between batch shapes, measured by Doctor">{doctor ? `noise floor ${doctor.noise_floor.toFixed(3)} rel. logit` : "noise floor not measured · run Doctor"}</span>
+            <span title="Relative change in logits between batch shapes, measured by Doctor">{doctor ? `noise floor ${doctor.noise_floor.toFixed(3)} rel. logit` : "Doctor not run on this model: no noise floor yet"}</span>
             <span style={{ flex: 1, border: 0 }} />
             {error ? (
               <span className="right" style={{ color: "var(--accent)" }}>

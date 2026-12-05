@@ -86,6 +86,20 @@ export interface Inspector {
   lens_device: string;
   /** Live mode: the server's session of this answer, which the lens is computed from. */
   session?: string;
+  /** Live mode: a saved probe of the loaded model read at every token of the answer (POST /api/inspect/probe). */
+  probe_shade?: ProbeShade;
+}
+
+export interface ProbeShade {
+  session: string;
+  run: string;
+  label: string;
+  positive: string;
+  layer: number;
+  auroc: number | null;
+  n_records: number;
+  /** +1 and -1 are the means of the two classes on the run's records; above 0 reads as the positive class. */
+  scores: number[];
 }
 
 export interface ReaderAfter {

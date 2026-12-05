@@ -3,7 +3,7 @@
 // stays null and the screen says so, it is never filled in.
 import { demoPack, get, post } from "./source";
 import type { Health } from "./source";
-import type { Compare, Contrast, Doctor, Inspector, Lens, Model, Pack, ProbeExtras, ProbeView, Reader, Report, Run, Status, Steering, Token, Warning } from "./types";
+import type { Compare, Contrast, Doctor, Inspector, Lens, Model, Pack, ProbeExtras, ProbeShade, ProbeView, Reader, Report, Run, Status, Steering, Token, Warning } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type J = any;
@@ -373,9 +373,15 @@ export async function runContrast(a: string, b: string, text: string, suffix: st
 }
 
 /** Direction (measure/direction.py) then a steering sweep (measure/steer.py) with the exported control vector. */
-export async function runSteer(runId: string, label: string, prompt: string, strengths: number[]): Promise<Steering> {
+export async function runSteer(
+  runId: string,
+  label: string,
+  prompt: string,
+  strengths: number[],
+  opts: { layer_start?: number; layer_end?: number; max_tokens?: number } = {},
+): Promise<Steering> {
   const dir: J = await post("/api/runs/" + encodeURIComponent(runId) + "/direction", { label });
-  const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt], strengths });
+  const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt], strengths, ...opts });
   return steeringView(dir, st);
 }
 
@@ -481,6 +487,21 @@ export async function lens(session: string, index: number): Promise<Lens> {
     }),
     top5: ((last?.top ?? []) as J[]).map((x) => [String(x.token), num(x.prob)] as [string, number]),
     kv_by_layer: ((own.k_norm_by_layer ?? []) as number[]).map((k, i) => [num(k), num(own.v_norm_by_layer?.[i])] as [number, number]),
+  };
+}
+
+/** The newest saved probe of the loaded model, read at every token of an inspector session. */
+export async function probeShade(session: string): Promise<ProbeShade> {
+  const d: J = await post("/api/inspect/probe", { session_id: session });
+  return {
+    session,
+    run: String(d.run),
+    label: String(d.label),
+    positive: String(d.positive),
+    layer: num(d.layer),
+    auroc: typeof d.probe_auroc === "number" ? d.probe_auroc : null,
+    n_records: num(d.n_records),
+    scores: ((d.scores ?? []) as unknown[]).map((x) => num(x)),
   };
 }
 

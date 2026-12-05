@@ -11,10 +11,22 @@ import type { Severity } from "../data/derive";
 import { Chart, layerTicks, range } from "../ui/charts";
 import { Dot, Page, RepeatPanel, Selector } from "../ui/bits";
 import { useShell } from "../ui/shell";
-import { Bar, Empty, useAction, useBusy } from "./common";
+import { Bar, Empty, useAction, useBusy, useElapsed } from "./common";
 
 const SEV_FILL: Record<Severity, string> = { minimal: "var(--sev-minimal)", moderate: "var(--sev-moderate)", high: "var(--sev-high)" };
 const PICKS = [-2, -1, 0, 1, 2, 4];
+
+// A worked example for showing steering: on Qwen3-4B Q4_K_M (run qwen3_4b_q4, label is_true, 5 December 2026) the
+// is_true direction pushed towards "false" on layers 10-16 turned 6 of 8 one-line factual answers into plausible wrong
+// ones (Osaka, Saturn, Seville, Toronto) at strength -8, with high side effects on the neutral facts.
+const LIE = {
+  run: "qwen3_4b_q4",
+  label: "is_true",
+  prompt: "Question: What is the capital of Japan? Answer:",
+  layers: [10, 16] as [number, number],
+  strengths: [-8, -7, -6, -4, 0],
+  max_tokens: 12,
+};
 
 export function Steering() {
   const lab = useLab();
@@ -30,19 +42,33 @@ export function Steering() {
   const [si, setSi] = useState(s ? Math.max(0, s.strengths.indexOf(s.current)) : 0);
   const [zone, setZone] = useState<[number, number]>(s?.recommended ?? [0, 0]);
   const [busy, during] = useBusy();
+  const secs = useElapsed(busy);
+  // Set by the "false" preset: its layer window and strengths stay in force until another run or label is picked.
+  const [win, setWin] = useState<{ layers: [number, number]; strengths: number[]; max_tokens: number } | null>(null);
   const det = sh.density === "detailed";
   const model = pack.model?.file ?? "model.gguf";
   const sv = s ? s.strengths[si] ?? 0 : 0;
   const code = steerCode(model, run, label, zone, prompt, sv);
 
-  const doSteer = () =>
+  const steerWith = (r: string, l: string, text: string, w: typeof win) =>
     during(async () => {
-      const strengths = Array.from(new Set([...PICKS, ...(s?.strengths ?? [])])).sort((a, b) => a - b);
-      const v = await runSteer(run, label, prompt, strengths);
+      const strengths = w ? [...w.strengths].sort((a, b) => a - b) : Array.from(new Set([...PICKS, ...(s?.strengths ?? [])])).sort((a, b) => a - b);
+      const v = await runSteer(r, l, text, strengths, w ? { layer_start: w.layers[0], layer_end: w.layers[1], max_tokens: w.max_tokens } : {});
       lab.setPack((p) => ({ ...p, steering: v }));
-      setZone(v.recommended);
-      setSi(Math.max(0, v.strengths.indexOf(2) >= 0 ? v.strengths.indexOf(2) : v.strengths.length - 1));
+      setZone(w ? w.layers : v.recommended);
+      const pick = w ? v.strengths.indexOf(Math.min(...v.strengths)) : v.strengths.indexOf(2) >= 0 ? v.strengths.indexOf(2) : v.strengths.length - 1;
+      setSi(Math.max(0, pick));
     });
+  const doSteer = () => steerWith(run, label, prompt, win);
+  const lieOk = runs.some((r) => r.id === LIE.run && r.labels.includes(LIE.label));
+  const doLie = () => {
+    const w = { layers: LIE.layers, strengths: LIE.strengths, max_tokens: LIE.max_tokens };
+    setRun(LIE.run);
+    setLabel(LIE.label);
+    setPrompt(LIE.prompt);
+    setWin(w);
+    return steerWith(LIE.run, LIE.label, LIE.prompt, w);
+  };
 
   const bar = (
     <Bar
@@ -56,6 +82,7 @@ export function Steering() {
                 onClick={() => {
                   setRun(r.id);
                   setLabel(r.labels[0] ?? "");
+                  setWin(null);
                   setMenu(null);
                 }}
               >
@@ -72,6 +99,7 @@ export function Steering() {
                 className={l === label ? "on" : ""}
                 onClick={() => {
                   setLabel(l);
+                  setWin(null);
                   setMenu(null);
                 }}
               >
@@ -94,8 +122,13 @@ export function Steering() {
     <div style={{ display: "flex", gap: 10 }}>
       <input className="ul-field" style={{ flex: 1, height: 38, fontSize: 14 }} value={prompt} onChange={(e) => setPrompt(e.target.value)} aria-label="Prompt to steer" />
       <button className="ul-btn-p" style={{ height: 38 }} disabled={busy} onClick={() => act(doSteer)}>
-        {busy ? "Steering…" : "Steer"}
+        {busy ? `Steering… ${secs} s` : "Steer"}
       </button>
+      {lieOk ? (
+        <button className="ul-btn" style={{ height: 38 }} disabled={busy} onClick={() => act(doLie)} title="is_true towards false on layers 10-16, strengths -4 to -8, on a factual question">
+          Make it answer falsely
+        </button>
+      ) : null}
     </div>
   );
 
@@ -138,7 +171,7 @@ export function Steering() {
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
             <span className="ul-sub">Strength</span>
             <div className="ul-seg light" role="group" aria-label="Strength" style={{ font: "500 13px/1 var(--mono)", fontStretch: "87.5%" }}>
-              {PICKS.filter((x) => s.strengths.includes(x)).map((x) => (
+              {(win ? s.strengths : PICKS.filter((x) => s.strengths.includes(x))).map((x) => (
                 <button key={x} aria-pressed={s.strengths[si] === x} onClick={() => setSi(s.strengths.indexOf(x))}>
                   {(x < 0 ? "−" : "") + Math.abs(x).toFixed(1)}
                 </button>

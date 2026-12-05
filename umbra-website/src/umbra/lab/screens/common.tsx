@@ -1,6 +1,6 @@
 // The parts of a screen's header line every measurement screen shares: the selectors on the left, then the last
 // run, Simple / Detailed, Repeat and the primary action on the right.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useLab } from "../data/source";
 import { DensitySwitch, RepeatButton } from "../ui/bits";
@@ -28,6 +28,7 @@ export function Bar({
 }) {
   const sh = useShell();
   const act = useAction();
+  const secs = useElapsed(!!busy);
   return (
     <>
       <div className="ul-sels">{sels}</div>
@@ -38,7 +39,7 @@ export function Bar({
         {repeat ? <RepeatButton tour={repeat.tour} onClick={() => sh.openRepeat(repeat.title, repeat.code)} /> : null}
         {action ? (
           <button className="ul-btn-p" disabled={busy} onClick={() => act(onAction)}>
-            {busy ? "Running…" : action}
+            {busy ? `Running… ${secs} s` : action}
           </button>
         ) : null}
       </div>
@@ -60,6 +61,19 @@ export function useAction() {
       lab.setError(String((e as Error).message || e));
     }
   };
+}
+
+/** Whole seconds since `on` turned true, so a long run shows that it is still going. */
+export function useElapsed(on: boolean): number {
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    setSecs(0);
+    const t0 = Date.now();
+    const id = setInterval(() => setSecs(Math.floor((Date.now() - t0) / 1000)), 500);
+    return () => clearInterval(id);
+  }, [on]);
+  return secs;
 }
 
 export function useBusy(): [boolean, (f: () => Promise<void>) => Promise<void>] {

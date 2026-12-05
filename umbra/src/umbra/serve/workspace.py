@@ -1721,6 +1721,88 @@ class WorkspaceV2:
             }
         )
 
+    def inspect_probe(
+        self,
+        *,
+        session_id: str,
+        run: str | None = None,
+        label: str | None = None,
+    ) -> dict[str, Any]:
+        """Score every token of an inspector session with a probe fitted on a saved run of the loaded model.
+
+        Without ``run``, the newest run whose model file (SHA-256) is the loaded one and that has a probe report is
+        used, at that report's label, point and best layer. The reader is DiffMeans; ``scores`` are scaled so that
+        +1 and -1 are the means of the two classes on the run's records (above 0 reads as the positive class).
+        """
+        if self.demo:
+            raise BadRequest("probe shading is disabled in demo mode")
+        from ..measure.readers.dom import DiffMeans
+        from ..measure.stats import resolve_binary_labels
+
+        sess = self._get_session(str(session_id))
+        resid = np.asarray(sess["resid"], dtype=np.float32)
+        if resid.ndim != 3:
+            raise BadRequest("this session holds no per-layer residuals")
+        sha = str((self.model_state() or {}).get("sha256") or "")
+
+        def _probe_reports(rid: str) -> list[str]:
+            return [n for n in self.reports(rid) if n.startswith("probe_")]
+
+        if run:
+            rid = validate_name(run, "run id")
+        else:
+            cands: list[tuple[str, str]] = []
+            for rsum in self.runs():
+                rid_c = str(rsum["run"])
+                try:
+                    raw = json.loads((self.run_dir(rid_c) / "run.json").read_text(encoding="utf-8"))
+                except Exception:  # noqa: BLE001
+                    continue
+                m = raw.get("model")
+                if sha and isinstance(m, dict) and str(m.get("sha256") or "") == sha and _probe_reports(rid_c):
+                    cands.append((str(raw.get("created_at") or ""), rid_c))
+            if not cands:
+                raise NotFound("no run of the loaded model has a probe report: run capture and probe on this model first")
+            rid = max(cands)[1]
+        names = _probe_reports(rid)
+        want = f"probe_{re.sub(r'[^A-Za-z0-9_.-]+', '_', str(label))[:40]}" if label else None
+        name = want if want in names else (names[0] if names and not label else None)
+        if name is None:
+            raise NotFound(f"run '{rid}' has no probe report" + (f" for label '{label}'" if label else ""))
+        rep = self.report(rid, name)
+        lbl = str(rep.get("label") or label or "")
+        point = str(rep.get("point") or "")
+        layer = int((rep.get("headline") or {}).get("best_layer") or 0)
+
+        r = self.load_run(rid)
+        sub, raw_y = r.labeled_subset(lbl)
+        keep, y_bin, pos, _neg = resolve_binary_labels(raw_y.tolist(), None, None)
+        sub = sub if len(keep) == len(sub) else sub.take(keep)
+        arr = sub.tensor(point or None)
+        if arr.ndim < 3 or arr.shape[1] != resid.shape[1] or arr.shape[-1] != resid.shape[2]:
+            raise BadRequest(f"run '{rid}' tensor {tuple(arr.shape)} does not match the session's residuals {tuple(resid.shape)}")
+        X = np.asarray(arr[:, layer].reshape(len(sub), -1), dtype=np.float64)
+        reader = DiffMeans().fit(X[y_bin == 1], X[y_bin == 0])
+        tr = np.asarray(reader.score(X), dtype=np.float64)
+        m1, m0 = float(tr[y_bin == 1].mean()), float(tr[y_bin == 0].mean())
+        half = (m1 - m0) / 2 or 1.0
+        raw = np.asarray(reader.score(np.asarray(resid[:, layer], dtype=np.float64)), dtype=np.float64)
+        return json_safe(
+            {
+                "what": "inspect_probe",
+                "session_id": str(session_id),
+                "run": rid,
+                "label": lbl,
+                "positive": pos,
+                "point": point,
+                "layer": layer,
+                "reader": "DiffMeans",
+                "probe_auroc": (rep.get("headline") or {}).get("auroc"),
+                "n_records": int(len(sub)),
+                "scores": [float(x) for x in (raw - (m1 + m0) / 2) / half],
+            }
+        )
+
     def run_kv(
         self,
         *,

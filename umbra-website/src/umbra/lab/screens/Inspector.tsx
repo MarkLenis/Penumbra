@@ -2,11 +2,11 @@
 // prompt and tokens on the left, the logit lens of the selected token on the right. Review fixes: the lens table is
 // no longer cut at L35 by an inner scroll (every layer is shown and the page scrolls), and the empty space under the
 // tokens holds what the lens table does not: the token's K and V norms by layer and the answer's uncertain steps.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useLab } from "../data/source";
 import { lensCode } from "../data/repeat";
-import { emptyInspector, inspect, lens as fetchLens } from "../data/live";
+import { emptyInspector, inspect, lens as fetchLens, probeShade } from "../data/live";
 import { emergeLayer } from "../data/derive";
 import type { Inspector as Ins, Lens, Token } from "../data/types";
 import { Chart, layerTicks, range } from "../ui/charts";
@@ -35,6 +35,8 @@ export function Inspector() {
   const [expanded, setExpanded] = useState(false);
   const [unfold, setUnfold] = useState(false);
   const session = ins.session ?? null;
+  const [shadeErr, setShadeErr] = useState<string | null>(null);
+  const ps = ins.probe_shade && ins.probe_shade.session === session ? ins.probe_shade : null;
   const [busy, during] = useBusy();
   // The server computes one lens at a time, so quick clicks queue: each token is pending until its own lens lands.
   const [pending, setPending] = useState<ReadonlySet<number>>(new Set());
@@ -91,6 +93,18 @@ export function Inspector() {
     }
   };
 
+  useEffect(() => {
+    if (shade !== "probe" || lab.mode !== "live" || !session || ps || shadeErr) return;
+    let live = true;
+    probeShade(session)
+      .then((v) => live && lab.setPack((p) => ({ ...p, inspector: p.inspector ? { ...p.inspector, probe_shade: v } : p.inspector })))
+      .catch((e) => live && setShadeErr(String((e as Error).message || e)));
+    return () => {
+      live = false;
+    };
+  }, [shade, session, ps, shadeErr, lab]);
+  useEffect(() => setShadeErr(null), [session]);
+
   const nSys = tokens.filter((t) => t.role === "system").length;
   const nUser = tokens.filter((t) => t.role === "user").length;
   const nGen = tokens.filter((t) => t.role === "assistant").length;
@@ -100,7 +114,13 @@ export function Inspector() {
   const hiddenSet = new Set(hiddenUser);
   const kMax = Math.max(1, ...tokens.map((t) => t.k));
   const vMax = Math.max(1, ...tokens.map((t) => t.v));
-  const bg = (t: Token) => {
+  const bg = (t: Token, i: number) => {
+    if (shade === "probe") {
+      const v = ps?.scores[i];
+      if (v === undefined || !Number.isFinite(v)) return undefined;
+      const a = Math.min(0.6, 0.08 + 0.4 * Math.abs(v));
+      return v >= 0 ? `rgba(63,110,122,${a.toFixed(3)})` : `rgba(184,72,48,${a.toFixed(3)})`;
+    }
     const a =
       shade === "uncertainty" ? (t.p === undefined ? 0 : t.p >= 0.9 ? 0 : Math.min(0.6, 0.03 + 1.4 * Math.max(0, 0.9 - t.p))) : shade === "k" ? (0.5 * t.k) / kMax : shade === "v" ? (0.5 * t.v) / vMax : 0;
     return a ? `rgba(63,110,122,${a.toFixed(3)})` : undefined;
@@ -116,7 +136,7 @@ export function Inspector() {
         padding: "1px 3px",
         margin: "1px 0",
         borderRadius: 3,
-        background: bg(t),
+        background: bg(t, i),
         boxShadow: i === sel ? "0 0 0 2px var(--ink)" : undefined,
         outline: i === pin && i !== sel ? "1.5px dashed var(--ink)" : undefined,
         outlineOffset: 1,
@@ -249,7 +269,17 @@ export function Inspector() {
                   <i style={{ width: 16, height: 8, background: "linear-gradient(90deg, rgba(63,110,122,0.06), rgba(63,110,122,0.5))" }} />1 − p of the generated token, forks stand out
                 </span>
               ) : shade === "probe" ? (
-                <span>No probe pinned: probe shading needs a probe run on this model.</span>
+                <span>
+                  {ps
+                    ? `Probe ${ps.label} of run ${ps.run} at L${ps.layer}${ps.auroc !== null ? ` (AUROC ${ps.auroc.toFixed(2)}, ${ps.n_records} records)` : ""}: teal reads as ${ps.label} = ${ps.positive}, red as the other class; full colour at the class means. Fitted on the last token of each record, so other positions are read out of their training context.`
+                    : shadeErr
+                      ? shadeErr
+                      : lab.mode === "live" && session
+                        ? "Reading the probe…"
+                        : lab.mode === "live"
+                          ? "Generate an answer, then the newest probe of this model shades every token."
+                          : "No probe pinned: probe shading needs a probe run on this model."}
+                </span>
               ) : shade !== "none" ? (
                 <span>{shade === "k" ? "‖K‖" : "‖V‖"} of each token at the last layer</span>
               ) : null}
