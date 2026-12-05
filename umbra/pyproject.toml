@@ -12,7 +12,8 @@ requires-python = ">=3.10"
 dependencies = ["numpy", "scikit-learn", "safetensors"]
 
 [project.optional-dependencies]
-runtime = ["llama-cpp-python==0.3.37", "gguf", "jinja2"]
+runtime = ["llama-cpp-python==0.3.37", "gguf"]
+gpu = ["nvidia-ml-py"]
 test = ["pytest"]
 
 [project.scripts]

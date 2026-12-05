@@ -226,8 +226,16 @@ def cmd_doctor(a):
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
         status = str(doc.get("status") or ("pass" if doc.get("ok") else "fail")).upper()
-        n_ok = sum(1 for c in doc.get("checks", []) if c.get("ok"))
-        print(f"doctor {status}: {n_ok}/{len(doc.get('checks', []))} checks, noise_floor={doc.get('noise_floor')}")
+        checks = doc.get("checks", [])
+        n_run = [c for c in checks if not c.get("skipped")]
+        n_ok = sum(1 for c in n_run if c.get("ok"))
+        skipped = [c["name"] for c in checks if c.get("skipped")]
+        skip_txt = f", skipped: {', '.join(skipped)}" if skipped else ""
+        nf = doc.get("noise_floor") or {}
+        print(
+            f"doctor {status}: {n_ok}/{len(n_run)} checks passed{skip_txt}; "
+            f"noise_floor={nf.get('max_rel')} ({nf.get('unit')})"
+        )
         for c in doc.get("checks", []):
             print(f"  [{'PASS' if c.get('ok') else 'FAIL'}] {c.get('name')}")
         for w in doc.get("warnings", []):
@@ -260,21 +268,31 @@ def cmd_capture(a):
 
     pts = tuple(x.strip() for x in a.points.split(",") if x.strip())
     label_cols = [x.strip() for x in a.label.split(",") if x.strip()] if a.label else None
-    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1, flash_attn=a.flash_attn)
-    try:
-        rows = load_prompts_file(
-            a.prompts,
-            text_col=a.text,
-            label_cols=label_cols,
-            group_col=a.group,
-            id_col=a.id_col,
-            pair_col=a.pair,
-            context_col=a.context,
-        )
-        est = estimate_capture_bytes(len(rows), be.info, points=pts, at=a.at, dtype=a.dtype)
+    rows = load_prompts_file(
+        a.prompts,
+        text_col=a.text,
+        label_cols=label_cols,
+        group_col=a.group,
+        id_col=a.id_col,
+        pair_col=a.pair,
+        context_col=a.context,
+    )
+
+    def _print_estimate(info) -> None:
+        est = estimate_capture_bytes(len(rows), info, points=pts, at=a.at, dtype=a.dtype)
         print(f"capture estimate: {len(rows)} records, points={list(pts)}, at={a.at}, ~{est['total_mib']:.2f} MiB")
         if est.get("warning"):
             print(f"  warning: {est['warning']}")
+
+    if a.dry_run and str(a.model).lower() != "mock":
+        # Sizes come from the GGUF header: --dry-run does not load the model.
+        from .runtime.llama_py import read_gguf_shape
+
+        _print_estimate(read_gguf_shape(a.model))
+        return
+    be, owned = open_backend(a.model, n_ctx=a.n_ctx, n_gpu_layers=0 if a.cpu else -1, flash_attn=a.flash_attn)
+    try:
+        _print_estimate(be.info)
         if a.dry_run:
             return
         run = capture(
@@ -289,6 +307,7 @@ def cmd_capture(a):
             resume=not a.no_resume,
             overwrite=a.overwrite,
             allow_untested=a.allow_untested,
+            budget_gib=a.budget_gib,
         )
     finally:
         if owned:
@@ -329,10 +348,10 @@ def cmd_kv(a):
             be.close()
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
-        sinks = doc.get("attention_sinks") or {}
+        first = doc.get("first_token_norm_ratio") or doc.get("attention_sinks") or {}
         print(
             f"kv: {doc['n_tokens']} tokens, cache={doc['cache_bytes']:,} B ({doc['bytes_per_token']:,} B/tok), "
-            f"sinks K={sinks.get('k_ratio')} V={sinks.get('v_ratio')}"
+            f"first-token norm ratio K={first.get('k_ratio')} V={first.get('v_ratio')}"
         )
 
 
@@ -445,7 +464,10 @@ def _resolve_cli_probe(
                 by_idx[int(name.split(".", 1)[1])] = np.asarray(arr, dtype=np.float64).ravel()
         if not by_idx:
             raise ValueError(f"no direction.<layer> tensors found in {p}")
-        one_based = 0 not in by_idx and int(meta.get("controlvector.layer_count", n_layer)) >= max(by_idx)
+        meta_one_based = meta.get("umbra.one_based", meta.get("controlvector.one_based"))
+        one_based = True if meta_one_based is None else bool(meta_one_based)
+        if one_based and 0 in by_idx:
+            raise ValueError(f"{p} contains direction.0, which llama.cpp rejects (one_based files start at 1)")
         zero_map = {(k - 1 if one_based else k): v for k, v in by_idx.items()}
         eff_layer = max(zero_map) if probe_layer is None else int(probe_layer)
         if eff_layer not in zero_map:
@@ -495,6 +517,7 @@ def cmd_steer(a):
             layer_end=a.layer_end,
             probe_reader=probe_reader,
             probe_layer=probe_layer,
+            probe_read_layer=a.probe_read_layer,
             seed=a.seed,
         )
     finally:
@@ -503,6 +526,13 @@ def cmd_steer(a):
     _emit_doc(doc, a.out, as_json=a.json)
     if not a.json:
         print("  " + str(doc.get("verdict") or "steer complete"))
+        cv = doc.get("cvec") or {}
+        if cv.get("steered_into"):
+            print(f"  directions measured at layers {cv.get('steered_layers')} are added to l_out-{cv.get('steered_into')}")
+        if doc.get("probe_read_layer") is not None:
+            print(f"  probe fitted at layer {doc.get('probe_layer')}, read at layer {doc.get('probe_read_layer')}")
+        for w in doc.get("warnings") or []:
+            print(f"  warning: {w}")
         for row in doc.get("by_strength", []):
             se = row.get("side_effects") or {}
             t_kl = row.get("target_mean_kl")
@@ -818,7 +848,9 @@ def main(argv=None):
     p.add_argument("--no-resume", action="store_true")
     p.add_argument("--overwrite", action="store_true", help="rebuild run directory even if dataset/settings changed")
     p.add_argument("--allow-untested", action="store_true", help="allow capture on unverified llama-cpp-python versions")
-    p.add_argument("--dry-run", action="store_true", help="print disk estimate and exit")
+    p.add_argument("--dry-run", action="store_true", help="print disk estimate and exit (reads the GGUF header only)")
+    p.add_argument("--budget-gib", type=float, default=6.5,
+                   help="VRAM budget for GpuWatch (default 6.5 for an 8 GB laptop; e.g. 34 on a 40 GB A100)")
     p.set_defaults(fn=cmd_capture)
 
     p = sub.add_parser("lens", help="lazy logit lens across all layers for one token with noise control")
@@ -872,7 +904,10 @@ def main(argv=None):
     p.add_argument("--probe", help="optional pinned probe (saved Run dir, .cvec.gguf, or .npy vector)")
     p.add_argument("--probe-label", help="label name when --probe points to a saved Run dir")
     p.add_argument("--probe-point", help="tensor point when --probe points to a saved Run dir")
-    p.add_argument("--probe-layer", type=int, help="0-based layer index for the pinned probe")
+    p.add_argument("--probe-layer", type=int, help="0-based layer the pinned probe was fitted on")
+    p.add_argument("--probe-read-layer", type=int,
+                   help="0-based layer the probe is read at (default: probe layer + 1, where a direction "
+                        "measured at the probe's layer is added)")
     p.add_argument("--n-ctx", type=int, default=2048)
     p.add_argument("--cpu", action="store_true")
     p.add_argument("--seed", type=int, default=0)

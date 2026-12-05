@@ -451,12 +451,17 @@ def _cleanup_partial(partial_dir: Path, progress_path: Path) -> None:
 
 
 def _cleanup_run_files(out_path: Path) -> None:
-    """Remove existing run outputs so ``overwrite=True`` rebuilds cleanly."""
-    for name in ("run.json", "records.jsonl", "tokens.jsonl"):
+    """Remove existing run outputs so ``overwrite=True`` rebuilds cleanly.
+
+    ``reports/`` goes too: reports computed on the old records would otherwise be shown as if
+    they belonged to the new run. v1 files (``messages.jsonl``, ``arrays.npz``, ``meta.json``) go
+    with them so the folder cannot be read as the old format either.
+    """
+    for name in ("run.json", "records.jsonl", "tokens.jsonl", "messages.jsonl", "arrays.npz", "meta.json"):
         p = out_path / name
         if p.exists():
             p.unlink()
-    for sub in ("tensors", "tables"):
+    for sub in ("tensors", "tables", "reports"):
         d = out_path / sub
         if d.exists():
             shutil.rmtree(d, ignore_errors=True)
@@ -740,6 +745,8 @@ def capture(
         poll_interval_s=0.5 if backend.info.gpu_offload else 0.0,
         query_fn=watch_query,
     ) as gpu_watch:
+        # The model is already loaded here: baseline shared memory so later growth reads as spill.
+        gpu_watch.mark_loaded()
         for idx, item in enumerate(items):
             rec_id = item["id"]
             rec_group = item["group"] if item["group"] is not None else rec_id

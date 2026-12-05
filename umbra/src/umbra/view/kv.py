@@ -1,4 +1,10 @@
-"""KV-cache inspection summary: per-layer/head/token norms, attention sinks, and memory footprint."""
+"""KV-cache inspection summary: per-layer/head/token norms, the first token's norm ratio, and memory footprint.
+
+The "first token norm ratio" (position 0 against the mean of positions 1..T-1) is often where an
+attention sink shows, but it is a ratio of K/V norms, not of attention weights: it does not show that
+later tokens attend to position 0. It is reported under ``first_token_norm_ratio`` and, for older
+clients, under the old key ``attention_sinks``.
+"""
 from __future__ import annotations
 
 from typing import Any
@@ -70,7 +76,7 @@ def kv_summary(backend: Backend, prompt: str) -> dict[str, Any]:
     k_tok_mean = k_norms.mean(axis=(1, 2))  # (T,)
     v_tok_mean = v_norms.mean(axis=(1, 2))  # (T,)
 
-    # Attention sink ratios: pos 0 norm / mean norm of positions 1..T-1
+    # First-token norm ratios: pos 0 norm / mean norm of positions 1..T-1 (not attention weights)
     sinks_defined = n_tokens > 1
     k_pos0_overall = float(k_norms[0].mean())
     v_pos0_overall = float(v_norms[0].mean())
@@ -132,6 +138,25 @@ def kv_summary(backend: Backend, prompt: str) -> dict[str, Any]:
         for t in range(n_tokens)
     ]
 
+    first_token = {
+        "measure": "norm of position 0 over the mean norm of positions 1..T-1; not attention weights",
+        "defined": sinks_defined,
+        "k_ratio": k_ratio_overall,
+        "v_ratio": v_ratio_overall,
+        "k_pos0_norm": k_pos0_overall,
+        "v_pos0_norm": v_pos0_overall,
+        "k_rest_norm": k_rest_overall,
+        "v_rest_norm": v_rest_overall,
+        "by_layer": [
+            {
+                "layer": int(l),
+                "k_ratio": k_sink_by_layer[l],
+                "v_ratio": v_sink_by_layer[l],
+            }
+            for l in range(n_layer)
+        ],
+    }
+
     return {
         "kind": "kv",
         "prompt": prompt,
@@ -143,21 +168,6 @@ def kv_summary(backend: Backend, prompt: str) -> dict[str, Any]:
         "bytes_per_token": bytes_per_token,
         "by_layer": by_layer,
         "by_token": by_token,
-        "attention_sinks": {
-            "defined": sinks_defined,
-            "k_ratio": k_ratio_overall,
-            "v_ratio": v_ratio_overall,
-            "k_pos0_norm": k_pos0_overall,
-            "v_pos0_norm": v_pos0_overall,
-            "k_rest_norm": k_rest_overall,
-            "v_rest_norm": v_rest_overall,
-            "by_layer": [
-                {
-                    "layer": int(l),
-                    "k_ratio": k_sink_by_layer[l],
-                    "v_ratio": v_sink_by_layer[l],
-                }
-                for l in range(n_layer)
-            ],
-        },
+        "attention_sinks": first_token,
+        "first_token_norm_ratio": first_token,
     }

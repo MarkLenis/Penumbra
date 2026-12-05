@@ -4,7 +4,13 @@ Follows Track 0 invariant #5 (``SPIKE_DECISION.md``):
 - Uses ``llama_set_adapter_cvec(ctx, data_ptr, len_floats, n_embd, il_start, il_end)``.
 - ``data`` is a contiguous ``float32`` buffer of shape ``(n_layer - 1, n_embd)`` indexed
   from 1-based layer ``il = 1`` (``buf[il - 1]``), with inclusive range ``[il_start, il_end]``.
-- ``direction.1`` in ``.cvec.gguf`` maps to ``il = 1`` (``buf[0]``).
+- Row ``buf[il - 1]`` is added to the output of 0-based block ``il`` (graph node ``l_out-il``,
+  which is the input of block ``il + 1``). The output of block 0 is never steered, and
+  ``il = n_layer`` does not exist.
+- ``direction.1`` in ``.cvec.gguf`` maps to ``il = 1`` (``buf[0]``, added to ``l_out-1``).
+  ``cvector-generator`` and ``umbra direction`` write the direction measured at ``l_out-l`` as
+  ``direction.{l+1}``, so it lands one block later than where it was measured, and a direction
+  measured at the last block (``direction.{n_layer}``) is dropped.
 - Passing ``NULL, 0, n_embd, -1, -1`` clears the control vector.
 """
 from __future__ import annotations
@@ -21,9 +27,9 @@ from ..measure.direction import read_cvec_gguf
 
 def _warn_dropped_last_layer(n_layer: int) -> None:
     warnings.warn(
-        f"llama.cpp llama_set_adapter_cvec only steers 1-based layers 1..{n_layer - 1} "
-        f"(0-based 0..{n_layer - 2}); non-zero vector on the last layer (il={n_layer} / "
-        f"0-based {n_layer - 1}) was dropped.",
+        f"llama.cpp llama_set_adapter_cvec only takes direction.1..direction.{n_layer - 1} "
+        f"(added to l_out-1..l_out-{n_layer - 1}); the non-zero direction.{n_layer} "
+        f"(measured at the last layer, l_out-{n_layer - 1}) was dropped.",
         UserWarning,
         stacklevel=3,
     )
@@ -43,12 +49,12 @@ def load_cvec_array(
 
     Conventions (matching ``llama.cpp``'s ``llama_set_adapter_cvec``):
     - ``buf`` has shape ``(n_layer - 1, n_embd)`` where row ``i`` corresponds to 1-based layer
-      ``il = i + 1`` (applied after 0-based block ``i``, for ``i in 0..n_layer - 2``).
+      ``il = i + 1`` and is added to the output of 0-based block ``il`` (``l_out-il``).
     - ``layer_start`` and ``layer_end`` are inclusive **1-based** bounds in ``[1, n_layer - 1]``
       (defaulting to ``(1, n_layer - 1)``).
-    - ``llama_set_adapter_cvec`` cannot steer the final block (``il == n_layer`` / 0-based
-      ``n_layer - 1``). Any non-zero vector supplied for the final layer emits an explicit
-      ``UserWarning`` and is dropped.
+    - ``il == n_layer`` has no row: a direction measured at the last block (``direction.{n_layer}``,
+      or row ``n_layer - 1`` of an ``(n_layer, n_embd)`` array) cannot be applied. A non-zero one
+      emits an explicit ``UserWarning`` and is dropped.
     - For ``Mapping[int, np.ndarray]`` and ``.cvec.gguf`` inputs, indexing is controlled
       explicitly by ``one_based`` (default ``True``, matching ``direction.1..direction.(L-1)``)
       or explicit GGUF metadata (``umbra.one_based`` / ``controlvector.one_based``) when present;

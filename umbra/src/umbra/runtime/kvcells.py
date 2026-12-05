@@ -20,9 +20,10 @@ GGML_TYPES: dict[int, tuple[Any, int]] = {
     30: (None, 2),  # bf16 (stored as uint16, widened via << 16)
 }
 
-# Observed 0.3.37 state_write prefix magic values (<2I: magic, seq_id).
+# llama.cpp 0.3.37 writes one constant before (seq_id, n_stream) in both state_seq_get_size and
+# state_seq_get_data: ``static constexpr uint32_t io_magic = 0xaf143cd8`` (llama-context.cpp:3839).
 STATE_MAGIC_0337 = 0xAF143CD8
-STATE_MAGICS_0337: frozenset[int] = frozenset({0xAF143CD8, 0xAF1470D8})
+STATE_MAGICS_0337: frozenset[int] = frozenset({STATE_MAGIC_0337})
 
 
 def _kv_self_update(L: Any, ctx: Any) -> None:
@@ -207,23 +208,28 @@ def _encode_rows(arr: np.ndarray, ggml_type: int) -> bytes:
 
 def _detect_format(blob: bytes) -> tuple[str, int, int | None]:
     """Return ``(fmt, start_offset, seq_id_or_None)`` for ``0.3.37`` vs ``0.3.16`` blobs."""
-    if len(blob) >= 12:
-        magic, seq_id, maybe_n_stream = struct.unpack_from("<3I", blob, 0)
-        if magic in STATE_MAGICS_0337 or (magic > 65536 and 0 < maybe_n_stream <= 65536):
-            return "0.3.37", 8, int(seq_id)
-    elif len(blob) >= 8:
+    if len(blob) >= 8:
         magic, seq_id = struct.unpack_from("<2I", blob, 0)
         if magic in STATE_MAGICS_0337:
             return "0.3.37", 8, int(seq_id)
+    if len(blob) >= 4:
+        first = struct.unpack_from("<I", blob, 0)[0]
+        # a 0.3.16 blob starts with n_stream, a small count; anything else is a format we do not know
+        if first > 65536:
+            raise ValueError(
+                f"unknown KV state blob prefix 0x{first:08X} (expected io_magic 0x{STATE_MAGIC_0337:08X} "
+                "of llama.cpp 0.3.37, or a 0.3.16 blob that starts with n_stream)"
+            )
     return "0.3.16", 0, None
 
 
 def parse_state(blob: bytes) -> dict[str, Any]:
     """Parse ``save()`` bytes from either ``llama-cpp-python 0.3.16`` or ``0.3.37``.
 
-    Auto-detects the ``0.3.37`` 8-byte ``(magic, seq_id)`` prefix (observed magics
-    ``0xAF143CD8`` / ``0xAF1470D8``) and the 8-byte ``(n_rot_k, n_rot_v)`` fields
-    immediately after ``(v_trans, n_layer)``. Performs strict ``off == len(blob)``
+    Auto-detects the ``0.3.37`` 8-byte ``(io_magic = 0xAF143CD8, seq_id)`` prefix and the
+    8-byte ``(n_rot_k, n_rot_v)`` fields immediately after ``(v_trans, n_layer)``. ``n_rot_*``
+    is the size of the Hadamard rotation llama.cpp applies to a *quantized* KV cache
+    (``llama-kv-cache.cpp:311-347``); it is 0 for the f16/f32/bf16 caches this parser reads. Performs strict ``off == len(blob)``
     verification and raises ``ValueError`` on quantized KV types.
 
     Returns ``{"pos": (n,), "k": (n_layer, n, d_k), "v": (n_layer, n, d_v),
@@ -260,7 +266,12 @@ def parse_state(blob: bytes) -> dict[str, Any]:
             off += skip
         v_trans, n_layer = rd("<I"), rd("<I")
         if is_0337:
-            _n_rot_k, _n_rot_v = rd("<2I")
+            n_rot_k, n_rot_v = rd("<2I")
+            if n_rot_k or n_rot_v:
+                raise ValueError(
+                    f"rotated KV cache (n_rot_k={n_rot_k}, n_rot_v={n_rot_v}): quantized KV is not supported "
+                    "in the MVP (f16/f32/bf16 only)"
+                )
         ks: list[np.ndarray] = []
         vs: list[np.ndarray] = []
         k_type = -1
@@ -361,7 +372,12 @@ def pack_state_with_kv(
 
         v_trans, n_layer = rd("<I"), rd("<I")
         if is_0337:
-            _n_rot_k, _n_rot_v = rd("<2I")
+            n_rot_k, n_rot_v = rd("<2I")
+            if n_rot_k or n_rot_v:
+                raise ValueError(
+                    f"rotated KV cache (n_rot_k={n_rot_k}, n_rot_v={n_rot_v}): quantized KV is not supported "
+                    "in the MVP (f16/f32/bf16 only)"
+                )
 
         if k_new is not None:
             k_arr = np.asarray(k_new, dtype=np.float32)

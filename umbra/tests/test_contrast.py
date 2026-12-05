@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 
 from umbra.measure.contrast import (
-    DEFAULT_NOISE_FLOOR,
     NOT_CHECKED,
     NOT_READ_BY_THIS_READER,
     READS,
@@ -136,7 +135,7 @@ def test_contrast_kl_neginf_safe() -> None:
 def test_contrast_transplant_modes_and_verdicts() -> None:
     backend = MockBackend(n_layer=4, n_embd=32, seed=5)
 
-    # Default noise_floor triggers warning and runs all 4 modes
+    # Without a given noise_floor, contrast measures it on the backend and runs all 4 modes
     res_default = contrast(
         backend,
         text="the shared span text",
@@ -150,9 +149,11 @@ def test_contrast_transplant_modes_and_verdicts() -> None:
     assert tr is not None and tr["ran"] is True
     assert set(tr["modes"]) == {"clean", "transplant", "noise", "zero"}
     assert set(tr["shifts"]) == {"transplant", "noise", "zero"}
-    assert tr["noise_floor"] == pytest.approx(DEFAULT_NOISE_FLOOR)
-    assert tr["noise_floor_defaulted"] is True
-    assert any("noise_floor" in w for w in res_default["warnings"])
+    assert tr["noise_floor_source"] == "measured"
+    assert tr["noise_floor_defaulted"] is False
+    assert tr["noise_floor_unit"] == "max_abs_diff_over_std"
+    assert tr["noise_floor"] == pytest.approx(tr["noise_floor_measured"]["max_rel"])
+    assert np.isfinite(tr["noise_floor"]) and tr["noise_floor"] >= 0.0
     assert res_default["verdict"] == tr["verdict"]
     assert res_default["verdict"] in (READS, NOT_READ_BY_THIS_READER)
     for mode in ("transplant", "noise", "zero"):

@@ -153,7 +153,7 @@ def test_steer_ndarray_and_layer_range() -> None:
 
 def test_steer_with_probe_reader() -> None:
     backend = MockBackend(n_layer=4, n_embd=32, seed=10)
-    target_layer = 2  # 0-based layer 2 -> 1-based il=3 (steerable in llama.cpp on 4L model)
+    target_layer = 2  # measured at l_out-2 -> direction.3 -> added to l_out-3 (as in llama.cpp)
 
     # Fit a DiffMeans probe separating two synthetic clusters along a known unit direction
     rng = np.random.default_rng(100)
@@ -176,6 +176,9 @@ def test_steer_with_probe_reader() -> None:
     )
 
     assert report["probe_layer"] == target_layer
+    # the direction lands in l_out-(target_layer + 1), so the probe is read there by default
+    assert report["cvec"]["steered_into"] == [target_layer + 1]
+    assert report["probe_read_layer"] == target_layer + 1
     row0, row1, row3 = report["by_strength"]
 
     assert row1["target_effect_metric"] == "probe_shift"
@@ -209,3 +212,29 @@ def test_steer_finally_clears_cvec_on_exception() -> None:
 
     # Critical invariant: backend must NEVER retain active steering after an exception
     assert backend._cvec == {}
+
+
+def test_steer_probe_read_before_the_steered_layer_sees_nothing() -> None:
+    """Reading the probe at the direction's own layer is before llama.cpp adds it: zero shift, warned."""
+    backend = MockBackend(n_layer=4, n_embd=32, seed=10)
+    rng = np.random.default_rng(100)
+    u = rng.standard_normal(backend.info.n_embd).astype(np.float32)
+    u /= float(np.linalg.norm(u))
+    reader = DiffMeans().fit(
+        rng.standard_normal((24, backend.info.n_embd)) * 0.1 + u[None, :],
+        rng.standard_normal((24, backend.info.n_embd)) * 0.1 - u[None, :],
+    )
+    report = steer(
+        backend,
+        {1: u},
+        ["Evaluate this sentence"],
+        neutral_prompts=["The capital of France is"],
+        strengths=(0.0, 3.0),
+        max_tokens=2,
+        probe_reader=reader,
+        probe_layer=1,
+        probe_read_layer=1,
+    )
+    assert report["probe_read_layer"] == 1
+    assert report["by_strength"][1]["prompts"][0]["probe_shift"] == pytest.approx(0.0, abs=1e-9)
+    assert any("zero by construction" in w for w in report["warnings"])

@@ -9,9 +9,10 @@ or ``llama-cpp-python``:
 - ``cb_eval`` and ``layer_inp`` capture paths agree bit-for-bit.
 - Layer-0 K/V depend only on each token's own embedding and position (context-invariant),
   while layers ``1..n_layer-1`` mix prior context (context-sensitive for ``contrast``).
-- ``set_cvec`` matches ``LlamaPyBackend`` / ``llama_set_adapter_cvec`` identically:
-  1-based ``[layer_start, layer_end]`` in ``1..n_layer-1``, buffer shape ``(n_layer-1, n_embd)``,
-  and dropping the last layer (with warning if non-zero).
+- ``set_cvec`` matches ``LlamaPyBackend`` / ``llama_set_adapter_cvec``: buffer shape
+  ``(n_layer-1, n_embd)``, row ``il - 1`` is added to the output of 0-based block ``il``
+  (``l_out-il``) for 1-based ``il`` in ``[layer_start, layer_end]`` within ``1..n_layer-1``;
+  block 0 is never steered, and a non-zero vector for ``il = n_layer`` is dropped with a warning.
 - ``kv_transplant`` mixes transplanted vs destination K/V states so ``contrast`` and
   controls (``clean``, ``noise``, ``zero``) behave realistically.
 """
@@ -393,10 +394,11 @@ class MockBackend:
             layer_end=layer_end,
             one_based=one_based,
         )
-        # Apply 1-based il in [il_start, il_end] to 0-based layer l = il - 1 (0..n_layer-2),
-        # matching LlamaPyBackend / llama_set_adapter_cvec identically.
+        # llama.cpp adds buf[il - 1] to the output of 0-based block il (graph node l_out-il),
+        # for il in [il_start, il_end] within 1..n_layer-1; block 0's output is never steered.
+        # self._cvec is keyed by that block index, and _forward adds it after block l.
         self._cvec = {
-            il - 1: buf[il - 1].copy()
+            il: buf[il - 1].copy()
             for il in range(il_start, il_end + 1)
             if np.any(buf[il - 1] != 0.0)
         }
