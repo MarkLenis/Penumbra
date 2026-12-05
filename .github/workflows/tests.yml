@@ -3,7 +3,8 @@ name: Tests
 # The reply parsers, the event log and whole mock games (tests/), then one mock game through the
 # real server (penumbra-table --mock). No model and no GPU: everything runs on the scripted players.
 # The umbra job tests the Umbra package in umbra/ on synthetic twins; it installs without penumbra.
-# The web job type-checks and builds the site and Umbra's interface (umbra-website, npm run build and build:lab).
+# The web job type-checks and builds the site, the public site and Umbra's interface (umbra-website, npm run build,
+# build:penumbra and build:lab) and runs the site's script tests (npm test).
 
 on:
   pull_request:
@@ -91,6 +92,12 @@ jobs:
 
       - name: Build the site
         run: npm run build
+
+      - name: Test the site's scripts (the story's QR address)
+        run: npm test
+
+      - name: Build the public site (Penumbra's pages only, no link to Umbra's local pages)
+        run: npm run build:penumbra
 
       - name: Build Umbra's interface into umbra/src/umbra/static/
         run: |

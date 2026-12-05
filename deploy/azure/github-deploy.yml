@@ -1,0 +1,44 @@
+# Not enabled. To deploy from GitHub on every push to main, copy this file to .github/workflows/deploy.yml after the
+# setup in deploy/README.md, "Deploy from GitHub": a federated credential for OIDC (no stored password) and the
+# repository secrets AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["umbra-website/**", "penumbra/site/**", "deploy/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC: azure/login asks GitHub for a token, Azure trusts it through the federated credential
+  contents: read
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: umbra-website/package-lock.json
+
+      - name: Install the site's packages
+        working-directory: umbra-website
+        run: npm ci
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # The Hugging Face token is already the app's secret: the script keeps it when -HfTokenFile is not given.
+      - name: Deploy
+        shell: pwsh
+        run: ./deploy/azure/deploy.ps1 -OpenAILocation uksouth

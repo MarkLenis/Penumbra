@@ -1,0 +1,17 @@
+# Docker build context: only the files deploy/guide/Dockerfile copies (an allowlist; see deploy/README.md)
+*
+!pyproject.toml
+!README.md
+!penumbra/
+!docs/*.md
+!experiments/*/README.md
+!experiments/*/logs/*.md
+!umbra/README.md
+!umbra-website/public/data/penumbra/*.json
+!umbra-website/src/shared/content/en.json
+!umbra-website/src/penumbra/content/en.json
+!umbra-website/src/umbra/content/en.json
+!deploy/guide/serve.py
+**/__pycache__
+**/*.pyc
+**/.env*

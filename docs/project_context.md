@@ -128,7 +128,7 @@ STAGE 1  four-agent study
                                #22 results report ─▶ #21 scale check, #26 fine-tune (go / no-go)
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
-STAGE 4  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs ─▶ #183 the 5-minute story replaces the scenes;  #36 hosted website (Penumbra's site)
+STAGE 4  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs ─▶ #183 the 5-minute story replaces the scenes;  #36 hosted website (Penumbra's site; the deck and the guide on Azure since 2026-12-05, deploy/)
          #132 Umbra 0.1, the offline audit (legacy commands, umbra/examples/penumbra) ─▶ #148 the site's recorded Umbra files (command to be renamed umbra site-data)
          umbra/: Umbra, MVP plan v2.1 of 2 December (umbra/PLAN.md); tracks with a gate each (a person passes it):
            0 #165 spike (path A; laptop re-run left) ─▶ A #161 core, #166 acceptance ─▶ B #162 runtime, #167 tiny CI, #168 pin 0.3.37,
@@ -463,6 +463,12 @@ umbra-website/             the explainer site (#101): React + TypeScript + Vite,
                            umbra/src/umbra/static/, git-ignored, which umbra serve, open and demo serve). public/data/penumbra/
                            holds the JSON that analysis/site_data.py builds from the logs; public/data/umbra/ Umbra's
                            recorded runs, which umbra-app.html shows when no umbra serve answers
+deploy/                    the public site on Azure (https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html; deploy/README.md, plan in
+                           docs/azure_deploy_plan.md): guide/ (serve.py builds chat.py's app on Azure OpenAI from the
+                           environment, the only place that reads it; Dockerfile), site/ (nginx with the build's headers),
+                           azure/deploy.ps1 (creates or reuses every resource, builds both images, passes secrets without
+                           printing them; github-deploy.yml, not enabled), check_site.py (Playwright checks of the
+                           deployed site: desktop, phones in Chromium and WebKit, the QR code, the guide)
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
 CLAUDE.md                  what Claude Code loads at the start of a session; points here
@@ -506,6 +512,9 @@ penumbra-batch configs/channel_check.json --games 2 --log data/logs/smoke/channe
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/site_data.py [--hf]      # the explainer site's data: umbra-website/public/data/penumbra/*.json (~40 s); --hf first pulls the Hugging Face logs (needs read access)
 cd umbra-website && npm install && npm run build  # the explainer site: type-check and build the static site into dist/ (npm run dev: local server)
+cd umbra-website && npm run build:penumbra && npm test  # the public site (Penumbra's pages only) into dist-penumbra/, checked for links to Umbra's local pages; the QR address test
+powershell -File deploy\azure\deploy.ps1 -OpenAILocation uksouth [-HfTokenFile <file>] [-SkipImage] [-SkipSite]  # the public site and its guide on Azure (after az login; deploy/README.md)
+python deploy/check_site.py --site https://<site>/ --guide https://<guide> [--shots docs/img/deploy]  # the deployed site in Playwright (needs playwright, opencv-python)
 python -m penumbra.site.chat --server http://127.0.0.1:8080  # the site's guide on a local model in llama-server (--jinja); --mock: no model
 python -m penumbra.site.meaning --eval            # the guide's meaning check vs keywords (needs the embedding llama-server on :8081)
 python -m penumbra.site.mcp_server                # the site's tools as an MCP server over stdio

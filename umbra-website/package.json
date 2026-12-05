@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "dev:lab": "vite --config vite.lab.config.ts",
-    "build:lab": "tsc --noEmit && vite build --config vite.lab.config.ts"
+    "build:lab": "tsc --noEmit && vite build --config vite.lab.config.ts",
+    "build:penumbra": "tsc --noEmit && vite build --mode penumbra && node scripts/check-penumbra.mjs",
+    "test": "node --experimental-strip-types --test scripts/qr.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.0",
@@ -17,7 +19,8 @@
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

@@ -607,6 +607,44 @@ g.st-build[data-show="false"] {
   padding: 0.55rem 0.95rem;
 }
 
+.st-end-row {
+  gap: clamp(1.5rem, 3.5vw, 3.5rem);
+}
+
+.st-end-row .st-umbra {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* the code to try the site on a phone: large enough to scan from the back of a room */
+.st-qr {
+  flex: none;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: clamp(0.6rem, 1.2vw, 1rem);
+  background: #ffffff;
+  color: #16171c;
+  border: var(--edge) solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.st-qr-code {
+  display: block;
+  width: clamp(9rem, min(30vh, 20vw), 19rem);
+  height: auto;
+}
+
+/* the address is in the code's label only: the cloud's host name is too long to read or type from a screen */
+.st-qr-call {
+  max-width: clamp(9rem, min(30vh, 20vw), 19rem);
+  text-align: center;
+  font: 800 clamp(1.3rem, 2vw, 2rem) / 1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
 .st-guide-hint {
   margin: 0;
   justify-self: end;
@@ -874,13 +912,17 @@ g.st-build[data-show="false"] {
     font-size: 1.2rem;
   }
 
-  /* the Umbra card takes the width, not more */
-  .st-end .st-picture {
+  /* the reader is on the phone already: no code to scan */
+  .st-qr {
+    display: none;
+  }
+
+  .st-end-row {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .st-end .st-umbra {
+  .st-end-row .st-umbra {
     flex: none;
     max-width: 100%;
   }
@@ -948,5 +990,10 @@ g.st-build[data-show="false"] {
   .st-bubble,
   .st-diary {
     font-size: 1.6cqw;
+  }
+
+  /* the reader holds the phone: no code to scan */
+  .st-qr {
+    display: none;
   }
 }

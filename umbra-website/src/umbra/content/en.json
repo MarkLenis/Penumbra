@@ -2,6 +2,7 @@
   "umbra": {
     "title": "Umbra",
     "lede": "A checkpoint between AI agents that talk in thoughts: it reads every message, finds the secrets it carries and masks them before they pass on.",
-    "app": "Open the app"
+    "app": "Open the app",
+    "install": "Install Umbra"
   }
 }
