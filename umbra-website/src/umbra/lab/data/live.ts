@@ -135,8 +135,10 @@ export async function loadLive(h: Health, prev: Pack | null): Promise<Pack> {
     reports: [],
   };
   const running = num(h.running_jobs);
+  const saved = prev ? {} : await savedMeasurements(reps.reports);
   return {
     ...base,
+    ...saved,
     machine: {
       ...base.machine,
       vram_total_mib: num(h.vram_budget_mib),
@@ -148,6 +150,43 @@ export async function loadLive(h: Health, prev: Pack | null): Promise<Pack> {
     runs: runs.runs.map(run),
     reports: reps.reports.map(report),
   };
+}
+
+/** On first load, the screens open on the newest saved report of each kind instead of empty: a report that does not
+ * read (an older format) is skipped. Later loads keep what is on screen. */
+async function savedMeasurements(entries: J[]): Promise<Partial<Pack>> {
+  const newest = [...entries].reverse().sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
+  const of = (kind: string) => newest.filter((e) => e.kind === kind);
+  const load = async <T>(e: J | undefined, f: (d: J) => T): Promise<T | null> => {
+    if (!e) return null;
+    try {
+      return f(await get<J>(String(e.json_url)));
+    } catch {
+      return null;
+    }
+  };
+  const out: Partial<Pack> = {};
+  const probes = (await Promise.all(of("probe").slice(0, 8).map((e) => load(e, probeView)))).filter((x) => x !== null);
+  if (probes.length) {
+    out.probes = probes.map((p) => ({ ...p.view, last_run: undefined }));
+    out.probe_extras = probes[0].extras;
+  }
+  const cmp = await load(of("compare")[0], compareView);
+  if (cmp) out.compare = { ...cmp, last_run: "" };
+  const ctr = await load(of("contrast")[0], contrastView);
+  if (ctr) out.contrast = ctr;
+  // A steer report carries no direction: the screen takes it from the same run's direction report.
+  for (const st of of("steer")) {
+    const dir = of("direction").find((e) => e.run === st.run);
+    if (!dir) continue;
+    try {
+      out.steering = steeringView(await get<J>(String(dir.json_url)), await get<J>(String(st.json_url)));
+      break;
+    } catch {
+      continue;
+    }
+  }
+  return out;
 }
 
 const READER_NAMES: Record<string, [string, string, boolean]> = {
