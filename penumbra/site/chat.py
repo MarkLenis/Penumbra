@@ -4,8 +4,10 @@
     python -m penumbra.site.chat --server http://127.0.0.1:8080        # this server, on http://127.0.0.1:5056
     python -m penumbra.site.chat --mock                                # no model: a scripted guide, for trying the pages
 
-The model is Qwen3-8B, quantized, in llama.cpp's llama-server on the machine that runs this file. No API key, and
-no text leaves the machine. A model this small is not trusted with the facts: ask() decides what a reader sees.
+The model is Qwen3-8B, quantized, in llama.cpp's llama-server on the machine that runs this file: no API key, and
+no text leaves the machine. On the public site the same app runs in Azure Container Apps on an Azure OpenAI deployment
+(AzureModel; deploy/guide/serve.py, deploy/README.md). Either model is not trusted with the facts: ask() decides what
+a reader sees.
 
     1. guard.screen_question   a question that is empty, too long, asks how to deceive or asks for a secret (a token, a
                                key, an environment variable, a file outside the research documents) is answered by a
@@ -36,6 +38,7 @@ import argparse
 import json
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -50,7 +53,8 @@ MAX_ROUNDS = 4        # rounds of tool calls in one answer
 MAX_CALLS = 10        # different tool calls in one answer
 MAX_TOKENS = 500      # of one model reply
 MAX_NUMBERS = 6       # records sent to the page with an answer
-MAX_TOOL_TEXT = 5000  # characters of one tool result the model reads (about 1,300 tokens of its 8,192)
+MAX_TOOL_TEXT = 5000  # characters of one tool result the model reads (about 1,300 tokens of its 8,192; on an API
+                      # model, a guard on the cost of a question)
 MAX_QUOTES = 4        # sentences of the site sent with an answer
 MAX_HISTORY = 6       # earlier questions of the conversation the page sends
 PER_MINUTE = 12       # questions per address
@@ -82,16 +86,39 @@ class ServerModel:
         req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            msg = json.load(r)["choices"][0]["message"]
-        calls = []
-        for c in msg.get("tool_calls") or []:
-            fn = c.get("function", {})
-            try:
-                args = json.loads(fn.get("arguments") or "{}")
-            except ValueError:
-                args = None  # tools.call answers with an error the model can read
-            calls.append({"id": c.get("id") or f"call_{len(calls)}", "name": fn.get("name"), "arguments": args})
-        return {"content": THINK.sub("", msg.get("content") or "").strip(), "tool_calls": calls}
+            return parse_reply(json.load(r))
+
+
+def parse_reply(reply):
+    """An OpenAI-style chat completion -> {"content", "tool_calls"}: the reasoning in <think> dropped, the arguments
+    of every tool call parsed from their JSON."""
+    msg = reply["choices"][0]["message"]
+    calls = []
+    for c in msg.get("tool_calls") or []:
+        fn = c.get("function", {})
+        try:
+            args = json.loads(fn.get("arguments") or "{}")
+        except ValueError:
+            args = None  # tools.call answers with an error the model can read
+        calls.append({"id": c.get("id") or f"call_{len(calls)}", "name": fn.get("name"), "arguments": args})
+    return {"content": THINK.sub("", msg.get("content") or "").strip(), "tool_calls": calls}
+
+
+class AzureModel:
+    """A model deployment on Azure OpenAI, through its v1 chat endpoint with tool calls: the guide on the public site
+    (deploy/guide/serve.py builds it from the environment; this module never reads it). A non-reasoning model, so that
+    temperature and max_tokens are accepted; no chat_template_kwargs, which only llama-server knows."""
+
+    def __init__(self, endpoint, api_key, deployment, timeout=60):
+        self.url = endpoint.rstrip("/") + "/openai/v1/chat/completions"
+        self.api_key, self.timeout, self.name = api_key, timeout, deployment
+
+    def __call__(self, messages, tool_list):
+        body = {"model": self.name, "messages": messages, "tools": tool_list, "temperature": 0.2, "max_tokens": MAX_TOKENS}
+        req = urllib.request.Request(self.url, data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json", "api-key": self.api_key})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            return parse_reply(json.load(r))
 
 
 class MockModel:
@@ -359,12 +386,19 @@ def local(origin):
     return bool(origin) and re.match(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$", origin) is not None
 
 
-def create_app(complete, origins=(), meaning=None):
-    """The Flask app of the chatbot. Browsers may call it from localhost and from the origins given."""
+def create_app(complete, origins=(), meaning=None, daily_cap=None):
+    """The Flask app of the chatbot. Browsers may call it from localhost and from the origins given. Behind one proxy
+    (Azure Container Apps' ingress) the client's address is read from X-Forwarded-For, so the limit per address counts
+    readers and not the proxy. daily_cap: after that many questions in a UTC day, every question is answered
+    "unavailable" (a guard on the cost of an API model); None: no cap."""
     from flask import Flask, jsonify, request
+    from werkzeug.middleware.proxy_fix import ProxyFix
 
     app = Flask(__name__)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
     recent = defaultdict(deque)
+    today = {"day": None, "n": 0}
+    lock = threading.Lock()  # the counters are this process's: one process, threads (deploy/guide/Dockerfile)
 
     @app.after_request
     def cors(resp):
@@ -384,14 +418,22 @@ def create_app(complete, origins=(), meaning=None):
     def answer():
         if request.method == "OPTIONS":
             return "", 204
-        times = recent[request.remote_addr]
         now = time.time()
-        while times and now - times[0] > 60:
-            times.popleft()
-        if len(times) >= PER_MINUTE:
-            return jsonify({"answer": "Too many questions at once. Try again in a minute.", "refused": True, "reason": "rate", "numbers": [], "links": [],
-                            "quotes": [], "suggestions": [], "go": False, "compare": None}), 429
-        times.append(now)
+        with lock:
+            times = recent[request.remote_addr]
+            while times and now - times[0] > 60:
+                times.popleft()
+            if len(times) >= PER_MINUTE:
+                return jsonify({"answer": "Too many questions at once. Try again in a minute.", "refused": True, "reason": "rate", "numbers": [], "links": [],
+                                "quotes": [], "suggestions": [], "go": False, "compare": None}), 429
+            times.append(now)
+            day = time.strftime("%Y-%m-%d", time.gmtime(now))
+            if today["day"] != day:
+                today.update(day=day, n=0)
+            today["n"] += 1
+            capped = daily_cap is not None and today["n"] > daily_cap
+        if capped:
+            return jsonify(refusal("unavailable")), 503
         body = request.get_json(silent=True) or {}
         history = body.get("history") if isinstance(body.get("history"), list) else []
         try:
