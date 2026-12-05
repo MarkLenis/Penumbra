@@ -1,0 +1,442 @@
+// Prompt Inspector: what does each layer predict at every token of this answer? After ScreenInspector of round 4:
+// prompt and tokens on the left, the logit lens of the selected token on the right. Review fixes: the lens table is
+// no longer cut at L35 by an inner scroll (every layer is shown and the page scrolls), and the empty space under the
+// tokens holds what the lens table does not: the token's K and V norms by layer and the answer's uncertain steps.
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { useLab } from "../data/source";
+import { lensCode } from "../data/repeat";
+import { emptyInspector, inspect, lens as fetchLens } from "../data/live";
+import { emergeLayer } from "../data/derive";
+import type { Inspector as Ins, Lens, Token } from "../data/types";
+import { Chart, layerTicks, range } from "../ui/charts";
+import { Page, RepeatButton } from "../ui/bits";
+import { useShell } from "../ui/shell";
+import { useAction, useBusy } from "./common";
+
+type Shade = "uncertainty" | "k" | "v" | "probe" | "none";
+const vis = (t: string) => t.replace(/^ /, "·").replace(/\n/g, "↵");
+
+export function Inspector() {
+  const lab = useLab();
+  const sh = useShell();
+  const act = useAction();
+  const { pack } = lab;
+  const ins: Ins = pack.inspector ?? emptyInspector("You are a concise assistant.", "What is the capital of France? Answer in one sentence.");
+  const [system, setSystem] = useState(ins.system);
+  const [user, setUser] = useState(ins.user);
+  const [editSys, setEditSys] = useState(false);
+  const [maxTok, setMaxTok] = useState(ins.max_tokens);
+  const [temp, setTemp] = useState(ins.temperature);
+  const [sel, setSel] = useState(ins.selected);
+  const [pin, setPin] = useState(ins.pinned);
+  const [shade, setShade] = useState<Shade>("uncertainty");
+  const [showSys, setShowSys] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [unfold, setUnfold] = useState(false);
+  const [session, setSession] = useState<string | null>(null);
+  const [busy, during] = useBusy();
+  const [lensBusy, setLensBusy] = useState(false);
+  const model = pack.model;
+
+  const tokens = ins.tokens;
+  const lensOf = (i: number): Lens | null => ins.lens[String(i)] ?? null;
+  const L = sel >= 0 ? lensOf(sel) : null;
+  const P = pin >= 0 ? lensOf(pin) : null;
+  const tok = sel >= 0 ? tokens[sel] : null;
+  const code = lensCode(model?.file ?? "model.gguf", user, sel);
+
+  const generate = () =>
+    act(() =>
+      during(async () => {
+        const live: Token[] = [];
+        lab.setPack((p) => ({ ...p, inspector: { ...emptyInspector(system, user), max_tokens: maxTok, temperature: temp } }));
+        const t0 = performance.now();
+        const r = await inspect(system, user, maxTok, temp, (t) => {
+          live.push(t);
+          lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: [...live] } }));
+        });
+        setSession(r.session);
+        const gen = r.tokens.filter((t) => t.role === "assistant").length;
+        lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: r.tokens, tok_per_s: gen ? Math.round(gen / ((performance.now() - t0) / 1000)) : 0 } }));
+        setSel(-1);
+        setPin(-1);
+      }),
+    );
+
+  const pick = async (i: number) => {
+    setSel(i);
+    setUnfold(false);
+    if (lab.mode === "demo" || lensOf(i) || !session) return;
+    setLensBusy(true);
+    try {
+      const t0 = performance.now();
+      const l = await fetchLens(session, i);
+      const secs = (performance.now() - t0) / 1000;
+      lab.setPack((p) => {
+        const cur = p.inspector ?? emptyInspector(system, user);
+        const tk = cur.tokens.slice();
+        if (tk[i] && l.kv_by_layer.length) tk[i] = { ...tk[i], k: l.kv_by_layer[l.kv_by_layer.length - 1][0], v: l.kv_by_layer[l.kv_by_layer.length - 1][1] };
+        return { ...p, inspector: { ...cur, tokens: tk, lens: { ...cur.lens, [String(i)]: l }, lens_seconds: +secs.toFixed(1), lens_device: "server" } };
+      });
+    } catch (e) {
+      lab.setError(String((e as Error).message || e));
+    } finally {
+      setLensBusy(false);
+    }
+  };
+
+  const nSys = tokens.filter((t) => t.role === "system").length;
+  const nUser = tokens.filter((t) => t.role === "user").length;
+  const nGen = tokens.filter((t) => t.role === "assistant").length;
+  const userIdx = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "user");
+  const cut = sh.narrow ? 24 : 48;
+  const hiddenUser = !expanded && userIdx.length > cut + 16 ? userIdx.slice(Math.floor(cut * 0.75), userIdx.length - Math.floor(cut * 0.25)).map(([, i]) => i) : [];
+  const hiddenSet = new Set(hiddenUser);
+  const kMax = Math.max(1, ...tokens.map((t) => t.k));
+  const vMax = Math.max(1, ...tokens.map((t) => t.v));
+  const bg = (t: Token) => {
+    const a =
+      shade === "uncertainty" ? (t.p === undefined ? 0 : t.p >= 0.9 ? 0 : Math.min(0.6, 0.03 + 1.4 * Math.max(0, 0.9 - t.p))) : shade === "k" ? (0.5 * t.k) / kMax : shade === "v" ? (0.5 * t.v) / vMax : 0;
+    return a ? `rgba(63,110,122,${a.toFixed(3)})` : undefined;
+  };
+
+  const tokenBtn = (t: Token, i: number) => (
+    <button
+      key={i}
+      data-tour={i === ins.selected && ins.selected >= 0 ? "inspect-token" : undefined}
+      onClick={() => pick(i)}
+      title={`#${i} · id ${t.id}${t.p !== undefined ? ` · p ${t.p}` : ""}`}
+      style={{
+        padding: "1px 3px",
+        margin: "1px 0",
+        borderRadius: 3,
+        background: bg(t),
+        boxShadow: i === sel ? "0 0 0 2px var(--ink)" : undefined,
+        outline: i === pin && i !== sel ? "1.5px dashed var(--ink)" : undefined,
+        outlineOffset: 1,
+        whiteSpace: "pre",
+      }}
+    >
+      {t.t.replace(/\n/g, "↵")}
+    </button>
+  );
+  const lineOf = (role: Token["role"]) => {
+    const out: ReactNode[] = [];
+    let skipped = false;
+    tokens.forEach((t, i) => {
+      if (t.role !== role) return;
+      if (hiddenSet.has(i)) {
+        if (!skipped) {
+          out.push(
+            <button key={"more" + i} className="ul-btn sm" style={{ height: 22, margin: "2px 4px", fontSize: 12 }} onClick={() => setExpanded(true)}>
+              + {hiddenUser.length} more prompt tokens
+            </button>,
+          );
+          skipped = true;
+        }
+        return;
+      }
+      out.push(tokenBtn(t, i));
+      if (t.t.includes("\n")) out.push(<span key={"br" + i} style={{ flexBasis: "100%", height: 0 }} />);
+    });
+    return out;
+  };
+
+  const emerge = L ? emergeLayer(L) : null;
+  const fold = L && emerge !== null && emerge > 2 && !unfold ? emerge : 0;
+  const nL = L?.rows.length ?? model?.layers ?? 36;
+  const forks = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && t.p !== undefined && t.p < 0.9);
+
+  return (
+    <Page title="Prompt Inspector" question="What does each layer predict at every token of this answer?">
+      <div style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "minmax(0,1.5fr) minmax(0,1fr)", gap: 24, alignItems: "start" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0 }}>
+          <section className="ul-panel">
+            <div style={{ display: "flex", alignItems: "baseline", gap: 16, padding: "12px 16px", borderBottom: "1px solid var(--hair)" }}>
+              <span className="ul-sub" style={{ fontSize: 12.5, flex: "none" }}>
+                System
+              </span>
+              {editSys ? (
+                <input className="ul-field" style={{ flex: 1 }} value={system} onChange={(e) => setSystem(e.target.value)} onBlur={() => setEditSys(false)} autoFocus aria-label="System prompt" />
+              ) : (
+                <span className="ul-mono" style={{ flex: 1, fontSize: 13, fontStretch: "87.5%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {system || "none"}
+                </span>
+              )}
+              <button className="ul-ulink" onClick={() => setEditSys(!editSys)}>
+                Edit
+              </button>
+            </div>
+            <div style={{ display: "flex", gap: 16, padding: "12px 16px" }}>
+              <span className="ul-sub" style={{ fontSize: 12.5, width: 56, flex: "none", paddingTop: 2 }}>
+                User
+              </span>
+              <textarea className="ul-field" style={{ flex: 1, height: 84, padding: "4px 0", border: 0, background: "transparent", lineHeight: 1.6, fontSize: 13.5, resize: "vertical" }} value={user} onChange={(e) => setUser(e.target.value)} aria-label="User prompt" />
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px", borderTop: "1px solid var(--hair)", flexWrap: "wrap" }}>
+              <span className="ul-sub" style={{ fontSize: 12.5 }}>
+                user prompt · {nUser || "—"} tokens
+              </span>
+              <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+                max_tokens
+                <input className="ul-field" style={{ width: 44, height: 26 }} value={maxTok} onChange={(e) => setMaxTok(Number(e.target.value.replace(/\D/g, "")) || 1)} />
+              </label>
+              <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+                temperature
+                <input className="ul-field" style={{ width: 44, height: 26 }} value={temp.toFixed(1)} onChange={(e) => setTemp(Number(e.target.value) || 0)} />
+              </label>
+              <span style={{ flex: 1 }} />
+              <button className="ul-btn-p" disabled={busy || !model} onClick={generate} title={model ? undefined : "Load a model in Models & Doctor first"}>
+                {busy ? "Generating…" : "Generate"}
+              </button>
+            </div>
+          </section>
+
+          <section className="ul-panel">
+            <div style={{ display: "flex", alignItems: "baseline", gap: 14, padding: "14px 16px 10px", flexWrap: "wrap" }}>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>Tokens</span>
+              <span className="ul-mono" style={{ fontSize: 12.5, color: "var(--ink-2)" }}>
+                {nSys + nUser} prompt · {nGen} generated{ins.tok_per_s ? ` · ${ins.tok_per_s} tok/s` : ""}
+              </span>
+              {nSys ? (
+                <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setShowSys(!showSys)}>
+                  {showSys ? "hide system" : "show system"}
+                </button>
+              ) : null}
+              <span style={{ flex: 1 }} />
+              <span className="ul-sub" style={{ fontSize: 12.5 }}>
+                Shade
+              </span>
+              {(
+                [
+                  ["uncertainty", "uncertainty"],
+                  ["k", "‖K‖"],
+                  ["v", "‖V‖"],
+                  ["probe", "probe"],
+                  ["none", "none"],
+                ] as [Shade, string][]
+              ).map(([id, name]) => (
+                <button key={id} className="ul-mono" aria-pressed={shade === id} onClick={() => setShade(id)} style={{ fontSize: 13, fontWeight: shade === id ? 600 : 400, borderBottom: shade === id ? "1.5px solid var(--ink)" : "1.5px solid transparent" }}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            {tokens.length ? (
+              <div style={{ margin: "0 12px", padding: "12px 14px", borderRadius: 6, background: "var(--inset)", display: "flex", flexDirection: "column", gap: 10 }}>
+                {(["system", "user", "assistant"] as const)
+                  .filter((r) => (r !== "system" || showSys) && tokens.some((t) => t.role === r))
+                  .map((r) => (
+                    <div key={r} style={{ display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", gap: 8 }}>
+                      <span className="ul-sub" style={{ fontSize: 12, paddingTop: 4 }}>
+                        {r}
+                      </span>
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", font: "400 13.5px/1.75 var(--mono)", fontStretch: "87.5%", columnGap: 2 }}>{lineOf(r)}</div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <p style={{ margin: "0 16px", padding: "18px 0", fontSize: 13.5, color: "var(--ink-2)" }}>{model ? "Generate an answer: every token, prompt and answer, opens the lens." : "Load a model in Models & Doctor, then Generate."}</p>
+            )}
+            <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "10px 16px 14px", fontSize: 12, color: "var(--ink-2)" }}>
+              {shade === "uncertainty" ? (
+                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <i style={{ width: 16, height: 8, background: "linear-gradient(90deg, rgba(63,110,122,0.06), rgba(63,110,122,0.5))" }} />1 − p of the generated token, forks stand out
+                </span>
+              ) : shade === "probe" ? (
+                <span>No probe pinned: probe shading needs a probe run on this model.</span>
+              ) : shade !== "none" ? (
+                <span>{shade === "k" ? "‖K‖" : "‖V‖"} of each token at the last layer</span>
+              ) : null}
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <i style={{ width: 12, height: 12, borderRadius: 2, boxShadow: "0 0 0 1.5px var(--ink)" }} />
+                selected
+              </span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <i style={{ width: 12, height: 12, borderRadius: 2, outline: "1.5px dashed var(--ink)" }} />
+                pinned
+              </span>
+            </div>
+          </section>
+
+          {L && tok ? (
+            <section className="ul-panel ul-pad" style={{ gap: 10 }}>
+              <div className="ul-ptitle">
+                <span>
+                  This token in the cache: <span className="ul-mono">{vis(tok.t)}</span>
+                </span>
+                <span className="ul-info" title="Mean norm over KV heads of the K and V cells this token wrote, by layer.">
+                  i
+                </span>
+                <span className="sp" />
+                <span className="ul-ci">‖K‖ dashed · ‖V‖ dotted</span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 20 }}>
+                {(
+                  [
+                    ["‖K‖", 0, "var(--s2)", "dashed"],
+                    ["‖V‖", 1, "var(--s3)", "dotted"],
+                  ] as const
+                ).map(([name, k, color, dash]) => {
+                  const ys = L.kv_by_layer.map((r) => r[k]);
+                  const hi = Math.max(...ys) * 1.1 || 1;
+                  return (
+                    <div key={name}>
+                      <span className="ul-sub" style={{ fontSize: 12.5 }}>
+                        {name} by layer · L{nL - 1} {ys[ys.length - 1]?.toFixed(1)}
+                      </span>
+                      <Chart
+                        ariaLabel={`${name} of the selected token by layer`}
+                        height={110}
+                        left={36}
+                        right={10}
+                        gutter={8}
+                        x={[0, nL - 1]}
+                        y={[0, hi]}
+                        yTicks={[0, hi]}
+                        yFmt={(v) => (v === 0 ? "0" : v.toFixed(0))}
+                        xTicks={layerTicks(nL).filter((_, j, a) => j === 0 || j === a.length - 1 || j % 2 === 0)}
+                        series={[{ ys, color, dash, width: 2, dots: false }]}
+                        tip={(x) => (
+                          <b>
+                            L{x} · {name} {ys[x]?.toFixed(2)}
+                          </b>
+                        )}
+                        pickXs={range(nL)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+              {forks.length ? (
+                <div style={{ display: "flex", flexDirection: "column", paddingTop: 10, borderTop: "1px solid var(--hair)" }}>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, paddingBottom: 6 }}>Uncertain steps in this answer</span>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px" }}>
+                    {forks.map(([t, i]) => (
+                      <button key={i} onClick={() => pick(i)} className="ul-mono" style={{ fontSize: 12.5, fontWeight: i === sel ? 600 : 400 }}>
+                        {vis(t.t)} <span className="ul-ci">p {t.p?.toFixed(2)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+
+        <aside className="ul-panel" style={{ minWidth: 0 }}>
+          {tok ? (
+            <>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "16px 16px 12px" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                  <span className="ul-mono" style={{ fontSize: 24, fontWeight: 600 }}>
+                    {vis(tok.t)}
+                  </span>
+                  <span className="ul-mono" style={{ fontSize: 13, color: "var(--ink-2)" }}>
+                    #{sel} · id {tok.id}
+                  </span>
+                  <span style={{ flex: 1 }} />
+                  <button className="ul-btn sm" onClick={() => setPin(pin === sel ? -1 : sel)}>
+                    {pin === sel ? "Unpin" : pin >= 0 ? "Pin instead" : "Pin"}
+                  </button>
+                  <RepeatButton sm onClick={() => sh.openRepeat("Prompt Inspector", code)} />
+                </div>
+                <span className="ul-mono" style={{ fontSize: 12.5, color: "var(--ink-2)", fontStretch: "87.5%" }}>
+                  {tok.role === "assistant" ? `generated · p ${tok.p ?? "—"} · lens of the step that produced it` : `${tok.role} prompt token · lens at this position`}
+                  {tok.k ? ` · ‖K‖ ${tok.k} · ‖V‖ ${tok.v.toFixed(2)}` : ""}
+                </span>
+              </div>
+              {L ? (
+                <>
+                  <div style={{ padding: "0 16px 12px" }}>
+                    <span className="ul-ci">p of each token’s own prediction, by layer, 0 to 1</span>
+                    <div className="ul-mono" style={{ display: "flex", gap: 16, fontSize: 12.5, padding: "2px 0 4px" }}>
+                      <span>— p( {L.target.trim()} )</span>
+                      {P && pin !== sel ? <span>-- p( {P.target.trim()} ) pinned</span> : null}
+                    </div>
+                    <Chart
+                      ariaLabel="p of the selected token by layer"
+                      height={64}
+                      left={0}
+                      right={0}
+                      gutter={4}
+                      x={[0, nL - 1]}
+                      y={[0, 1]}
+                      yTicks={[]}
+                      xTicks={[
+                        [0, "L0"],
+                        [nL - 1, "L" + (nL - 1)],
+                      ]}
+                      series={[{ ys: L.rows.map((r) => r.p_target), width: 1.6, dots: false }, ...(P && pin !== sel ? [{ ys: P.rows.map((r) => r.p_target), dash: "dashed" as const, width: 1.2, dots: false, color: "var(--ink-3)" }] : [])]}
+                      vlines={emerge !== null ? [{ x: emerge, color: "transparent", label: "L" + emerge }] : []}
+                    />
+                  </div>
+                  <div style={{ borderTop: "1px solid var(--hair)", padding: "6px 8px 4px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "44px minmax(70px,0.8fr) minmax(0,1.6fr) 54px 72px", gap: 10, alignItems: "center", height: 28, padding: "0 8px", fontSize: 12, color: "var(--ink-2)" }}>
+                      <span>Layer</span>
+                      <span>Top-1</span>
+                      <span>p · tick = noise</span>
+                      <span style={{ textAlign: "right" }}>p</span>
+                      <span style={{ textAlign: "right" }}>vs noise</span>
+                    </div>
+                    {fold ? (
+                      <button onClick={() => setUnfold(true)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", height: 28, padding: "0 8px", borderRadius: 4, background: "var(--inset)", fontSize: 12.5 }}>
+                        <span className="ul-mono" style={{ fontWeight: 600 }}>
+                          L00–L{String(fold - 1).padStart(2, "0")}
+                        </span>
+                        <span style={{ color: "var(--ink-2)" }}>below noise floor</span>
+                        <span style={{ flex: 1 }} />
+                        <span style={{ fontWeight: 600 }}>expand</span>
+                      </button>
+                    ) : null}
+                    {L.rows.map((r, l) =>
+                      l < fold ? null : (
+                        <div key={l} style={{ display: "grid", gridTemplateColumns: "44px minmax(70px,0.8fr) minmax(0,1.6fr) 54px 72px", gap: 10, alignItems: "center", height: 20, padding: "0 8px" }}>
+                          <span className="ul-mono" style={{ fontSize: 12, color: "var(--ink-2)" }}>
+                            L{l}
+                          </span>
+                          <span className="ul-mono" style={{ fontSize: 12.5, overflow: "hidden", whiteSpace: "nowrap" }}>
+                            <span style={l === emerge ? { padding: "0 3px", borderRadius: 2, background: "#e7e3db", fontWeight: 600 } : undefined}>{vis(r.tok).replace(/^·/, "")}</span>
+                          </span>
+                          <div style={{ position: "relative", height: 8, background: "var(--hair)" }}>
+                            <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: r.p * 100 + "%", background: r.p > r.noise ? "var(--ink)" : "#b9b2a6" }} />
+                            <div style={{ position: "absolute", top: -2, bottom: -2, left: r.noise * 100 + "%", borderLeft: "1.5px solid var(--ink-3)" }} />
+                          </div>
+                          <span className="ul-mono" style={{ fontSize: 12, textAlign: "right" }}>
+                            {r.p.toFixed(3)}
+                          </span>
+                          <span data-tour={l === emerge ? "lens-badge" : undefined} style={{ fontSize: 12, textAlign: "right", fontWeight: l === emerge ? 600 : 400, color: r.p > r.noise ? "var(--ink)" : "var(--ink-3)" }}>
+                            {r.p > r.noise ? (l === emerge ? "above, first" : "above") : "noise"}
+                          </span>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 16px", borderTop: "1px solid var(--hair)" }}>
+                    <span style={{ fontSize: 13.5 }}>
+                      <b>Top-5 at L{nL - 1}</b> <span className="ul-sub">{L.top5[0] && L.rows[nL - 1] && L.top5[0][0].trim() === L.rows[nL - 1].tok.trim() ? "matches the final logits" : ""}</span>
+                    </span>
+                    <div className="ul-mono" style={{ display: "flex", flexWrap: "wrap", gap: "4px 22px", fontSize: 13.5 }}>
+                      {L.top5.map(([t, p], i) => (
+                        <span key={i} style={{ fontWeight: i === 0 ? 600 : 400 }}>
+                          {t.trim() || vis(t)} <span style={{ fontWeight: 400 }}>{p.toFixed(3)}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="ul-mono" style={{ padding: "10px 16px 14px", borderTop: "1px solid var(--hair)", fontSize: 12.5, color: "var(--ink-2)" }}>
+                    lens {ins.lens_seconds} s · {ins.lens_device} · cached
+                  </div>
+                </>
+              ) : (
+                <p style={{ padding: "8px 16px 18px", fontSize: 13.5, color: "var(--ink-2)" }}>{lensBusy ? "Computing the lens…" : lab.mode === "demo" ? "In the demo the lens was recorded for the answer’s tokens. Pick a highlighted token of the answer, or run umbra serve with a model to open any token." : "Click a token to compute its lens."}</p>
+              )}
+            </>
+          ) : (
+            <p style={{ padding: 18, fontSize: 13.5, color: "var(--ink-2)" }}>Pick a token on the left: the lens shows what every layer predicts at that step, against a random vector of the same norm.</p>
+          )}
+        </aside>
+      </div>
+    </Page>
+  );
+}

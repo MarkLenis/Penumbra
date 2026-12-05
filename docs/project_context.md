@@ -436,7 +436,10 @@ umbra-website/             the explainer site (#101): React + TypeScript + Vite,
                            talks to umbra serve, else shows public/data/umbra/audit_kv_line.json) and umbra-app.html
                            (src/umbra/app/: Umbra's app, the "Umbra Chain v2" design: a run as a chain of places, the
                            checks of a place, readers, reports; umbra serve, else the recorded runs in
-                           public/data/umbra/: kv_line, certificates, kv_relay, latent_16). public/data/penumbra/
+                           public/data/umbra/: kv_line, certificates, kv_relay, latent_16) and umbra-lab.html
+                           (src/umbra/lab/: Umbra's MVP interface of plan v2.1, the round-4 design: eight screens, the
+                           Spotlight tour, the demo pack demo/demo.json; npm run build:lab writes it into
+                           umbra/src/umbra/static/, git-ignored, which umbra serve, open and demo serve). public/data/penumbra/
                            holds the JSON that analysis/site_data.py builds from the logs; public/data/umbra/ Umbra's
                            recorded runs, for `umbra demo`
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
@@ -552,6 +555,8 @@ umbra decode <runs>/<run>; umbra relay <runs>/<run>  # latent runs: the recorded
 umbra canary <runs>/<run> --text "..."; umbra seal <runs>/<run>; umbra verify <runs>/<run>  # the scanner's sensitivity; HMAC seal and its check
 umbra serve --runs <runs>                          # Umbra's local HTTP API on 127.0.0.1:8765 (the site's audit page and app use it)
 umbra-website\umbra-app.cmd [<runs>]               # Windows: umbra serve and the dev server in two windows, then opens the app
+cd umbra-website && npm run build:lab              # Umbra's MVP interface into umbra/src/umbra/static/ (served by umbra serve at /; umbra demo opens /?demo=1, the tour)
+cd umbra-website && npm run dev:lab                # the same with reloads on http://localhost:5173/, /api sent to umbra serve on :8765
 umbra mcp --runs <runs>                            # Umbra's checks as an MCP server over stdio (claude mcp add umbra -- umbra mcp --runs <runs>)
 ```
 

@@ -51,3 +51,6 @@ Thumbs.db
 .claude/settings.local.json
 
 screenshots/
+
+# Umbra's built interface: umbra-website, npm run build:lab writes it; served by umbra serve, not tracked
+umbra/src/umbra/static/
