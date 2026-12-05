@@ -1,6 +1,8 @@
 # Plan: Penumbra on Azure (the story deck, the guide on an API model, a QR code for phones)
 
-Status: plan, written 2026-12-05 against `main` at a595902 (PR #185 merged). One agent should be able to carry it out
+Status: plan, written 2026-12-05 against `main` at a595902 (PR #185 merged). Carried out on 2026-12-05/06 (branch `azure-deploy`) with three
+deviations the subscription forced, recorded in `deploy/README.md`: the site in nginx on Container Apps (no Static Web
+App allowed), the model in UK South, and `gpt-4.1-mini` (`gpt-4o-mini` can no longer be deployed). One agent should be able to carry it out
 from top to bottom. Decisions already taken are marked **Decided**. Anything the agent cannot do alone is marked
 **User**: the agent stops there and asks.
 
