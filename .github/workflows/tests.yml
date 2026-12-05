@@ -92,6 +92,12 @@ jobs:
       - name: Build the site
         run: npm run build
 
+      - name: Test the site's scripts (the story's QR address)
+        run: npm test
+
+      - name: Build the public site (Penumbra's pages only, no link to Umbra's local pages)
+        run: npm run build:penumbra
+
       - name: Build Umbra's interface into umbra/src/umbra/static/
         run: |
           npm run build:lab

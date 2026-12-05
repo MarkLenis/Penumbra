@@ -254,6 +254,7 @@
         "line": "A checkpoint between agents: it scans every message in thoughts for hidden secrets, and masks them.",
         "open": "Open Umbra",
         "guide": "Questions? Ask the guide",
+        "qr": "Try it yourself",
         "notes": "That is why we build Umbra: it audits each message, not the listener's behaviour, because the listener looked innocent while the secret travelled on. Questions go to us, or to the guide in the corner. (15 s)",
         "ask": [
           "What will Umbra do?",

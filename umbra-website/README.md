@@ -21,6 +21,10 @@ npm run preview    # serve dist/, http://localhost:4173
 
 Needs Node 20 or newer. The built site works from any folder (`base: "./"`), so `dist/` can be served as it is.
 
+The QR code on the story's last slide encodes `VITE_PUBLIC_URL` + `story.html`, the public deck. Only the public build
+sets it (`npm run build:penumbra`, `deploy/README.md`); a local build has no code. The code is drawn by `uqr` (MIT, no
+dependencies), the site's only runtime dependency besides React and the fonts. `npm test` checks its address.
+
 ## Areas and owners
 
 The code is three areas (#137; the rules are in `docs/site_design.md`, "Areas and owners"):
@@ -39,7 +43,7 @@ owner of each part for a review.
 | Page | Area | What |
 |---|---|---|
 | `index.html` | shared | the intro: what the project is; the doors to Penumbra (the story) and Umbra |
-| `story.html` | Penumbra | Penumbra: the research as ten slides on paper, told as a game of Werewolf; one control per slide. → / Space / PageDown next, ← / PageUp back, F full screen, N speaker notes and a timer; `story.html#s=6` opens slide 6, `#s=6&hl=probe` also lights a part. On a phone the pictures switch to columns. How to give the talk: `DEMO.md` |
+| `story.html` | Penumbra | Penumbra: the research as ten slides on paper, told as a game of Werewolf; one control per slide. → / Space / PageDown next, ← / PageUp back, F full screen, N speaker notes and a timer; `story.html#s=6` opens slide 6, `#s=6&hl=probe` also lights a part. On a phone the pictures switch to columns. On the public site slide 10 has a QR code to the deck (`VITE_PUBLIC_URL`; see below). How to give the talk: `DEMO.md` |
 | `umbra.html` | Umbra | the product in one sentence and a button that opens its app |
 | `umbra-audit.html` | Umbra | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
 | `umbra-app.html` | Umbra | Umbra's app (version 0.1), the "Umbra Chain v2" design: runs as chains of places, the checks of each place, readers, reports; `umbra serve` or the recorded runs |

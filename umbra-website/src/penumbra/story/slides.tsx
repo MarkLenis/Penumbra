@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { encode } from "uqr";
+import { deckAddress } from "./qr";
 import { Puppet, RoleMark, markPath } from "../../shared/components/Puppet";
 import { UMBRA } from "../../shared/links";
 import { useMedia } from "../../shared/hooks/useMedia";
@@ -53,7 +55,7 @@ type Words = {
   courier: Base & { chain: string[]; replay: string; unit: string; line: string };
   lie: Base & { pick: string; bars: string[]; unit: string; line: string };
   moral: Base & { lessons: string[]; go: string };
-  end: Base & { line: string; open: string; guide: string };
+  end: Base & { line: string; open: string; guide: string; qr: string };
 };
 type Row = "words" | "notebook" | "sentence";
 const t = content.story;
@@ -961,14 +963,33 @@ function MoralSlide({ step, jump }: SlideCtx) {
   );
 }
 
-// ---- 10. the end: Umbra --------------------------------------------------------------------------------------
+// ---- 10. the end: Umbra, and a code to try the site ----------------------------------------------------------
+/** Where a phone opens the deck: the public site's story (VITE_PUBLIC_URL, qr.ts); none on a local build. */
+const DECK = deckAddress(import.meta.env.VITE_PUBLIC_URL as string | undefined);
+
+/** A QR code drawn as one path of squares, dark on white, with the quiet zone of four modules the standard asks. */
+function Qr({ text, label }: { text: string; label: string }) {
+  const d = useMemo(() => {
+    const { data } = encode(text, { ecc: "M", border: 4 });
+    const parts: string[] = [];
+    data.forEach((row, y) => row.forEach((on, x) => on && parts.push(`M${x} ${y}h1v1h-1z`)));
+    return { path: parts.join(""), size: data.length };
+  }, [text]);
+  return (
+    <svg viewBox={`0 0 ${d.size} ${d.size}`} className="st-qr-code" role="img" aria-label={label} shapeRendering="crispEdges">
+      <rect width={d.size} height={d.size} fill="#ffffff" />
+      <path d={d.path} fill="#000000" />
+    </svg>
+  );
+}
+
 function EndSlide() {
   const w = W.end;
   return (
     <div className="st-frame st-cover st-end">
       <h1 className="st-cover-title">{w.title}</h1>
       <div className="st-visual">
-        <div className="st-picture">
+        <div className="st-picture st-end-row">
           <a className="st-umbra" href={UMBRA} data-target="umbra">
             <svg viewBox="0 0 240 240" aria-hidden="true">
               <circle cx="120" cy="120" r="116" fill="#dcd9cf" stroke="var(--line)" strokeWidth="3" />
@@ -981,6 +1002,15 @@ function EndSlide() {
               <span className="st-umbra-go mono">{w.open} →</span>
             </span>
           </a>
+          {DECK && (
+            <figure className="st-qr" data-target="qr">
+              <Qr text={DECK} label={`${w.qr}: ${DECK}`} />
+              <figcaption>
+                <span className="st-qr-call">{w.qr}</span>
+                <span className="st-qr-address mono">{DECK.replace(/^https?:\/\//, "")}</span>
+              </figcaption>
+            </figure>
+          )}
         </div>
       </div>
       <p className="st-guide-hint" data-target="guide">

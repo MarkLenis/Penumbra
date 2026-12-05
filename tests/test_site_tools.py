@@ -364,6 +364,7 @@ def test_suggestions_follow_the_conversation():
     ("Show me the probe.", 2, "shown", "story.html#s=6&hl=probe"),
     ("Open the courier.", 2, "shown", "story.html#s=7&hl=chain"),
     ("Open the lessons.", 2, "shown", "story.html#s=9&hl=lessons"),
+    ("Point at the QR code.", 3, "shown", "story.html#s=10&hl=qr"),
     ("Show me the private notes.", 5, "shown", "story.html#s=2"),
     ("Does the mafioso lie in its latent state on the 32B?", 6, "not_yet", "story.html#s=9&hl=lessons"),
     ("What can't these results tell us?", 5, "limits", "story.html#s=9"),
