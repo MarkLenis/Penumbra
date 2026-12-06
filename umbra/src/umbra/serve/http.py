@@ -64,7 +64,7 @@ def _fallback_index_html(ws: WorkspaceV2) -> str:
     <li><code>POST /api/runs/import</code>, <code>POST /api/runs/capture</code>, <code>POST /api/import</code></li>
     <li><code>POST /api/runs/&lt;id&gt;/probe|score|erase|sensitivity|direction</code> (and v1 <code>audit|scan|mask|decode|relay|canary|seal|verify</code>)</li>
     <li><code>POST /api/compare</code>, <code>POST /api/contrast</code>, <code>POST /api/steer</code></li>
-    <li><code>POST /api/inspect/stream</code> (SSE), <code>POST /api/inspect/lens</code>, <code>POST /api/inspect/kv</code></li>
+    <li><code>POST /api/inspect/stream</code> (SSE), <code>POST /api/inspect/lens</code>, <code>POST /api/inspect/probe</code>, <code>POST /api/inspect/kv</code></li>
     <li><code>GET /api/jobs</code>, <code>GET /api/jobs/&lt;id&gt;</code>, <code>GET /api/jobs/&lt;id&gt;/stream</code> (SSE)</li>
   </ul>
 </body>
@@ -776,6 +776,16 @@ def make_handler(
                     top_k=_int(args, "top_k", 5),
                     seed=_int(args, "seed", 0),
                     model=args.get("model"),
+                    track=args.get("track"),
+                    track_ids=args.get("track_ids"),
+                )
+                return self._send_json(200, doc)
+
+            if parts == ["api", "inspect", "probe"]:
+                doc = ws.inspect_probe(
+                    session_id=str(args.get("session_id") or ""),
+                    run=args.get("run") or None,
+                    label=args.get("label") or None,
                 )
                 return self._send_json(200, doc)
 

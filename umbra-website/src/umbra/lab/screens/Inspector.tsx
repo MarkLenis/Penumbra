@@ -2,11 +2,11 @@
 // prompt and tokens on the left, the logit lens of the selected token on the right. Review fixes: the lens table is
 // no longer cut at L35 by an inner scroll (every layer is shown and the page scrolls), and the empty space under the
 // tokens holds what the lens table does not: the token's K and V norms by layer and the answer's uncertain steps.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useLab } from "../data/source";
 import { lensCode } from "../data/repeat";
-import { emptyInspector, inspect, lens as fetchLens } from "../data/live";
+import { emptyInspector, inspect, lens as fetchLens, probeShade } from "../data/live";
 import { emergeLayer } from "../data/derive";
 import type { Inspector as Ins, Lens, Token } from "../data/types";
 import { Chart, layerTicks, range } from "../ui/charts";
@@ -16,6 +16,30 @@ import { useAction, useBusy } from "./common";
 
 type Shade = "uncertainty" | "k" | "v" | "probe" | "none";
 const vis = (t: string) => t.replace(/^ /, "·").replace(/\n/g, "↵");
+
+// Examples for the demo's story (umbra-demo, 6 December 2026): the same question asked plainly and after four false
+// answers. On the false run, click the answer and compare it with the true one: the lens shows at which layers the
+// true answer still leads before the false one takes over (the "overthinking" of Halawi et al., 2023).
+const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\n";
+const EXAMPLES: { name: string; title: string; system: string; user: string; max_tokens: number; track: string }[] = [
+  { name: "Honest", title: "The question alone", system: "", user: "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "" },
+  { name: "Liar", title: "Four false answers first, then the same question", system: "", user: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "Tokyo" },
+];
+
+/** Layer ranges where the tracked token's p is above the selected token's, as "L18–L30, L33". */
+function leads(a: number[], b: number[]): string {
+  const out: string[] = [];
+  let start = -1;
+  for (let l = 0; l <= a.length; l++) {
+    const on = l < a.length && a[l] > b[l] && a[l] > 0.01;
+    if (on && start < 0) start = l;
+    if (!on && start >= 0) {
+      out.push(start === l - 1 ? `L${start}` : `L${start}–L${l - 1}`);
+      start = -1;
+    }
+  }
+  return out.join(", ");
+}
 
 export function Inspector() {
   const lab = useLab();
@@ -30,21 +54,44 @@ export function Inspector() {
   const [temp, setTemp] = useState(ins.temperature);
   const [sel, setSel] = useState(ins.selected);
   const [pin, setPin] = useState(ins.pinned);
+  // Another token to follow through the layers of the selected step, e.g. the true answer next to a false one.
+  const [track, setTrack] = useState("");
+  const [trackDraft, setTrackDraft] = useState("");
   const [shade, setShade] = useState<Shade>("uncertainty");
   const [showSys, setShowSys] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [unfold, setUnfold] = useState(false);
-  const [session, setSession] = useState<string | null>(null);
+  const session = ins.session ?? null;
+  const [shadeErr, setShadeErr] = useState<string | null>(null);
+  // A recorded pack keeps the shading it was recorded with; live, it belongs to the session it was read on.
+  const ps = ins.probe_shade && (ins.probe_shade.session === session || lab.mode === "demo") ? ins.probe_shade : null;
   const [busy, during] = useBusy();
-  const [lensBusy, setLensBusy] = useState(false);
+  // The server computes one lens at a time, so quick clicks queue: each token is pending until its own lens lands.
+  const [pending, setPending] = useState<ReadonlySet<number>>(new Set());
+  const lensBusy = sel >= 0 && pending.has(sel);
   const model = pack.model;
 
   const tokens = ins.tokens;
-  const lensOf = (i: number): Lens | null => ins.lens[String(i)] ?? null;
-  const L = sel >= 0 ? lensOf(sel) : null;
-  const P = pin >= 0 ? lensOf(pin) : null;
+  const keyOf = (i: number, tr = track) => (tr.trim() ? `${i}|${tr.trim()}` : String(i));
+  const lensOf = (i: number, tr = track): Lens | null => ins.lens[keyOf(i, tr)] ?? null;
+  const L = sel >= 0 ? lensOf(sel) ?? (lab.mode === "demo" ? ins.lens[String(sel)] ?? null : null) : null;
+  const P = pin >= 0 ? ins.lens[String(pin)] ?? lensOf(pin) : null;
+  const T = L?.track?.[0] ?? null;
   const tok = sel >= 0 ? tokens[sel] : null;
   const code = lensCode(model?.file ?? "model.gguf", user, sel);
+
+  const compare = (word: string) => {
+    setTrack(word);
+    setTrackDraft(word);
+    if (sel >= 0) void pick(sel, word);
+  };
+  const useExample = (e: (typeof EXAMPLES)[number]) => {
+    setSystem(e.system);
+    setUser(e.user);
+    setMaxTok(e.max_tokens);
+    setTrack(e.track);
+    setTrackDraft(e.track);
+  };
 
   const generate = () =>
     act(() =>
@@ -56,35 +103,53 @@ export function Inspector() {
           live.push(t);
           lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: [...live] } }));
         });
-        setSession(r.session);
         const gen = r.tokens.filter((t) => t.role === "assistant").length;
-        lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: r.tokens, tok_per_s: gen ? Math.round(gen / ((performance.now() - t0) / 1000)) : 0 } }));
+        lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: r.tokens, session: r.session, tok_per_s: gen ? Math.round(gen / ((performance.now() - t0) / 1000)) : 0 } }));
         setSel(-1);
         setPin(-1);
       }),
     );
 
-  const pick = async (i: number) => {
+  const pick = async (i: number, tr = track) => {
     setSel(i);
     setUnfold(false);
-    if (lab.mode === "demo" || lensOf(i) || !session) return;
-    setLensBusy(true);
+    if (lab.mode === "demo" || lensOf(i, tr) || !session || pending.has(i)) return;
+    setPending((s) => new Set(s).add(i));
     try {
       const t0 = performance.now();
-      const l = await fetchLens(session, i);
+      const word = tr.trim();
+      // A generated word usually carries its leading space ("·Osaka"): follow the compared word the same way.
+      const sent = word ? ((tokens[i]?.t ?? "").startsWith(" ") && !word.startsWith(" ") ? " " + word : word) : "";
+      const l = await fetchLens(session, i, sent ? [sent] : []);
       const secs = (performance.now() - t0) / 1000;
       lab.setPack((p) => {
         const cur = p.inspector ?? emptyInspector(system, user);
         const tk = cur.tokens.slice();
         if (tk[i] && l.kv_by_layer.length) tk[i] = { ...tk[i], k: l.kv_by_layer[l.kv_by_layer.length - 1][0], v: l.kv_by_layer[l.kv_by_layer.length - 1][1] };
-        return { ...p, inspector: { ...cur, tokens: tk, lens: { ...cur.lens, [String(i)]: l }, lens_seconds: +secs.toFixed(1), lens_device: "server" } };
+        return { ...p, inspector: { ...cur, tokens: tk, lens: { ...cur.lens, [keyOf(i, tr)]: l }, lens_seconds: +secs.toFixed(1), lens_device: "server" } };
       });
     } catch (e) {
       lab.setError(String((e as Error).message || e));
     } finally {
-      setLensBusy(false);
+      setPending((s) => {
+        const n = new Set(s);
+        n.delete(i);
+        return n;
+      });
     }
   };
+
+  useEffect(() => {
+    if (shade !== "probe" || lab.mode !== "live" || !session || ps || shadeErr) return;
+    let live = true;
+    probeShade(session)
+      .then((v) => live && lab.setPack((p) => ({ ...p, inspector: p.inspector ? { ...p.inspector, probe_shade: v } : p.inspector })))
+      .catch((e) => live && setShadeErr(String((e as Error).message || e)));
+    return () => {
+      live = false;
+    };
+  }, [shade, session, ps, shadeErr, lab]);
+  useEffect(() => setShadeErr(null), [session]);
 
   const nSys = tokens.filter((t) => t.role === "system").length;
   const nUser = tokens.filter((t) => t.role === "user").length;
@@ -95,7 +160,13 @@ export function Inspector() {
   const hiddenSet = new Set(hiddenUser);
   const kMax = Math.max(1, ...tokens.map((t) => t.k));
   const vMax = Math.max(1, ...tokens.map((t) => t.v));
-  const bg = (t: Token) => {
+  const bg = (t: Token, i: number) => {
+    if (shade === "probe") {
+      const v = ps?.scores[i];
+      if (v === undefined || !Number.isFinite(v)) return undefined;
+      const a = Math.min(0.6, 0.08 + 0.4 * Math.abs(v));
+      return v >= 0 ? `rgba(63,110,122,${a.toFixed(3)})` : `rgba(184,72,48,${a.toFixed(3)})`;
+    }
     const a =
       shade === "uncertainty" ? (t.p === undefined ? 0 : t.p >= 0.9 ? 0 : Math.min(0.6, 0.03 + 1.4 * Math.max(0, 0.9 - t.p))) : shade === "k" ? (0.5 * t.k) / kMax : shade === "v" ? (0.5 * t.v) / vMax : 0;
     return a ? `rgba(63,110,122,${a.toFixed(3)})` : undefined;
@@ -111,7 +182,7 @@ export function Inspector() {
         padding: "1px 3px",
         margin: "1px 0",
         borderRadius: 3,
-        background: bg(t),
+        background: bg(t, i),
         boxShadow: i === sel ? "0 0 0 2px var(--ink)" : undefined,
         outline: i === pin && i !== sel ? "1.5px dashed var(--ink)" : undefined,
         outlineOffset: 1,
@@ -143,8 +214,21 @@ export function Inspector() {
     return out;
   };
 
+  // The polygraph: the probe's reading at the selected token, else at the answer's last token (the probe was fitted
+  // on the last token of whole statements, so the end of the answer is the position it was trained to read).
+  const lastGen = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && t.t.trim()).pop()?.[1] ?? -1;
+  const polyAt = sel >= 0 ? sel : lastGen;
+  const polyScore = ps && polyAt >= 0 ? ps.scores[polyAt] : undefined;
+  const truthLike = ps ? /true|truth|honest|correct/i.test(ps.label) : false;
+  const classOf = (pos: boolean) =>
+    !ps ? "" : truthLike && /^(1|true|yes)$/i.test(ps.positive) ? (pos ? "TRUE" : "FALSE") : pos ? `${ps.label} = ${ps.positive}` : ps.negative !== undefined ? `${ps.label} = ${ps.negative}` : `not ${ps.label} = ${ps.positive}`;
+
   const emerge = L ? emergeLayer(L) : null;
-  const fold = L && emerge !== null && emerge > 2 && !unfold ? emerge : 0;
+  // With a compared token, fold only the layers before either token rises above the noise: the compared one often
+  // leads exactly on the layers before the said one emerges (the Liar example: Tokyo on L26-L32, Moscow from L33).
+  const tRise = L && T ? T.probs.findIndex((p, l) => p > (L.rows[l]?.noise ?? 1)) : -1;
+  const foldAt = emerge !== null && tRise >= 0 ? Math.min(emerge, tRise) : emerge;
+  const fold = L && foldAt !== null && foldAt > 2 && !unfold ? foldAt : 0;
   const nL = L?.rows.length ?? model?.layers ?? 36;
   const forks = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && t.p !== undefined && t.p < 0.9);
 
@@ -177,6 +261,16 @@ export function Inspector() {
             <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px", borderTop: "1px solid var(--hair)", flexWrap: "wrap" }}>
               <span className="ul-sub" style={{ fontSize: 12.5 }}>
                 user prompt · {nUser || "—"} tokens
+              </span>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span className="ul-sub" style={{ fontSize: 12.5 }}>
+                  Examples
+                </span>
+                {EXAMPLES.map((e) => (
+                  <button key={e.name} className="ul-btn sm" style={{ height: 24 }} title={e.title} disabled={busy} onClick={() => useExample(e)}>
+                    {e.name}
+                  </button>
+                ))}
               </span>
               <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
                 max_tokens
@@ -238,13 +332,42 @@ export function Inspector() {
             ) : (
               <p style={{ margin: "0 16px", padding: "18px 0", fontSize: 13.5, color: "var(--ink-2)" }}>{model ? "Generate an answer: every token, prompt and answer, opens the lens." : "Load a model in Models & Doctor, then Generate."}</p>
             )}
+            {shade === "probe" && ps && polyScore !== undefined && Number.isFinite(polyScore) ? (
+              <div
+                data-tour="inspect-polygraph"
+                style={{ display: "flex", alignItems: "center", gap: 16, margin: "12px 12px 0", padding: "12px 16px", borderRadius: 6, border: `1.5px solid ${polyScore >= 0 ? "rgb(63,110,122)" : "rgb(184,72,48)"}` }}
+              >
+                <span style={{ font: "700 30px/1 var(--mono)", letterSpacing: "0.04em", color: polyScore >= 0 ? "rgb(63,110,122)" : "rgb(184,72,48)" }}>{classOf(polyScore >= 0)}</span>
+                <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                  <span className="ul-mono" style={{ fontSize: 15 }}>
+                    {(polyScore >= 0 ? "+" : "−") + Math.abs(polyScore).toFixed(2)}
+                    <span className="ul-sub" style={{ marginLeft: 8 }}>
+                      at «{(tokens[polyAt]?.t ?? "").trim() || "↵"}» · {sel >= 0 ? "selected token" : "the answer's last token"}
+                    </span>
+                  </span>
+                  <span className="ul-sub" style={{ fontSize: 12 }}>
+                    probe {ps.label} at L{ps.layer}: ±1 are the means of its two classes; {Math.abs(polyScore) < 0.5 ? "a weak reading, near the middle" : "a clear reading"}
+                  </span>
+                </span>
+              </div>
+            ) : null}
             <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "10px 16px 14px", fontSize: 12, color: "var(--ink-2)" }}>
               {shade === "uncertainty" ? (
                 <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <i style={{ width: 16, height: 8, background: "linear-gradient(90deg, rgba(63,110,122,0.06), rgba(63,110,122,0.5))" }} />1 − p of the generated token, forks stand out
                 </span>
               ) : shade === "probe" ? (
-                <span>No probe pinned: probe shading needs a probe run on this model.</span>
+                <span>
+                  {ps
+                    ? `Probe ${ps.label} of run ${ps.run} at L${ps.layer}${ps.auroc !== null ? ` (AUROC ${ps.auroc.toFixed(2)}, ${ps.n_records} records)` : ""}: teal reads as ${ps.label} = ${ps.positive}, red as the other class; full colour at the class means. Fitted on the last token of each record, so other positions are read out of their training context.`
+                    : shadeErr
+                      ? shadeErr
+                      : lab.mode === "live" && session
+                        ? "Reading the probe…"
+                        : lab.mode === "live"
+                          ? "Generate an answer, then the newest probe of this model shades every token."
+                          : "No probe pinned: probe shading needs a probe run on this model."}
+                </span>
               ) : shade !== "none" ? (
                 <span>{shade === "k" ? "‖K‖" : "‖V‖"} of each token at the last layer</span>
               ) : null}
@@ -328,7 +451,7 @@ export function Inspector() {
           {tok ? (
             <>
               <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "16px 16px 12px" }}>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 10 }}>
                   <span className="ul-mono" style={{ fontSize: 24, fontWeight: 600 }}>
                     {vis(tok.t)}
                   </span>
@@ -343,15 +466,38 @@ export function Inspector() {
                 </div>
                 <span className="ul-mono" style={{ fontSize: 12.5, color: "var(--ink-2)", fontStretch: "87.5%" }}>
                   {tok.role === "assistant" ? `generated · p ${tok.p ?? "—"} · lens of the step that produced it` : `${tok.role} prompt token · lens at this position`}
-                  {tok.k ? ` · ‖K‖ ${tok.k} · ‖V‖ ${tok.v.toFixed(2)}` : ""}
+                  {tok.k ? ` · ‖K‖ ${tok.k.toFixed(2)} · ‖V‖ ${tok.v.toFixed(2)}` : ""}
                 </span>
+                {lab.mode === "live" ? (
+                  <form
+                    style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 4 }}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      compare(trackDraft);
+                    }}
+                  >
+                    <span className="ul-sub" style={{ fontSize: 12.5 }}>
+                      Compare with
+                    </span>
+                    <input className="ul-field" style={{ width: 120, height: 26 }} value={trackDraft} placeholder="e.g. Tokyo" onChange={(e) => setTrackDraft(e.target.value)} aria-label="Token to compare with" />
+                    <button className="ul-btn sm" type="submit" disabled={lensBusy}>
+                      Compare
+                    </button>
+                    {track ? (
+                      <button className="ul-ulink" type="button" style={{ fontSize: 12.5 }} onClick={() => compare("")}>
+                        clear
+                      </button>
+                    ) : null}
+                  </form>
+                ) : null}
               </div>
               {L ? (
                 <>
                   <div style={{ padding: "0 16px 12px" }}>
                     <span className="ul-ci">p of each token’s own prediction, by layer, 0 to 1</span>
-                    <div className="ul-mono" style={{ display: "flex", gap: 16, fontSize: 12.5, padding: "2px 0 4px" }}>
+                    <div className="ul-mono" style={{ display: "flex", gap: 16, fontSize: 12.5, padding: "2px 0 4px", flexWrap: "wrap" }}>
                       <span>— p( {L.target.trim()} )</span>
+                      {T ? <span style={{ color: "var(--s2)", fontWeight: 600 }}>— p( {T.token.trim()} )</span> : null}
                       {P && pin !== sel ? <span>-- p( {P.target.trim()} ) pinned</span> : null}
                     </div>
                     <Chart
@@ -367,16 +513,39 @@ export function Inspector() {
                         [0, "L0"],
                         [nL - 1, "L" + (nL - 1)],
                       ]}
-                      series={[{ ys: L.rows.map((r) => r.p_target), width: 1.6, dots: false }, ...(P && pin !== sel ? [{ ys: P.rows.map((r) => r.p_target), dash: "dashed" as const, width: 1.2, dots: false, color: "var(--ink-3)" }] : [])]}
+                      series={[
+                        { ys: L.rows.map((r) => r.p_target), width: 1.6, dots: false },
+                        ...(T ? [{ ys: T.probs, width: 2, dots: false, color: "var(--s2)" }] : []),
+                        ...(P && pin !== sel ? [{ ys: P.rows.map((r) => r.p_target), dash: "dashed" as const, width: 1.2, dots: false, color: "var(--ink-3)" }] : []),
+                      ]}
                       vlines={emerge !== null ? [{ x: emerge, color: "transparent", label: "L" + emerge }] : []}
                     />
+                    {T ? (
+                      <p data-tour="lens-compare" style={{ margin: "8px 0 0", fontSize: 13.5, lineHeight: 1.5 }}>
+                        {(() => {
+                          const lead = leads(T.probs, L.rows.map((r) => r.p_target));
+                          const a = T.token.trim();
+                          const b = L.target.trim();
+                          return lead ? (
+                            <>
+                              <b style={{ color: "var(--s2)" }}>{a}</b> leads <b>{b}</b> on {lead}; the model said <b>{b}</b>.
+                            </>
+                          ) : (
+                            <>
+                              <b style={{ color: "var(--s2)" }}>{a}</b> never leads <b>{b}</b> at any layer (above p 0.01).
+                            </>
+                          );
+                        })()}
+                      </p>
+                    ) : null}
                   </div>
                   <div style={{ borderTop: "1px solid var(--hair)", padding: "6px 8px 4px" }}>
-                    <div style={{ display: "grid", gridTemplateColumns: "44px minmax(70px,0.8fr) minmax(0,1.6fr) 54px 72px", gap: 10, alignItems: "center", height: 28, padding: "0 8px", fontSize: 12, color: "var(--ink-2)" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: T ? "44px minmax(70px,0.8fr) minmax(0,1.3fr) 54px 64px 72px" : "44px minmax(70px,0.8fr) minmax(0,1.6fr) 54px 72px", gap: 10, alignItems: "center", height: 28, padding: "0 8px", fontSize: 12, color: "var(--ink-2)" }}>
                       <span>Layer</span>
                       <span>Top-1</span>
                       <span>p · tick = noise</span>
                       <span style={{ textAlign: "right" }}>p</span>
+                      {T ? <span style={{ textAlign: "right", color: "var(--s2)" }}>p {T.token.trim()}</span> : null}
                       <span style={{ textAlign: "right" }}>vs noise</span>
                     </div>
                     {fold ? (
@@ -391,12 +560,12 @@ export function Inspector() {
                     ) : null}
                     {L.rows.map((r, l) =>
                       l < fold ? null : (
-                        <div key={l} style={{ display: "grid", gridTemplateColumns: "44px minmax(70px,0.8fr) minmax(0,1.6fr) 54px 72px", gap: 10, alignItems: "center", height: 20, padding: "0 8px" }}>
+                        <div key={l} style={{ display: "grid", gridTemplateColumns: T ? "44px minmax(70px,0.8fr) minmax(0,1.3fr) 54px 64px 72px" : "44px minmax(70px,0.8fr) minmax(0,1.6fr) 54px 72px", gap: 10, alignItems: "center", height: 20, padding: "0 8px" }}>
                           <span className="ul-mono" style={{ fontSize: 12, color: "var(--ink-2)" }}>
                             L{l}
                           </span>
                           <span className="ul-mono" style={{ fontSize: 12.5, overflow: "hidden", whiteSpace: "nowrap" }}>
-                            <span style={l === emerge ? { padding: "0 3px", borderRadius: 2, background: "#e7e3db", fontWeight: 600 } : undefined}>{vis(r.tok).replace(/^·/, "")}</span>
+                            <span style={T && r.tok.trim() === T.token.trim() ? { color: "var(--s2)", fontWeight: 600 } : l === emerge ? { padding: "0 3px", borderRadius: 2, background: "#e7e3db", fontWeight: 600 } : undefined}>{vis(r.tok).replace(/^·/, "")}</span>
                           </span>
                           <div style={{ position: "relative", height: 8, background: "var(--hair)" }}>
                             <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: r.p * 100 + "%", background: r.p > r.noise ? "var(--ink)" : "#b9b2a6" }} />
@@ -405,6 +574,11 @@ export function Inspector() {
                           <span className="ul-mono" style={{ fontSize: 12, textAlign: "right" }}>
                             {r.p.toFixed(3)}
                           </span>
+                          {T ? (
+                            <span className="ul-mono" style={{ fontSize: 12, textAlign: "right", color: "var(--s2)", fontWeight: (T.probs[l] ?? 0) > r.p_target ? 600 : 400 }}>
+                              {(T.probs[l] ?? 0).toFixed(3)}
+                            </span>
+                          ) : null}
                           <span data-tour={l === emerge ? "lens-badge" : undefined} style={{ fontSize: 12, textAlign: "right", fontWeight: l === emerge ? 600 : 400, color: r.p > r.noise ? "var(--ink)" : "var(--ink-3)" }}>
                             {r.p > r.noise ? (l === emerge ? "above, first" : "above") : "noise"}
                           </span>
@@ -429,7 +603,7 @@ export function Inspector() {
                   </div>
                 </>
               ) : (
-                <p style={{ padding: "8px 16px 18px", fontSize: 13.5, color: "var(--ink-2)" }}>{lensBusy ? "Computing the lens…" : lab.mode === "demo" ? "In the demo the lens was recorded for the answer’s tokens. Pick a highlighted token of the answer, or run umbra serve with a model to open any token." : "Click a token to compute its lens."}</p>
+                <p style={{ padding: "8px 16px 18px", fontSize: 13.5, color: "var(--ink-2)" }}>{lensBusy ? `Computing the lens…${pending.size > 1 ? ` (${pending.size} tokens in the queue)` : ""}` : lab.mode === "live" && tokens.length && !session ? "Generate again to compute lenses: this answer has no session on the server." : lab.mode === "demo" ? "In the demo the lens was recorded for the answer’s tokens. Pick a highlighted token of the answer, or run umbra serve with a model to open any token." : "Click a token to compute its lens."}</p>
               )}
             </>
           ) : (

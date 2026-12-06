@@ -1,3 +1,5 @@
+// Superseded on 5 December 2026 by the recorded pack (record.mjs, RECORDING.md): running this file replaces it.
+//
 // Writes demo.json, the demo pack the interface runs on when no `umbra serve` is behind it (`umbra demo`, the
 // static page on the site, the tour). Run: node src/umbra/lab/demo/make_demo.mjs
 //

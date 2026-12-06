@@ -94,7 +94,7 @@ export function Compare() {
           </Selector>
         </>
       }
-      meta={c ? `last run ${c.last_run}${c.seconds ? ` · ${Math.floor(c.seconds / 60)} min ${c.seconds % 60} s` : ""}` : undefined}
+      meta={c ? `${c.last_run ? "last run " + c.last_run : "saved report"}${c.seconds ? ` · ${Math.floor(c.seconds / 60)} min ${c.seconds % 60} s` : ""}` : undefined}
       repeat={{ title: "Compare", code }}
       action="Run Compare"
       onAction={doRun}

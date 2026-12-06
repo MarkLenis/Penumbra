@@ -1,0 +1,115 @@
+{
+ "kind": "doctor",
+ "ok": true,
+ "status": "pass",
+ "checks_total": 6,
+ "checks_run": 6,
+ "checks_passed": 6,
+ "checks_skipped": [],
+ "quick": false,
+ "version_verified": true,
+ "model": {
+  "path": "models\\Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+  "sha256": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff",
+  "name": "Llama 3.2 3B Instruct",
+  "arch": "llama",
+  "n_layer": 28,
+  "n_embd": 3072,
+  "n_head": 24,
+  "n_head_kv": 8,
+  "head_dim_k": 128,
+  "head_dim_v": 128,
+  "n_vocab": 128256,
+  "rms_eps": 9.999999747378752e-06,
+  "tied_embeddings": true,
+  "quant": "MOSTLY_Q4_K_M",
+  "backend_name": "llama_py",
+  "gpu_offload": true,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "0.3.37",
+  "size_bytes": 2019377696
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "used_mib": 4970.7,
+  "free_mib": 3180.3,
+  "total_mib": 8151.0,
+  "driver": "617.42"
+ },
+ "noise_floor": {
+  "rel_3chunk": 0.09929782364764562,
+  "rel_1by1": 0.0969795510702575,
+  "max_rel": 0.09929782364764562,
+  "value": 0.09929782364764562,
+  "unit": "max_abs_diff_over_std",
+  "n_tokens": 12,
+  "rel_l2_3chunk": 0.014647942510878226,
+  "rel_l2_1by1": 0.014481296301547923,
+  "max_rel_l2": 0.014647942510878226,
+  "argmax_3chunk": true,
+  "argmax_1by1": true
+ },
+ "checks": [
+  {
+   "name": "determinism_with_capture",
+   "ok": true,
+   "max_abs": 0.0,
+   "threshold": 0.0
+  },
+  {
+   "name": "lens_matches_logits",
+   "ok": true,
+   "top1_match": true,
+   "top1_lens": 320,
+   "top1_model": 320,
+   "cosine": 0.999990783924846,
+   "threshold_cosine": 0.999
+  },
+  {
+   "name": "capture_paths_agree",
+   "ok": true,
+   "max_abs": 0.0,
+   "embed_max_abs": 0.0,
+   "resid_max_abs": 0.0,
+   "layers_compared": 27,
+   "threshold": 0.0001
+  },
+  {
+   "name": "kv_layer0_context_invariance",
+   "ok": true,
+   "k_rel": 0.0,
+   "v_rel": 0.0,
+   "max_rel": 0.0,
+   "threshold": 0.01,
+   "layer1_k_rel": 0.2055527912438409,
+   "layer1_v_rel": 0.4567848701397622
+  },
+  {
+   "name": "kv_save_restore_roundtrip",
+   "ok": true,
+   "blob_format": "0.3.37",
+   "n_cells": 11,
+   "k_max_abs": 0.0,
+   "v_max_abs": 0.0,
+   "logits_rel": 0.0,
+   "argmax_eq": true
+  },
+  {
+   "name": "batch_shape_noise_floor",
+   "ok": true,
+   "rel_3chunk": 0.09929782364764562,
+   "rel_1by1": 0.0969795510702575,
+   "max_rel": 0.09929782364764562,
+   "value": 0.09929782364764562,
+   "unit": "max_abs_diff_over_std",
+   "n_tokens": 12,
+   "rel_l2_3chunk": 0.014647942510878226,
+   "rel_l2_1by1": 0.014481296301547923,
+   "max_rel_l2": 0.014647942510878226,
+   "argmax_3chunk": true,
+   "argmax_1by1": true
+  }
+ ],
+ "warnings": []
+}

@@ -200,12 +200,16 @@ def resolve_probe(
     probe_layer: int | None,
     n_layer: int,
     n_embd: int,
+    scaled: bool = False,
 ):
     """A probe to read during steering, from a Run folder, a ``.npy`` vector or a ``.cvec.gguf``.
 
     Returns ``(reader, layer)``: the reader scores a ``(n, n_embd)`` array, and ``layer`` is the
     0-based measured layer it was fitted at (for a Run without ``probe_layer``, the layer whose class
     means are furthest apart). Used by ``umbra steer --probe`` and by the server's steer endpoint.
+    With ``scaled`` a Run's probe scores in the units of the Inspector's probe shading: the means of the
+    two classes on the Run's records are +1 and -1, so above 0 reads as the positive class. A vector
+    file has no records to scale by and is returned unscaled.
     """
     from ..store import Run
     from .readers.dom import DiffMeans
@@ -255,6 +259,17 @@ def resolve_probe(
                 f"probe Run tensor width {X_l.shape[1]} != model n_embd {n_embd}"
             )
         reader = DiffMeans().fit(X_l[y_bin == 1], X_l[y_bin == 0])
+        if scaled:
+            tr = np.asarray(reader.score(X_l), dtype=np.float64)
+            m1, m0 = float(tr[y_bin == 1].mean()), float(tr[y_bin == 0].mean())
+            mid, half = (m1 + m0) / 2, ((m1 - m0) / 2) or 1.0
+            fitted = reader
+
+            class _ScaledProbe:
+                def score(self, X: np.ndarray) -> np.ndarray:
+                    return (np.asarray(fitted.score(X), dtype=np.float64) - mid) / half
+
+            return _ScaledProbe(), eff_layer
         return reader, eff_layer
 
     if not p.is_file():

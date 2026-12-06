@@ -56,6 +56,12 @@ export function tourVars(p: Pack): Record<string, string> {
     v.quant = c.quant_b;
     v.quant_ref = c.quant_a;
     if (c.tracks_until !== null) v.drift_from = String(c.tracks_until);
+    const cos = Object.values(c.by_point)[0]?.cosine ?? [];
+    if (cos.length) {
+      const w = cos.indexOf(Math.min(...cos));
+      v.worst_layer = String(w);
+      v.worst_cosine = cos[w].toFixed(3);
+    }
     const L = pr?.best_layer ?? c.direction_cosine?.layer ?? 0;
     const t = c.transfer.a_to_b[L];
     if (t) v.transfer_auroc = t.v.toFixed(3);
@@ -64,6 +70,13 @@ export function tourVars(p: Pack): Record<string, string> {
   if (s) {
     const ok = okStrength(s);
     if (ok !== null) v.strength_ok = strengthText(s.strengths[ok]);
+    // The weakest positive push that changes the answer, whatever its side effects: a recorded sweep may have no
+    // strength that changes the answer and keeps the neutral prompts untouched.
+    const first = s.strengths.findIndex((x, i) => x > 0 && s.top1_flips[i] > 0);
+    if (first >= 0) {
+      v.strength_first = strengthText(s.strengths[first]);
+      v.severity_first = severity(s, first);
+    }
     const hi = s.strengths.length - 1;
     v.strength_high = strengthText(s.strengths[hi]);
     v.severity_high = severity(s, hi);

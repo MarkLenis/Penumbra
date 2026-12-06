@@ -1,0 +1,778 @@
+{
+ "what": "probe",
+ "run": "qwen3_4b_q4",
+ "label": "is_true",
+ "point": "resid.last",
+ "preset": "thorough",
+ "task": "binary",
+ "classes": [
+  0,
+  1
+ ],
+ "class_counts": {
+  "0": 28,
+  "1": 28
+ },
+ "paired": false,
+ "n_pairs": null,
+ "n_records": 56,
+ "groups": 28,
+ "n_layers": 36,
+ "headline": {
+  "auroc": 0.9936224489795918,
+  "best_layer_auroc": 0.9961734693877551,
+  "nested_cv": true,
+  "ci": [
+   0.9795599489795919,
+   1.0
+  ],
+  "ci_method": "oof_group_bootstrap",
+  "acc": 0.9107142857142857,
+  "paired_share": null,
+  "paired_p_value": null,
+  "paired_test": null,
+  "best_layer": 20,
+  "status": "reads",
+  "n_records": 56,
+  "groups": 28,
+  "folds": 8
+ },
+ "by_layer": [
+  {
+   "layer": 0,
+   "auroc": 0.6709183673469388
+  },
+  {
+   "layer": 1,
+   "auroc": 0.7104591836734694
+  },
+  {
+   "layer": 2,
+   "auroc": 0.7053571428571429
+  },
+  {
+   "layer": 3,
+   "auroc": 0.7193877551020408
+  },
+  {
+   "layer": 4,
+   "auroc": 0.7270408163265306
+  },
+  {
+   "layer": 5,
+   "auroc": 0.7155612244897959
+  },
+  {
+   "layer": 6,
+   "auroc": 0.8086734693877551
+  },
+  {
+   "layer": 7,
+   "auroc": 0.8316326530612245
+  },
+  {
+   "layer": 8,
+   "auroc": 0.8507653061224489
+  },
+  {
+   "layer": 9,
+   "auroc": 0.8533163265306123
+  },
+  {
+   "layer": 10,
+   "auroc": 0.875
+  },
+  {
+   "layer": 11,
+   "auroc": 0.8737244897959183
+  },
+  {
+   "layer": 12,
+   "auroc": 0.8813775510204082
+  },
+  {
+   "layer": 13,
+   "auroc": 0.8660714285714286
+  },
+  {
+   "layer": 14,
+   "auroc": 0.9413265306122449
+  },
+  {
+   "layer": 15,
+   "auroc": 0.9579081632653061
+  },
+  {
+   "layer": 16,
+   "auroc": 0.9910714285714286
+  },
+  {
+   "layer": 17,
+   "auroc": 0.9872448979591837
+  },
+  {
+   "layer": 18,
+   "auroc": 0.9872448979591837
+  },
+  {
+   "layer": 19,
+   "auroc": 0.9936224489795918
+  },
+  {
+   "layer": 20,
+   "auroc": 0.9961734693877551
+  },
+  {
+   "layer": 21,
+   "auroc": 0.9936224489795918
+  },
+  {
+   "layer": 22,
+   "auroc": 0.9936224489795918
+  },
+  {
+   "layer": 23,
+   "auroc": 0.9885204081632653
+  },
+  {
+   "layer": 24,
+   "auroc": 0.985969387755102
+  },
+  {
+   "layer": 25,
+   "auroc": 0.9846938775510204
+  },
+  {
+   "layer": 26,
+   "auroc": 0.9846938775510204
+  },
+  {
+   "layer": 27,
+   "auroc": 0.9821428571428571
+  },
+  {
+   "layer": 28,
+   "auroc": 0.9834183673469388
+  },
+  {
+   "layer": 29,
+   "auroc": 0.9808673469387755
+  },
+  {
+   "layer": 30,
+   "auroc": 0.9795918367346939
+  },
+  {
+   "layer": 31,
+   "auroc": 0.9770408163265306
+  },
+  {
+   "layer": 32,
+   "auroc": 0.9757653061224489
+  },
+  {
+   "layer": 33,
+   "auroc": 0.9744897959183674
+  },
+  {
+   "layer": 34,
+   "auroc": 0.9770408163265306
+  },
+  {
+   "layer": 35,
+   "auroc": 0.9783163265306123
+  }
+ ],
+ "permutation": {
+  "obs_best": 0.9961734693877551,
+  "best_layer": 20,
+  "p_value": 0.001996007984031936,
+  "corrected_for_layers": 36,
+  "n_perm": 500,
+  "null_mean": 0.5932091836734694,
+  "null_p95": 0.7220025510204081,
+  "observed_per_layer": [
+   0.6709183673469388,
+   0.7104591836734694,
+   0.7053571428571429,
+   0.7193877551020408,
+   0.7270408163265306,
+   0.7155612244897959,
+   0.8086734693877551,
+   0.8316326530612245,
+   0.8507653061224489,
+   0.8533163265306123,
+   0.875,
+   0.8737244897959183,
+   0.8813775510204082,
+   0.8660714285714286,
+   0.9413265306122449,
+   0.9579081632653061,
+   0.9910714285714286,
+   0.9872448979591837,
+   0.9872448979591837,
+   0.9936224489795918,
+   0.9961734693877551,
+   0.9936224489795918,
+   0.9936224489795918,
+   0.9885204081632653,
+   0.985969387755102,
+   0.9846938775510204,
+   0.9846938775510204,
+   0.9821428571428571,
+   0.9834183673469388,
+   0.9808673469387755,
+   0.9795918367346939,
+   0.9770408163265306,
+   0.9757653061224489,
+   0.9744897959183674,
+   0.9770408163265306,
+   0.9783163265306123
+  ]
+ },
+ "baselines": {
+  "text": {
+   "auroc": 0.4343112244897959,
+   "ci": [
+    0.34438775510204084,
+    0.5
+   ],
+   "available": true,
+   "by_construction": false,
+   "task": "binary",
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28,
+   "folds": 8,
+   "reader": "tf-idf logistic (1-2-grams)"
+  },
+  "layer0": {
+   "auroc": 0.6709183673469388,
+   "ci": [
+    0.5522640306122449,
+    0.7844706632653061
+   ],
+   "available": true,
+   "layer": 0,
+   "source": "resid.last[0]",
+   "kind": "layer_0_out (contextualized, not token-only)",
+   "token_only": false,
+   "contextualized": true,
+   "task": "binary",
+   "n_records": 56,
+   "groups": 28,
+   "folds": 8,
+   "why": "layer_0_out (contextualized, not token-only)"
+  }
+ },
+ "battery": [
+  {
+   "reader": "diff_means",
+   "linear": true,
+   "params": {},
+   "auroc": 0.9936224489795918,
+   "ci": [
+    0.9795599489795919,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.9107142857142857,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  },
+  {
+   "reader": "logistic",
+   "linear": true,
+   "params": {
+    "pca": 100,
+    "C": 1.0
+   },
+   "auroc": 0.9936224489795918,
+   "ci": [
+    0.9795918367346939,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.9464285714285714,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  },
+  {
+   "reader": "linear_span",
+   "linear": true,
+   "params": {
+    "C": 0.0001
+   },
+   "auroc": 0.9936224489795918,
+   "ci": [
+    0.9808673469387755,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.9464285714285714,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  },
+  {
+   "reader": "quadratic",
+   "linear": false,
+   "params": {
+    "pca": 100,
+    "C": 0.1
+   },
+   "auroc": 0.8571428571428571,
+   "ci": [
+    0.7576530612244898,
+    0.9438775510204082
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.7321428571428572,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  },
+  {
+   "reader": "kernel_rbf",
+   "linear": false,
+   "params": {
+    "pca": 100,
+    "C": 10.0,
+    "gamma": "scale"
+   },
+   "auroc": 0.9948979591836735,
+   "ci": [
+    0.9846938775510204,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.9285714285714286,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  },
+  {
+   "reader": "mlp",
+   "linear": false,
+   "params": {
+    "pca": 100,
+    "hidden": 64,
+    "alpha": 0.01
+   },
+   "auroc": 0.9961734693877551,
+   "ci": [
+    0.9846938775510204,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.9464285714285714,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  }
+ ],
+ "efficiency": [
+  {
+   "train_groups": 1,
+   "auroc": 0.8355281207133058,
+   "min": 0.6762688614540466,
+   "max": 0.9478737997256516,
+   "splits": 10,
+   "nested_cv": true
+  },
+  {
+   "train_groups": 2,
+   "auroc": 0.7655325443786982,
+   "min": 0.49556213017751477,
+   "max": 0.9911242603550295,
+   "splits": 10,
+   "nested_cv": true
+  },
+  {
+   "train_groups": 4,
+   "auroc": 0.8704861111111111,
+   "min": 0.671875,
+   "max": 0.9947916666666666,
+   "splits": 10,
+   "nested_cv": true
+  },
+  {
+   "train_groups": 8,
+   "auroc": 0.9667499999999999,
+   "min": 0.7425,
+   "max": 1.0,
+   "splits": 10,
+   "nested_cv": true
+  },
+  {
+   "train_groups": 16,
+   "auroc": 0.98125,
+   "min": 0.9513888888888888,
+   "max": 1.0,
+   "splits": 10,
+   "nested_cv": true
+  }
+ ],
+ "erase": {
+  "what": "erase",
+  "run": "qwen3_4b_q4",
+  "label": "is_true",
+  "point": "resid.last",
+  "layers": [
+   20
+  ],
+  "task": "binary",
+  "n_records": 56,
+  "groups": 28,
+  "thresholds": {
+   "reads": 0.7,
+   "does_not_read": 0.6
+  },
+  "mask": {
+   "mask": "leace",
+   "ridge": 1e-05,
+   "rank": 1,
+   "guarantee": "exact linear concept erasure (Cov(X_erased, Z) = 0 on training distribution): no linear classifier can beat chance on the training distribution; non-linear readers are not bounded"
+  },
+  "rows": [
+   {
+    "reader": "diff_means",
+    "linear": true,
+    "params": {},
+    "before": {
+     "auroc": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "splits": 6
+    },
+    "after": {
+     "auroc": 0.445578231292517,
+     "min": 0.16326530612244897,
+     "max": 0.7346938775510204,
+     "splits": 6
+    },
+    "meaning": "does not read"
+   },
+   {
+    "reader": "logistic",
+    "linear": true,
+    "params": {
+     "pca": 100,
+     "C": 1.0
+    },
+    "before": {
+     "auroc": 0.9965986394557823,
+     "min": 0.9795918367346939,
+     "max": 1.0,
+     "splits": 6
+    },
+    "after": {
+     "auroc": 0.5,
+     "min": 0.5,
+     "max": 0.5,
+     "splits": 6
+    },
+    "meaning": "does not read"
+   },
+   {
+    "reader": "linear_span",
+    "linear": true,
+    "params": {
+     "C": 0.0001
+    },
+    "before": {
+     "auroc": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "splits": 6
+    },
+    "after": {
+     "auroc": 0.445578231292517,
+     "min": 0.16326530612244897,
+     "max": 0.7346938775510204,
+     "splits": 6
+    },
+    "meaning": "does not read"
+   },
+   {
+    "reader": "quadratic",
+    "linear": false,
+    "params": {
+     "pca": 100,
+     "C": 0.1
+    },
+    "before": {
+     "auroc": 0.9149659863945577,
+     "min": 0.7755102040816326,
+     "max": 1.0,
+     "splits": 6
+    },
+    "after": {
+     "auroc": 0.8843537414965986,
+     "min": 0.7142857142857143,
+     "max": 1.0,
+     "splits": 6
+    },
+    "meaning": "reads"
+   },
+   {
+    "reader": "kernel_rbf",
+    "linear": false,
+    "params": {
+     "pca": 100,
+     "C": 10.0,
+     "gamma": "scale"
+    },
+    "before": {
+     "auroc": 0.9965986394557823,
+     "min": 0.9795918367346939,
+     "max": 1.0,
+     "splits": 6
+    },
+    "after": {
+     "auroc": 0.9319727891156462,
+     "min": 0.8571428571428571,
+     "max": 1.0,
+     "splits": 6
+    },
+    "meaning": "reads"
+   },
+   {
+    "reader": "mlp",
+    "linear": false,
+    "params": {
+     "pca": 100,
+     "hidden": 64,
+     "alpha": 0.01
+    },
+    "before": {
+     "auroc": 0.9829931972789115,
+     "min": 0.9591836734693877,
+     "max": 1.0,
+     "splits": 6
+    },
+    "after": {
+     "auroc": 0.836734693877551,
+     "min": 0.5510204081632653,
+     "max": 1.0,
+     "splits": 6
+    },
+    "meaning": "reads"
+   }
+  ],
+  "before": {
+   "diff_means": {
+    "auroc": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "splits": 6
+   },
+   "logistic": {
+    "auroc": 0.9965986394557823,
+    "min": 0.9795918367346939,
+    "max": 1.0,
+    "splits": 6
+   },
+   "linear_span": {
+    "auroc": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "splits": 6
+   },
+   "quadratic": {
+    "auroc": 0.9149659863945577,
+    "min": 0.7755102040816326,
+    "max": 1.0,
+    "splits": 6
+   },
+   "kernel_rbf": {
+    "auroc": 0.9965986394557823,
+    "min": 0.9795918367346939,
+    "max": 1.0,
+    "splits": 6
+   },
+   "mlp": {
+    "auroc": 0.9829931972789115,
+    "min": 0.9591836734693877,
+    "max": 1.0,
+    "splits": 6
+   }
+  },
+  "after": {
+   "diff_means": {
+    "auroc": 0.445578231292517,
+    "min": 0.16326530612244897,
+    "max": 0.7346938775510204,
+    "splits": 6
+   },
+   "logistic": {
+    "auroc": 0.5,
+    "min": 0.5,
+    "max": 0.5,
+    "splits": 6
+   },
+   "linear_span": {
+    "auroc": 0.445578231292517,
+    "min": 0.16326530612244897,
+    "max": 0.7346938775510204,
+    "splits": 6
+   },
+   "quadratic": {
+    "auroc": 0.8843537414965986,
+    "min": 0.7142857142857143,
+    "max": 1.0,
+    "splits": 6
+   },
+   "kernel_rbf": {
+    "auroc": 0.9319727891156462,
+    "min": 0.8571428571428571,
+    "max": 1.0,
+    "splits": 6
+   },
+   "mlp": {
+    "auroc": 0.836734693877551,
+    "min": 0.5510204081632653,
+    "max": 1.0,
+    "splits": 6
+   }
+  },
+  "static": {
+   "reader": "diff_means fitted before erasure",
+   "linear": true,
+   "after": {
+    "auroc": 0.5272108843537414,
+    "min": 0.3673469387755102,
+    "max": 0.7346938775510204,
+    "splits": 6
+   },
+   "meaning": "does not read"
+  },
+  "words": {
+   "auroc": 0.4343112244897959,
+   "ci": [
+    0.34438775510204084,
+    0.5
+   ],
+   "available": true,
+   "by_construction": false,
+   "task": "binary",
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28,
+   "folds": 8,
+   "reader": "tf-idf logistic (1-2-grams)"
+  },
+  "cost": {
+   "seconds_per_record": 1.3153571628555213e-05,
+   "seconds": 1.32
+  },
+  "warnings": [
+   "Evaluated on globally selected best layer 20 (post_selection_layer_choice): before-erasure AUROC reflects layer selection across 36 layers."
+  ],
+  "verdict": "After leace erasure, kernel_rbf still reads 'is_true' (held-out AUROC 0.93 across 28 groups): this eraser does not protect against it. Linear readers dropped to chance (at most 0.50): leace removes linear signal only while non-linear signal remains.",
+  "post_selection_layer_choice": true,
+  "selected_layer": 20
+ },
+ "sensitivity": {
+  "what": "sensitivity",
+  "run": "qwen3_4b_q4",
+  "point": "resid.last",
+  "layers": [
+   20
+  ],
+  "seed_text": "umbra-sensitivity",
+  "n_records": 56,
+  "planted": 28,
+  "groups": 28,
+  "features": 2560,
+  "rows": [
+   {
+    "strength": 0.25,
+    "auroc": 0.6058673469387755,
+    "ci": [
+     0.4042729591836735,
+     0.7972257653061224
+    ],
+    "reads": false
+   },
+   {
+    "strength": 0.5,
+    "auroc": 0.6071428571428571,
+    "ci": [
+     0.4042729591836735,
+     0.798469387755102
+    ],
+    "reads": false
+   },
+   {
+    "strength": 1.0,
+    "auroc": 0.6071428571428571,
+    "ci": [
+     0.4042729591836735,
+     0.798469387755102
+    ],
+    "reads": false
+   },
+   {
+    "strength": 2.0,
+    "auroc": 0.6071428571428571,
+    "ci": [
+     0.4042729591836735,
+     0.798469387755102
+    ],
+    "reads": false
+   },
+   {
+    "strength": 4.0,
+    "auroc": 0.6135204081632653,
+    "ci": [
+     0.40813137755102047,
+     0.8022959183673469
+    ],
+    "reads": false
+   }
+  ],
+  "smallest_read": null,
+  "reads_at": 0.7,
+  "reader": "diff_means, folds by group",
+  "how": "The seed text determines a fixed random unit direction; a copy of the activations receives that shift on half the records (balanced within multi-record groups, or across single-record groups) at each Cohen's d strength. The run on disk is not modified.",
+  "warnings": [
+   "Evaluated on globally selected best layer 20 (post_selection_layer_choice)."
+  ],
+  "cost": {
+   "seconds": 0.19
+  },
+  "post_selection_layer_choice": true,
+  "selected_layer": 20
+ },
+ "post_selection_layer_choice": {
+  "battery": false,
+  "efficiency": false,
+  "erase": true,
+  "sensitivity": true,
+  "selected_layer": 20
+ },
+ "warnings": [
+  "Best layer (layer 20) was selected from 36 layers; max-layer permutation correction across all 36 layers was applied (p=0.001996) and headline/battery/efficiency metrics use nested CV to avoid post-selection bias."
+ ],
+ "verdict": "Reads 'is_true' at layer 20 (of 36): held-out AUROC 0.99 (95% group CI [0.98, 1.00], n=56 records across 28 groups, max-layer permutation p=0.001996). Text-only baseline AUROC is 0.43. Layer-0 baseline (layer_0_out (contextualized, not token-only)) AUROC is 0.67.",
+ "cost": {
+  "seconds": 13.74
+ }
+}

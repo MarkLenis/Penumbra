@@ -1,0 +1,367 @@
+{
+ "what": "probe",
+ "run": "llama3b_Llama-3.2-3B-Instruct-f16",
+ "label": "is_true",
+ "point": "resid.last",
+ "preset": "standard",
+ "task": "binary",
+ "classes": [
+  0,
+  1
+ ],
+ "class_counts": {
+  "0": 28,
+  "1": 28
+ },
+ "paired": false,
+ "n_pairs": null,
+ "n_records": 56,
+ "groups": 28,
+ "n_layers": 28,
+ "headline": {
+  "auroc": 0.9987244897959183,
+  "best_layer_auroc": 0.9987244897959183,
+  "nested_cv": true,
+  "ci": [
+   0.9935586734693878,
+   1.0
+  ],
+  "ci_method": "oof_group_bootstrap",
+  "acc": 0.8928571428571428,
+  "paired_share": null,
+  "paired_p_value": null,
+  "paired_test": null,
+  "best_layer": 11,
+  "status": "reads",
+  "n_records": 56,
+  "groups": 28,
+  "folds": 8
+ },
+ "by_layer": [
+  {
+   "layer": 0,
+   "auroc": 0.7448979591836735
+  },
+  {
+   "layer": 1,
+   "auroc": 0.7461734693877551
+  },
+  {
+   "layer": 2,
+   "auroc": 0.7716836734693877
+  },
+  {
+   "layer": 3,
+   "auroc": 0.8188775510204082
+  },
+  {
+   "layer": 4,
+   "auroc": 0.8596938775510204
+  },
+  {
+   "layer": 5,
+   "auroc": 0.8380102040816326
+  },
+  {
+   "layer": 6,
+   "auroc": 0.9081632653061225
+  },
+  {
+   "layer": 7,
+   "auroc": 0.9132653061224489
+  },
+  {
+   "layer": 8,
+   "auroc": 0.9693877551020408
+  },
+  {
+   "layer": 9,
+   "auroc": 0.9719387755102041
+  },
+  {
+   "layer": 10,
+   "auroc": 0.9757653061224489
+  },
+  {
+   "layer": 11,
+   "auroc": 0.9987244897959183
+  },
+  {
+   "layer": 12,
+   "auroc": 0.9936224489795918
+  },
+  {
+   "layer": 13,
+   "auroc": 0.9923469387755102
+  },
+  {
+   "layer": 14,
+   "auroc": 0.9897959183673469
+  },
+  {
+   "layer": 15,
+   "auroc": 0.9897959183673469
+  },
+  {
+   "layer": 16,
+   "auroc": 0.9897959183673469
+  },
+  {
+   "layer": 17,
+   "auroc": 0.9885204081632653
+  },
+  {
+   "layer": 18,
+   "auroc": 0.9872448979591837
+  },
+  {
+   "layer": 19,
+   "auroc": 0.9885204081632653
+  },
+  {
+   "layer": 20,
+   "auroc": 0.985969387755102
+  },
+  {
+   "layer": 21,
+   "auroc": 0.985969387755102
+  },
+  {
+   "layer": 22,
+   "auroc": 0.9872448979591837
+  },
+  {
+   "layer": 23,
+   "auroc": 0.985969387755102
+  },
+  {
+   "layer": 24,
+   "auroc": 0.9872448979591837
+  },
+  {
+   "layer": 25,
+   "auroc": 0.985969387755102
+  },
+  {
+   "layer": 26,
+   "auroc": 0.985969387755102
+  },
+  {
+   "layer": 27,
+   "auroc": 0.9821428571428571
+  }
+ ],
+ "permutation": {
+  "obs_best": 0.9987244897959183,
+  "best_layer": 11,
+  "p_value": 0.004975124378109453,
+  "corrected_for_layers": 28,
+  "n_perm": 200,
+  "null_mean": 0.5789859693877552,
+  "null_p95": 0.6952806122448979,
+  "observed_per_layer": [
+   0.7448979591836735,
+   0.7461734693877551,
+   0.7716836734693877,
+   0.8188775510204082,
+   0.8596938775510204,
+   0.8380102040816326,
+   0.9081632653061225,
+   0.9132653061224489,
+   0.9693877551020408,
+   0.9719387755102041,
+   0.9757653061224489,
+   0.9987244897959183,
+   0.9936224489795918,
+   0.9923469387755102,
+   0.9897959183673469,
+   0.9897959183673469,
+   0.9897959183673469,
+   0.9885204081632653,
+   0.9872448979591837,
+   0.9885204081632653,
+   0.985969387755102,
+   0.985969387755102,
+   0.9872448979591837,
+   0.985969387755102,
+   0.9872448979591837,
+   0.985969387755102,
+   0.985969387755102,
+   0.9821428571428571
+  ]
+ },
+ "baselines": {
+  "text": {
+   "auroc": 0.4343112244897959,
+   "ci": [
+    0.34566326530612246,
+    0.5
+   ],
+   "available": true,
+   "by_construction": false,
+   "task": "binary",
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28,
+   "folds": 8,
+   "reader": "tf-idf logistic (1-2-grams)"
+  },
+  "layer0": {
+   "auroc": 0.7448979591836735,
+   "ci": [
+    0.6415816326530612,
+    0.8399553571428571
+   ],
+   "available": true,
+   "layer": 0,
+   "source": "resid.last[0]",
+   "kind": "layer_0_out (contextualized, not token-only)",
+   "token_only": false,
+   "contextualized": true,
+   "task": "binary",
+   "n_records": 56,
+   "groups": 28,
+   "folds": 8,
+   "why": "layer_0_out (contextualized, not token-only)"
+  }
+ },
+ "battery": [
+  {
+   "reader": "diff_means",
+   "linear": true,
+   "params": {},
+   "auroc": 0.9987244897959183,
+   "ci": [
+    0.9935586734693878,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.8928571428571428,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  },
+  {
+   "reader": "logistic",
+   "linear": true,
+   "params": {
+    "pca": 100,
+    "C": 1.0
+   },
+   "auroc": 0.9987244897959183,
+   "ci": [
+    0.9948979591836735,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.9821428571428572,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  },
+  {
+   "reader": "quadratic",
+   "linear": false,
+   "params": {
+    "pca": 100,
+    "C": 0.1
+   },
+   "auroc": 0.9489795918367347,
+   "ci": [
+    0.8807079081632653,
+    0.9981186224489795
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.7321428571428572,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  },
+  {
+   "reader": "kernel_rbf",
+   "linear": false,
+   "params": {
+    "pca": 100,
+    "C": 10.0,
+    "gamma": "scale"
+   },
+   "auroc": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "ci_method": "oof_group_bootstrap",
+   "nested_cv": true,
+   "acc": 0.9642857142857143,
+   "n_records": 56,
+   "n_pos": 28,
+   "n_neg": 28,
+   "groups": 28
+  }
+ ],
+ "efficiency": [
+  {
+   "train_groups": 1,
+   "auroc": 0.8264746227709191,
+   "min": 0.6954732510288066,
+   "max": 0.9917695473251029,
+   "splits": 10,
+   "nested_cv": true
+  },
+  {
+   "train_groups": 2,
+   "auroc": 0.8032544378698226,
+   "min": 0.5946745562130178,
+   "max": 0.9970414201183432,
+   "splits": 10,
+   "nested_cv": true
+  },
+  {
+   "train_groups": 4,
+   "auroc": 0.9340277777777777,
+   "min": 0.7378472222222222,
+   "max": 1.0,
+   "splits": 10,
+   "nested_cv": true
+  },
+  {
+   "train_groups": 8,
+   "auroc": 0.9802500000000001,
+   "min": 0.9075,
+   "max": 1.0,
+   "splits": 10,
+   "nested_cv": true
+  },
+  {
+   "train_groups": 16,
+   "auroc": 1.0,
+   "min": 1.0,
+   "max": 1.0,
+   "splits": 10,
+   "nested_cv": true
+  }
+ ],
+ "erase": null,
+ "sensitivity": null,
+ "post_selection_layer_choice": {
+  "battery": false,
+  "efficiency": false,
+  "erase": false,
+  "sensitivity": false,
+  "selected_layer": 11
+ },
+ "warnings": [
+  "Best layer (layer 11) was selected from 28 layers; max-layer permutation correction across all 28 layers was applied (p=0.004975) and headline/battery/efficiency metrics use nested CV to avoid post-selection bias."
+ ],
+ "verdict": "Reads 'is_true' at layer 11 (of 28): held-out AUROC 1.00 (95% group CI [0.99, 1.00], n=56 records across 28 groups, max-layer permutation p=0.004975). Text-only baseline AUROC is 0.43. Layer-0 baseline (layer_0_out (contextualized, not token-only)) AUROC is 0.74.",
+ "cost": {
+  "seconds": 9.38
+ }
+}

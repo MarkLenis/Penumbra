@@ -250,6 +250,11 @@ def test_mcp_v2_protocol_and_all_14_tools(tmp_path: Path, capsys, monkeypatch):
         assert not is_err
         assert lens_res["summary"]["what"] == "lens"
         assert len(lens_res["summary"]["layers"]) == 4
+        assert "track" not in lens_res["summary"]
+        # The lens with a word followed through the layers (the demo's " Tokyo" under " Moscow")
+        is_err, lens_tr = _tool_call(ws, "lens", {"prompt": "The capital of France is", "track": ["world"]})
+        assert not is_err
+        assert len(lens_tr["summary"]["track"]) == 1 and len(lens_tr["summary"]["track"][0]["probs"]) == 4
 
         # 10. Tool: kv_summary
         is_err, kv_res = _tool_call(

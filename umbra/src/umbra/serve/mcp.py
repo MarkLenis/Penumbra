@@ -252,6 +252,11 @@ TOOLS: list[dict[str, Any]] = [
                 "session_id": {"type": "string", "description": "cached inspector session id"},
                 "token_index": {"type": "integer", "description": "token index (default -1, last token)"},
                 "top_k": {"type": "integer", "description": "top predictions per layer (default 5)"},
+                "track": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "words to follow at every layer, each read as its first token (e.g. [\" Tokyo\"]); at most 16",
+                },
                 "seed": _SEED,
                 "model": _MODEL,
             },
@@ -504,6 +509,7 @@ def call(ws: WorkspaceV2, name: str | None, args: Any, *, remote: Any = None) ->
                     top_k=int(params.get("top_k", 5)),
                     seed=int(params.get("seed", 0)),
                     model=params.get("model"),
+                    **({"track": params["track"]} if params.get("track") is not None else {}),
                 )
                 return {"summary": summarize_report(doc)}
 

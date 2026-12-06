@@ -70,6 +70,9 @@ export interface Lens {
   rows: LensRow[];
   top5: [string, number][];
   kv_by_layer: [number, number][];
+  /** Live mode: other tokens followed at every layer of the same step (POST /api/inspect/lens with track), for
+   * example the true answer next to the one the model said. */
+  track?: { token: string; probs: number[] }[];
 }
 
 export interface Inspector {
@@ -84,6 +87,24 @@ export interface Inspector {
   pinned: number;
   lens_seconds: number;
   lens_device: string;
+  /** Live mode: the server's session of this answer, which the lens is computed from. */
+  session?: string;
+  /** Live mode: a saved probe of the loaded model read at every token of the answer (POST /api/inspect/probe). */
+  probe_shade?: ProbeShade;
+}
+
+export interface ProbeShade {
+  session: string;
+  run: string;
+  label: string;
+  positive: string;
+  /** The other class's value, when the server names it. */
+  negative?: string;
+  layer: number;
+  auroc: number | null;
+  n_records: number;
+  /** +1 and -1 are the means of the two classes on the run's records; above 0 reads as the positive class. */
+  scores: number[];
 }
 
 export interface ReaderAfter {
@@ -204,6 +225,11 @@ export interface Steering {
   cvec_path?: string;
   current: number;
   answers: Record<string, string>;
+  /** Several target prompts in one sweep: the answer to each at every strength (keys as in answers). */
+  grid?: { prompt: string; answers: Record<string, string> }[];
+  /** A probe read at the last token of each target prompt, without the vector and at every strength (keys as in
+   * answers), when the sweep was asked for one. units "class_means": +1 and -1 are the means of the probe's two classes. */
+  probe?: { run: string; label: string; layer: number; read_layer: number; units: string; base: number[]; by_strength: Record<string, number[]> };
   facts: { prompt: string; answer: string; weight: number; flips: [number, string][] }[];
   pinned_probe: { label: string; n: number; groups: number } | null;
 }

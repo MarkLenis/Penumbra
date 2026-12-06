@@ -3,7 +3,7 @@
 // stays null and the screen says so, it is never filled in.
 import { demoPack, get, post } from "./source";
 import type { Health } from "./source";
-import type { Compare, Contrast, Doctor, Inspector, Lens, Model, Pack, ProbeExtras, ProbeView, Reader, Report, Run, Status, Steering, Token, Warning } from "./types";
+import type { Compare, Contrast, Doctor, Inspector, Lens, Model, Pack, ProbeExtras, ProbeShade, ProbeView, Reader, Report, Run, Status, Steering, Token, Warning } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type J = any;
@@ -13,6 +13,8 @@ const pair = (x: unknown, v: number): [number, number] => (Array.isArray(x) && x
 const bytes = (b: number) => (b >= 2 ** 30 ? (b / 2 ** 30).toFixed(1) + " GiB" : b >= 2 ** 20 ? (b / 2 ** 20).toFixed(0) + " MiB" : b > 0 ? (b / 1024).toFixed(0) + " KiB" : "");
 const warns = (w: unknown): Warning[] => (Array.isArray(w) ? w.map((t) => String(t)).map((t) => ({ head: "", text: t })) : []);
 const clock = () => new Date().toTimeString().slice(0, 5);
+// GGUF file types read MOSTLY_Q4_K_M; the screens name the quantization as the file name does (Q4_K_M).
+const quantName = (q: unknown) => String(q ?? "").replace(/^MOSTLY_/, "");
 
 export function status(s: unknown): Status {
   const t = String(s ?? "");
@@ -26,7 +28,7 @@ export function model(m: J | null): Model | null {
   const path = String(m.path ?? "");
   return {
     name: String(m.name ?? path.split(/[\\/]/).pop() ?? "model"),
-    quant: String(m.quant ?? ""),
+    quant: quantName(m.quant),
     file: path.split(/[\\/]/).pop() ?? path,
     path,
     size: bytes(num(m.size_bytes)),
@@ -133,8 +135,10 @@ export async function loadLive(h: Health, prev: Pack | null): Promise<Pack> {
     reports: [],
   };
   const running = num(h.running_jobs);
+  const saved = prev ? {} : await savedMeasurements(reps.reports);
   return {
     ...base,
+    ...saved,
     machine: {
       ...base.machine,
       vram_total_mib: num(h.vram_budget_mib),
@@ -146,6 +150,43 @@ export async function loadLive(h: Health, prev: Pack | null): Promise<Pack> {
     runs: runs.runs.map(run),
     reports: reps.reports.map(report),
   };
+}
+
+/** On first load, the screens open on the newest saved report of each kind instead of empty: a report that does not
+ * read (an older format) is skipped. Later loads keep what is on screen. */
+async function savedMeasurements(entries: J[]): Promise<Partial<Pack>> {
+  const newest = [...entries].reverse().sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
+  const of = (kind: string) => newest.filter((e) => e.kind === kind);
+  const load = async <T>(e: J | undefined, f: (d: J) => T): Promise<T | null> => {
+    if (!e) return null;
+    try {
+      return f(await get<J>(String(e.json_url)));
+    } catch {
+      return null;
+    }
+  };
+  const out: Partial<Pack> = {};
+  const probes = (await Promise.all(of("probe").slice(0, 8).map((e) => load(e, probeView)))).filter((x) => x !== null);
+  if (probes.length) {
+    out.probes = probes.map((p) => ({ ...p.view, last_run: undefined }));
+    out.probe_extras = probes[0].extras;
+  }
+  const cmp = await load(of("compare")[0], compareView);
+  if (cmp) out.compare = { ...cmp, last_run: "" };
+  const ctr = await load(of("contrast")[0], contrastView);
+  if (ctr) out.contrast = ctr;
+  // A steer report carries no direction: the screen takes it from the same run's direction report.
+  for (const st of of("steer")) {
+    const dir = of("direction").find((e) => e.run === st.run);
+    if (!dir) continue;
+    try {
+      out.steering = steeringView(await get<J>(String(dir.json_url)), await get<J>(String(st.json_url)));
+      break;
+    } catch {
+      continue;
+    }
+  }
+  return out;
 }
 
 const READER_NAMES: Record<string, [string, string, boolean]> = {
@@ -255,8 +296,8 @@ export function compareView(d: J): Compare {
   return {
     run_a: String(d.run_a),
     run_b: String(d.run_b),
-    quant_a: String(d.model_a?.quant ?? "A"),
-    quant_b: String(d.model_b?.quant ?? "B"),
+    quant_a: quantName(d.model_a?.quant) || "A",
+    quant_b: quantName(d.model_b?.quant) || "B",
     label: String(d.label ?? ""),
     matched: num(al.aligned),
     total: Math.max(num(al.n_a), num(al.n_b)),
@@ -302,7 +343,7 @@ export function contrastView(d: J): Contrast {
     text: String(d.text ?? ""),
     suffix: String(d.suffix ?? ""),
     pairs: num(tp.denominator?.n_pairs, 1),
-    noise_floor: num(d.noise_floor),
+    noise_floor: num(d.noise_floor ?? tp.noise_floor),
     kv_heads: num(d.k?.n_heads),
     drift: { resid: by(d.resid, "rel_drift"), k: by(d.k, "rel_drift"), v: by(d.v, "rel_drift") },
     twin_noise: null,
@@ -332,9 +373,18 @@ export async function runContrast(a: string, b: string, text: string, suffix: st
 }
 
 /** Direction (measure/direction.py) then a steering sweep (measure/steer.py) with the exported control vector. */
-export async function runSteer(runId: string, label: string, prompt: string, strengths: number[]): Promise<Steering> {
+export async function runSteer(
+  runId: string,
+  label: string,
+  prompt: string,
+  strengths: number[],
+  opts: { layer_start?: number; layer_end?: number; max_tokens?: number; more_prompts?: string[]; probe?: boolean } = {},
+): Promise<Steering> {
+  const { more_prompts, probe, ...rest } = opts;
   const dir: J = await post("/api/runs/" + encodeURIComponent(runId) + "/direction", { label });
-  const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt], strengths });
+  // probe: the run's own probe of the label, at the direction's best layer, read before and after the vector.
+  const pr = probe ? { probe: runId, probe_label: label, probe_layer: num(dir.best_layer) } : {};
+  const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt, ...(more_prompts ?? [])], strengths, ...rest, ...pr });
   return steeringView(dir, st);
 }
 
@@ -344,8 +394,30 @@ export function steeringView(dir: J, st: J): Steering {
   const best = num(dir.best_layer);
   const neutral = (st.neutral_prompts ?? []) as string[];
   const answers: Record<string, string> = {};
-  bs.forEach((s) => (answers[String(num(s.strength))] = String(s.target_output ?? "")));
+  bs.forEach((s) => (answers[String(num(s.strength))] = String(s.prompts?.[0]?.text ?? "")));
   if (!bs.some((s) => num(s.strength) === 0) && st.baseline?.[0]) answers["0"] = String(st.baseline[0].text ?? "");
+  const targets = ((st.prompts ?? []) as unknown[]).map(String);
+  const grid =
+    targets.length > 1
+      ? targets.map((p, i) => {
+          const a: Record<string, string> = {};
+          bs.forEach((s) => (a[String(num(s.strength))] = String(s.prompts?.[i]?.text ?? "")));
+          if (!("0" in a) && st.baseline?.[i]) a["0"] = String(st.baseline[i].text ?? "");
+          return { prompt: p, answers: a };
+        })
+      : undefined;
+  const hasProbe = typeof st.baseline?.[0]?.probe_score === "number";
+  const probe = hasProbe
+    ? {
+        run: String(dir.run),
+        label: String(dir.label),
+        layer: num(st.probe_layer),
+        read_layer: num(st.probe_read_layer),
+        units: String(st.probe_units ?? "raw"),
+        base: ((st.baseline ?? []) as J[]).map((b) => num(b.probe_score)),
+        by_strength: Object.fromEntries(bs.map((s) => [String(num(s.strength)), ((s.prompts ?? []) as J[]).map((p) => num(p.probe_score))])),
+      }
+    : undefined;
   return {
     run: String(dir.run),
     label: String(dir.label),
@@ -355,9 +427,9 @@ export function steeringView(dir: J, st: J): Steering {
     raw_auroc: ((dir.by_layer ?? []) as J[]).map((r) => num(r.raw_auroc)),
     prompt: String(st.steer_prompt ?? st.prompts?.[0] ?? ""),
     strengths: bs.map((s) => num(s.strength)),
-    target_kl: bs.map((s) => num(s.target_kl)),
-    neutral_kl: bs.map((s) => num(s.neutral_mean_kl)),
-    facts_flipped: bs.map((s) => Math.round(num(s.neutral_top1_flip_rate) * num(s.neutral_n_prompts))),
+    target_kl: bs.map((s) => num(s.target_mean_kl)),
+    neutral_kl: bs.map((s) => num(s.side_effects?.mean_kl_from_base)),
+    facts_flipped: bs.map((s) => ((s.side_effects?.prompts ?? []) as J[]).filter((p) => p.top1_changed).length),
     probe_auroc: [],
     top1_flips: bs.map((s) => num(s.target_top1_flip_rate)),
     severity: { minimal_below: 0.03, moderate_below: 0.15, facts_moderate: 1 },
@@ -365,6 +437,8 @@ export function steeringView(dir: J, st: J): Steering {
     knee: null,
     current: bs.length ? num(bs[bs.length - 1].strength) : 0,
     answers,
+    ...(grid ? { grid } : {}),
+    ...(probe ? { probe } : {}),
     facts: neutral.map((p, i) => ({
       prompt: p,
       answer: "",
@@ -422,20 +496,47 @@ export async function inspect(system: string, user: string, maxTokens: number, t
   return { session, tokens };
 }
 
-/** The lens for one token of the session (POST /api/inspect/lens) as the Inspector's lens table. */
-export async function lens(session: string, index: number): Promise<Lens> {
-  const d: J = await post("/api/inspect/lens", { session_id: session, token_index: index, top_k: 5 });
+/** The lens for one token of the session (POST /api/inspect/lens) as the Inspector's lens table: what each layer
+ * predicted at the step that produced the token. The state at position i predicts token i + 1, so the lens is read at
+ * index - 1; read at the token's own position, a tied-embedding model shows the token itself from layer 0. The K and V
+ * norms stay those of the token's own position. */
+export async function lens(session: string, index: number, track: string[] = []): Promise<Lens> {
+  const own: J = await post("/api/inspect/lens", { session_id: session, token_index: index, top_k: 5 });
+  // The token itself is tracked by id, so its p is exact at every layer, not only where it is in the top 5.
+  const ownId = Number(own.token_id);
+  const want = { track_ids: Number.isFinite(ownId) ? [ownId] : [], track: track.filter((t) => t.trim()) };
+  const d: J = index > 0 ? await post("/api/inspect/lens", { session_id: session, token_index: index - 1, top_k: 5, ...want }) : own;
   const layers = (d.layers ?? []) as J[];
-  const target = String(d.token_text ?? d.token ?? "");
+  const target = String(own.token_text ?? own.token ?? "");
   const last = layers[layers.length - 1];
+  const tracked = ((d.track ?? []) as J[]).map((t) => ({ id: Number(t.token_id), token: String(t.token ?? ""), probs: ((t.probs ?? []) as unknown[]).map((x) => num(x)) }));
+  const self = index > 0 ? tracked.find((t) => t.id === ownId) : undefined;
+  const others = tracked.filter((t) => t.id !== ownId);
   return {
     target,
-    rows: layers.map((l) => {
+    rows: layers.map((l, li) => {
       const hit = ((l.top ?? []) as J[]).find((x) => String(x.token) === target);
-      return { tok: String(l.top?.[0]?.token ?? ""), p: num(l.top1_prob), noise: num(l.noise_top1_prob), p_target: num(hit?.prob), entropy: num(l.entropy) };
+      return { tok: String(l.top?.[0]?.token ?? ""), p: num(l.top1_prob), noise: num(l.noise_top1_prob), p_target: self ? num(self.probs[li]) : num(hit?.prob), entropy: num(l.entropy) };
     }),
     top5: ((last?.top ?? []) as J[]).map((x) => [String(x.token), num(x.prob)] as [string, number]),
-    kv_by_layer: ((d.k_norm_by_layer ?? []) as number[]).map((k, i) => [num(k), num(d.v_norm_by_layer?.[i])] as [number, number]),
+    kv_by_layer: ((own.k_norm_by_layer ?? []) as number[]).map((k, i) => [num(k), num(own.v_norm_by_layer?.[i])] as [number, number]),
+    ...(others.length ? { track: others.map((t) => ({ token: t.token, probs: t.probs })) } : {}),
+  };
+}
+
+/** The newest saved probe of the loaded model, read at every token of an inspector session. */
+export async function probeShade(session: string): Promise<ProbeShade> {
+  const d: J = await post("/api/inspect/probe", { session_id: session });
+  return {
+    session,
+    run: String(d.run),
+    label: String(d.label),
+    positive: String(d.positive),
+    ...(d.negative !== undefined && d.negative !== null ? { negative: String(d.negative) } : {}),
+    layer: num(d.layer),
+    auroc: typeof d.probe_auroc === "number" ? d.probe_auroc : null,
+    n_records: num(d.n_records),
+    scores: ((d.scores ?? []) as unknown[]).map((x) => num(x)),
   };
 }
 

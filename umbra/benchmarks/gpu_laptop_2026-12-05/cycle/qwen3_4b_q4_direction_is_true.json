@@ -1,0 +1,960 @@
+{
+ "what": "direction",
+ "run": "qwen3_4b_q4",
+ "model": {
+  "path": "models\\Qwen3-4B-Q4_K_M.gguf",
+  "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "name": "Qwen3 4B Instruct Awq",
+  "arch": "qwen3",
+  "n_layer": 36,
+  "n_embd": 2560,
+  "n_head": 32,
+  "n_head_kv": 8,
+  "head_dim_k": 128,
+  "head_dim_v": 128,
+  "n_vocab": 151936,
+  "rms_eps": 9.999999974752427e-07,
+  "tied_embeddings": true,
+  "quant": "MOSTLY_Q4_K_M",
+  "backend_name": "llama_py",
+  "gpu_offload": true,
+  "flash_attn": false,
+  "kv_type": "f16",
+  "llama_cpp_version": "0.3.37",
+  "size_bytes": 2497280256
+ },
+ "point": "resid.last",
+ "label": "is_true",
+ "pos_value": 1,
+ "neg_value": 0,
+ "n_pos": 28,
+ "n_neg": 28,
+ "n_pairs": null,
+ "groups": 28,
+ "folds": 8,
+ "n_layers": 36,
+ "dim": 2560,
+ "normalize": true,
+ "layer_origin": "l_out",
+ "layer_index_convention": "l_out",
+ "ci_method": "oof_group_bootstrap",
+ "best_layer": 19,
+ "best_measured_layer": 19,
+ "best_applied_layer": 20,
+ "best_auroc": 0.9936224489795918,
+ "best_raw_auroc": 0.9936224489795918,
+ "recommended_layers": [
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35
+ ],
+ "by_layer": [
+  {
+   "layer": 0,
+   "measured_layer": 0,
+   "applied_layer": 1,
+   "tensor_name": "direction.1",
+   "auroc": 0.6709183673469388,
+   "ci": [
+    0.5560586734693878,
+    0.7851084183673469
+   ],
+   "raw_auroc": 0.6696428571428571,
+   "raw_ci": [
+    0.5367984693877552,
+    0.7902104591836735
+   ],
+   "acc": 0.6428571428571428,
+   "paired_share": null,
+   "norm": 0.20477654957589517,
+   "normalized": true
+  },
+  {
+   "layer": 1,
+   "measured_layer": 1,
+   "applied_layer": 2,
+   "tensor_name": "direction.2",
+   "auroc": 0.7104591836734694,
+   "ci": [
+    0.5847895408163265,
+    0.8176658163265306
+   ],
+   "raw_auroc": 0.6913265306122449,
+   "raw_ci": [
+    0.5758609693877551,
+    0.809343112244898
+   ],
+   "acc": 0.6428571428571428,
+   "paired_share": null,
+   "norm": 0.39821394992449266,
+   "normalized": true
+  },
+  {
+   "layer": 2,
+   "measured_layer": 2,
+   "applied_layer": 3,
+   "tensor_name": "direction.3",
+   "auroc": 0.7053571428571429,
+   "ci": [
+    0.6039221938775511,
+    0.8100127551020407
+   ],
+   "raw_auroc": 0.7002551020408163,
+   "raw_ci": [
+    0.5827806122448981,
+    0.8208864795918367
+   ],
+   "acc": 0.6428571428571428,
+   "paired_share": null,
+   "norm": 0.45210609034062793,
+   "normalized": true
+  },
+  {
+   "layer": 3,
+   "measured_layer": 3,
+   "applied_layer": 4,
+   "tensor_name": "direction.4",
+   "auroc": 0.7193877551020408,
+   "ci": [
+    0.5924426020408163,
+    0.8297512755102041
+   ],
+   "raw_auroc": 0.7142857142857143,
+   "raw_ci": [
+    0.6045918367346939,
+    0.8323022959183674
+   ],
+   "acc": 0.6964285714285714,
+   "paired_share": null,
+   "norm": 0.7279369109044773,
+   "normalized": true
+  },
+  {
+   "layer": 4,
+   "measured_layer": 4,
+   "applied_layer": 5,
+   "tensor_name": "direction.5",
+   "auroc": 0.7270408163265306,
+   "ci": [
+    0.6101721938775511,
+    0.8502232142857142
+   ],
+   "raw_auroc": 0.7104591836734694,
+   "raw_ci": [
+    0.5886160714285714,
+    0.8304209183673469
+   ],
+   "acc": 0.7142857142857142,
+   "paired_share": null,
+   "norm": 0.8532421790109607,
+   "normalized": true
+  },
+  {
+   "layer": 5,
+   "measured_layer": 5,
+   "applied_layer": 6,
+   "tensor_name": "direction.6",
+   "auroc": 0.7155612244897959,
+   "ci": [
+    0.6019770408163265,
+    0.822767857142857
+   ],
+   "raw_auroc": 0.6938775510204082,
+   "raw_ci": [
+    0.565656887755102,
+    0.8201530612244898
+   ],
+   "acc": 0.6607142857142857,
+   "paired_share": null,
+   "norm": 1.106123457181927,
+   "normalized": true
+  },
+  {
+   "layer": 6,
+   "measured_layer": 6,
+   "applied_layer": 7,
+   "tensor_name": "direction.7",
+   "auroc": 0.8086734693877551,
+   "ci": [
+    0.6970344387755102,
+    0.8999043367346938
+   ],
+   "raw_auroc": 0.7704081632653061,
+   "raw_ci": [
+    0.6689732142857143,
+    0.8705676020408163
+   ],
+   "acc": 0.7321428571428572,
+   "paired_share": null,
+   "norm": 1.8804080189059018,
+   "normalized": true
+  },
+  {
+   "layer": 7,
+   "measured_layer": 7,
+   "applied_layer": 8,
+   "tensor_name": "direction.8",
+   "auroc": 0.8316326530612245,
+   "ci": [
+    0.7193239795918368,
+    0.9228635204081632
+   ],
+   "raw_auroc": 0.8022959183673469,
+   "raw_ci": [
+    0.6809311224489797,
+    0.8935267857142857
+   ],
+   "acc": 0.7678571428571429,
+   "paired_share": null,
+   "norm": 2.354524441957699,
+   "normalized": true
+  },
+  {
+   "layer": 8,
+   "measured_layer": 8,
+   "applied_layer": 9,
+   "tensor_name": "direction.9",
+   "auroc": 0.8507653061224489,
+   "ci": [
+    0.756983418367347,
+    0.9362882653061224
+   ],
+   "raw_auroc": 0.8341836734693877,
+   "raw_ci": [
+    0.7256377551020409,
+    0.9228635204081632
+   ],
+   "acc": 0.7321428571428572,
+   "paired_share": null,
+   "norm": 3.425870166788656,
+   "normalized": true
+  },
+  {
+   "layer": 9,
+   "measured_layer": 9,
+   "applied_layer": 10,
+   "tensor_name": "direction.10",
+   "auroc": 0.8533163265306123,
+   "ci": [
+    0.7563775510204082,
+    0.9439413265306121
+   ],
+   "raw_auroc": 0.8418367346938775,
+   "raw_ci": [
+    0.7474489795918368,
+    0.9356186224489795
+   ],
+   "acc": 0.75,
+   "paired_share": null,
+   "norm": 3.584739436442442,
+   "normalized": true
+  },
+  {
+   "layer": 10,
+   "measured_layer": 10,
+   "applied_layer": 11,
+   "tensor_name": "direction.11",
+   "auroc": 0.875,
+   "ci": [
+    0.7971938775510204,
+    0.9611288265306123
+   ],
+   "raw_auroc": 0.8533163265306123,
+   "raw_ci": [
+    0.7588647959183674,
+    0.9323979591836735
+   ],
+   "acc": 0.7142857142857143,
+   "paired_share": null,
+   "norm": 3.176788669153265,
+   "normalized": true
+  },
+  {
+   "layer": 11,
+   "measured_layer": 11,
+   "applied_layer": 12,
+   "tensor_name": "direction.12",
+   "auroc": 0.8737244897959183,
+   "ci": [
+    0.7933673469387755,
+    0.948373724489796
+   ],
+   "raw_auroc": 0.8545918367346939,
+   "raw_ci": [
+    0.760076530612245,
+    0.944547193877551
+   ],
+   "acc": 0.7142857142857143,
+   "paired_share": null,
+   "norm": 3.185574887165455,
+   "normalized": true
+  },
+  {
+   "layer": 12,
+   "measured_layer": 12,
+   "applied_layer": 13,
+   "tensor_name": "direction.13",
+   "auroc": 0.8813775510204082,
+   "ci": [
+    0.7894770408163265,
+    0.9560267857142857
+   ],
+   "raw_auroc": 0.8596938775510204,
+   "raw_ci": [
+    0.7690688775510205,
+    0.9349489795918368
+   ],
+   "acc": 0.75,
+   "paired_share": null,
+   "norm": 3.414205627151393,
+   "normalized": true
+  },
+  {
+   "layer": 13,
+   "measured_layer": 13,
+   "applied_layer": 14,
+   "tensor_name": "direction.14",
+   "auroc": 0.8660714285714286,
+   "ci": [
+    0.7716198979591837,
+    0.9528061224489796
+   ],
+   "raw_auroc": 0.8443877551020408,
+   "raw_ci": [
+    0.7480548469387756,
+    0.934343112244898
+   ],
+   "acc": 0.7678571428571428,
+   "paired_share": null,
+   "norm": 3.2020256563812914,
+   "normalized": true
+  },
+  {
+   "layer": 14,
+   "measured_layer": 14,
+   "applied_layer": 15,
+   "tensor_name": "direction.15",
+   "auroc": 0.9413265306122449,
+   "ci": [
+    0.8825255102040817,
+    0.9872448979591837
+   ],
+   "raw_auroc": 0.9119897959183674,
+   "raw_ci": [
+    0.8380102040816326,
+    0.9706632653061225
+   ],
+   "acc": 0.8571428571428571,
+   "paired_share": null,
+   "norm": 3.636334017467212,
+   "normalized": true
+  },
+  {
+   "layer": 15,
+   "measured_layer": 15,
+   "applied_layer": 16,
+   "tensor_name": "direction.16",
+   "auroc": 0.9579081632653061,
+   "ci": [
+    0.9138711734693877,
+    0.9948979591836735
+   ],
+   "raw_auroc": 0.9311224489795918,
+   "raw_ci": [
+    0.8717793367346939,
+    0.9834183673469388
+   ],
+   "acc": 0.9107142857142858,
+   "paired_share": null,
+   "norm": 3.6711189577539285,
+   "normalized": true
+  },
+  {
+   "layer": 16,
+   "measured_layer": 16,
+   "applied_layer": 17,
+   "tensor_name": "direction.17",
+   "auroc": 0.9910714285714286,
+   "ci": [
+    0.9725446428571429,
+    1.0
+   ],
+   "raw_auroc": 0.985969387755102,
+   "raw_ci": [
+    0.9597895408163265,
+    1.0
+   ],
+   "acc": 0.9821428571428572,
+   "paired_share": null,
+   "norm": 4.778109997171831,
+   "normalized": true
+  },
+  {
+   "layer": 17,
+   "measured_layer": 17,
+   "applied_layer": 18,
+   "tensor_name": "direction.18",
+   "auroc": 0.9872448979591837,
+   "ci": [
+    0.9579081632653061,
+    1.0
+   ],
+   "raw_auroc": 0.985969387755102,
+   "raw_ci": [
+    0.9540816326530612,
+    1.0
+   ],
+   "acc": 0.9285714285714286,
+   "paired_share": null,
+   "norm": 7.413771368200623,
+   "normalized": true
+  },
+  {
+   "layer": 18,
+   "measured_layer": 18,
+   "applied_layer": 19,
+   "tensor_name": "direction.19",
+   "auroc": 0.9872448979591837,
+   "ci": [
+    0.9630102040816326,
+    1.0
+   ],
+   "raw_auroc": 0.9872448979591837,
+   "raw_ci": [
+    0.9642857142857143,
+    1.0
+   ],
+   "acc": 0.8571428571428572,
+   "paired_share": null,
+   "norm": 8.905558069036374,
+   "normalized": true
+  },
+  {
+   "layer": 19,
+   "measured_layer": 19,
+   "applied_layer": 20,
+   "tensor_name": "direction.20",
+   "auroc": 0.9936224489795918,
+   "ci": [
+    0.9763711734693877,
+    1.0
+   ],
+   "raw_auroc": 0.9936224489795918,
+   "raw_ci": [
+    0.9744897959183674,
+    1.0
+   ],
+   "acc": 0.9464285714285714,
+   "paired_share": null,
+   "norm": 14.022688918033191,
+   "normalized": true
+  },
+  {
+   "layer": 20,
+   "measured_layer": 20,
+   "applied_layer": 21,
+   "tensor_name": "direction.21",
+   "auroc": 0.9961734693877551,
+   "ci": [
+    0.9846938775510204,
+    1.0
+   ],
+   "raw_auroc": 0.9923469387755102,
+   "raw_ci": [
+    0.9744897959183674,
+    1.0
+   ],
+   "acc": 0.9285714285714286,
+   "paired_share": null,
+   "norm": 19.99588947653794,
+   "normalized": true
+  },
+  {
+   "layer": 21,
+   "measured_layer": 21,
+   "applied_layer": 22,
+   "tensor_name": "direction.22",
+   "auroc": 0.9936224489795918,
+   "ci": [
+    0.9789221938775511,
+    1.0
+   ],
+   "raw_auroc": 0.9910714285714286,
+   "raw_ci": [
+    0.9719387755102041,
+    1.0
+   ],
+   "acc": 0.9464285714285714,
+   "paired_share": null,
+   "norm": 20.934332442975197,
+   "normalized": true
+  },
+  {
+   "layer": 22,
+   "measured_layer": 22,
+   "applied_layer": 23,
+   "tensor_name": "direction.23",
+   "auroc": 0.9936224489795918,
+   "ci": [
+    0.9789221938775511,
+    1.0
+   ],
+   "raw_auroc": 0.9923469387755102,
+   "raw_ci": [
+    0.9744897959183674,
+    1.0
+   ],
+   "acc": 0.9642857142857143,
+   "paired_share": null,
+   "norm": 22.448060189775525,
+   "normalized": true
+  },
+  {
+   "layer": 23,
+   "measured_layer": 23,
+   "applied_layer": 24,
+   "tensor_name": "direction.24",
+   "auroc": 0.9885204081632653,
+   "ci": [
+    0.9661670918367347,
+    1.0
+   ],
+   "raw_auroc": 0.9897959183673469,
+   "raw_ci": [
+    0.9699936224489796,
+    1.0
+   ],
+   "acc": 0.9642857142857143,
+   "paired_share": null,
+   "norm": 28.909117936475955,
+   "normalized": true
+  },
+  {
+   "layer": 24,
+   "measured_layer": 24,
+   "applied_layer": 25,
+   "tensor_name": "direction.25",
+   "auroc": 0.985969387755102,
+   "ci": [
+    0.9540816326530612,
+    1.0
+   ],
+   "raw_auroc": 0.985969387755102,
+   "raw_ci": [
+    0.9585140306122449,
+    1.0
+   ],
+   "acc": 0.9642857142857143,
+   "paired_share": null,
+   "norm": 34.63565041648898,
+   "normalized": true
+  },
+  {
+   "layer": 25,
+   "measured_layer": 25,
+   "applied_layer": 26,
+   "tensor_name": "direction.26",
+   "auroc": 0.9846938775510204,
+   "ci": [
+    0.9552933673469388,
+    1.0
+   ],
+   "raw_auroc": 0.9846938775510204,
+   "raw_ci": [
+    0.9591836734693877,
+    1.0
+   ],
+   "acc": 0.9464285714285714,
+   "paired_share": null,
+   "norm": 43.58197466410794,
+   "normalized": true
+  },
+  {
+   "layer": 26,
+   "measured_layer": 26,
+   "applied_layer": 27,
+   "tensor_name": "direction.27",
+   "auroc": 0.9846938775510204,
+   "ci": [
+    0.9597895408163265,
+    1.0
+   ],
+   "raw_auroc": 0.985969387755102,
+   "raw_ci": [
+    0.9617346938775511,
+    1.0
+   ],
+   "acc": 0.9464285714285714,
+   "paired_share": null,
+   "norm": 50.51651332940776,
+   "normalized": true
+  },
+  {
+   "layer": 27,
+   "measured_layer": 27,
+   "applied_layer": 28,
+   "tensor_name": "direction.28",
+   "auroc": 0.9821428571428571,
+   "ci": [
+    0.9528061224489796,
+    1.0
+   ],
+   "raw_auroc": 0.9834183673469388,
+   "raw_ci": [
+    0.9566326530612245,
+    1.0
+   ],
+   "acc": 0.9464285714285714,
+   "paired_share": null,
+   "norm": 58.19828799965116,
+   "normalized": true
+  },
+  {
+   "layer": 28,
+   "measured_layer": 28,
+   "applied_layer": 29,
+   "tensor_name": "direction.29",
+   "auroc": 0.9834183673469388,
+   "ci": [
+    0.9477040816326531,
+    1.0
+   ],
+   "raw_auroc": 0.9808673469387755,
+   "raw_ci": [
+    0.9456951530612245,
+    1.0
+   ],
+   "acc": 0.9464285714285714,
+   "paired_share": null,
+   "norm": 68.06768452627801,
+   "normalized": true
+  },
+  {
+   "layer": 29,
+   "measured_layer": 29,
+   "applied_layer": 30,
+   "tensor_name": "direction.30",
+   "auroc": 0.9808673469387755,
+   "ci": [
+    0.9464285714285714,
+    1.0
+   ],
+   "raw_auroc": 0.9795918367346939,
+   "raw_ci": [
+    0.9451530612244898,
+    1.0
+   ],
+   "acc": 0.9464285714285714,
+   "paired_share": null,
+   "norm": 78.77691549033382,
+   "normalized": true
+  },
+  {
+   "layer": 30,
+   "measured_layer": 30,
+   "applied_layer": 31,
+   "tensor_name": "direction.31",
+   "auroc": 0.9795918367346939,
+   "ci": [
+    0.9387755102040817,
+    1.0
+   ],
+   "raw_auroc": 0.9770408163265306,
+   "raw_ci": [
+    0.9375,
+    1.0
+   ],
+   "acc": 0.9464285714285714,
+   "paired_share": null,
+   "norm": 91.61321543287632,
+   "normalized": true
+  },
+  {
+   "layer": 31,
+   "measured_layer": 31,
+   "applied_layer": 32,
+   "tensor_name": "direction.32",
+   "auroc": 0.9770408163265306,
+   "ci": [
+    0.9330038265306123,
+    1.0
+   ],
+   "raw_auroc": 0.9757653061224489,
+   "raw_ci": [
+    0.9336734693877551,
+    1.0
+   ],
+   "acc": 0.9464285714285714,
+   "paired_share": null,
+   "norm": 103.42180758939224,
+   "normalized": true
+  },
+  {
+   "layer": 32,
+   "measured_layer": 32,
+   "applied_layer": 33,
+   "tensor_name": "direction.33",
+   "auroc": 0.9757653061224489,
+   "ci": [
+    0.9330038265306123,
+    1.0
+   ],
+   "raw_auroc": 0.9770408163265306,
+   "raw_ci": [
+    0.9330038265306123,
+    1.0
+   ],
+   "acc": 0.9285714285714286,
+   "paired_share": null,
+   "norm": 112.44105517439725,
+   "normalized": true
+  },
+  {
+   "layer": 33,
+   "measured_layer": 33,
+   "applied_layer": 34,
+   "tensor_name": "direction.34",
+   "auroc": 0.9744897959183674,
+   "ci": [
+    0.9272959183673469,
+    1.0
+   ],
+   "raw_auroc": 0.9732142857142857,
+   "raw_ci": [
+    0.9247448979591837,
+    1.0
+   ],
+   "acc": 0.9285714285714286,
+   "paired_share": null,
+   "norm": 124.37628691402129,
+   "normalized": true
+  },
+  {
+   "layer": 34,
+   "measured_layer": 34,
+   "applied_layer": 35,
+   "tensor_name": "direction.35",
+   "auroc": 0.9770408163265306,
+   "ci": [
+    0.9330038265306123,
+    1.0
+   ],
+   "raw_auroc": 0.9770408163265306,
+   "raw_ci": [
+    0.9355548469387756,
+    1.0
+   ],
+   "acc": 0.9285714285714286,
+   "paired_share": null,
+   "norm": 135.1816285022693,
+   "normalized": true
+  },
+  {
+   "layer": 35,
+   "measured_layer": 35,
+   "applied_layer": 36,
+   "tensor_name": "direction.36",
+   "auroc": 0.9783163265306123,
+   "ci": [
+    0.9374362244897959,
+    1.0
+   ],
+   "raw_auroc": 0.9642857142857143,
+   "raw_ci": [
+    0.9029974489795919,
+    1.0
+   ],
+   "acc": 0.9285714285714286,
+   "paired_share": null,
+   "norm": 157.22777332486424,
+   "normalized": true
+  }
+ ],
+ "verdict": "Raw exported direction for 'is_true' at resid.last peaks at layer 19 (raw held-out AUROC 0.994, 95% CI 0.974–1.000; z-scored DiffMeans AUROC 0.994; 28+/28- across 28 groups, 8 folds). Recommended layer(s): [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35].",
+ "warnings": [
+  "per-layer 95% CIs are uncorrected for selecting across 36 layers; run umbra.probe for a max-layer permutation test",
+  "skipped measured layer(s) 35 (direction.36): llama.cpp applies only direction.1..direction.35"
+ ],
+ "export": {
+  "path": "runs\\is_true_q4.cvec.gguf",
+  "format": "gguf_v3_controlvector",
+  "arch": "controlvector",
+  "model_hint": "qwen3",
+  "layer_origin": "l_out",
+  "layer_index_convention": "l_out",
+  "layer_count": 35,
+  "layers": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34
+  ],
+  "measured_layers": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34
+  ],
+  "applied_layers": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35
+  ],
+  "one_based": true,
+  "tensor_names": [
+   "direction.1",
+   "direction.2",
+   "direction.3",
+   "direction.4",
+   "direction.5",
+   "direction.6",
+   "direction.7",
+   "direction.8",
+   "direction.9",
+   "direction.10",
+   "direction.11",
+   "direction.12",
+   "direction.13",
+   "direction.14",
+   "direction.15",
+   "direction.16",
+   "direction.17",
+   "direction.18",
+   "direction.19",
+   "direction.20",
+   "direction.21",
+   "direction.22",
+   "direction.23",
+   "direction.24",
+   "direction.25",
+   "direction.26",
+   "direction.27",
+   "direction.28",
+   "direction.29",
+   "direction.30",
+   "direction.31",
+   "direction.32",
+   "direction.33",
+   "direction.34",
+   "direction.35"
+  ],
+  "alignment": 32,
+  "dim": 2560,
+  "n_embd": 2560,
+  "bytes": 360160,
+  "warnings": [
+   "skipped measured layer(s) 35 (direction.36): llama.cpp applies only direction.1..direction.35"
+  ]
+ }
+}

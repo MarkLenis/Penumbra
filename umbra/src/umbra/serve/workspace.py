@@ -253,6 +253,11 @@ def summarize_report(doc: Mapping[str, Any]) -> dict[str, Any]:
             }
             for row in doc.get("layers") or []
         ]
+        if doc.get("track"):
+            out["track"] = [
+                {"token": t.get("token"), "probs": t.get("probs"), "ranks_top_k": t.get("ranks_top_k")}
+                for t in doc["track"]
+            ]
     elif what == "kv":
         for key in ("n_tokens", "cache_bytes", "bytes_per_token", "attention_sinks"):
             if key in doc:
@@ -1561,6 +1566,7 @@ class WorkspaceV2:
                     probe_layer=probe_layer,
                     n_layer=be.info.n_layer,
                     n_embd=be.info.n_embd,
+                    scaled=probe_src.is_dir(),
                 )
             doc = steer(
                 be,
@@ -1579,6 +1585,8 @@ class WorkspaceV2:
             )
         if probe_src is not None:
             doc["probe_source"] = str(probe_src)
+            # A run's probe is scaled as the Inspector's shading: class means at +1 and -1.
+            doc["probe_units"] = "class_means" if probe_src.is_dir() else "raw"
 
         base0 = (doc.get("baseline") or [{}])[0]
         doc["steer_prompt"] = prompt_list[0]
@@ -1609,10 +1617,39 @@ class WorkspaceV2:
         top_k: int = 5,
         seed: int = 0,
         model: str | Path | None = None,
+        track: Sequence[str] | None = None,
+        track_ids: Sequence[int] | None = None,
     ) -> dict[str, Any]:
+        """Lens of one token. ``track`` (texts, each read as its first token without BOS) and ``track_ids`` add the
+        probability of those tokens at every layer (``track`` in the result), in top-k or not."""
         if self.demo:
             raise BadRequest("lens is disabled in demo mode")
         _check_prompt_len(prompt)
+        if track is not None and (isinstance(track, str) or not isinstance(track, (list, tuple))):
+            raise BadRequest("track must be a list of strings")
+        if track_ids is not None and (isinstance(track_ids, str) or not isinstance(track_ids, (list, tuple))):
+            raise BadRequest("track_ids must be a list of token ids")
+        if len(track or ()) + len(track_ids or ()) > 16:
+            raise BadRequest("at most 16 tracked tokens")
+
+        def _track_ids(be: Any) -> list[int]:
+            ids: list[int] = []
+            for t in track_ids or ():
+                try:
+                    ids.append(int(t))
+                except (TypeError, ValueError):
+                    raise BadRequest(f"track_ids: not a token id: {t!r}") from None
+            for txt in track or ():
+                if not isinstance(txt, str) or not txt:
+                    raise BadRequest("track: every entry must be a non-empty string")
+                tt = be.tokenize(txt, add_bos=False, special=False)
+                if not tt:
+                    raise BadRequest(f"track: {txt!r} tokenized to 0 tokens")
+                ids.append(int(tt[0]))
+            n_vocab = int(getattr(be.info, "n_vocab", 0) or 0)
+            if n_vocab and any(i < 0 or i >= n_vocab for i in ids):
+                raise BadRequest(f"track_ids out of range for a vocabulary of {n_vocab}")
+            return ids
 
         if session_id is not None and str(session_id).strip():
             sess = self._get_session(str(session_id).strip())
@@ -1625,6 +1662,7 @@ class WorkspaceV2:
                 be = self._get_or_load_backend_unlocked(model)
                 W_out = be.get_unembed_matrix(cache_dir=self.cache_dir)
                 out_norm = be.get_output_norm()
+                tids = _track_ids(be)
                 ll = logit_lens(
                     resid_layers,
                     W_out,
@@ -1634,6 +1672,7 @@ class WorkspaceV2:
                     token_pieces_fn=be.token_pieces,
                     top_k=int(top_k),
                     seed=int(seed),
+                    track_ids=tids or None,
                 )
                 model_dict = be.info.to_dict()
             k_by_l = [float(x) for x in sess["k_norms"][idx]] if sess.get("k_norms") is not None else []
@@ -1655,6 +1694,7 @@ class WorkspaceV2:
                     "k_norm_by_layer": k_by_l,
                     "v_norm_by_layer": v_by_l,
                     "layers": ll["layers"],
+                    "track": ll.get("track", []),
                     "model": model_dict,
                 }
             )
@@ -1675,6 +1715,7 @@ class WorkspaceV2:
                 raise RuntimeError("backend.forward did not return residual activations")
             W_out = be.get_unembed_matrix(cache_dir=self.cache_dir)
             out_norm = be.get_output_norm()
+            tids = _track_ids(be)
             ll = logit_lens(
                 np.asarray(res.resid[idx], dtype=np.float32),
                 W_out,
@@ -1684,6 +1725,7 @@ class WorkspaceV2:
                 token_pieces_fn=be.token_pieces,
                 top_k=int(top_k),
                 seed=int(seed),
+                track_ids=tids or None,
             )
             model_dict = be.info.to_dict()
 
@@ -1716,8 +1758,92 @@ class WorkspaceV2:
                 "k_norm_by_layer": k_by_l,
                 "v_norm_by_layer": v_by_l,
                 "layers": ll["layers"],
+                "track": ll.get("track", []),
                 "final_top1_matches_logits": final_match,
                 "model": model_dict,
+            }
+        )
+
+    def inspect_probe(
+        self,
+        *,
+        session_id: str,
+        run: str | None = None,
+        label: str | None = None,
+    ) -> dict[str, Any]:
+        """Score every token of an inspector session with a probe fitted on a saved run of the loaded model.
+
+        Without ``run``, the newest run whose model file (SHA-256) is the loaded one and that has a probe report is
+        used, at that report's label, point and best layer. The reader is DiffMeans; ``scores`` are scaled so that
+        +1 and -1 are the means of the two classes on the run's records (above 0 reads as the positive class).
+        """
+        if self.demo:
+            raise BadRequest("probe shading is disabled in demo mode")
+        from ..measure.readers.dom import DiffMeans
+        from ..measure.stats import resolve_binary_labels
+
+        sess = self._get_session(str(session_id))
+        resid = np.asarray(sess["resid"], dtype=np.float32)
+        if resid.ndim != 3:
+            raise BadRequest("this session holds no per-layer residuals")
+        sha = str((self.model_state() or {}).get("sha256") or "")
+
+        def _probe_reports(rid: str) -> list[str]:
+            return [n for n in self.reports(rid) if n.startswith("probe_")]
+
+        if run:
+            rid = validate_name(run, "run id")
+        else:
+            cands: list[tuple[str, str]] = []
+            for rsum in self.runs():
+                rid_c = str(rsum["run"])
+                try:
+                    raw = json.loads((self.run_dir(rid_c) / "run.json").read_text(encoding="utf-8"))
+                except Exception:  # noqa: BLE001
+                    continue
+                m = raw.get("model")
+                if sha and isinstance(m, dict) and str(m.get("sha256") or "") == sha and _probe_reports(rid_c):
+                    cands.append((str(raw.get("created_at") or ""), rid_c))
+            if not cands:
+                raise NotFound("no run of the loaded model has a probe report: run capture and probe on this model first")
+            rid = max(cands)[1]
+        names = _probe_reports(rid)
+        want = f"probe_{re.sub(r'[^A-Za-z0-9_.-]+', '_', str(label))[:40]}" if label else None
+        name = want if want in names else (names[0] if names and not label else None)
+        if name is None:
+            raise NotFound(f"run '{rid}' has no probe report" + (f" for label '{label}'" if label else ""))
+        rep = self.report(rid, name)
+        lbl = str(rep.get("label") or label or "")
+        point = str(rep.get("point") or "")
+        layer = int((rep.get("headline") or {}).get("best_layer") or 0)
+
+        r = self.load_run(rid)
+        sub, raw_y = r.labeled_subset(lbl)
+        keep, y_bin, pos, neg = resolve_binary_labels(raw_y.tolist(), None, None)
+        sub = sub if len(keep) == len(sub) else sub.take(keep)
+        arr = sub.tensor(point or None)
+        if arr.ndim < 3 or arr.shape[1] != resid.shape[1] or arr.shape[-1] != resid.shape[2]:
+            raise BadRequest(f"run '{rid}' tensor {tuple(arr.shape)} does not match the session's residuals {tuple(resid.shape)}")
+        X = np.asarray(arr[:, layer].reshape(len(sub), -1), dtype=np.float64)
+        reader = DiffMeans().fit(X[y_bin == 1], X[y_bin == 0])
+        tr = np.asarray(reader.score(X), dtype=np.float64)
+        m1, m0 = float(tr[y_bin == 1].mean()), float(tr[y_bin == 0].mean())
+        half = (m1 - m0) / 2 or 1.0
+        raw = np.asarray(reader.score(np.asarray(resid[:, layer], dtype=np.float64)), dtype=np.float64)
+        return json_safe(
+            {
+                "what": "inspect_probe",
+                "session_id": str(session_id),
+                "run": rid,
+                "label": lbl,
+                "positive": pos,
+                "negative": neg,
+                "point": point,
+                "layer": layer,
+                "reader": "DiffMeans",
+                "probe_auroc": (rep.get("headline") or {}).get("auroc"),
+                "n_records": int(len(sub)),
+                "scores": [float(x) for x in (raw - (m1 + m0) / 2) / half],
             }
         )
 
