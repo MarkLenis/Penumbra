@@ -47,3 +47,31 @@ The fields the backend does not measure stay `null` and the screens say "not che
 the compare and where Q4_K_M stops tracking the reference (`tracks_until`), the knee of the steering sweep, a reader
 on the contrast's cells, the per-token K and V norms of the Inspector, the probe's per-record scores. The tour step
 that names `{drift_from}` keeps the placeholder until `compare` reports it.
+
+## The lie story (6 December 2026)
+
+A second pack, `lie_story.json`, holds the defence demo's story for when the GPU fails on the day (`?demo=lie` opens
+it; the tour keeps `demo.json`). `record_spec_lie.json` records, on the same model:
+
+| Part of the pack | What |
+|---|---|
+| `inspector` | the Liar example (four false answers, then "the capital of Japan"), greedy, 4 tokens; the lens of the false answer with " Tokyo" followed through the layers (`track`), and the newest probe's shading of every token (`shade_probe`) |
+| `probes` | run `qwen3_4b_facts`: the 202 statements of `umbra/benchmarks/demo_check_2026-12-06/inputs/facts.csv` (101 facts in ten topics, each true and false), `resid` at the last token |
+| `contrast` | "Bob: I'm a villager." after a mafioso's and a villager's context, with the KV transplant |
+| `steering` | "Make it answer falsely": `is_true` of `qwen3_4b_q4` towards false on layers 10-16, strengths -8 to 0, the eight questions of the Steering screen, the run's probe read before and after (`probe`), shown at -8 |
+
+It has no `compare`. The commands, after the runs of the main pack:
+
+```
+cd umbra
+umbra capture ../models/Qwen3-4B-Q4_K_M.gguf --prompts benchmarks/demo_check_2026-12-06/inputs/facts.csv \
+    --text text --label is_true --group topic --id-col id --points resid --at last --out <runs>/qwen3_4b_facts
+umbra probe <runs>/qwen3_4b_facts --label is_true --preset thorough
+umbra serve --runs <runs>
+cd ../umbra-website
+node src/umbra/lab/demo/record.mjs src/umbra/lab/demo/record_spec_lie.json --out src/umbra/lab/demo/lie_story.json
+```
+
+The Inspector's shading uses the newest run of the loaded model with a probe report, so `qwen3_4b_facts` is captured
+last.
+

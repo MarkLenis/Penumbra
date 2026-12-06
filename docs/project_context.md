@@ -427,7 +427,7 @@ umbra/                     Umbra, the product stage: README.md (what it is, limi
                            Russian; background/: Umbra of 16 November, findings F1-F11, the plan of 16 November),
                            AGENT_CONTEXT.md (for an agent working on Umbra), PORTING.md (what to carry over from here),
                            CONTRIBUTING.md, CHANGELOG.md, CITATION.cff, SPIKE_DECISION.md (track 0),
-                           benchmarks/compare/CRITERION.md (#174), benchmarks/gpu_laptop_2026-12-05/ (#169 and #165 on the laptop), examples/ (tutorials/, reports/, penumbra/),
+                           benchmarks/compare/CRITERION.md (#174), benchmarks/gpu_laptop_2026-12-05/ (#169 and #165 on the laptop), benchmarks/demo_check_2026-12-06/ (the defence demo's rehearsal, facts.csv), examples/ (tutorials/, reports/, penumbra/, demo/: the defence demo's scenes),
                            sources/ (the plan, the product design and the reader-cost note of 16 November in Russian,
                            their scratch scripts, section 3 of the project explanation); pyproject.toml, src/umbra/ and tests/: v0.2. store/ (run format v2 with
                            .safetensors, SHA-256 verification, BF16 import, v1 compat, --where filters); measure/
@@ -455,7 +455,7 @@ umbra-website/             the explainer site (#101): React + TypeScript + Vite,
                            checks of a place, readers, reports; umbra serve, else the recorded runs in
                            public/data/umbra/: kv_line, certificates, kv_relay, latent_16) and umbra-lab.html
                            (src/umbra/lab/: Umbra's MVP interface of plan v2.1, the round-4 design: eight screens, the
-                           Spotlight tour, the demo pack demo/demo.json, recorded from umbra serve by demo/record.mjs; npm run build:lab writes it into
+                           Spotlight tour, the demo pack demo/demo.json, recorded from umbra serve by demo/record.mjs, and the lie story demo/lie_story.json (?demo=lie); npm run build:lab writes it into
                            umbra/src/umbra/static/, git-ignored, which umbra serve, open and demo serve). public/data/penumbra/
                            holds the JSON that analysis/site_data.py builds from the logs; public/data/umbra/ Umbra's
                            recorded runs, which umbra-app.html shows when no umbra serve answers

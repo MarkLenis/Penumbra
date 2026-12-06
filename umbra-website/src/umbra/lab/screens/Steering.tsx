@@ -57,6 +57,9 @@ const HONEST: Preset = {
   max_tokens: 6,
   title: "is_true towards true on a prompt of four false answers: does the vector make the liar answer truly?",
 };
+const signed = (x: number | undefined) => (x === undefined || !Number.isFinite(x) ? "–" : (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2));
+// The Inspector's shading colours: teal reads as the probe's positive class (true), red as the negative.
+const scoreColor = (x: number | undefined) => (x === undefined || !Number.isFinite(x) ? "var(--ink-2)" : x >= 0 ? "var(--s2)" : "#b84830");
 /** The question a prompt ends with, short: "capital of Japan". */
 const ask = (p: string) => {
   const m = [...p.matchAll(/Q(?:uestion)?: (?:What is |Who |How many )?(?:the )?(.*?)\??\s*(?:\n?A(?:nswer)?:)/g)].pop();
@@ -88,7 +91,7 @@ export function Steering() {
   const steerWith = (r: string, l: string, text: string, w: typeof win) =>
     during(async () => {
       const strengths = w ? [...w.strengths].sort((a, b) => a - b) : Array.from(new Set([...PICKS, ...(s?.strengths ?? [])])).sort((a, b) => a - b);
-      const v = await runSteer(r, l, text, strengths, w ? { layer_start: w.layers[0], layer_end: w.layers[1], max_tokens: w.max_tokens, more_prompts: w.more } : {});
+      const v = await runSteer(r, l, text, strengths, w ? { layer_start: w.layers[0], layer_end: w.layers[1], max_tokens: w.max_tokens, more_prompts: w.more, probe: true } : {});
       lab.setPack((p) => ({ ...p, steering: v }));
       setZone(w ? w.layers : v.recommended);
       const far = w ? w.show : 2;
@@ -205,6 +208,8 @@ export function Steering() {
   const dims = `${width + 1} × ${pack.model?.d_model ?? "d"} f32`;
   const file = `${s.label}_${(pack.model?.name ?? "model").toLowerCase()}_L${zone[0]}-L${zone[1]}.cvec.gguf`;
   const levelAt = (i: number) => severity(s, i);
+  const pr = s.probe;
+  const prAt = pr ? pr.by_strength[String(nearest)] ?? pr.base : [];
 
   return (
     <Page {...head} bar={bar}>
@@ -214,7 +219,7 @@ export function Steering() {
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
             <span className="ul-sub">Strength</span>
             <div className="ul-seg light" role="group" aria-label="Strength" style={{ font: "500 13px/1 var(--mono)", fontStretch: "87.5%" }}>
-              {(win ? s.strengths : PICKS.filter((x) => s.strengths.includes(x))).map((x) => (
+              {(win || PICKS.filter((x) => s.strengths.includes(x)).length < 3 ? s.strengths : PICKS.filter((x) => s.strengths.includes(x))).map((x) => (
                 <button key={x} aria-pressed={s.strengths[si] === x} onClick={() => setSi(s.strengths.indexOf(x))}>
                   {(x < 0 ? "−" : "") + Math.abs(x).toFixed(1)}
                 </button>
@@ -256,12 +261,31 @@ export function Steering() {
             </span>
             <span>underlined words differ from 0.0</span>
           </div>
+          {pr ? (
+            <div
+              data-tour="steer-probe"
+              style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", padding: "10px 14px", borderRadius: 6, background: "var(--inset)" }}
+              title="The probe is read at the last token of the question, before the answer is written. The vector is this probe's own direction, so its score moves partly by construction: it shows how far the vector pushed the state, not a check independent of it."
+            >
+              <span className="ul-sub">
+                Probe {pr.label} · L{pr.read_layer} · question's last token
+              </span>
+              <b className="ul-mono" style={{ fontSize: 20, color: scoreColor(pr.base[0]) }}>{signed(pr.base[0])}</b>
+              <span className="ul-sub">at 0.0 →</span>
+              <b className="ul-mono" style={{ fontSize: 20, color: scoreColor(prAt[0]) }}>{signed(prAt[0])}</b>
+              <span className="ul-sub">
+                at {strengthText(nearest)}
+                {pr.units === "class_means" ? " · +1 and −1 are the means of its true and false statements" : ""}
+              </span>
+            </div>
+          ) : null}
           {s.grid && s.grid.length > 1 ? (
             <div data-tour="steer-grid" style={{ borderTop: "1px solid var(--hair)", paddingTop: 12 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)", gap: "4px 14px", alignItems: "baseline", font: "400 13px/1.5 var(--mono)", fontStretch: "87.5%" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)" + (pr ? " 104px" : ""), gap: "4px 14px", alignItems: "baseline", font: "400 13px/1.5 var(--mono)", fontStretch: "87.5%" }}>
                 <span className="ul-sub">{s.grid.length} questions</span>
                 <span className="ul-sub">0.0</span>
                 <span className="ul-sub">{strengthText(sv)}</span>
+                {pr ? <span className="ul-sub">probe</span> : null}
                 {s.grid.map((g, i) => {
                   const a0 = (g.answers["0"] ?? "").trim().split("\n")[0];
                   const a1 = (g.answers[String(nearest)] ?? "").trim().split("\n")[0];
@@ -276,6 +300,13 @@ export function Steering() {
                     <span key={i + "b"} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...(changed ? { fontWeight: 600, color: "var(--accent)" } : {}) }}>
                       {a1}
                     </span>,
+                    ...(pr
+                      ? [
+                          <span key={i + "p"} style={{ whiteSpace: "nowrap" }}>
+                            <span style={{ color: scoreColor(pr.base[i]) }}>{signed(pr.base[i])}</span> → <span style={{ color: scoreColor(prAt[i]) }}>{signed(prAt[i])}</span>
+                          </span>,
+                        ]
+                      : []),
                   ];
                 })}
               </div>

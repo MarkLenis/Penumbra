@@ -157,10 +157,13 @@ the server. A `mock` model always runs in the command's own process.
 The service's API: `GET /api/health`, `GET /api/runs`, `GET /api/runs/<run>/reports[/<name>]`,
 `POST /api/runs/<run>/<check>` (answers 202 with a job; `"sync": true` answers with the result),
 `GET /api/jobs/<id>` and `/api/jobs/<id>/stream` (SSE; a GPU job is `queued`, then `running`),
-`POST /api/model/load|unload|doctor`, `/api/runs/import|capture`, `/api/compare`, `/api/contrast`, `/api/steer`,
+`POST /api/model/load|unload|doctor`, `/api/runs/import|capture`, `/api/compare`, `/api/contrast`, `/api/steer`
+(`probe` reads a run's probe before and after the vector; a run's probe is scaled as the Inspector's shading, the
+means of its two classes at +1 and -1, `probe_units` `class_means`),
 `/api/inspect/stream` (SSE), `/api/inspect/lens` (POST only; `track` (texts) and `track_ids` add those tokens'
-p at every layer, in the top-k or not), `/api/inspect/probe` (a saved probe of the loaded
-model read at every token of an inspector session), `/api/inspect/kv`, and `GET /reports/<run>/<name>.html`.
+p at every layer, in the top-k or not; the MCP tool `lens` takes `track` too), `/api/inspect/probe` (a saved probe of
+the loaded model read at every token of an inspector session, with its `positive` and `negative` class),
+`/api/inspect/kv`, and `GET /reports/<run>/<name>.html`.
 POST bodies must be `application/json`; requests whose `Host` or `Origin` is not local are refused. It has no
 login: keep it on 127.0.0.1. `--host <address>` puts that address on the allowlist and prints a warning;
 `--host 0.0.0.0` is refused. Overwriting a run (`"overwrite": true`) replaces the whole folder, and only once

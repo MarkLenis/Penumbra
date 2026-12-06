@@ -1,7 +1,7 @@
 // Records the demo pack from a running `umbra serve` (plan v2.1, 4.2; issue #173). It makes the same calls the
 // interface makes in live mode and builds the pack with the same functions (data/live.ts), so a recorded pack draws
 // exactly as the live screens would. Run it through record.mjs, which bundles this file for Node.
-import { contrastView, compareView, doctor as doctorView, inspect, lens, loadLive, loadModel, probeView, steeringView } from "../data/live";
+import { contrastView, compareView, doctor as doctorView, inspect, lens, loadLive, loadModel, probeShade, probeView, steeringView } from "../data/live";
 import { get, post } from "../data/source";
 import type { Health } from "../data/source";
 import type { Inspector, Machine, Pack } from "../data/types";
@@ -12,11 +12,16 @@ type J = any;
 export interface RecordSpec {
   note: string;
   model: { path: string; n_ctx: number; flash_attn: boolean };
-  inspector: { system: string; user: string; max_tokens: number; select: string; pin: string };
+  /** track: a word to follow through the layers of the selected token (the lie story: " Tokyo" under " Moscow");
+   * shade_probe: record the newest probe's reading of every token (the Inspector's polygraph). */
+  inspector: { system: string; user: string; max_tokens: number; select: string; pin: string; track?: string; shade_probe?: boolean };
   probe: { run: string; label: string; point: string; preset: string };
-  compare: { run_a: string; run_b: string; label: string; point: string };
+  /** Optional: a pack for one story (the lie story) leaves out the compare of BF16 and Q4_K_M. */
+  compare?: { run_a: string; run_b: string; label: string; point: string };
   contrast: { context_a: string; context_b: string; text: string; suffix: string };
-  steer: { run: string; label: string; prompt: string; neutral: string[]; strengths: number[] };
+  /** more: further questions steered in the same sweep (the grid); layers: the steered window; probe: read the
+   * run's probe before and after the vector. */
+  steer: { run: string; label: string; prompt: string; neutral: string[]; strengths: number[]; more?: string[]; layers?: [number, number]; max_tokens?: number; probe?: boolean; show?: number };
   machine: { gpu: string; vram_used_mib: number; demo_pack: string };
 }
 
@@ -54,26 +59,42 @@ export async function record(spec: RecordSpec): Promise<Pack> {
   const ins: Inspector = { system: s.system, user: s.user, max_tokens: s.max_tokens, temperature: 0, tok_per_s: Math.round(nGen / ((Date.now() - g0) / 1000)), tokens, lens: {}, selected: sel, pinned: pin, lens_seconds: 0, lens_device: "server" };
   const l0 = Date.now();
   for (const i of [...new Set([sel, pin])].filter((i) => i >= 0)) {
-    const l = await lens(session, i);
+    const l = await lens(session, i, i === sel && s.track ? [s.track] : []);
     ins.lens[String(i)] = l;
     const kv = l.kv_by_layer[l.kv_by_layer.length - 1];
     if (kv) ins.tokens[i] = { ...ins.tokens[i], k: kv[0], v: kv[1] };
   }
   ins.lens_seconds = +((Date.now() - l0) / 1000 / Math.max(1, Object.keys(ins.lens).length)).toFixed(1);
+  if (s.shade_probe) {
+    log("probe shading");
+    ins.probe_shade = { ...(await probeShade(session)), session: "" };
+  }
 
   log("probe " + spec.probe.run);
   const pr = probeView(await post("/api/runs/" + encodeURIComponent(spec.probe.run) + "/probe", { label: spec.probe.label, point: spec.probe.point, preset: spec.probe.preset }));
 
-  log("compare " + spec.compare.run_a + " vs " + spec.compare.run_b);
-  const cmp = compareView(await post("/api/compare", { run_a: spec.compare.run_a, run_b: spec.compare.run_b, label: spec.compare.label, point: spec.compare.point }));
+  const c = spec.compare;
+  if (c) log("compare " + c.run_a + " vs " + c.run_b);
+  const cmp = c ? compareView(await post("/api/compare", { run_a: c.run_a, run_b: c.run_b, label: c.label, point: c.point })) : null;
 
   log("contrast");
   const con = contrastView(await post("/api/contrast", { ...spec.contrast, transplant: true, noise_floor: doc.noise_floor || undefined }));
 
   log("direction and steer " + spec.steer.run);
   const dir: J = await post("/api/runs/" + encodeURIComponent(spec.steer.run) + "/direction", { label: spec.steer.label });
-  const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [spec.steer.prompt], neutral_prompts: spec.steer.neutral, strengths: spec.steer.strengths });
+  const w = spec.steer;
+  const st: J = await post("/api/steer", {
+    cvec_path: dir.cvec_path,
+    prompts: [w.prompt, ...(w.more ?? [])],
+    neutral_prompts: w.neutral,
+    strengths: w.strengths,
+    ...(w.layers ? { layer_start: w.layers[0], layer_end: w.layers[1] } : {}),
+    ...(w.max_tokens ? { max_tokens: w.max_tokens } : {}),
+    ...(w.probe ? { probe: w.run, probe_label: w.label, probe_layer: dir.best_layer } : {}),
+  });
   const steering = steeringView(dir, st);
+  if (w.show !== undefined && steering.strengths.includes(w.show)) steering.current = w.show;
+  if (w.layers) steering.recommended = w.layers;
 
   const after = await loadLive(h, null);
   const machine: Machine = { ...base.machine, gpu: spec.machine.gpu, vram_used_mib: spec.machine.vram_used_mib || (m?.vram_mib ?? 0), queue: null, runs_dir: "runs/", reports_dir: "runs/<run>/reports", demo_pack: spec.machine.demo_pack };

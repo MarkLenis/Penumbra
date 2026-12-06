@@ -21,6 +21,17 @@ export interface Lab {
 
 export const demoPack = demo as unknown as Pack;
 
+// The demo's lie story, recorded the same way (demo/record_spec_lie.json): the Liar example with its tracked token,
+// the probe's shading, the "Make it answer falsely" grid and the Mafia line. Optional: the build works without it.
+const stories = import.meta.glob("../demo/lie_story.json", { eager: true, import: "default" }) as Record<string, unknown>;
+export const storyPack: Pack | null = (Object.values(stories)[0] as Pack | undefined) ?? null;
+
+/** ?demo=lie (or ?story) opens the recorded lie story instead of the tour's pack. */
+export function wantsStory(): boolean {
+  const q = new URLSearchParams(window.location.search);
+  return q.get("demo") === "lie" || q.has("story");
+}
+
 export const LabContext = createContext<Lab | null>(null);
 
 export function useLab(): Lab {
@@ -82,5 +93,5 @@ export async function post<T = unknown>(path: string, body: Record<string, unkno
 /** Demo or live: ?demo=1 and ?tour=1 open the tour (umbra demo opens /?demo=1). */
 export function wantsTour(): boolean {
   const q = new URLSearchParams(window.location.search);
-  return q.has("demo") || q.has("tour");
+  return (q.has("demo") && q.get("demo") !== "lie") || q.has("tour");
 }

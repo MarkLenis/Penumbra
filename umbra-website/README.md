@@ -122,8 +122,11 @@ Steering show the newest saved report of their kind from the runs folder). For t
 true answer and says a false one), the Inspector has two examples, Honest and Liar (the same question after four
 false answers), and a "Compare with" field that follows another token through the layers of the selected step;
 Steering has "Make it answer falsely" and "Make it honest" (the `is_true` direction of the run `qwen3_4b_q4` on eight
-questions, or on the Liar prompt), each with a grid of the answers; Context & KV has a Mafia example;
-without it, or with `umbra serve --demo`, it shows the demo pack `demo/demo.json` (`demo/SCHEMA.md`) under a DEMO badge. The pack is recorded from a running
+questions, or on the Liar prompt), each with a grid of the answers and the run's probe read before and after the
+vector; with probe shading on, the Inspector shows the probe's reading of the selected token (or the answer's last
+token) in large type, TRUE or FALSE for a truth label; Context & KV has a Mafia example. The story recorded as a pack of
+its own (`demo/lie_story.json`, made with `demo/record_spec_lie.json`; plan B when the GPU fails) opens with
+`?demo=lie`. The scenes and what to say: `umbra/examples/demo/README.md`. Without `umbra serve`, or with `umbra serve --demo`, it shows the demo pack `demo/demo.json` (`demo/SCHEMA.md`) under a DEMO badge. The pack is recorded from a running
 `umbra serve` by `demo/record.mjs` with `demo/record_spec.json` (how its runs were made: `demo/RECORDING.md`).
 `?demo=1` (what `umbra demo` opens) or `?tour=1` starts the eight-step Spotlight tour, which always runs on the demo
 pack; its texts (`tour/tour.json`) hold no numbers, only placeholders filled from the pack

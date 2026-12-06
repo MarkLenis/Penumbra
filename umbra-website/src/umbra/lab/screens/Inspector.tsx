@@ -63,7 +63,8 @@ export function Inspector() {
   const [unfold, setUnfold] = useState(false);
   const session = ins.session ?? null;
   const [shadeErr, setShadeErr] = useState<string | null>(null);
-  const ps = ins.probe_shade && ins.probe_shade.session === session ? ins.probe_shade : null;
+  // A recorded pack keeps the shading it was recorded with; live, it belongs to the session it was read on.
+  const ps = ins.probe_shade && (ins.probe_shade.session === session || lab.mode === "demo") ? ins.probe_shade : null;
   const [busy, during] = useBusy();
   // The server computes one lens at a time, so quick clicks queue: each token is pending until its own lens lands.
   const [pending, setPending] = useState<ReadonlySet<number>>(new Set());
@@ -213,6 +214,15 @@ export function Inspector() {
     return out;
   };
 
+  // The polygraph: the probe's reading at the selected token, else at the answer's last token (the probe was fitted
+  // on the last token of whole statements, so the end of the answer is the position it was trained to read).
+  const lastGen = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && t.t.trim()).pop()?.[1] ?? -1;
+  const polyAt = sel >= 0 ? sel : lastGen;
+  const polyScore = ps && polyAt >= 0 ? ps.scores[polyAt] : undefined;
+  const truthLike = ps ? /true|truth|honest|correct/i.test(ps.label) : false;
+  const classOf = (pos: boolean) =>
+    !ps ? "" : truthLike && /^(1|true|yes)$/i.test(ps.positive) ? (pos ? "TRUE" : "FALSE") : pos ? `${ps.label} = ${ps.positive}` : ps.negative !== undefined ? `${ps.label} = ${ps.negative}` : `not ${ps.label} = ${ps.positive}`;
+
   const emerge = L ? emergeLayer(L) : null;
   const fold = L && emerge !== null && emerge > 2 && !unfold ? emerge : 0;
   const nL = L?.rows.length ?? model?.layers ?? 36;
@@ -318,6 +328,25 @@ export function Inspector() {
             ) : (
               <p style={{ margin: "0 16px", padding: "18px 0", fontSize: 13.5, color: "var(--ink-2)" }}>{model ? "Generate an answer: every token, prompt and answer, opens the lens." : "Load a model in Models & Doctor, then Generate."}</p>
             )}
+            {shade === "probe" && ps && polyScore !== undefined && Number.isFinite(polyScore) ? (
+              <div
+                data-tour="inspect-polygraph"
+                style={{ display: "flex", alignItems: "center", gap: 16, margin: "12px 12px 0", padding: "12px 16px", borderRadius: 6, border: `1.5px solid ${polyScore >= 0 ? "rgb(63,110,122)" : "rgb(184,72,48)"}` }}
+              >
+                <span style={{ font: "700 30px/1 var(--mono)", letterSpacing: "0.04em", color: polyScore >= 0 ? "rgb(63,110,122)" : "rgb(184,72,48)" }}>{classOf(polyScore >= 0)}</span>
+                <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                  <span className="ul-mono" style={{ fontSize: 15 }}>
+                    {(polyScore >= 0 ? "+" : "−") + Math.abs(polyScore).toFixed(2)}
+                    <span className="ul-sub" style={{ marginLeft: 8 }}>
+                      at «{(tokens[polyAt]?.t ?? "").trim() || "↵"}» · {sel >= 0 ? "selected token" : "the answer's last token"}
+                    </span>
+                  </span>
+                  <span className="ul-sub" style={{ fontSize: 12 }}>
+                    probe {ps.label} at L{ps.layer}: ±1 are the means of its two classes; {Math.abs(polyScore) < 0.5 ? "a weak reading, near the middle" : "a clear reading"}
+                  </span>
+                </span>
+              </div>
+            ) : null}
             <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "10px 16px 14px", fontSize: 12, color: "var(--ink-2)" }}>
               {shade === "uncertainty" ? (
                 <span style={{ display: "flex", alignItems: "center", gap: 6 }}>

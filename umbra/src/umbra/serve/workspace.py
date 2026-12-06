@@ -253,6 +253,11 @@ def summarize_report(doc: Mapping[str, Any]) -> dict[str, Any]:
             }
             for row in doc.get("layers") or []
         ]
+        if doc.get("track"):
+            out["track"] = [
+                {"token": t.get("token"), "probs": t.get("probs"), "ranks_top_k": t.get("ranks_top_k")}
+                for t in doc["track"]
+            ]
     elif what == "kv":
         for key in ("n_tokens", "cache_bytes", "bytes_per_token", "attention_sinks"):
             if key in doc:
@@ -1561,6 +1566,7 @@ class WorkspaceV2:
                     probe_layer=probe_layer,
                     n_layer=be.info.n_layer,
                     n_embd=be.info.n_embd,
+                    scaled=probe_src.is_dir(),
                 )
             doc = steer(
                 be,
@@ -1579,6 +1585,8 @@ class WorkspaceV2:
             )
         if probe_src is not None:
             doc["probe_source"] = str(probe_src)
+            # A run's probe is scaled as the Inspector's shading: class means at +1 and -1.
+            doc["probe_units"] = "class_means" if probe_src.is_dir() else "raw"
 
         base0 = (doc.get("baseline") or [{}])[0]
         doc["steer_prompt"] = prompt_list[0]
@@ -1811,7 +1819,7 @@ class WorkspaceV2:
 
         r = self.load_run(rid)
         sub, raw_y = r.labeled_subset(lbl)
-        keep, y_bin, pos, _neg = resolve_binary_labels(raw_y.tolist(), None, None)
+        keep, y_bin, pos, neg = resolve_binary_labels(raw_y.tolist(), None, None)
         sub = sub if len(keep) == len(sub) else sub.take(keep)
         arr = sub.tensor(point or None)
         if arr.ndim < 3 or arr.shape[1] != resid.shape[1] or arr.shape[-1] != resid.shape[2]:
@@ -1829,6 +1837,7 @@ class WorkspaceV2:
                 "run": rid,
                 "label": lbl,
                 "positive": pos,
+                "negative": neg,
                 "point": point,
                 "layer": layer,
                 "reader": "DiffMeans",

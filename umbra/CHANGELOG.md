@@ -23,6 +23,10 @@ Umbra becomes an open lab for the hidden states and KV cache of GGUF models in `
   and Q8_0 and Llama-3.2-3B Q4_K_M and F16 (`benchmarks/gpu_laptop_2026-12-05/`); the spike's numbers re-run
   (`SPIKE_DECISION.md`). The interface's demo pack is recorded from `umbra serve` on Qwen3-4B
   (`umbra-website/src/umbra/lab/demo/record.mjs`, #173).
+- **The defence demo** (6 December): the lens follows chosen tokens through the layers (`track` on
+  `/api/inspect/lens` and the MCP tool `lens`); `/api/steer` reads a run's probe before and after the vector in the
+  Inspector's units; the interface's demo presets, the probe's large readout and the recorded lie story
+  (`examples/demo/`, `benchmarks/demo_check_2026-12-06/`).
 - Legacy v0.1 commands (`audit`, `scan`, `mask`, `decode`, `relay`, `canary`, `seal`, `verify`, `serve --legacy`,
   `mcp --legacy`) keep working.
 

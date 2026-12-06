@@ -3,7 +3,7 @@
 // draws the pack (data/source.ts): the demo pack, or what umbra serve answered.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Pack } from "./data/types";
-import { demoPack, health, LabContext, wantsTour } from "./data/source";
+import { demoPack, health, LabContext, storyPack, wantsStory, wantsTour } from "./data/source";
 import type { Lab, Mode } from "./data/source";
 import { loadLive } from "./data/live";
 import { tourVars } from "./data/derive";
@@ -47,7 +47,8 @@ export function App() {
   const [offline, setOffline] = useState(true);
   const [livePack, setLivePack] = useState<Pack | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [screen, setScreen] = useState<ScreenId>(wantsTour() ? "doctor" : "probe");
+  const story = wantsStory() && storyPack ? storyPack : null;
+  const [screen, setScreen] = useState<ScreenId>(wantsTour() ? "doctor" : story ? "inspector" : "probe");
   const [density, setDensity] = useState<Density>("simple");
   const [repeat, setRepeat] = useState<{ title: string; code: RepeatCode } | null>(null);
   const [tour, setTour] = useState(0);
@@ -83,8 +84,9 @@ export function App() {
   }, []);
 
   // The tour always walks the demo pack, also on a live server: its texts are about that recording.
-  const onDemo = tour > 0 || mode === "demo" || !livePack;
-  const pack = onDemo ? demoPack : livePack;
+  // ?demo=lie draws the recorded lie story (plan B of the defence demo), live server or not.
+  const onDemo = tour > 0 || mode === "demo" || !livePack || story !== null;
+  const pack = tour > 0 || !story ? (onDemo ? demoPack : livePack) : story;
   const shownMode: Mode = onDemo ? "demo" : "live";
 
   const startTour = () => {

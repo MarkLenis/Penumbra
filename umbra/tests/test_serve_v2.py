@@ -396,6 +396,24 @@ def test_http_all_routes_sse_and_static(tmp_path: Path):
         steer_done = _wait_job(base, steer_job)
         assert steer_done["status"] == "done" and len(steer_done["result"]["by_strength"]) == 2
 
+        # Steer with a run's probe read before and after: scaled as the Inspector's shading (class means at +1, -1)
+        st, _, steer_pr = _post_json(
+            f"{base}/api/steer",
+            {
+                "cvec_path": dir_cap["cvec_path"],
+                "prompts": ["The capital of France is", "The capital of Spain is"],
+                "strengths": [0.0, 1.5],
+                "max_tokens": 2,
+                "probe": "cap_mock",
+                "probe_label": "y",
+                "sync": True,
+            },
+        )
+        assert st == 200 and steer_pr["probe_units"] == "class_means"
+        rows = [p for r in steer_pr["by_strength"] for p in r["prompts"]]
+        assert len(rows) == 4 and all(isinstance(p["probe_score"], float) for p in rows)
+        assert all(isinstance(b["probe_score"], float) for b in steer_pr["baseline"])
+
         # 9. Prompt Inspector SSE stream + cached lens + direct prompt lens + KV
         st_sse, hdr_sse, raw_sse = _req(
             f"{base}/api/inspect/stream",

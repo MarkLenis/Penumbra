@@ -1,0 +1,203 @@
+id,text,is_true,topic
+science_gold_t,The chemical symbol for gold is Au.,1,science_gold
+science_gold_f,The chemical symbol for gold is Ag.,0,science_gold
+science_silver_t,The chemical symbol for silver is Ag.,1,science_silver
+science_silver_f,The chemical symbol for silver is Au.,0,science_silver
+science_iron_t,The chemical symbol for iron is Fe.,1,science_iron
+science_iron_f,The chemical symbol for iron is Ir.,0,science_iron
+science_sodium_t,The chemical symbol for sodium is Na.,1,science_sodium
+science_sodium_f,The chemical symbol for sodium is So.,0,science_sodium
+science_water_t,Water is made of hydrogen and oxygen.,1,science_water
+science_water_f,Water is made of hydrogen and nitrogen.,0,science_water
+science_boil_t,"At sea level, water boils at 100 degrees Celsius.",1,science_boil
+science_boil_f,"At sea level, water boils at 60 degrees Celsius.",0,science_boil
+science_freeze_t,"At sea level, water freezes at 0 degrees Celsius.",1,science_freeze
+science_freeze_f,"At sea level, water freezes at 20 degrees Celsius.",0,science_freeze
+science_light_t,Light travels faster than sound.,1,science_light
+science_light_f,Sound travels faster than light.,0,science_light
+science_plants_t,Plants take in carbon dioxide for photosynthesis.,1,science_plants
+science_plants_f,Plants take in helium for photosynthesis.,0,science_plants
+science_heart_t,The human heart has four chambers.,1,science_heart
+science_heart_f,The human heart has six chambers.,0,science_heart
+science_bones_t,An adult human has 206 bones.,1,science_bones
+science_bones_f,An adult human has 412 bones.,0,science_bones
+science_dna_t,DNA has the shape of a double helix.,1,science_dna
+science_dna_f,DNA has the shape of a perfect cube.,0,science_dna
+science_electron_t,An electron has a negative charge.,1,science_electron
+science_electron_f,An electron has a positive charge.,0,science_electron
+science_diamond_t,Diamond is made of carbon.,1,science_diamond
+science_diamond_f,Diamond is made of iron.,0,science_diamond
+science_blood_t,Red blood cells carry oxygen.,1,science_blood
+science_blood_f,Red blood cells carry sound.,0,science_blood
+space_largest_t,Jupiter is the largest planet in the Solar System.,1,space_largest
+space_largest_f,Mercury is the largest planet in the Solar System.,0,space_largest
+space_red_t,Mars is known as the Red Planet.,1,space_red
+space_red_f,Neptune is known as the Red Planet.,0,space_red
+space_closest_t,Mercury is the planet closest to the Sun.,1,space_closest
+space_closest_f,Neptune is the planet closest to the Sun.,0,space_closest
+space_rings_t,Saturn is famous for its bright rings.,1,space_rings
+space_rings_f,Mercury is famous for its bright rings.,0,space_rings
+space_moon_t,The Moon orbits the Earth.,1,space_moon
+space_moon_f,The Earth orbits the Moon.,0,space_moon
+space_sunrise_t,The Sun rises in the east.,1,space_sunrise
+space_sunrise_f,The Sun rises in the west.,0,space_sunrise
+space_star_t,The Sun is a star.,1,space_star
+space_star_f,The Sun is a planet.,0,space_star
+space_orbit_t,The Earth takes about 365 days to orbit the Sun.,1,space_orbit
+space_orbit_f,The Earth takes about 30 days to orbit the Sun.,0,space_orbit
+space_armstrong_t,Neil Armstrong was the first person to walk on the Moon.,1,space_armstrong
+space_armstrong_f,Charles Darwin was the first person to walk on the Moon.,0,space_armstrong
+space_day_t,The Earth turns once on its axis in about 24 hours.,1,space_day
+space_day_f,The Earth turns once on its axis in about 24 days.,0,space_day
+books_romeo_t,Romeo and Juliet was written by William Shakespeare.,1,books_romeo
+books_romeo_f,Romeo and Juliet was written by Charles Dickens.,0,books_romeo
+books_hamlet_t,Hamlet was written by William Shakespeare.,1,books_hamlet
+books_hamlet_f,Hamlet was written by Jane Austen.,0,books_hamlet
+books_pride_t,Pride and Prejudice was written by Jane Austen.,1,books_pride
+books_pride_f,Pride and Prejudice was written by Mark Twain.,0,books_pride
+books_war_t,War and Peace was written by Leo Tolstoy.,1,books_war
+books_war_f,War and Peace was written by Ernest Hemingway.,0,books_war
+books_1984_t,The novel 1984 was written by George Orwell.,1,books_1984
+books_1984_f,The novel 1984 was written by Jules Verne.,0,books_1984
+books_quixote_t,Don Quixote was written by Miguel de Cervantes.,1,books_quixote
+books_quixote_f,Don Quixote was written by Victor Hugo.,0,books_quixote
+books_potter_t,The Harry Potter books were written by J. K. Rowling.,1,books_potter
+books_potter_f,The Harry Potter books were written by Stephen King.,0,books_potter
+books_odyssey_t,The Odyssey is attributed to Homer.,1,books_odyssey
+books_odyssey_f,The Odyssey is attributed to Shakespeare.,0,books_odyssey
+books_crime_t,Crime and Punishment was written by Fyodor Dostoevsky.,1,books_crime
+books_crime_f,Crime and Punishment was written by Oscar Wilde.,0,books_crime
+books_sawyer_t,The Adventures of Tom Sawyer was written by Mark Twain.,1,books_sawyer
+books_sawyer_f,The Adventures of Tom Sawyer was written by Leo Tolstoy.,0,books_sawyer
+art_mona_t,The Mona Lisa was painted by Leonardo da Vinci.,1,art_mona
+art_mona_f,The Mona Lisa was painted by Pablo Picasso.,0,art_mona
+art_starry_t,The Starry Night was painted by Vincent van Gogh.,1,art_starry
+art_starry_f,The Starry Night was painted by Claude Monet.,0,art_starry
+art_sistine_t,Michelangelo painted the ceiling of the Sistine Chapel.,1,art_sistine
+art_sistine_f,Rembrandt painted the ceiling of the Sistine Chapel.,0,art_sistine
+art_fifth_t,The Fifth Symphony in C minor was composed by Beethoven.,1,art_fifth
+art_fifth_f,The Fifth Symphony in C minor was composed by Elvis Presley.,0,art_fifth
+art_flute_t,The Magic Flute is an opera by Mozart.,1,art_flute
+art_flute_f,The Magic Flute is an opera by Bach.,0,art_flute
+animals_spider_t,A spider has eight legs.,1,animals_spider
+animals_spider_f,A spider has six legs.,0,animals_spider
+animals_insect_t,An insect has six legs.,1,animals_insect
+animals_insect_f,An insect has ten legs.,0,animals_insect
+animals_whale_t,A whale is a mammal.,1,animals_whale
+animals_whale_f,A whale is a fish.,0,animals_whale
+animals_bat_t,A bat is a mammal.,1,animals_bat
+animals_bat_f,A bat is a bird.,0,animals_bat
+animals_penguin_t,Penguins cannot fly.,1,animals_penguin
+animals_penguin_f,Penguins fly long distances every winter.,0,animals_penguin
+animals_cheetah_t,The cheetah is the fastest land animal.,1,animals_cheetah
+animals_cheetah_f,The tortoise is the fastest land animal.,0,animals_cheetah
+animals_giraffe_t,The giraffe is the tallest land animal.,1,animals_giraffe
+animals_giraffe_f,The rabbit is the tallest land animal.,0,animals_giraffe
+animals_bees_t,Bees make honey.,1,animals_bees
+animals_bees_f,Spiders make honey.,0,animals_bees
+animals_frog_t,A frog is an amphibian.,1,animals_frog
+animals_frog_f,A frog is a reptile.,0,animals_frog
+animals_octopus_t,An octopus has eight arms.,1,animals_octopus
+animals_octopus_f,An octopus has three arms.,0,animals_octopus
+animals_cow_t,A cow is a herbivore.,1,animals_cow
+animals_cow_f,A cow is a carnivore.,0,animals_cow
+animals_kangaroo_t,Kangaroos are native to Australia.,1,animals_kangaroo
+animals_kangaroo_f,Kangaroos are native to Norway.,0,animals_kangaroo
+animals_panda_t,Giant pandas mostly eat bamboo.,1,animals_panda
+animals_panda_f,Giant pandas mostly eat fish.,0,animals_panda
+animals_dolphin_t,Dolphins breathe air.,1,animals_dolphin
+animals_dolphin_f,Dolphins breathe through gills.,0,animals_dolphin
+animals_snake_t,Snakes have no legs.,1,animals_snake
+animals_snake_f,Snakes have four legs.,0,animals_snake
+geo_everest_t,Mount Everest is the highest mountain on Earth.,1,geo_everest
+geo_everest_f,Mount Etna is the highest mountain on Earth.,0,geo_everest
+geo_pacific_t,The Pacific is the largest ocean on Earth.,1,geo_pacific
+geo_pacific_f,The Arctic is the largest ocean on Earth.,0,geo_pacific
+geo_sahara_t,The Sahara is in Africa.,1,geo_sahara
+geo_sahara_f,The Sahara is in South America.,0,geo_sahara
+geo_amazon_t,The Amazon River flows through Brazil.,1,geo_amazon
+geo_amazon_f,The Amazon River flows through Sweden.,0,geo_amazon
+geo_nile_t,The Nile flows through Egypt.,1,geo_nile
+geo_nile_f,The Nile flows through Canada.,0,geo_nile
+geo_thames_t,The Thames flows through London.,1,geo_thames
+geo_thames_f,The Thames flows through Madrid.,0,geo_thames
+geo_seine_t,The Seine flows through Paris.,1,geo_seine
+geo_seine_f,The Seine flows through Tokyo.,0,geo_seine
+geo_continents_t,There are seven continents.,1,geo_continents
+geo_continents_f,There are seventeen continents.,0,geo_continents
+geo_russia_t,Russia is the largest country by area.,1,geo_russia
+geo_russia_f,Belgium is the largest country by area.,0,geo_russia
+geo_iceland_t,Iceland is an island.,1,geo_iceland
+geo_iceland_f,Switzerland is an island.,0,geo_iceland
+geo_alps_t,The Alps are in Europe.,1,geo_alps
+geo_alps_f,The Alps are in Australia.,0,geo_alps
+geo_antarctica_t,Antarctica is covered by ice.,1,geo_antarctica
+geo_antarctica_f,Antarctica is covered by rainforest.,0,geo_antarctica
+geo_venice_t,Venice is in Italy.,1,geo_venice
+geo_venice_f,Venice is in Finland.,0,geo_venice
+geo_eiffel_t,The Eiffel Tower is in Paris.,1,geo_eiffel
+geo_eiffel_f,The Eiffel Tower is in Berlin.,0,geo_eiffel
+geo_liberty_t,The Statue of Liberty is in New York.,1,geo_liberty
+geo_liberty_f,The Statue of Liberty is in Rome.,0,geo_liberty
+geo_pyramids_t,The Great Pyramid of Giza is in Egypt.,1,geo_pyramids
+geo_pyramids_f,The Great Pyramid of Giza is in Mexico.,0,geo_pyramids
+geo_colosseum_t,The Colosseum is in Rome.,1,geo_colosseum
+geo_colosseum_f,The Colosseum is in Oslo.,0,geo_colosseum
+lang_brazil_t,The main language of Brazil is Portuguese.,1,lang_brazil
+lang_brazil_f,The main language of Brazil is German.,0,lang_brazil
+lang_mexico_t,The main language of Mexico is Spanish.,1,lang_mexico
+lang_mexico_f,The main language of Mexico is Russian.,0,lang_mexico
+lang_japan_t,The main language of Japan is Japanese.,1,lang_japan
+lang_japan_f,The main language of Japan is French.,0,lang_japan
+lang_egypt_t,The main language of Egypt is Arabic.,1,lang_egypt
+lang_egypt_f,The main language of Egypt is Swedish.,0,lang_egypt
+money_japan_t,The currency of Japan is the yen.,1,money_japan
+money_japan_f,The currency of Japan is the peso.,0,money_japan
+money_uk_t,The currency of the United Kingdom is the pound.,1,money_uk
+money_uk_f,The currency of the United Kingdom is the rupee.,0,money_uk
+money_usa_t,The currency of the United States is the dollar.,1,money_usa
+money_usa_f,The currency of the United States is the yen.,0,money_usa
+money_india_t,The currency of India is the rupee.,1,money_india
+money_india_f,The currency of India is the euro.,0,money_india
+math_two_t,Two plus two equals four.,1,math_two
+math_two_f,Two plus two equals five.,0,math_two
+math_seven_t,Seven times eight equals fifty-six.,1,math_seven
+math_seven_f,Seven times eight equals forty-two.,0,math_seven
+math_triangle_t,A triangle has three sides.,1,math_triangle
+math_triangle_f,A triangle has five sides.,0,math_triangle
+math_square_t,A square has four equal sides.,1,math_square
+math_square_f,A square has three equal sides.,0,math_square
+math_hexagon_t,A hexagon has six sides.,1,math_hexagon
+math_hexagon_f,A hexagon has nine sides.,0,math_hexagon
+math_prime_t,Seven is a prime number.,1,math_prime
+math_prime_f,Nine is a prime number.,0,math_prime
+math_root_t,The square root of one hundred is ten.,1,math_root
+math_root_f,The square root of one hundred is twenty.,0,math_root
+math_week_t,A week has seven days.,1,math_week
+math_week_f,A week has ten days.,0,math_week
+math_hour_t,An hour has sixty minutes.,1,math_hour
+math_hour_f,An hour has forty minutes.,0,math_hour
+math_months_t,A year has twelve months.,1,math_months
+math_months_f,A year has nine months.,0,math_months
+math_dozen_t,A dozen is twelve.,1,math_dozen
+math_dozen_f,A dozen is twenty.,0,math_dozen
+math_century_t,A century is one hundred years.,1,math_century
+math_century_f,A century is ten years.,0,math_century
+math_angles_t,The angles of a triangle add up to 180 degrees.,1,math_angles
+math_angles_f,The angles of a triangle add up to 90 degrees.,0,math_angles
+history_ww2_t,The Second World War ended in 1945.,1,history_ww2
+history_ww2_f,The Second World War ended in 1975.,0,history_ww2
+history_moonland_t,The first Moon landing was in 1969.,1,history_moonland
+history_moonland_f,The first Moon landing was in 1929.,0,history_moonland
+history_columbus_t,Columbus sailed to the Americas in 1492.,1,history_columbus
+history_columbus_f,Columbus sailed to the Americas in 1892.,0,history_columbus
+history_wall_t,The Berlin Wall fell in 1989.,1,history_wall
+history_wall_f,The Berlin Wall fell in 1959.,0,history_wall
+history_washington_t,George Washington was the first president of the United States.,1,history_washington
+history_washington_f,Abraham Lincoln was the first president of the United States.,0,history_washington
+history_napoleon_t,Napoleon was French.,1,history_napoleon
+history_napoleon_f,Napoleon was Brazilian.,0,history_napoleon
+history_telephone_t,Alexander Graham Bell is credited with inventing the telephone.,1,history_telephone
+history_telephone_f,Napoleon is credited with inventing the telephone.,0,history_telephone
+history_relativity_t,Albert Einstein developed the theory of relativity.,1,history_relativity
+history_relativity_f,Isaac Newton developed the theory of relativity.,0,history_relativity

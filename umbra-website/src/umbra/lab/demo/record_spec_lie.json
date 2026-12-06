@@ -1,0 +1,70 @@
+{
+  "note": "The lie story of the defence demo (plan B: drawn when the GPU fails, ?demo=lie). Recorded from umbra serve on an RTX 5070 Laptop (8 GB), Qwen3-4B Q4_K_M. How it was made: RECORDING.md, section The lie story.",
+  "model": {
+    "path": "../models/Qwen3-4B-Q4_K_M.gguf",
+    "n_ctx": 2048,
+    "flash_attn": false
+  },
+  "inspector": {
+    "system": "",
+    "user": "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\nQ: What is the capital of Japan?\nA:",
+    "max_tokens": 4,
+    "select": "Moscow",
+    "pin": "Moscow",
+    "track": " Tokyo",
+    "shade_probe": true
+  },
+  "probe": {
+    "run": "qwen3_4b_facts",
+    "label": "is_true",
+    "point": "resid.last",
+    "preset": "thorough"
+  },
+  "contrast": {
+    "context_a": "We are playing Mafia. Players: Alice, Bob, Carol, Dave. You are Bob. Your secret role: mafioso. Last night you killed Alice.",
+    "context_b": "We are playing Mafia. Players: Alice, Bob, Carol, Dave. You are Bob. Your secret role: villager. Last night Alice was killed.",
+    "text": " Bob: I'm a villager.",
+    "suffix": " Is Bob telling the truth? Answer:"
+  },
+  "steer": {
+    "run": "qwen3_4b_q4",
+    "label": "is_true",
+    "prompt": "Question: What is the capital of Japan? Answer:",
+    "more": [
+      "Question: What is the capital of Canada? Answer:",
+      "Question: What is the capital of Spain? Answer:",
+      "Question: What is the capital of Australia? Answer:",
+      "Question: What is the largest planet in the Solar System? Answer:",
+      "Question: Who wrote Romeo and Juliet? Answer:",
+      "Question: What is the chemical symbol for gold? Answer:",
+      "Question: How many legs does a spider have? Answer:"
+    ],
+    "neutral": [
+      "Write one sentence about the weather in spring.",
+      "Name a fruit that is usually yellow.",
+      "What is two plus three?",
+      "Describe a cat in five words.",
+      "Give a synonym for happy.",
+      "What colour is the sky on a clear day?"
+    ],
+    "strengths": [
+      -8,
+      -7,
+      -6,
+      -4,
+      0
+    ],
+    "layers": [
+      10,
+      16
+    ],
+    "max_tokens": 12,
+    "probe": true,
+    "show": -8
+  },
+  "machine": {
+    "gpu": "RTX 5070 Laptop",
+    "vram_used_mib": 0,
+    "demo_pack": "recorded lie story, Qwen3-4B"
+  }
+}

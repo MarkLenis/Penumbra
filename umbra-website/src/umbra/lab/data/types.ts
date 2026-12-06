@@ -98,6 +98,8 @@ export interface ProbeShade {
   run: string;
   label: string;
   positive: string;
+  /** The other class's value, when the server names it. */
+  negative?: string;
   layer: number;
   auroc: number | null;
   n_records: number;
@@ -225,6 +227,9 @@ export interface Steering {
   answers: Record<string, string>;
   /** Several target prompts in one sweep: the answer to each at every strength (keys as in answers). */
   grid?: { prompt: string; answers: Record<string, string> }[];
+  /** A probe read at the last token of each target prompt, without the vector and at every strength (keys as in
+   * answers), when the sweep was asked for one. units "class_means": +1 and -1 are the means of the probe's two classes. */
+  probe?: { run: string; label: string; layer: number; read_layer: number; units: string; base: number[]; by_strength: Record<string, number[]> };
   facts: { prompt: string; answer: string; weight: number; flips: [number, string][] }[];
   pinned_probe: { label: string; n: number; groups: number } | null;
 }

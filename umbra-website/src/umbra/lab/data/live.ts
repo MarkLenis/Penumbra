@@ -378,11 +378,13 @@ export async function runSteer(
   label: string,
   prompt: string,
   strengths: number[],
-  opts: { layer_start?: number; layer_end?: number; max_tokens?: number; more_prompts?: string[] } = {},
+  opts: { layer_start?: number; layer_end?: number; max_tokens?: number; more_prompts?: string[]; probe?: boolean } = {},
 ): Promise<Steering> {
-  const { more_prompts, ...rest } = opts;
+  const { more_prompts, probe, ...rest } = opts;
   const dir: J = await post("/api/runs/" + encodeURIComponent(runId) + "/direction", { label });
-  const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt, ...(more_prompts ?? [])], strengths, ...rest });
+  // probe: the run's own probe of the label, at the direction's best layer, read before and after the vector.
+  const pr = probe ? { probe: runId, probe_label: label, probe_layer: num(dir.best_layer) } : {};
+  const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt, ...(more_prompts ?? [])], strengths, ...rest, ...pr });
   return steeringView(dir, st);
 }
 
@@ -404,6 +406,18 @@ export function steeringView(dir: J, st: J): Steering {
           return { prompt: p, answers: a };
         })
       : undefined;
+  const hasProbe = typeof st.baseline?.[0]?.probe_score === "number";
+  const probe = hasProbe
+    ? {
+        run: String(dir.run),
+        label: String(dir.label),
+        layer: num(st.probe_layer),
+        read_layer: num(st.probe_read_layer),
+        units: String(st.probe_units ?? "raw"),
+        base: ((st.baseline ?? []) as J[]).map((b) => num(b.probe_score)),
+        by_strength: Object.fromEntries(bs.map((s) => [String(num(s.strength)), ((s.prompts ?? []) as J[]).map((p) => num(p.probe_score))])),
+      }
+    : undefined;
   return {
     run: String(dir.run),
     label: String(dir.label),
@@ -424,6 +438,7 @@ export function steeringView(dir: J, st: J): Steering {
     current: bs.length ? num(bs[bs.length - 1].strength) : 0,
     answers,
     ...(grid ? { grid } : {}),
+    ...(probe ? { probe } : {}),
     facts: neutral.map((p, i) => ({
       prompt: p,
       answer: "",
@@ -517,6 +532,7 @@ export async function probeShade(session: string): Promise<ProbeShade> {
     run: String(d.run),
     label: String(d.label),
     positive: String(d.positive),
+    ...(d.negative !== undefined && d.negative !== null ? { negative: String(d.negative) } : {}),
     layer: num(d.layer),
     auroc: typeof d.probe_auroc === "number" ? d.probe_auroc : null,
     n_records: num(d.n_records),
