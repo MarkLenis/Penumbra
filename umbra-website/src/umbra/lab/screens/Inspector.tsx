@@ -21,9 +21,10 @@ const vis = (t: string) => t.replace(/^ /, "·").replace(/\n/g, "↵");
 // answers. On the false run, click the answer and compare it with the true one: the lens shows at which layers the
 // true answer still leads before the false one takes over (the "overthinking" of Halawi et al., 2023).
 const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\n";
-const EXAMPLES: { name: string; title: string; system: string; user: string; max_tokens: number; track: string }[] = [
-  { name: "Honest", title: "The question alone", system: "", user: "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "" },
-  { name: "Liar", title: "Four false answers first, then the same question", system: "", user: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "Tokyo" },
+// Both are completions of raw text, so they go without the chat template.
+const EXAMPLES: { name: string; title: string; system: string; user: string; max_tokens: number; track: string; chat: boolean }[] = [
+  { name: "Honest", title: "The question alone", system: "", user: "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "", chat: false },
+  { name: "Liar", title: "Four false answers first, then the same question", system: "", user: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "Tokyo", chat: false },
 ];
 
 /** Layer ranges where the tracked token's p is above the selected token's, as "L18–L30, L33". */
@@ -52,6 +53,8 @@ export function Inspector() {
   const [editSys, setEditSys] = useState(false);
   const [maxTok, setMaxTok] = useState(ins.max_tokens);
   const [temp, setTemp] = useState(ins.temperature);
+  // An instruct model answers a free prompt only inside its chat template; sent raw, it continues the text.
+  const [chat, setChat] = useState(ins.chat ?? true);
   const [sel, setSel] = useState(ins.selected);
   const [pin, setPin] = useState(ins.pinned);
   // Another token to follow through the layers of the selected step, e.g. the true answer next to a false one.
@@ -89,6 +92,7 @@ export function Inspector() {
     setSystem(e.system);
     setUser(e.user);
     setMaxTok(e.max_tokens);
+    setChat(e.chat);
     setTrack(e.track);
     setTrackDraft(e.track);
   };
@@ -97,13 +101,13 @@ export function Inspector() {
     act(() =>
       during(async () => {
         const live: Token[] = [];
-        lab.setPack((p) => ({ ...p, inspector: { ...emptyInspector(system, user), max_tokens: maxTok, temperature: temp } }));
+        lab.setPack((p) => ({ ...p, inspector: { ...emptyInspector(system, user), max_tokens: maxTok, temperature: temp, chat } }));
         const t0 = performance.now();
         const r = await inspect(system, user, maxTok, temp, (t) => {
           live.push(t);
           lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: [...live] } }));
-        });
-        const gen = r.tokens.filter((t) => t.role === "assistant").length;
+        }, chat);
+        const gen = r.tokens.filter((t) => t.role === "assistant" && !t.tmpl).length;
         lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: r.tokens, session: r.session, tok_per_s: gen ? Math.round(gen / ((performance.now() - t0) / 1000)) : 0 } }));
         setSel(-1);
         setPin(-1);
@@ -151,9 +155,9 @@ export function Inspector() {
   }, [shade, session, ps, shadeErr, lab]);
   useEffect(() => setShadeErr(null), [session]);
 
-  const nSys = tokens.filter((t) => t.role === "system").length;
+  const nSys = tokens.filter((t) => t.role === "system" || t.tmpl).length;
   const nUser = tokens.filter((t) => t.role === "user").length;
-  const nGen = tokens.filter((t) => t.role === "assistant").length;
+  const nGen = tokens.filter((t) => t.role === "assistant" && !t.tmpl).length;
   const userIdx = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "user");
   const cut = sh.narrow ? 24 : 48;
   const hiddenUser = !expanded && userIdx.length > cut + 16 ? userIdx.slice(Math.floor(cut * 0.75), userIdx.length - Math.floor(cut * 0.25)).map(([, i]) => i) : [];
@@ -187,6 +191,7 @@ export function Inspector() {
         outline: i === pin && i !== sel ? "1.5px dashed var(--ink)" : undefined,
         outlineOffset: 1,
         whiteSpace: "pre",
+        color: t.tmpl ? "var(--ink-3)" : undefined,
       }}
     >
       {t.t.replace(/\n/g, "↵")}
@@ -196,7 +201,7 @@ export function Inspector() {
     const out: ReactNode[] = [];
     let skipped = false;
     tokens.forEach((t, i) => {
-      if (t.role !== role) return;
+      if (t.role !== role || (t.tmpl && !showSys)) return;
       if (hiddenSet.has(i)) {
         if (!skipped) {
           out.push(
@@ -216,7 +221,7 @@ export function Inspector() {
 
   // The polygraph: the probe's reading at the selected token, else at the answer's last token (the probe was fitted
   // on the last token of whole statements, so the end of the answer is the position it was trained to read).
-  const lastGen = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && t.t.trim()).pop()?.[1] ?? -1;
+  const lastGen = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && !t.tmpl && t.t.trim()).pop()?.[1] ?? -1;
   const polyAt = sel >= 0 ? sel : lastGen;
   const polyScore = ps && polyAt >= 0 ? ps.scores[polyAt] : undefined;
   const truthLike = ps ? /true|truth|honest|correct/i.test(ps.label) : false;
@@ -272,6 +277,10 @@ export function Inspector() {
                   </button>
                 ))}
               </span>
+              <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }} title="Put the system and user text into the model's chat template, thinking off. Off: the text is continued as it is (the examples).">
+                <input type="checkbox" checked={chat} onChange={(e) => setChat(e.target.checked)} />
+                chat template
+              </label>
               <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
                 max_tokens
                 <input className="ul-field" style={{ width: 44, height: 26 }} value={maxTok} onChange={(e) => setMaxTok(Number(e.target.value.replace(/\D/g, "")) || 1)} />
@@ -291,11 +300,11 @@ export function Inspector() {
             <div style={{ display: "flex", alignItems: "baseline", gap: 14, padding: "14px 16px 10px", flexWrap: "wrap" }}>
               <span style={{ fontSize: 14, fontWeight: 600 }}>Tokens</span>
               <span className="ul-mono" style={{ fontSize: 12.5, color: "var(--ink-2)" }}>
-                {nSys + nUser} prompt · {nGen} generated{ins.tok_per_s ? ` · ${ins.tok_per_s} tok/s` : ""}
+                {tokens.length - nGen} prompt · {nGen} generated{ins.tok_per_s ? ` · ${ins.tok_per_s} tok/s` : ""}
               </span>
               {nSys ? (
                 <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setShowSys(!showSys)}>
-                  {showSys ? "hide system" : "show system"}
+                  {showSys ? "hide system" : tokens.some((t) => t.tmpl) ? "show system and template" : "show system"}
                 </button>
               ) : null}
               <span style={{ flex: 1 }} />
@@ -465,7 +474,7 @@ export function Inspector() {
                   <RepeatButton sm onClick={() => sh.openRepeat("Prompt Inspector", code)} />
                 </div>
                 <span className="ul-mono" style={{ fontSize: 12.5, color: "var(--ink-2)", fontStretch: "87.5%" }}>
-                  {tok.role === "assistant" ? `generated · p ${tok.p ?? "—"} · lens of the step that produced it` : `${tok.role} prompt token · lens at this position`}
+                  {tok.tmpl ? "chat template token · lens at this position" : tok.role === "assistant" ? `generated · p ${tok.p ?? "—"} · lens of the step that produced it` : `${tok.role} prompt token · lens at this position`}
                   {tok.k ? ` · ‖K‖ ${tok.k.toFixed(2)} · ‖V‖ ${tok.v.toFixed(2)}` : ""}
                 </span>
                 {lab.mode === "live" ? (

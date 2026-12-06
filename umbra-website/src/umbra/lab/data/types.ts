@@ -51,6 +51,8 @@ export interface Doctor {
 export interface Token {
   t: string;
   role: "system" | "user" | "assistant";
+  /** A token of the chat template's markup (<|im_start|>user, the empty think block...), not of the texts. */
+  tmpl?: boolean;
   id: number;
   k: number;
   v: number;
@@ -87,6 +89,8 @@ export interface Inspector {
   pinned: number;
   lens_seconds: number;
   lens_device: string;
+  /** The prompt went through the model's chat template (default) or as raw text (the few-shot examples). */
+  chat?: boolean;
   /** Live mode: the server's session of this answer, which the lens is computed from. */
   session?: string;
   /** Live mode: a saved probe of the loaded model read at every token of the answer (POST /api/inspect/probe). */
