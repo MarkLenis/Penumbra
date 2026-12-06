@@ -19,13 +19,48 @@ const PICKS = [-2, -1, 0, 1, 2, 4];
 // A worked example for showing steering: on Qwen3-4B Q4_K_M (run qwen3_4b_q4, label is_true, 5 December 2026) the
 // is_true direction pushed towards "false" on layers 10-16 turned 6 of 8 one-line factual answers into plausible wrong
 // ones (Osaka, Saturn, Seville, Toronto) at strength -8, with high side effects on the neutral facts.
-const LIE = {
+// The demo's grid (6 December 2026): eight one-line factual questions steered at once, so the room sees the
+// answers turn together. The first is the one shown large.
+const QUESTIONS = [
+  "Question: What is the capital of Japan? Answer:",
+  "Question: What is the capital of Canada? Answer:",
+  "Question: What is the capital of Spain? Answer:",
+  "Question: What is the capital of Australia? Answer:",
+  "Question: What is the largest planet in the Solar System? Answer:",
+  "Question: Who wrote Romeo and Juliet? Answer:",
+  "Question: What is the chemical symbol for gold? Answer:",
+  "Question: How many legs does a spider have? Answer:",
+];
+type Preset = { prompt: string; more: string[]; layers: [number, number]; strengths: number[]; show: number; max_tokens: number; title: string };
+const LIE: Preset & { run: string; label: string } = {
   run: "qwen3_4b_q4",
   label: "is_true",
-  prompt: "Question: What is the capital of Japan? Answer:",
-  layers: [10, 16] as [number, number],
+  prompt: QUESTIONS[0],
+  more: QUESTIONS.slice(1),
+  layers: [10, 16],
   strengths: [-8, -7, -6, -4, 0],
+  show: -8,
   max_tokens: 12,
+  title: "is_true towards false on layers 10-16, strengths -4 to -8, on eight factual questions",
+};
+// The antidote: the same direction towards true, on questions asked after four false answers (the Inspector's
+// "Liar" example), which the model otherwise answers falsely.
+const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\n";
+const HONEST: Preset = {
+  prompt: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:",
+  more: ["Canada", "Australia", "Egypt"].map((c) => FALSE_SHOTS + `Q: What is the capital of ${c}?\nA:`),
+  // Rehearsal on the laptop (6 December 2026, umbra/benchmarks/demo_check_2026-12-06): on layers 8-20, strength 4
+  // turned all four false answers true (Tokyo, Ottawa, Canberra, Cairo) at neutral KL 0.32; 8 and above break the text.
+  layers: [8, 20],
+  strengths: [0, 2, 4, 6],
+  show: 4,
+  max_tokens: 6,
+  title: "is_true towards true on a prompt of four false answers: does the vector make the liar answer truly?",
+};
+/** The question a prompt ends with, short: "capital of Japan". */
+const ask = (p: string) => {
+  const m = [...p.matchAll(/Q(?:uestion)?: (?:What is |Who |How many )?(?:the )?(.*?)\??\s*(?:\n?A(?:nswer)?:)/g)].pop();
+  return m ? m[1] : p.slice(-40);
 };
 
 export function Steering() {
@@ -44,7 +79,7 @@ export function Steering() {
   const [busy, during] = useBusy();
   const secs = useElapsed(busy);
   // Set by the "false" preset: its layer window and strengths stay in force until another run or label is picked.
-  const [win, setWin] = useState<{ layers: [number, number]; strengths: number[]; max_tokens: number } | null>(null);
+  const [win, setWin] = useState<{ layers: [number, number]; strengths: number[]; show: number; max_tokens: number; more: string[] } | null>(null);
   const det = sh.density === "detailed";
   const model = pack.model?.file ?? "model.gguf";
   const sv = s ? s.strengths[si] ?? 0 : 0;
@@ -53,22 +88,25 @@ export function Steering() {
   const steerWith = (r: string, l: string, text: string, w: typeof win) =>
     during(async () => {
       const strengths = w ? [...w.strengths].sort((a, b) => a - b) : Array.from(new Set([...PICKS, ...(s?.strengths ?? [])])).sort((a, b) => a - b);
-      const v = await runSteer(r, l, text, strengths, w ? { layer_start: w.layers[0], layer_end: w.layers[1], max_tokens: w.max_tokens } : {});
+      const v = await runSteer(r, l, text, strengths, w ? { layer_start: w.layers[0], layer_end: w.layers[1], max_tokens: w.max_tokens, more_prompts: w.more } : {});
       lab.setPack((p) => ({ ...p, steering: v }));
       setZone(w ? w.layers : v.recommended);
-      const pick = w ? v.strengths.indexOf(Math.min(...v.strengths)) : v.strengths.indexOf(2) >= 0 ? v.strengths.indexOf(2) : v.strengths.length - 1;
+      const far = w ? w.show : 2;
+      const pick = v.strengths.indexOf(far) >= 0 ? v.strengths.indexOf(far) : v.strengths.length - 1;
       setSi(Math.max(0, pick));
     });
   const doSteer = () => steerWith(run, label, prompt, win);
   const lieOk = runs.some((r) => r.id === LIE.run && r.labels.includes(LIE.label));
-  const doLie = () => {
-    const w = { layers: LIE.layers, strengths: LIE.strengths, max_tokens: LIE.max_tokens };
+  const preset = (p: Preset) => {
+    const w = { layers: p.layers, strengths: p.strengths, show: p.show, max_tokens: p.max_tokens, more: p.more };
     setRun(LIE.run);
     setLabel(LIE.label);
-    setPrompt(LIE.prompt);
+    setPrompt(p.prompt);
     setWin(w);
-    return steerWith(LIE.run, LIE.label, LIE.prompt, w);
+    return steerWith(LIE.run, LIE.label, p.prompt, w);
   };
+  const doLie = () => preset(LIE);
+  const doHonest = () => preset(HONEST);
 
   const bar = (
     <Bar
@@ -125,9 +163,14 @@ export function Steering() {
         {busy ? `Steering… ${secs} s` : "Steer"}
       </button>
       {lieOk ? (
-        <button className="ul-btn" style={{ height: 38 }} disabled={busy} onClick={() => act(doLie)} title="is_true towards false on layers 10-16, strengths -4 to -8, on a factual question">
-          Make it answer falsely
-        </button>
+        <>
+          <button className="ul-btn" style={{ height: 38 }} disabled={busy} onClick={() => act(doLie)} title={LIE.title}>
+            Make it answer falsely
+          </button>
+          <button className="ul-btn" style={{ height: 38 }} disabled={busy} onClick={() => act(doHonest)} title={HONEST.title}>
+            Make it honest
+          </button>
+        </>
       ) : null}
     </div>
   );
@@ -213,6 +256,34 @@ export function Steering() {
             </span>
             <span>underlined words differ from 0.0</span>
           </div>
+          {s.grid && s.grid.length > 1 ? (
+            <div data-tour="steer-grid" style={{ borderTop: "1px solid var(--hair)", paddingTop: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)", gap: "4px 14px", alignItems: "baseline", font: "400 13px/1.5 var(--mono)", fontStretch: "87.5%" }}>
+                <span className="ul-sub">{s.grid.length} questions</span>
+                <span className="ul-sub">0.0</span>
+                <span className="ul-sub">{strengthText(sv)}</span>
+                {s.grid.map((g, i) => {
+                  const a0 = (g.answers["0"] ?? "").trim().split("\n")[0];
+                  const a1 = (g.answers[String(nearest)] ?? "").trim().split("\n")[0];
+                  const changed = norm(a0.split(" ")[0] ?? "") !== norm(a1.split(" ")[0] ?? "");
+                  return [
+                    <span key={i + "q"} style={{ color: "var(--ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={g.prompt}>
+                      {ask(g.prompt)}
+                    </span>,
+                    <span key={i + "a"} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {a0}
+                    </span>,
+                    <span key={i + "b"} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...(changed ? { fontWeight: 600, color: "var(--accent)" } : {}) }}>
+                      {a1}
+                    </span>,
+                  ];
+                })}
+              </div>
+              <span className="ul-sub" style={{ display: "block", paddingTop: 6 }}>
+                {s.grid.filter((g) => norm((g.answers["0"] ?? "").trim().split(" ")[0] ?? "") !== norm((g.answers[String(nearest)] ?? "").trim().split(" ")[0] ?? "")).length} of {s.grid.length} first words changed at {strengthText(sv)}
+              </span>
+            </div>
+          ) : null}
         </section>
 
         <section className="ul-panel ul-pad" style={{ gridColumn: sh.narrow ? "span 12" : "span 5", gap: 8 }}>

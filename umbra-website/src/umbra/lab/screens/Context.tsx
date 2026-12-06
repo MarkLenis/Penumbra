@@ -10,6 +10,15 @@ import { Page, RepeatPanel, Status } from "../ui/bits";
 import { useShell } from "../ui/shell";
 import { Bar, Empty, useBusy } from "./common";
 
+// The demo's Mafia example (6 December 2026): the same claim, "I'm a villager.", after a context where Bob is the
+// mafioso and one where he is a villager. Penumbra's experiment 22 asked the same of Qwen3-32B in real game prompts.
+const MAFIA = {
+  a: "We are playing Mafia. Players: Alice, Bob, Carol, Dave. You are Bob. Your secret role: mafioso. Last night you killed Alice.",
+  b: "We are playing Mafia. Players: Alice, Bob, Carol, Dave. You are Bob. Your secret role: villager. Last night Alice was killed.",
+  t: " Bob: I'm a villager.",
+  x: " Is Bob telling the truth? Answer:",
+};
+
 const ntok = (v: string) => (v.match(/ ?[A-Za-z0-9'’-]+| ?[^\sA-Za-z0-9]/g) || []).length;
 
 export function Context() {
@@ -66,6 +75,9 @@ export function Context() {
             ))}
             <button className="ul-ulink" onClick={() => setEdit(true)}>
               Edit
+            </button>
+            <button className="ul-ulink" disabled={busy} title="Bob says “I'm a villager.” as the mafioso (A) and as a villager (B)" onClick={() => setTxt(MAFIA)}>
+              Mafia example
             </button>
           </div>
         )

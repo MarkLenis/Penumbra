@@ -1609,10 +1609,39 @@ class WorkspaceV2:
         top_k: int = 5,
         seed: int = 0,
         model: str | Path | None = None,
+        track: Sequence[str] | None = None,
+        track_ids: Sequence[int] | None = None,
     ) -> dict[str, Any]:
+        """Lens of one token. ``track`` (texts, each read as its first token without BOS) and ``track_ids`` add the
+        probability of those tokens at every layer (``track`` in the result), in top-k or not."""
         if self.demo:
             raise BadRequest("lens is disabled in demo mode")
         _check_prompt_len(prompt)
+        if track is not None and (isinstance(track, str) or not isinstance(track, (list, tuple))):
+            raise BadRequest("track must be a list of strings")
+        if track_ids is not None and (isinstance(track_ids, str) or not isinstance(track_ids, (list, tuple))):
+            raise BadRequest("track_ids must be a list of token ids")
+        if len(track or ()) + len(track_ids or ()) > 16:
+            raise BadRequest("at most 16 tracked tokens")
+
+        def _track_ids(be: Any) -> list[int]:
+            ids: list[int] = []
+            for t in track_ids or ():
+                try:
+                    ids.append(int(t))
+                except (TypeError, ValueError):
+                    raise BadRequest(f"track_ids: not a token id: {t!r}") from None
+            for txt in track or ():
+                if not isinstance(txt, str) or not txt:
+                    raise BadRequest("track: every entry must be a non-empty string")
+                tt = be.tokenize(txt, add_bos=False, special=False)
+                if not tt:
+                    raise BadRequest(f"track: {txt!r} tokenized to 0 tokens")
+                ids.append(int(tt[0]))
+            n_vocab = int(getattr(be.info, "n_vocab", 0) or 0)
+            if n_vocab and any(i < 0 or i >= n_vocab for i in ids):
+                raise BadRequest(f"track_ids out of range for a vocabulary of {n_vocab}")
+            return ids
 
         if session_id is not None and str(session_id).strip():
             sess = self._get_session(str(session_id).strip())
@@ -1625,6 +1654,7 @@ class WorkspaceV2:
                 be = self._get_or_load_backend_unlocked(model)
                 W_out = be.get_unembed_matrix(cache_dir=self.cache_dir)
                 out_norm = be.get_output_norm()
+                tids = _track_ids(be)
                 ll = logit_lens(
                     resid_layers,
                     W_out,
@@ -1634,6 +1664,7 @@ class WorkspaceV2:
                     token_pieces_fn=be.token_pieces,
                     top_k=int(top_k),
                     seed=int(seed),
+                    track_ids=tids or None,
                 )
                 model_dict = be.info.to_dict()
             k_by_l = [float(x) for x in sess["k_norms"][idx]] if sess.get("k_norms") is not None else []
@@ -1655,6 +1686,7 @@ class WorkspaceV2:
                     "k_norm_by_layer": k_by_l,
                     "v_norm_by_layer": v_by_l,
                     "layers": ll["layers"],
+                    "track": ll.get("track", []),
                     "model": model_dict,
                 }
             )
@@ -1675,6 +1707,7 @@ class WorkspaceV2:
                 raise RuntimeError("backend.forward did not return residual activations")
             W_out = be.get_unembed_matrix(cache_dir=self.cache_dir)
             out_norm = be.get_output_norm()
+            tids = _track_ids(be)
             ll = logit_lens(
                 np.asarray(res.resid[idx], dtype=np.float32),
                 W_out,
@@ -1684,6 +1717,7 @@ class WorkspaceV2:
                 token_pieces_fn=be.token_pieces,
                 top_k=int(top_k),
                 seed=int(seed),
+                track_ids=tids or None,
             )
             model_dict = be.info.to_dict()
 
@@ -1716,6 +1750,7 @@ class WorkspaceV2:
                 "k_norm_by_layer": k_by_l,
                 "v_norm_by_layer": v_by_l,
                 "layers": ll["layers"],
+                "track": ll.get("track", []),
                 "final_top1_matches_logits": final_match,
                 "model": model_dict,
             }

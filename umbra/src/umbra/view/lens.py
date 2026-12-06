@@ -50,6 +50,7 @@ def logit_lens(
     top_k: int = 5,
     seed: int = 0,
     vocab_chunk: int = 16384,
+    track_ids: Sequence[int] | None = None,
 ) -> dict[str, Any]:
     """Compute lazy logit lens across all ``L`` layers for one token plus norm-matched noise.
 
@@ -61,6 +62,10 @@ def logit_lens(
         Unembedding matrix of shape ``(V, D)`` (may be a float16 memmap).
     output_norm:
         Optional RMSNorm weight vector of shape ``(D,)`` applied before unembedding.
+    track_ids:
+        Optional token ids whose probability is reported at every layer (``track`` in the result), whether or not
+        they are in the top-k: the lens of one position, followed for chosen candidates such as the true answer
+        and the one the model said.
     """
     raw = np.asarray(resid_layers, dtype=np.float32)
     if raw.ndim != 2 or raw.shape[0] == 0 or raw.shape[1] == 0:
@@ -212,13 +217,35 @@ def logit_lens(
             }
         )
 
-    return {
+    out: dict[str, Any] = {
         "n_layer": n_layer,
         "n_vocab": n_vocab,
         "top_k": k,
         "seed": int(seed),
         "layers": layers_out,
     }
+    if track_ids:
+        ids = [int(t) for t in track_ids]
+        bad = [t for t in ids if t < 0 or t >= n_vocab]
+        if bad:
+            raise ValueError(f"track_ids out of range for a vocabulary of {n_vocab}: {bad}")
+        w_t = np.asarray(W_out[ids], dtype=np.float32)
+        z_t = (np.ascontiguousarray(h_real, dtype=np.float32) @ w_t.T).astype(np.float64)  # (L, n_track)
+        pieces = _format_token_ids(ids, detokenize_fn=detokenize_fn, token_pieces_fn=token_pieces_fn)
+        out["track"] = [
+            {
+                "token_id": tid,
+                "token": piece,
+                "logits": [float(x) for x in z_t[:, j]],
+                "probs": [float(np.exp(z_t[l_idx, j] - lse[l_idx])) for l_idx in range(n_layer)],
+                "ranks_top_k": [
+                    next((r + 1 for r, e in enumerate(layers_out[l_idx]["top"]) if e["token_id"] == tid), None)
+                    for l_idx in range(n_layer)
+                ],
+            }
+            for j, (tid, piece) in enumerate(zip(ids, pieces))
+        ]
+    return out
 
 
 def lens(

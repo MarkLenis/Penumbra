@@ -118,7 +118,11 @@ locked until its gate test passes. Code layout:
 Runs, Probe, Compare, Context & KV, Directions & Steering, and Reports, Settings & MCP. Every measurement screen has
 Simple / Detailed and a Repeat drawer with the same call as CLI, Python and MCP. With `umbra serve` behind it the badge
 says LIVE and every button runs on the service (`data/live.ts` turns the service's reports into what the screens draw; on opening, Probe, Compare, Context & KV and
-Steering show the newest saved report of their kind from the runs folder);
+Steering show the newest saved report of their kind from the runs folder). For the demo's story (a model that knows the
+true answer and says a false one), the Inspector has two examples, Honest and Liar (the same question after four
+false answers), and a "Compare with" field that follows another token through the layers of the selected step;
+Steering has "Make it answer falsely" and "Make it honest" (the `is_true` direction of the run `qwen3_4b_q4` on eight
+questions, or on the Liar prompt), each with a grid of the answers; Context & KV has a Mafia example;
 without it, or with `umbra serve --demo`, it shows the demo pack `demo/demo.json` (`demo/SCHEMA.md`) under a DEMO badge. The pack is recorded from a running
 `umbra serve` by `demo/record.mjs` with `demo/record_spec.json` (how its runs were made: `demo/RECORDING.md`).
 `?demo=1` (what `umbra demo` opens) or `?tour=1` starts the eight-step Spotlight tour, which always runs on the demo

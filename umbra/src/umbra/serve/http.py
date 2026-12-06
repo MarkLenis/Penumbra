@@ -776,6 +776,8 @@ def make_handler(
                     top_k=_int(args, "top_k", 5),
                     seed=_int(args, "seed", 0),
                     model=args.get("model"),
+                    track=args.get("track"),
+                    track_ids=args.get("track_ids"),
                 )
                 return self._send_json(200, doc)
 

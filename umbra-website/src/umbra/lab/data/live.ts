@@ -378,10 +378,11 @@ export async function runSteer(
   label: string,
   prompt: string,
   strengths: number[],
-  opts: { layer_start?: number; layer_end?: number; max_tokens?: number } = {},
+  opts: { layer_start?: number; layer_end?: number; max_tokens?: number; more_prompts?: string[] } = {},
 ): Promise<Steering> {
+  const { more_prompts, ...rest } = opts;
   const dir: J = await post("/api/runs/" + encodeURIComponent(runId) + "/direction", { label });
-  const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt], strengths, ...opts });
+  const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt, ...(more_prompts ?? [])], strengths, ...rest });
   return steeringView(dir, st);
 }
 
@@ -393,6 +394,16 @@ export function steeringView(dir: J, st: J): Steering {
   const answers: Record<string, string> = {};
   bs.forEach((s) => (answers[String(num(s.strength))] = String(s.prompts?.[0]?.text ?? "")));
   if (!bs.some((s) => num(s.strength) === 0) && st.baseline?.[0]) answers["0"] = String(st.baseline[0].text ?? "");
+  const targets = ((st.prompts ?? []) as unknown[]).map(String);
+  const grid =
+    targets.length > 1
+      ? targets.map((p, i) => {
+          const a: Record<string, string> = {};
+          bs.forEach((s) => (a[String(num(s.strength))] = String(s.prompts?.[i]?.text ?? "")));
+          if (!("0" in a) && st.baseline?.[i]) a["0"] = String(st.baseline[i].text ?? "");
+          return { prompt: p, answers: a };
+        })
+      : undefined;
   return {
     run: String(dir.run),
     label: String(dir.label),
@@ -412,6 +423,7 @@ export function steeringView(dir: J, st: J): Steering {
     knee: null,
     current: bs.length ? num(bs[bs.length - 1].strength) : 0,
     answers,
+    ...(grid ? { grid } : {}),
     facts: neutral.map((p, i) => ({
       prompt: p,
       answer: "",
@@ -473,20 +485,27 @@ export async function inspect(system: string, user: string, maxTokens: number, t
  * predicted at the step that produced the token. The state at position i predicts token i + 1, so the lens is read at
  * index - 1; read at the token's own position, a tied-embedding model shows the token itself from layer 0. The K and V
  * norms stay those of the token's own position. */
-export async function lens(session: string, index: number): Promise<Lens> {
+export async function lens(session: string, index: number, track: string[] = []): Promise<Lens> {
   const own: J = await post("/api/inspect/lens", { session_id: session, token_index: index, top_k: 5 });
-  const d: J = index > 0 ? await post("/api/inspect/lens", { session_id: session, token_index: index - 1, top_k: 5 }) : own;
+  // The token itself is tracked by id, so its p is exact at every layer, not only where it is in the top 5.
+  const ownId = Number(own.token_id);
+  const want = { track_ids: Number.isFinite(ownId) ? [ownId] : [], track: track.filter((t) => t.trim()) };
+  const d: J = index > 0 ? await post("/api/inspect/lens", { session_id: session, token_index: index - 1, top_k: 5, ...want }) : own;
   const layers = (d.layers ?? []) as J[];
   const target = String(own.token_text ?? own.token ?? "");
   const last = layers[layers.length - 1];
+  const tracked = ((d.track ?? []) as J[]).map((t) => ({ id: Number(t.token_id), token: String(t.token ?? ""), probs: ((t.probs ?? []) as unknown[]).map((x) => num(x)) }));
+  const self = index > 0 ? tracked.find((t) => t.id === ownId) : undefined;
+  const others = tracked.filter((t) => t.id !== ownId);
   return {
     target,
-    rows: layers.map((l) => {
+    rows: layers.map((l, li) => {
       const hit = ((l.top ?? []) as J[]).find((x) => String(x.token) === target);
-      return { tok: String(l.top?.[0]?.token ?? ""), p: num(l.top1_prob), noise: num(l.noise_top1_prob), p_target: num(hit?.prob), entropy: num(l.entropy) };
+      return { tok: String(l.top?.[0]?.token ?? ""), p: num(l.top1_prob), noise: num(l.noise_top1_prob), p_target: self ? num(self.probs[li]) : num(hit?.prob), entropy: num(l.entropy) };
     }),
     top5: ((last?.top ?? []) as J[]).map((x) => [String(x.token), num(x.prob)] as [string, number]),
     kv_by_layer: ((own.k_norm_by_layer ?? []) as number[]).map((k, i) => [num(k), num(own.v_norm_by_layer?.[i])] as [number, number]),
+    ...(others.length ? { track: others.map((t) => ({ token: t.token, probs: t.probs })) } : {}),
   };
 }
 

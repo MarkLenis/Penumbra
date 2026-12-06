@@ -158,7 +158,8 @@ The service's API: `GET /api/health`, `GET /api/runs`, `GET /api/runs/<run>/repo
 `POST /api/runs/<run>/<check>` (answers 202 with a job; `"sync": true` answers with the result),
 `GET /api/jobs/<id>` and `/api/jobs/<id>/stream` (SSE; a GPU job is `queued`, then `running`),
 `POST /api/model/load|unload|doctor`, `/api/runs/import|capture`, `/api/compare`, `/api/contrast`, `/api/steer`,
-`/api/inspect/stream` (SSE), `/api/inspect/lens` (POST only), `/api/inspect/probe` (a saved probe of the loaded
+`/api/inspect/stream` (SSE), `/api/inspect/lens` (POST only; `track` (texts) and `track_ids` add those tokens'
+p at every layer, in the top-k or not), `/api/inspect/probe` (a saved probe of the loaded
 model read at every token of an inspector session), `/api/inspect/kv`, and `GET /reports/<run>/<name>.html`.
 POST bodies must be `application/json`; requests whose `Host` or `Origin` is not local are refused. It has no
 login: keep it on 127.0.0.1. `--host <address>` puts that address on the allowlist and prints a warning;

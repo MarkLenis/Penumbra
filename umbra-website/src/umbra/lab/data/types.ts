@@ -70,6 +70,9 @@ export interface Lens {
   rows: LensRow[];
   top5: [string, number][];
   kv_by_layer: [number, number][];
+  /** Live mode: other tokens followed at every layer of the same step (POST /api/inspect/lens with track), for
+   * example the true answer next to the one the model said. */
+  track?: { token: string; probs: number[] }[];
 }
 
 export interface Inspector {
@@ -220,6 +223,8 @@ export interface Steering {
   cvec_path?: string;
   current: number;
   answers: Record<string, string>;
+  /** Several target prompts in one sweep: the answer to each at every strength (keys as in answers). */
+  grid?: { prompt: string; answers: Record<string, string> }[];
   facts: { prompt: string; answer: string; weight: number; flips: [number, string][] }[];
   pinned_probe: { label: string; n: number; groups: number } | null;
 }
