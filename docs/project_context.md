@@ -438,7 +438,7 @@ umbra/                     Umbra, the product stage: README.md (what it is, limi
                            sensitivity, compare, direction + .cvec.gguf export, contrast, steer, synthetic); view/
                            (self-contained zero-JS HTML5/SVG renderer, logit lens, KV summary); runtime/ (Backend
                            protocol, llama_py.py on llama-cpp-python 0.3.37, mock.py, capture.py, doctor.py, kvcells.py,
-                           cvec.py, gpu.py, points.py); serve/ (http.py: umbra serve, HTTP + SSE + the built UI;
+                           cvec.py, gpu.py, points.py, chat.py); serve/ (http.py: umbra serve, HTTP + SSE + the built UI;
                            workspace.py: runs, jobs, the FIFO GPU queue, one model; mcp.py: the 14-tool MCP server;
                            client.py: how the CLI and umbra mcp find a running umbra serve and send it their model
                            work); static/ (the built web UI, from umbra-website/src/umbra/lab/; not in git);

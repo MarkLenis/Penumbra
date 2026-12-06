@@ -28,6 +28,7 @@ from ..measure.sensitivity import sensitivity
 from ..measure.steer import resolve_probe, steer
 from ..runtime import Backend, GpuWatch, capture, doctor, gpu_info, open_backend
 from ..runtime.capture import VALID_POINTS
+from ..runtime.chat import tokenize_chat
 from ..store import Run, import_arrays
 from ..store.schema import FORMAT_V1, FORMAT_V2, utc_now_iso
 from ..view import kv_summary, logit_lens, render
@@ -1877,9 +1878,15 @@ class WorkspaceV2:
         max_tokens: int = 64,
         temperature: float = 0.0,
         seed: int = 0,
+        chat: bool = False,
         emit: Callable[[str, dict[str, Any]], bool | None],
     ) -> dict[str, Any]:
-        """Run prompt prefill + token streaming generation and cache ``(T, L, D)`` residuals in RAM."""
+        """Run prompt prefill + token streaming generation and cache ``(T, L, D)`` residuals in RAM.
+
+        ``chat`` puts the system and user text into the model's chat template, thinking off (runtime/chat.py), and
+        gives every prompt token its role (``template``, ``system`` or ``user``); without it the prompt is the system
+        text, a blank line and the user text, as raw text (the few-shot examples need that).
+        """
         if self.demo:
             raise BadRequest("inspector streaming is disabled in demo mode")
         if self._closed.is_set():
@@ -1892,8 +1899,8 @@ class WorkspaceV2:
         sys_txt = str(system_prompt or "")
         if not p_txt and not sys_txt:
             raise BadRequest("prompt is required")
-        full_prompt = f"{sys_txt}\n\n{p_txt}" if sys_txt.strip() else p_txt
-        _check_prompt_len(full_prompt)
+        raw_prompt = f"{sys_txt}\n\n{p_txt}" if sys_txt.strip() else p_txt
+        _check_prompt_len(raw_prompt)
         sid = uuid.uuid4().hex[:12]
 
         def _safe_emit(evt: str, payload: dict[str, Any]) -> None:
@@ -1902,7 +1909,13 @@ class WorkspaceV2:
 
         with self._gpu_lock:
             be = self._get_or_load_backend_unlocked(None)
-            prompt_ids = be.tokenize(full_prompt, add_bos=True)
+            template_source: str | None = None
+            if chat:
+                prompt_ids, prompt_roles, full_prompt, template_source = tokenize_chat(be, sys_txt.strip(), p_txt)
+            else:
+                full_prompt = raw_prompt
+                prompt_ids = be.tokenize(full_prompt, add_bos=True)
+                prompt_roles = []
             if not prompt_ids:
                 raise BadRequest("prompt tokenized to 0 tokens")
             prompt_pieces = be.token_pieces(prompt_ids)
@@ -1916,6 +1929,8 @@ class WorkspaceV2:
                         "n_prompt_tokens": len(prompt_ids),
                         "prompt": p_txt,
                         "system_prompt": sys_txt,
+                        "chat": bool(chat),
+                        "template": template_source,
                     },
                 )
                 for idx, (tid, piece) in enumerate(zip(prompt_ids, prompt_pieces)):
@@ -1928,6 +1943,7 @@ class WorkspaceV2:
                             "token_id": int(tid),
                             "token": piece,
                             "is_generated": False,
+                            **({"role": prompt_roles[idx]} if prompt_roles else {}),
                         },
                     )
 
@@ -1983,6 +1999,7 @@ class WorkspaceV2:
                 "prompt": p_txt,
                 "system_prompt": sys_txt,
                 "full_prompt": full_prompt,
+                "chat": bool(chat),
                 "response": "".join(gen_pieces),
                 "token_ids": all_ids,
                 "token_texts": all_pieces,

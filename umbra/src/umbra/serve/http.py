@@ -760,6 +760,7 @@ def make_handler(
                         max_tokens=_int(args, "max_tokens", 64),
                         temperature=_float(args, "temperature", 0.0),
                         seed=_int(args, "seed", 0),
+                        chat=bool(args.get("chat", False)),
                         emit=_emit,
                     )
                 except Exception as exc:  # noqa: BLE001

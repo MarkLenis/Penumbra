@@ -452,12 +452,14 @@ export function steeringView(dir: J, st: J): Steering {
   };
 }
 
-/** Generate through POST /api/inspect/stream (server-sent events) and collect the tokens. */
-export async function inspect(system: string, user: string, maxTokens: number, temperature: number, onToken: (t: Token) => void): Promise<{ session: string; tokens: Token[] }> {
+/** Generate through POST /api/inspect/stream (server-sent events) and collect the tokens. With ``chat`` the server puts
+ * the texts into the model's chat template and names each prompt token's role; the markup is shown with the system
+ * turn before the user's text and with the assistant's turn after it. */
+export async function inspect(system: string, user: string, maxTokens: number, temperature: number, onToken: (t: Token) => void, chat = false): Promise<{ session: string; tokens: Token[] }> {
   const r = await fetch("/api/inspect/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: JSON.stringify({ system_prompt: system, prompt: user, max_tokens: maxTokens, temperature }),
+    body: JSON.stringify({ system_prompt: system, prompt: user, max_tokens: maxTokens, temperature, chat }),
   });
   if (!r.ok || !r.body) {
     const j = await r.json().catch(() => ({}));
@@ -469,6 +471,7 @@ export async function inspect(system: string, user: string, maxTokens: number, t
   let session = "";
   const tokens: Token[] = [];
   let said = "";
+  let afterUser = false;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -484,10 +487,23 @@ export async function inspect(system: string, user: string, maxTokens: number, t
       if (ev === "error") throw new Error(p.error);
       if (p.session_id) session = p.session_id;
       if (ev === "token") {
-        // The prompt tokens are the system text, then the user text; a token that straddles them counts as user.
-        const role: Token["role"] = p.is_generated ? "assistant" : said.length + String(p.token).length <= system.length + 1 ? "system" : "user";
+        // Raw text: the prompt tokens are the system text, then the user text; a token that straddles them counts as user.
+        const sr = typeof p.role === "string" ? p.role : "";
+        const tmpl = !p.is_generated && sr === "template";
+        if (sr === "user") afterUser = true;
+        const role: Token["role"] = p.is_generated
+          ? "assistant"
+          : tmpl
+            ? afterUser
+              ? "assistant"
+              : "system"
+            : sr === "system" || sr === "user"
+              ? sr
+              : said.length + String(p.token).length <= system.length + 1
+                ? "system"
+                : "user";
         said += String(p.token);
-        const t: Token = { t: String(p.token), role, id: num(p.token_id), k: 0, v: 0 };
+        const t: Token = { t: String(p.token), role, id: num(p.token_id), k: 0, v: 0, ...(tmpl ? { tmpl } : {}) };
         tokens.push(t);
         onToken(t);
       }

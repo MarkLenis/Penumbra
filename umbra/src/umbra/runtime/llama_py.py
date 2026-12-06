@@ -123,6 +123,7 @@ def _read_gguf_meta_and_norm(path: Path) -> tuple[dict[str, Any], np.ndarray | N
             "head_dim_k": int(head_dim_k) if head_dim_k is not None else None,
             "head_dim_v": int(head_dim_v) if head_dim_v is not None else None,
             "tied_embeddings": tied,
+            "chat_template": _reader_field(reader, "tokenizer.chat_template", None),
         }
         return meta, out_norm
     finally:
@@ -289,6 +290,8 @@ class LlamaPyBackend:
         # Read GGUF metadata & output_norm.weight, closing mmap before loading in llama.cpp.
         gguf_meta, out_norm = _read_gguf_meta_and_norm(path)
         self._output_norm = out_norm
+        tmpl = gguf_meta.get("chat_template")
+        self._chat_template: str | None = tmpl if isinstance(tmpl, str) and tmpl.strip() else None
         model_sha = sha256_file(path)
 
         mp = L.llama_model_default_params()
@@ -435,6 +438,10 @@ class LlamaPyBackend:
     @property
     def info(self) -> ModelInfo:
         return self._info
+
+    def chat_template(self) -> str | None:
+        """The GGUF's ``tokenizer.chat_template`` (Jinja), or None when the file has none."""
+        return getattr(self, "_chat_template", None)
 
     def tokenize(
         self, text: str, *, add_bos: bool = True, special: bool = True
