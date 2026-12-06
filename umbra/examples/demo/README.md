@@ -50,4 +50,9 @@ talk.
   villager." lower than the villager's (+0.21 against +0.67) but on the "true" side for both.
 - **The probe before and after the vector** reads the same direction the vector adds, so it moves partly by
   construction: it shows how far the vector pushed the state, not an independent check.
+- **The two probe readings are at different places.** Steering reads `qwen3_4b_q4`'s probe at the question's last token,
+  before any answer; the Inspector's readout reads the newest probe (`qwen3_4b_facts`) at an answer token. On the Liar
+  prompt the first says "true" (+0.38) while the second says FALSE at " Moscow" (-0.53): they answer different questions.
+- **Before the talk** open Directions & Steering once and press a preset: on opening it shows the newest saved steering
+  report, which may be an old one with a raw (unscaled) probe.
 - **"Safe."** Umbra never says so.

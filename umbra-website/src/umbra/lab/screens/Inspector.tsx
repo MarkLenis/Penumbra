@@ -224,7 +224,11 @@ export function Inspector() {
     !ps ? "" : truthLike && /^(1|true|yes)$/i.test(ps.positive) ? (pos ? "TRUE" : "FALSE") : pos ? `${ps.label} = ${ps.positive}` : ps.negative !== undefined ? `${ps.label} = ${ps.negative}` : `not ${ps.label} = ${ps.positive}`;
 
   const emerge = L ? emergeLayer(L) : null;
-  const fold = L && emerge !== null && emerge > 2 && !unfold ? emerge : 0;
+  // With a compared token, fold only the layers before either token rises above the noise: the compared one often
+  // leads exactly on the layers before the said one emerges (the Liar example: Tokyo on L26-L32, Moscow from L33).
+  const tRise = L && T ? T.probs.findIndex((p, l) => p > (L.rows[l]?.noise ?? 1)) : -1;
+  const foldAt = emerge !== null && tRise >= 0 ? Math.min(emerge, tRise) : emerge;
+  const fold = L && foldAt !== null && foldAt > 2 && !unfold ? foldAt : 0;
   const nL = L?.rows.length ?? model?.layers ?? 36;
   const forks = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && t.p !== undefined && t.p < 0.9);
 
