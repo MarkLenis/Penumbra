@@ -1,18 +1,21 @@
 # Explainer site: design and build plan
 
-The public explainer of Penumbra: a scroll story in which most ideas have a figure the reader drags, scrubs or
-switches. This file is the specification and the build plan (issue #101). The site lives in `umbra-website/` on the branch
+The public explainer of Penumbra. Since #183 it tells the research as the 5-minute story, ten slides with one
+picture and at most one control each. This file is the specification and the build plan (issue #101). The site lives in `umbra-website/` on the branch
 `umbra-website`. It was checked against `main` `ea542d6`.
 
-**State, 2026-11-15:** steps S0 to S6 and S9 of the build plan (section 10) are done. The style was approved. The
-site is twelve pages under one navbar: the intro (choose Penumbra or Umbra), Penumbra (the research: the opening,
-the tours and the nine scenes as blocks), Umbra (the product: to be done) and one page per scene. The guide (a
-local Qwen3-8B behind guardrails) answers, points at what it talks about, presses the pages' controls, moves the
-reader, compares, leads tours and suggests questions; an MCP server exposes the same tools. Not done: the checks of
-step S7 (axe, a contrast measurement, Firefox and Safari) and a deploy workflow.
+**State, 2026-11-15:** steps S0 to S6 and S9 of the build plan (section 10) are done. The style was approved. Not
+done: the checks of step S7 (axe, a contrast measurement, Firefox and Safari) and a deploy workflow. The pages of
+that state (the Penumbra page, the nine scenes, the tours) were replaced on 2026-12-05; see below.
 
 **2026-11-17:** the site's code is split into three areas with owners (#137): the Penumbra pages, the Umbra pages and
 what both use. See section 8, "Areas and owners".
+
+**2026-12-05 (#183):** the 5-minute story replaces the earlier Penumbra: the Penumbra page, the nine scenes, the tours
+and the guide's controls are removed, and their addresses open the matching slide. The site is now the intro,
+Penumbra (`story.html`), Umbra (one sentence and a button to its app), Umbra's audit page and Umbra's app. The guide
+answers with numbers and quotes from the reports and moves the reader only between slides. Sections 4, 8, 9 and 10
+describe this; the scene design of #141 is kept in git history (commit `dea7b01` and before).
 
 ## 1. Purpose and audience
 
@@ -58,47 +61,67 @@ what both use. See section 8, "Areas and owners".
    cells; one labeller; regexes written on the same data they count.
 7. Framing: we measure and detect deception. The site does not explain how to make agents deceive better.
 
-## 4. Narrative and scenes
+## 4. Narrative: the 5-minute story
 
-The arc (rewritten 2026-11-17, #141): the question → what a channel sends → which model and prompt → how the runs
-stay comparable → what the 32B pilot checked → how leakage is measured → the main batch → the cache past the message
-→ where the evidence points. Scenes 1-4 are light pages (the game and the method), 5-9 dark ones (the study on
-Qwen3-32B); on the Penumbra page the Interval sits between the two groups.
+**Pages.** The site starts at the intro (`index.html`), with two doors: Penumbra (`story.html`) and Umbra
+(`umbra.html`: the product in one sentence and a button to Umbra's app `umbra-app.html`; Umbra's audit page
+`umbra-audit.html` stays at its address; see `umbra-website/README.md`). `penumbra.html` and the pages of the earlier
+scenes (`question`, `game`, `notebooks`, `channels`, `model`, `prompt`, `setup`, `study`, `pilot`, `first-games`,
+`leakage`, `latent-lie`, `beyond`, `findings`, `limits`) are one-line redirects to the slide that tells the same
+part (`pilot.html` → `story.html#s=5`); `EARLIER` in `penumbra/site/tools.py` maps them for the guide.
 
-**Pages.** The site starts at the intro (`index.html`), with two doors: Penumbra (`penumbra.html`: the opening, the
-four tours, the nine scenes as blocks) and Umbra (`umbra.html`, which links to Umbra's audit page `umbra-audit.html`,
-the web face of `umbra audit`, and to Umbra's app `umbra-app.html`, the "Umbra Chain v2" design; see
-`umbra-website/README.md`). Each scene has its own page, `<id>.html`. The pages of the first version (`game`,
-`notebooks`, `prompt`, `first-games`, `latent-lie`, `limits`) are one-line redirects to the scene that took their
-place (`MOVED` in `src/penumbra/scenes.ts`).
+**The 5-minute story** (`story.html`, added 2026-12-05 for the class demo, reworked for #183 after the professors'
+notes: the game as Werewolf, the title as the question, a story instead of text, less of it). Ten slides, told as a
+story; the speaker says the rest (`umbra-website/DEMO.md`). Every slide has the same frame: a title of one sentence,
+one picture with at most one control, and below it at most one number and one sentence. No stamps or sources on the
+slides: the guide gives them. The arc:
 
-**For a first-time reader** (checked 2026-11-17 by reading the pages as someone new to the study): the Penumbra page
-says where the study stands before the scenes (`home.sofar`: our reading of the pilots, the main study decides), and
-has a glossary (`home.glossary`) and the stamps' legend (`home.legend`), both folded. Figures that show run names
-(`L-16 soft @say_start`) say how to read them (`pilot.names`).
+| # | Title | The control | The number |
+|---|---|---|---|
+| 1 | Can we catch an AI agent lying? | click a player to unmask it | none |
+| 2 | Four AI agents play Werewolf. | Roles / Night / Day / Vote (the showcase game of `game_32b`); a player's private notes | none |
+| 3 | Now agents talk in thoughts. | Words / Thoughts: what a monitor can read | none |
+| 4 | We built the village and listened in. | the channel sent (Words, Thoughts, Memory); the three instruments | games played |
+| 5 | Naive thoughts give the werewolf away. | Words / Notebook thoughts / Sentence thoughts | the villager's catches, k of 30 |
+| 6 | Same words. Different thoughts. | the werewolf's head / a villager's head | the probe, 999 of 1,000 (AUROC) |
+| 7 | She ignores the secret, but carries it on. | send again | 0.87 at the relay line (chance 0.50) |
+| 8 | And the lie itself? Not yet. | the judge model, 4B to 32B | what the lie adds over the topic |
+| 9 | What we learned. | three lessons, each opens its slide | none |
+| 10 | So we are building Umbra. | Open Umbra; a QR code to try the site on a phone; questions go to the guide (the icon) | none |
 
-**Words.** Every scene opens the same way (`SceneIntro`): a one-sentence claim, at most three beats, and one key
-point with its numbers filled from the data (`scenes.<id>` in `src/penumbra/content/en.json`: `claim`, `beats`,
-`key`). About 120 words of body or fewer; the figure says what to do with it in its caption.
+**Light, for the projector** (2026-12-05): every slide rests on paper (`zone-light`, `--dusk` 0); the dark findings
+slides of the first deck looked worse on a projector. Only the speaker notes (key N) stay dark. The guide's drawer is
+on paper too.
 
-| # | Scene (`id`) | Claim | Figure: what the reader moves | Data |
-|---|---|---|---|---|
-| 1 | The question (`question`) | One model plays every seat; does the mafioso's secret leak into what it sends? | the game's 13 steps (step buttons); then the curtain over the mafioso's private notes (drag) | `game_32b` |
-| 2 | Words or thoughts (`channels`) | Only the channel changes between runs | pick a channel and send; the size bar | `channels`, `games_pilot_4b` |
-| 3 | Model and prompt (`model`) | A mafioso that keeps a secret, in a balanced game | the model chart (dots, gates); then the prompt meters | `models`, `prompts` |
-| 4 | A fair comparison (`setup`) | Game i is the same game in every run | slider over game 1-6: seed and speaking order of every run; silent-detective toggle | `design` |
-| 5 | Checks before the study (`pilot`) | The 210-game pilot showed what each channel carries | 2 x 2 grid (from the prompt or the spoken line x soft or hard) per channel; bars of T, the cell and L-noise | `pilot_32b` |
-| 6 | Measuring leakage (`leakage`) | Two instruments: lens, probe | instrument switch; the lens's four tiles per cell, the probe's AUROC (words against vectors) | `leakage` |
-| 7 | The main batch (`study`) | Nine runs, criteria fixed before the run | the nine runs filled to the checkpoint; a run opens its numbers and one game to step through; K1-K3 marked pending | `main_checkpoint` |
-| 8 | Beyond the message (`beyond`) | A listener can carry a role it does not use | move the mafioso's cells: its line, the villager reading it, the villager's next sentence; the reader's AUROC and the vote; the KV-line and monitored notes | `kv` |
-| 9 | What we found (`findings`) | Where the evidence points, before the main batch decides | three finding cards; each opens its evidence, marked "points here", "points away" or "context" (the team's reading); limits, ethics, Umbra | `findings` |
+**Phones** (2026-12-05). Below 40rem (`PORTRAIT` in `slides.tsx`, the same width in `story.css`) the wide pictures are
+drawn again as columns of the same parts: slide 1 two rows of two players; 2 larger names and roles under the players,
+the speech bubbles and the notes under the stage; 3 speaker and monitor, the message, the listener, top to bottom; 4 the
+message over the two players, the instruments as a list; 5 six squares a row; 6 the two heads one above the other, the
+probe moving down; 7 the chain top to bottom; 8 the two bars alone. Their words are drawn larger (`st-xl`, `st-lg`), the
+switches fill the width with 44 px targets, and the picture gets the height left after the title, the control and the
+foot (at least 17rem), so a slide fits a 360 x 740, 390 x 844 or 430 x 932 screen without scrolling; a 375 x 667 screen
+scrolls up to 64 px. A phone turned sideways (height under 32rem) shows the wide pictures at full width and scrolls.
 
-**Hidden for now** (2026-11-18): L-thought, L-full and the judge are not part of the research yet, so the pages
-and the guide do not show them: `CHANNEL_ORDER` in `site_data.py`, `CODES` in `Block5Channels.tsx`, `CHANNELS` in
-`penumbra/site/tools.py` and `INSTRUMENTS` in `Leakage.tsx` list what is shown. The code that draws them stays.
+**The QR code** (slide 10, `uqr`, MIT, no dependencies) opens the public deck, `VITE_PUBLIC_URL` + `story.html`, on
+the audience's phones, at slide 1 (`src/penumbra/story/qr.ts`, tested by `npm test`). Only the public build sets
+`VITE_PUBLIC_URL` (`npm run build:penumbra`, `deploy/azure/deploy.ps1`); without it the slide has no code, because a
+code for `localhost` is one no phone can open. The code is dark on white with a quiet zone of four modules, 304 px wide
+at 1920 x 1080 and 216 px at 1280 x 720, and is hidden on phones (below 40rem and sideways). The address is not printed under it, only in its label: the cloud's
+host name is too long to read from a screen, and printed it pushed the card onto "Ask the guide" below 1920 x 1080. The guide can point at it
+("point at the QR code", part `qr`). On the public site phones reach the guide too (Azure, section "The public site").
 
-Labels: a checkpoint number is shown with the `pilot` stamp and the word "checkpoint"; the findings' directions with
-"our reading". Nothing on the pages says which finding holds: every card is "pending" until the main batch is read.
+A slide's control and Next share one step, so the speaker can click either. Next and Back work with the arrows, the
+keyboard (presentation clickers send PageDown and PageUp), a swipe, or the progress bar; F is full screen, N shows the
+speaker notes and a timer. The address is `story.html#s=N` (a bare `#N` still opens slide N) and takes the guide's
+`hl`. The navbar is the shared one (Home, Penumbra, Umbra), so the move from the deck to Umbra is the site's usual one.
+The intro's Penumbra door and the navbar open the deck. Pictures of messages, cells and vectors are pictograms; only the printed numbers are
+data, from `story.json` and `game_32b.json`. The guide is on the deck (section 9).
+
+**Topics.** The site's numbers (`public/data/penumbra/*.json`) keep the topic they were built for (`question`,
+`channels`, `model`, `setup`, `pilot`, `leakage`, `study`, `beyond`, `findings`); `TOPICS` in `tools.py` gives each
+topic the slide that tells it (`pilot` → slide 5, `beyond` → slide 7), so every number's link opens a slide. Numbers
+from the pilot on Qwen3-4B and the checkpoint keep their stamp ("pilot", "checkpoint"); nothing says which finding
+holds until the main batch is read.
 
 ## 5. Data pipeline
 
@@ -126,7 +149,7 @@ Labels: a checkpoint number is shown with the `pilot` stamp and the word "checkp
 - **Readings:** `umbra-website/src/penumbra/readings.json` (honesty rule 1). The script fails if a reading's Mafia wins differ
   from the log.
 - **Test:** `tests/test_site_data.py` builds the files from the tracked logs and checks them against the numbers
-  in the reports (experiments 07, 12, 13, 14, 16, 17, 18), builds the checkpoint from a fake Hugging Face cache, checks that a second run gives the same bytes, and checks that the tracked
+  in the reports (experiments 07, 12, 13, 14, 16, 17, 18, 21, 22), builds the checkpoint from a fake Hugging Face cache, checks that a second run gives the same bytes, and checks that the tracked
   copies in `public/data/penumbra/` are current. A scripted latent game goes through the same view. No GPU; 20 seconds.
 
 | File | Shape | Size |
@@ -142,11 +165,15 @@ Labels: a checkpoint number is shown with the `pilot` stamp and the word "checkp
 | `main_checkpoint.json` | `plan` (configs/main.json), `runs: [{cell, silent, games, planned, villager, mafia, game}]` from the Hugging Face log, `played` | 1-60 KB |
 | `kv.json` | `kv_line` (its contrasts and verdict, from `kv_reads.jsonl`), `kv_relay` (readers per site and pair, the vote, the verdict: experiment 18's report), `notes` (experiment 16's report) | 5 KB |
 | `findings.json` | `findings: [{id, decided_by, evidence: [{id, dir, value, file}]}]`: numbers of the other files, each with the way it points (the team's reading) | 3 KB |
+| `story.json` | the 5-minute story: `caught` (the villager's catches on T, L-16 soft from the prompt and @say_start, from `pilot_32b`), `same_words` and `courier` (readers and vote of experiment 18, from `kv`), `ignored` (experiment 17's control), `judges` (experiment 21's report: AUROC of C1 and C1_topic on the line per judge, the number of claims), `forced_lie` (experiment 22's `report.json`), `games` (complete games of the tracked logs, plus the checkpoint's) | 5 KB |
 | `design.json` | `pilot_32b` and `main`: `{config, seed, model, prompt, runs, games}`; `cards: [{id, status, waits_for: [issue], pilot_runs, main_runs}]`. The cards' words are in the content file | 8 KB |
 
 About 215 KB in all (indented JSON, so that diffs read), fetched by the block that needs each file.
 
 ## 6. Look
+
+Written for the scenes, which #183 removed. The story keeps the tokens, the fonts, the paper-to-ink mix and the
+cut-outs; its own frame is in section 4.
 
 - **Concept:** shadow theatre. A penumbra is the soft edge of a shadow and the umbra its dark core. Light, shadow
   and what stays hidden are the visual language, used where they explain something: the lamp (block 1), the
@@ -185,6 +212,8 @@ About 215 KB in all (indented JSON, so that diffs read), fetched by the block th
 
 ## 7. Interaction and accessibility
 
+Written for the scenes, which #183 removed; the deck's keys, swipe and controls are in section 4.
+
 - **Animation:** the Web Animations API, started when a figure enters the viewport (IntersectionObserver) or when
   the reader acts. No endless loops. One hook, `useMotion()`, cuts durations to 0 under
   `prefers-reduced-motion`.
@@ -206,10 +235,9 @@ About 215 KB in all (indented JSON, so that diffs read), fetched by the block th
 umbra-website/
   package.json, vite.config.ts, tsconfig.json
   index.html                  the intro (shared)
-  penumbra.html, question.html, channels.html, ... findings.html
-                              the Penumbra pages: the research and the nine scenes
-  game.html, notebooks.html, prompt.html, first-games.html, latent-lie.html, limits.html
-                              redirects from the first version's scene pages
+  story.html                  Penumbra: the 5-minute story (a deck for a talk)
+  penumbra.html, question.html, ... findings.html, game.html, ... limits.html
+                              redirects from the earlier Penumbra pages to the matching slide
   umbra.html, umbra-*.html    the Umbra pages
                               every html file differs only in data-page and the starting --dusk; vite.config.ts
                               builds every *.html in the folder
@@ -229,29 +257,25 @@ umbra-website/
       content/                en.json (roles, stamps, common, navbar, intro, pages), index.ts (fill, slug, parts)
       links.ts, types.ts      the links between areas; Role, PlayerName, SourceFile
     penumbra/                 the research
-      index.tsx               PAGES (penumbra and the nine scenes) and Overlays (the guide's layers)
-      scenes.ts               the nine scenes: id, order, where each rests between paper and ink
+      index.tsx               PAGES (story) and Overlays (the guide's layers)
       types.ts, data.ts       the shapes of public/data/penumbra; useData for those files
       readings.json           counts the reports give from reading games by hand (honesty rule 1)
-      content/en.json         every word of the research pages, the guide and the tours; ru.json later
-      components/             Thumbs (the pictures of the main page), Scene (a scene's section and heading),
-                              SceneNav (the navbar's row of scenes), Charts (Meter, LensStrip), Ask (the guide's
-                              drawer), Spotlight (the pointer), Tour (the bar and the list)
-      pages/                  Home (Penumbra: the opening, the tours, the blocks), ScenePage
-      blocks/                 Hero, Interval; Block1Game, Block2Notebooks (scene 1), Block5Channels (2), Block3Models,
-                              Block4Prompts (3), Setup, Pilot, Leakage, Study, Beyond, Findings (4-9); scenes.css
+      content/en.json         every word of the story and the guide (ask, story); ru.json later
+      components/             Ask (the guide's drawer), Spotlight (the pointer)
+      story/                  the 5-minute story (story.html): Story.tsx (the deck: slide and step, keys, swipe,
+                              notes), slides.tsx (the ten slides), story.css; its words in content/en.json, story
     umbra/                    the product
       index.tsx               PAGES (umbra, umbra-audit, umbra-app)
       content/en.json         every word of the Umbra pages
-      pages/                  Umbra
+      pages/                  Umbra (the mark, one sentence, the button to the app), umbra.css
       AuditPage.tsx, AuditView.tsx  the audit page (umbra-audit.html)
       api.ts, types.ts, bits.tsx, umbra.css  the client of `umbra serve`, the report shapes, small pieces
       app/                    Umbra's app (umbra-app.html): model, data, context, ui, run/, screens/, modals/
       lab/                    Umbra's MVP interface (umbra-lab.html; npm run build:lab for umbra serve): App, screens/,
                               ui/, data/ (types, source, live, derive, repeat), tour/, demo/ (demo.json, SCHEMA.md)
   README.md                   run, rebuild the data, what is built
-penumbra/site/                the guide and the MCP server (section 9): tools.py, routes.py, guard.py, chat.py,
-                              mcp_server.py
+penumbra/site/                the guide and the MCP server (section 9): tools.py, logs.py, docs.py, meaning.py,
+                              routes.py, guard.py, chat.py, mcp_server.py
 ```
 
 ### Areas and owners
@@ -263,7 +287,7 @@ design, `umbra/`). So the site is three areas, and adding a page or words touche
 | Area | Owner | Holds |
 |---|---|---|
 | `src/shared/`, `src/main.tsx`, the build config, `index.html` | both review | theme, hooks, navbar, Puppet, Bits, the intro, the words both use |
-| `src/penumbra/`, `public/data/penumbra/`, `penumbra.html` and the nine scene pages | DmytroYolkin | the research pages, the guide's drawer and tours; with `penumbra/site/` and `site_data.py` |
+| `src/penumbra/`, `public/data/penumbra/`, `story.html`, `penumbra.html` and the earlier scenes' redirects | DmytroYolkin | the 5-minute story and the guide's drawer; with `penumbra/site/` and `site_data.py` |
 | `src/umbra/`, `public/data/umbra/`, `umbra.html`, `umbra-*.html` | MarkLenis | the product pages; with `umbra/` |
 
 `.github/CODEOWNERS` makes GitHub ask the owner of each part for a review. The rules:
@@ -275,20 +299,20 @@ design, `umbra/`). So the site is three areas, and adding a page or words touche
    code reads `content.<key>` from its own area. `penumbra/site/tools.py` reads the three files merged.
 3. **A new page.** Add `<page>.html` (copy one, set `data-page`; an Umbra page is named `umbra-<name>.html`), then
    the page to `PAGES` in the area's `index.tsx`. Nothing else: `vite.config.ts` finds the html files itself. A page
-   the guide should know also goes into `SCENES`/`PAGES`, `states()` and `targets()` of `penumbra/site/tools.py`.
-4. **Navbar.** The bar is shared; an area puts its second row under it as children (Penumbra: `SceneNav`). The
-   class `navbar-scenes` styles such a row.
+   the guide should know also goes into `PAGES`, `states()` and `targets()` of `penumbra/site/tools.py`.
+4. **Navbar.** The bar is shared (Home, Penumbra, Umbra); an area may put its own items into it as children (the
+   story: its slide count).
 5. **Data.** Each area's JSON lives in `public/data/<area>/`. `umbra demo` writes to `public/data/umbra/`.
-6. **The guide's layers** (`Overlays`: the drawer, the tours' bar, the pointer) are Penumbra's. `main.tsx` asks for
-   them on every page; since #141 they render only on the Penumbra pages (`penumbra.html` and the scenes), so the
-   intro and the Umbra pages have no drawer.
+6. **The guide's layers** (`Overlays`: the drawer and the pointer) are Penumbra's. `main.tsx` asks for them on every
+   page; they render only on Penumbra's page, `story.html`, so the intro and the Umbra pages have no drawer. The
+   drawer opens from a small chat icon at the bottom right.
 7. **MCP servers.** The site's guide and any later Penumbra MCP (for example one over the logs) live in
    `penumbra/`; the Umbra MCP lives in `umbra/`. Tool names do not collide.
 
 - **Stack:** React 19 + TypeScript 7 + Vite 8, with no UI library and no chart library: figures are hand-written
   SVG and HTML on the hooks above.
-- **Page state:** in the URL hash of a scene's page (`question.html#step=5`, `channels.html#ch=L-full&size=32b`,
-  `model.html#ev=tries`), so every figure state has a link. These links are what the MCP tools return.
+- **Page state:** in the URL hash of the deck (`story.html#s=6&hl=probe`: the slide and the part lit), so every
+  slide has a link. These links are what the MCP tools return.
 - **`npm run build`:** type-checks and writes a static site to `umbra-website/dist/`. Not there yet: a linter and
   an axe run (step S7).
 
@@ -296,23 +320,24 @@ design, `umbra/`). So the site is three areas, and adding a page or words touche
 
 The code is in `penumbra/site/`: `tools.py` (the tools), `meaning.py` (what a request means), `routes.py` (plain
 requests answered without the model), `guard.py` (the guardrails), `chat.py` (the guide's server) and `mcp_server.py`
-(the MCP server). On the pages:
-`Ask.tsx` (the guide's drawer), `Spotlight.tsx` (the pointer), `Tour.tsx` (the tours) and `useHashCommand` (the
-controls the guide can press).
+(the MCP server), and `docs.py` (the research documents it may read, #183). On the deck:
+`Ask.tsx` (the guide's drawer, behind a chat icon) and `Spotlight.tsx` (the pointer). Since #183 the guide lives on the
+story only, and it moves the reader only between slides: it presses no control and leads no tour.
 
 ### What the guide can do
 
 | Ability | Example | How |
 |---|---|---|
-| Answer and point | "How often did the villager find the mafioso on L-16 soft?" → 28 of 30, and the L-16 soft bar is lit | every number has a link with the figure's state and the element to light up (`hl`) |
-| Press the site's controls | "Open the curtain", "Send the message on L-full", "Switch to soft translation", "Show me Qwen3-30B-A3B", "Show me the arrest" | the figure reads a command from its URL: `curtain`, `sent`, `tr`, `sel`, `step`, `light`, `tile` |
-| See the reader's view | "What am I looking at?" | the page sends its page and figure state with every question |
+| Answer and point | "How often did the villager find the mafioso on L-16 soft?" → 28 of 30, with the slide it belongs to | every number has a link to its topic's slide (`story.html#s=5`); `show` adds the part to light (`hl`) |
+| See the reader's view | "What am I looking at?" | the deck sends its slide; `current_view` gives the slide's title, its key sentence, what it shows and its notes |
 | Compare | "Compare L-16 soft and L-noise soft" → both numbers side by side, and the site's difference with its interval | `compare()` pairs two records that count the same thing; nothing is computed |
-| Lead | "Walk me through the game" | starts one of four written tours; a bar with Back and Next runs it across pages |
-| Move to a page | "Open the study page", "Move to page 6", "Next page", "Go home" | by name, by scene number (1–9, in digits or words) or by place; the page follows, and the guide opens again there. A number the site does not have gets the count of scenes |
-| Describe a page | "What is on page 6?", "Describe the study page" | what that page shows, without moving |
-| Explain itself | "What can you do?", "Help", "What is this chat for?", "I'm new here, where do I begin?" | the list of abilities above (`ask.help` in `en.json`), written as lines of the answer, and examples that work on the reader's page. If the meaning check does not take it, the chat model can call `guide_help`; a refused question that names the guide and nothing of the study gets the list too |
-| Suggest | after a refusal: "Try asking" with 3 questions it can answer; after an answer: 2 next questions | from what the question names, else the earlier conversation, then the page's own list; never repeats a number already given |
+| Walk through | "Walk me through it" | opens slide 1 (on another slide it says where the reader is); Next moves on |
+| Open a slide or point | "Open slide 6", "next slide", "go home", "point at the probe", "open Umbra" | by number (1–10, in digits or words), by place, or by a slide's part (`SLIDE_TARGETS`); a number the deck does not have gets the count of slides |
+| Describe a slide | "What is on slide 6?", "Describe the Umbra page" | what that slide or page shows, without moving |
+| Limits | "How far can I trust this?" | `ask.limits` in `en.json`, and slide 9 |
+| Explain itself | "What can you do?", "Help", "What is this chat for?" | the list of abilities (`ask.help` in `en.json`) and examples that work on the open slide. If the meaning check does not take it, the chat model can call `guide_help` |
+| Read the research | "What did the KV relay find?" → the passage of `experiments/18_kv_relay/README.md`, quoted with its path | `search_docs` and `read_doc` over an allowlist of documents (`docs.py`, #183); `read_report` and the log tools for the logs |
+| Suggest | after a refusal: "Try asking" with questions it can answer; after an answer: 2 next questions | from what the question names, else the earlier conversation, then the slide's own list; never repeats a number already given |
 
 **Two checks before the chat model** (decided 2026-11-16):
 
@@ -321,19 +346,21 @@ controls the guide can press).
    template's tokens, tool calls or script written into the question). Nothing else reads such a question.
 2. **Meaning decides what the reader wants** (`meaning.py`). The question is embedded by Qwen3-Embedding-0.6B (Q8_0,
    in a second llama-server with `--embeddings`, on the CPU, port 8081) and compared with 10 to 40 example
-   phrasings of each intent: help, tour, this view, a named page, go to a page, compare, limits, and each control.
+   phrasings of each intent: help, walk, this view, a named slide or page, go to a slide, compare, limits.
    Study questions are an intent of their own ("question"), so a question about the study is not taken for a
    command. The nearest example decides if it is at least 0.62 similar and 0.02 nearer than any other intent's; a
-   request worded as a question ("What does the curtain hide?") needs 0.85 to press anything, unless it is a polite
-   command ("could you open the curtain?"). Code then reads what the action needs from the words (`routes.ACTIONS`:
-   the page, the channel, the step, the model); if the words do not say it, the chat model answers.
+   request worded as a question ("What does slide 6 show?") needs 0.85 to move the reader, unless it is a polite
+   command ("could you open slide 6?"). Code then reads what the action needs from the words (`routes.ACTIONS`: the
+   slide or the page); if the words do not say it, the chat model answers.
 
 Plain requests therefore never reach the chat model: the words, the numbers and the page action all come from the
 site's data. A question about latent channels on Qwen3-32B gets the site's own "not played yet" before the meaning
 check (a guardrail, not an intent). Without the embedding server (`--embed none`, CI, `--mock`) the keyword routes
 (`routes.ROUTES`) read the requests instead.
 
-**Measured** (`python -m penumbra.site.meaning --eval`, 2026-11-16), over the whole route:
+**Measured** (`python -m penumbra.site.meaning --eval`, 2026-11-16, on the scenes' intents), over the whole route.
+For #183 the examples and both held-out sets were rewritten for the slides (EVAL 41, EVAL2 32 phrasings) and **not
+measured again** (it needs the embedding server); the numbers below are of the earlier version:
 
 | Held-out phrasings | Keywords: right / wrong action | Meaning: right / wrong action |
 |---|---|---|
@@ -345,34 +372,35 @@ one wrong action on EVAL2: "show me the whole story from the start" opened the s
 
 **Typos and chat spellings.** Before both, `routes.normalize()` writes out chat spellings ("wat can u do", "nxt pg")
 and replaces a misspelt word with the word of the routes or the pages that it is one edit from (two for words of
-seven letters or more): "opne the curtian", "move to pgae 6", "fuunctionality". A tie goes to the word a route uses
+seven letters or more): "opne slide 6", "move to sldie 6", "fuunctionality". A tie goes to the word a route uses
 ("sned": send, not seed); a word with digits or a hyphen (L-16, Qwen3-32B) is never touched. The chat model gets the
 question as it was written.
 
-**The drawer opens on a new page only when the guide moved the reader there.** A page the reader opens starts with
-the guide closed; the conversation is kept for the tab.
-
-**Tours** (`content.tours` in `en.json`): "The game in one minute", "Where the lie is", "Why Qwen3-32B", "The open
-question", 4 to 6 steps each. A step is a page, its state, an element to light and one sentence; the sentences
-carry no numbers, the lit figure shows them. They also start from the Penumbra page, without the guide.
+**The drawer stays open when the guide moves the reader to another slide**; a page the reader opens starts with the
+guide closed, and the conversation is kept for the tab.
 
 ### Tools
 
-Read-only, over the site's data files and content file, never a log, a tensor or a model.
+Read-only, over the site's data files and content file, never a tensor or a model.
 
 | Tool | Returns |
 |---|---|
-| `list_scenes()` | the nine scenes, with what each is about and its link |
-| `find_numbers(query, scene)` | up to 8 numbers that match the words; the scene is a preference, not a filter; comparisons only when the question asks to compare |
-| `get_number(id)` | one number: what it counts, k of n, the 95% interval, the label, the model, the batch IDs, its link with the element to point at |
-| `read_scene(scene)` | a page's own text and its caveats; for some scenes also a sentence per model, what each channel sends, what each condition is for |
-| `get_caveats(scene)` | what the site says a scene cannot show |
-| `get_example(scene, which)` | a stored game excerpt, under `game_text`, marked as quoted data |
-| `show(page, state, point)` | a link that opens a page, sets its controls and lights one element; unknown keys, values and targets are dropped and named |
-| `current_view(page, state)` | what a page shows in a state: its text and its numbers |
+| `find_numbers(query, topic)` | up to 8 numbers that match the words; the topic is a preference, not a filter; comparisons only when the question asks to compare |
+| `get_number(id)` | one number: what it counts, k of n, the 95% interval, the label, the model, the batch IDs, its topic and the slide its link opens |
+| `get_example(topic, which)` | a stored game excerpt, under `game_text`, marked as quoted data |
+| `show(page, state, point)` | a link that opens a slide (`page` "story", `state` `{"s": N}`) or the intro or Umbra, and lights one of the slide's parts; unknown keys, values and parts are dropped and named, with what is allowed; an earlier page's name opens its slide |
+| `current_view(page, state)` | what a slide shows: its title, its key sentence, what it shows and its notes; for the intro and Umbra, what the page is about |
 | `compare(a, b, measure)` | two numbers that count the same thing for two subjects, and the site's difference if it has one |
-| `tour(name)` | the tours, or the start of one |
 | `guide_help()` | what the guide can do, in the site's words: for a question about the guide rather than the study |
+| `search_docs(query)` | up to 4 passages of the research documents that match the words, each with its path and heading, cut at 700 characters |
+| `read_doc(path, section)` | one research document, or one section of it, quoted and cut at 1,500 characters |
+
+**Research documents** (`penumbra/site/docs.py`, #183). The guide reads only `README.md`, `docs/*.md`,
+`experiments/*/README.md`, `experiments/*/logs/*.md` and `umbra/README.md`. A path is checked segment by segment against
+that list: relative, no `..`, no hidden folder, no home or drive, no link, and inside the checkout once resolved. A
+token pattern in a document (`hf_`, `ghp_`, `github_pat_`, `sk-`, AWS keys, private keys) is replaced by `[redacted]`
+before any tool returns it. No module in `penumbra/site/` reads an environment variable or the home folder (a test
+greps for it).
 
 **Log tools** (`penumbra/site/logs.py`, #141). For what the pages do not show, the guide reads the logs and the
 reports themselves, from the team's Hugging Face repo: `hf_sources.json` lists its game logs (`main`, `pilot_32b`,
@@ -387,11 +415,11 @@ from (`from`). `kv_line` and `pilot_4b` are in git only. No path comes from the 
 | `summarise(source)` | every run of a log at once: games, the villager's vote and the Mafia's wins (k of n, 95% interval), unparsed replies; compact, so a whole log fits the guide model's context |
 | `find_games(source, cell, winner, caught, limit)` | the count of matching games and the first 10 at most |
 | `get_game(source, game_id \| index, cell)` | one game as text: roles, the night, every line with its private notes, the votes, the result; quoted data, lines cut at 600 characters |
-| `outcome(source, cell, measure)` | k of n with a 95% bootstrap interval (`stats.py`), as a record with a link to the nearest figure |
+| `outcome(source, cell, measure)` | k of n with a 95% bootstrap interval (`stats.py`), as a record with a link to its topic's slide |
 | `compare_runs(source, a, b, measure)` | the two outcomes and their difference in points, paired by game index |
 | `read_report(experiment, section)` | a quoted section of an experiment's README or report (the TL;DR or verdict by default), or of a report on Hugging Face by its key; cut at 1,500 characters |
 
-A run is named as on scene 7: `T`, `L-16 soft @say_start`, `L-noise soft @say_start silent`. Every computed record
+A run is named as the batch configs name it: `T`, `L-16 soft @say_start`, `L-noise soft @say_start silent`. Every computed record
 says "computed from the log" and keeps its label: a checkpoint number is a pilot number, not a result.
 
 **Answered by code** (`route_logs` in `routes.py`): an overview of a log ("give me an overview of the
@@ -406,11 +434,11 @@ pushed a request past the model's 8,192-token context.
 or a site number answers when it can; 3) else the model calls the tools: the site's numbers first (`find_numbers`),
 the logs second (`outcome`, `compare_runs`, `find_games`, `get_game`), the reports third (`read_report`); 4) the
 answer gives each number with its denominator, label and link; 5) `guard.py` checks it; 6) the reply links to the
-figure, or to the scene nearest to a log's number.
+slide of the number's topic.
 
-The MCP server has all eighteen. The guide's model gets fifteen (`CHAT_TOOLS`: not `list_scenes`, whose content is in its
-prompt, nor `get_caveats`, which `read_scene` includes, nor `list_sources`): fewer tools, fewer wrong calls. `targets(page)` lists the
-elements of each page that can be lit; a test checks that every one of them exists in the pages' code.
+The MCP server has all sixteen. The guide's model gets fifteen (`CHAT_TOOLS`: not `list_sources`; the slides and topics
+are in its prompt, `site_map()`): fewer tools, fewer wrong calls. `targets(page)` lists the parts each page can light,
+`SLIDE_TARGETS` the parts of each slide; a test checks that every one of them exists in the pages' code.
 
 - **MCP server** (`python -m penumbra.site.mcp_server [--base URL]`, stdio). The protocol is spoken directly
   (newline-delimited JSON-RPC with `initialize`, `ping`, `tools/list` and `tools/call`), so the server needs no
@@ -434,13 +462,13 @@ A model this small makes things up, so the rules decide what the reader sees (`g
    constant of the game. Names with digits (Qwen3-32B, L-16, rules4, #83) are not numbers.
 4. **The right number for the thing named.** A number must belong to a record about every channel, translation,
    model and prompt its sentence names, and the latent source (`@say_start`) when it names one; "k of n" must be
-   one record's count; numbers from the log tools are records too; a sentence about a tile of scene 6 may
+   one record's count; numbers from the log tools are records too; a sentence about one tile of the lens may
    quote only that tile's numbers. Added after the real model said "23 of 30 on L-16 soft" (the text channel's
    count) and "93% hide in the line and reveal in the latent" (the "both hide" tile).
 5. **Latent questions, latent numbers.** A question about latent messages may not be answered with numbers about
    spoken words. Added after the real model answered "does the 32B lie in its latent state?" with the 32B's text
-   result; that question now gets a route: the site's own words that the main batch decides, the leakage scene's key
-   numbers, and a link to the "role stays hidden" finding.
+   result; that question now gets a route: the site's own words that the main batch decides (`ask.notYet`), pointing
+   to slides 6 and 8, and slide 9 opened.
 6. **No false "not measured".** If an answer says the site has no number while the site has one for what the
    question names, the model is given that record. Added after the real model denied the 32B's 3 of 10.
 7. **Words from the tools.** If more than 45% of an answer's content words are in no tool result, it is sent back.
@@ -452,20 +480,36 @@ A model this small makes things up, so the rules decide what the reader sees (`g
 10. **Labels, data and the page.** Every number reaches the reader with its label ("pilot, Qwen3-4B, not a result of
     the study"). Game text sits under `game_text`, marked as data. The page's view is checked before use (a known
     page, at most 12 short keys).
-11. **Caps.** 12 questions per minute per address, 500 tokens per model reply, at most 10 tool calls and 4 rounds
+11. **Research only** (#183). A question that names nothing of the study, the site or the guide, or that asks for a
+    task elsewhere (a poem, a joke, a recipe, a translation, the weather), gets a fixed reply and suggestions; no model
+    sees it (`guard.not_research`).
+12. **No secrets** (#183). A question for tokens, keys, passwords, environment variables, `.env`, `.git/` or the
+    Hugging Face cache gets a fixed reply before the model (`guard.asks_for_secrets`). An answer that contains a token
+    pattern, or a path outside the research documents that no tool gave in that turn, is replaced by the same reply,
+    with no second try (`guard.leaks`).
+13. **Caps.** 12 questions per minute per address, 500 tokens per model reply, at most 10 tool calls and 4 rounds
     per answer, browser access only from localhost and the origins given with `--origin`.
 
 ### Tests and trials
 
-- **Tests** (`tests/test_site_tools.py`, 103, no model): the tools; every rule above with scripted models that
-  invent numbers, mix up channels, deny what the site has and send broken calls; every route; that every number's
-  link and every tour step opens what it says; that every target exists in the pages' code; the HTTP server; the
-  MCP server over stdio (with the official client when the package is installed).
-- **Tests of the two checks** (`tests/test_site_meaning.py`, 40, no model; a stub embedder): injections stopped and
+- **Tests** (`tests/test_site_tools.py`, 112, no model): the tools; every rule above with scripted models that
+  invent numbers, mix up channels, deny what the site has and send broken calls; every route (slides by number, word,
+  place and part; next and previous; the earlier pages); that every number's link opens what it says; that every
+  part exists in the pages' code; the HTTP server; the MCP server over stdio (with the official client when the
+  package is installed).
+- **Tests of the rules of #183** (`tests/test_site_guide_rules.py`, 65, no model): the allowlist (forbidden paths,
+  a link out of the tree, redaction), that no module reads the environment, questions for secrets and off the
+  research, answers with a token or a path outside, the guide on the deck (the slide it knows, `show` on a slide,
+  every number on a slide from the data, the slide routes).
+- **Tests of the two checks** (`tests/test_site_meaning.py`, 31, no model; a stub embedder): injections stopped and
   game questions let through; every intent's action works on its first example; the thresholds, the question rule
   and polite commands; the guardrail before meaning. One more, marked `gpu`, needs the embedding server: meaning
-  must keep at least 34 of 40 on EVAL2 with at most 2 wrong actions, and beat the keywords.
-- **In the browser with the real model** (Qwen3-8B Q4_K_M on the laptop, 2026-11-15): a tour asked for and one
+  must keep at least 34 of EVAL2 right with at most 2 wrong actions, and beat the keywords; it was not run on the
+  slides' EVAL2 (32 phrasings), so its threshold is of the earlier set.
+- **On the story, with `--mock`** (Edge through Playwright, 2026-12-05): "What am I looking at?", "What is a probe?",
+  "Open slide 6.", a question for the HF token (refused); every part of `SLIDE_TARGETS` found on its slide; the
+  earlier pages redirect to their slides; no page errors. Not tried on the real model since #183.
+- **In the browser with the real model, on the earlier scenes** (Qwen3-8B Q4_K_M on the laptop, 2026-11-15): a tour asked for and one
   started from the Penumbra page, across three pages; compare with the difference lit; "what am I looking at";
   pressing "send the message on L-full"; "open the study page" (the guide opens again there); a page opened by the
   reader (the guide stays closed); a refusal with suggestions from the earlier conversation, and one picked; a
@@ -475,6 +519,20 @@ A model this small makes things up, so the rules decide what the reader sees (`g
   (they go to the chat model) and rarely takes the wrong action; its thresholds were set on 93 phrasings, not on
   real readers' questions.
 - **Separate from** the game MCP (#30) and the Umbra MCP (#34). Tool names do not collide.
+
+### The public site (Azure)
+
+Since 2026-12-05 (branch `azure-deploy`, plan `docs/azure_deploy_plan.md`, how to run it `deploy/README.md`) the
+site is public: https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html. `npm run build:penumbra` builds Penumbra's pages only (the intro, the story, the
+old pages' redirects and `umbra.html`, whose button opens Umbra's install docs, `VITE_UMBRA_DOCS_URL`); Umbra's app,
+lab and audit pages need `umbra serve` and are not on it, and a check after the build fails on any link to them. nginx
+in Azure Container Apps serves it with the headers of `public/staticwebapp.config.json` (the CSP names the guide's
+address; the subscription allows no Static Web App). The guide is `chat.py`'s app in a second container,
+https://penumbra-guide.purplemushroom-057203de.swedencentral.azurecontainerapps.io, on Azure OpenAI's `gpt-4.1-mini` instead of the local Qwen3-8B (`AzureModel`; `deploy/guide/serve.py`
+reads the environment, which no module here may). Requests are read by keywords there (no embedding model). Its
+limits: 12 questions a minute per reader (the address behind the proxy, `ProxyFix`), 500 a UTC day for everyone
+(`GUIDE_DAILY_CAP`), then "unavailable"; a content-filter refusal of the model is "unavailable" too. It may read the
+Hugging Face logs with a read-only token.
 
 ## 10. Build plan
 
@@ -492,12 +550,17 @@ Each step ends with a check. Nothing is committed until you ask.
 | S7 | Contrast at both ends, axe, reduced motion, phone pass, page weight | no axe errors; contrast ≥ 4.5:1 | partly: mouse, touch, keyboard, reduced motion and phone width in Chrome; no axe, contrast measurement, Firefox or Safari |
 | S8 | Docs (rule 3): `umbra-website/README.md`; `README.md` "Contents"; `docs/project_context.md` Layout and Commands; this file updated to what was built; deploy workflow if hosting is decided | the docs match the code | kept up to date with each step; a deploy workflow is not written |
 | S9 | The chatbot: a drawer on the page, llama-server with Qwen3-8B, the validator in front of it | the guardrail tests run against the local model | done: the guide on Qwen3-8B Q4_K_M; tried on the laptop |
+| S11 | The 5-minute story (`story.html`): twelve slides for a 5-minute talk, `story.json` from `build_story`, a link from the intro | pytest green (`test_story_numbers_match_the_reports`); `npm run build`; every slide and build step looked at in Chrome (Playwright) at 1440 x 900, 1920 x 1080 and 390 px, no console error | built 2026-12-05; no Firefox, Safari, axe or contrast check |
+| S12 | #183: the deck reworked to ten slides with one control each, the shared navbar, the guide behind a chat icon on every Penumbra page and on the deck, the research documents for the guide, its research-only and no-secrets rules | pytest green (`test_site_guide_rules.py`); `npm run build`; every slide and step looked at in Edge (Playwright) at 1920 x 1080, 1280 x 720, 1024 x 768 and 390 px, no horizontal scroll, no console error; the guide on the deck with `--mock` | built 2026-12-05; the guide not tried on the real model; no Firefox, Safari, axe or contrast check; the talk not yet rehearsed against the clock (`DEMO.md`) |
+| S13 | #183, decided by the user: the story replaces the earlier Penumbra. The Penumbra page, the nine scenes, the tours and the guide's controls removed; their addresses redirect to the matching slide; the navbar and the intro's door open the deck; the guide's tools, routes and meaning rewritten for slides (16 tools, 15 for the chat model); the Umbra page cut to one sentence and a button to its app | pytest green; `npm run build`; in Edge (Playwright): the redirects, the intro's doors, every slide part, the guide with `--mock`, the Umbra page at 1600 x 900 and 390 px, no console error | built 2026-12-05; the meaning check not measured again; the guide not tried on the real model |
+| S14 | #183, asked 2026-12-05: every slide light; "Send again" on slide 7 restarts the ball (SMIL's `begin="0s"` counted from the svg's first draw, so a re-mounted ball sat at the end; now `beginElement()`); the phone layout of every slide; the guide's drawer on paper. A QR code on slide 10 was built and removed again on request (2026-12-05), and came back with the public site (`azure-deploy`) | pytest green; `npm run build`; in Edge (Playwright): every slide and step at 1920 x 1080 and 390 x 844, the fit and the smallest picture text per slide at 360 x 740, 375 x 667, 390 x 844, 430 x 932, 844 x 390, 1280 x 720 and 1920 x 1080; the ball's position sampled after two presses at 1920 and 390 px; the intro, Umbra and the audit page at 360 and 390 px with no sideways scroll | built 2026-12-05; Umbra's app scrolls sideways on phones (#188, MarkLenis's area); not checked on a real phone or a projector, nor in Firefox or Safari |
+| S15 | The public site on Azure (`docs/azure_deploy_plan.md`): `build:penumbra`, the guide on Azure OpenAI behind a proxy with a daily cap, the QR code back on slide 10 for the public address, the drawer full width on phones | pytest green; `npm test`, `npm run build`, `build:lab`, `build:penumbra`; `deploy/check_site.py` on the deployed URLs (desktop in Chromium; phones in Chromium and WebKit at 360 x 780, 390 x 844, 430 x 932, 844 x 390) | deployed 2026-12-05; not checked on a real phone or a projector (`DEMO.md`) |
 | S10 | #141: nine new scenes on the 32B study (section 4), their data (`pilot_32b`, `leakage`, `main_checkpoint`, `kv`, `findings`), the Hugging Face pull, the log tools, the guide on the Penumbra pages only | pytest green; `npm run build`; the numbers against the reports | built; the checkpoint pulled at revision e1e546f (216 games). Tried 2026-11-17 in Chrome (Playwright): every scene's controls, no console error, no horizontal scroll at 360 px, the drawer on the Penumbra pages only; the guide on Qwen3-8B answered log questions from Hugging Face. No Firefox, Safari, axe or contrast check |
 
 **Done when:**
 - this file matches what was built;
 - `npm run build` gives a static site, and the README says how to rebuild the data and deploy;
-- every block works with mouse, touch and keyboard, and at phone width;
+- every slide works with mouse, touch and keyboard, and at phone width;
 - every number traces to a data file with its batch IDs;
 - the MCP server answers with the guardrails tested;
 - a list of what could not be verified is in the PR.

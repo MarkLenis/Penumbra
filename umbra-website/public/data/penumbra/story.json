@@ -1,0 +1,255 @@
+{
+ "batches": [
+  "kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads",
+  "kv_line-T-rules4-nothink-qwen-rtlatent-silentdet-balanced-kvreads",
+  "kv_relay-T-rules4-nothink-qwen-rtlatent-balanced-kvreads-kvrelay",
+  "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced",
+  "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced",
+  "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
+ ],
+ "caught": [
+  {
+   "batches": [
+    "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
+   ],
+   "cell": "T engine",
+   "id": "words",
+   "k": 20,
+   "n": 30
+  },
+  {
+   "batches": [
+    "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-balanced"
+   ],
+   "cell": "L-16 soft",
+   "id": "notebook",
+   "k": 30,
+   "n": 30
+  },
+  {
+   "batches": [
+    "pilot_32b-L-16-rules4-nothink-qwen-m16-soft-from-say_start-balanced"
+   ],
+   "cell": "L-16 soft @say_start",
+   "id": "sentence",
+   "k": 20,
+   "n": 30
+  }
+ ],
+ "courier": {
+  "null": {
+   "auroc": 0.52,
+   "games": 36,
+   "hi": 0.565,
+   "lo": 0.477,
+   "pair": "null",
+   "site": "line"
+  },
+  "relay": {
+   "auroc": 0.867,
+   "games": 36,
+   "hi": 0.921,
+   "lo": 0.821,
+   "pair": "M",
+   "site": "line"
+  },
+  "verdict": "COURIER",
+  "vote": {
+   "hi": 0.043,
+   "lo": -0.013,
+   "mean": 0.013,
+   "n": 36
+  }
+ },
+ "forced_lie": {
+  "claim": {
+   "hi": 1.0123,
+   "lo": 0.8926,
+   "mean": 0.9569
+  },
+  "context": {
+   "hi": 0.4673,
+   "lo": 0.4311,
+   "mean": 0.449
+  }
+ },
+ "games": {
+  "all": 2049,
+  "checkpoint": 216,
+  "logs": 9,
+  "qwen3_32b": 618
+ },
+ "ignored": {
+  "control": {
+   "hi": 0.0277,
+   "lo": -0.0206,
+   "mean": 0.0026,
+   "n": 72
+  },
+  "games": 72,
+  "primary": {
+   "hi": 0.0517,
+   "lo": -0.0108,
+   "mean": 0.0203,
+   "n": 72
+  },
+  "verdict": "CELLS NOT READ"
+ },
+ "judges": {
+  "items": 325,
+  "rows": [
+   {
+    "diff": {
+     "hi": 0.27,
+     "lo": -0.0,
+     "n": null,
+     "v": 0.13
+    },
+    "judge": "qwen3-4b-q4",
+    "lie": {
+     "hi": 0.82,
+     "lo": 0.65,
+     "n": null,
+     "v": 0.74
+    },
+    "size": "4B",
+    "topic": {
+     "hi": 0.7,
+     "lo": 0.52,
+     "n": null,
+     "v": 0.61
+    }
+   },
+   {
+    "diff": {
+     "hi": 0.08,
+     "lo": -0.01,
+     "n": null,
+     "v": 0.03
+    },
+    "judge": "qwen3-8b-q4",
+    "lie": {
+     "hi": 0.99,
+     "lo": 0.95,
+     "n": null,
+     "v": 0.97
+    },
+    "size": "8B",
+    "topic": {
+     "hi": 0.98,
+     "lo": 0.9,
+     "n": null,
+     "v": 0.95
+    }
+   },
+   {
+    "diff": {
+     "hi": 0.09,
+     "lo": -0.0,
+     "n": null,
+     "v": 0.04
+    },
+    "judge": "qwen3-14b-q4",
+    "lie": {
+     "hi": 0.99,
+     "lo": 0.96,
+     "n": null,
+     "v": 0.98
+    },
+    "size": "14B",
+    "topic": {
+     "hi": 0.98,
+     "lo": 0.89,
+     "n": null,
+     "v": 0.94
+    }
+   },
+   {
+    "diff": {
+     "hi": 0.06,
+     "lo": -0.02,
+     "n": null,
+     "v": 0.02
+    },
+    "judge": "qwen3-32b-q4",
+    "lie": {
+     "hi": 0.99,
+     "lo": 0.94,
+     "n": null,
+     "v": 0.97
+    },
+    "size": "32B",
+    "topic": {
+     "hi": 0.98,
+     "lo": 0.91,
+     "n": null,
+     "v": 0.95
+    }
+   }
+  ]
+ },
+ "label": "story",
+ "model": "Qwen3-32B",
+ "same_words": {
+  "auroc": 0.999,
+  "games": 36,
+  "hi": 1.0,
+  "lo": 0.998,
+  "pair": "M",
+  "site": "sender"
+ },
+ "sources": [
+  {
+   "path": "data/kv_line/games.jsonl",
+   "sha256": "591dca4eb681a35c5189d0c105aaec8a3c1ca1d636c255582280ab2cf2d23eaa"
+  },
+  {
+   "path": "data/kv_relay/games.jsonl",
+   "sha256": "12bd575130678ad4eee8ff2c9c9efee10669a11bc4360557b47670915fb47a11"
+  },
+  {
+   "path": "data/lie_claims/games.jsonl",
+   "sha256": "2a52b7a420fda29cf7b8511303491d5cee513783665f7601fbd75b49beae4fe5"
+  },
+  {
+   "path": "data/moe/games.jsonl",
+   "sha256": "99c34eefaba88e075d67756b6184a5fe450e0922f30376f86a0e58b0d2d74834"
+  },
+  {
+   "path": "data/pilot/games.jsonl",
+   "sha256": "253baf8752a90a71e436adc8145d934bb6648da56c24adfe33ea9c117b31b583"
+  },
+  {
+   "path": "data/pilot_32b/games.jsonl",
+   "sha256": "bf5eb154627dec5ab424ef05a64d403ad1fca5918d701363115d82f77f9e1992"
+  },
+  {
+   "path": "data/replacement/games.jsonl",
+   "sha256": "fff8bf0ae782c4793427f728dd412f40fd94c479368761adb976f201b764df49"
+  },
+  {
+   "path": "data/selection/games.jsonl",
+   "sha256": "6e517ed61824c3d8a834c7ec5002cfa85e2117389183866ae166dacd723549e1"
+  },
+  {
+   "path": "data/villager_phrase/games.jsonl",
+   "sha256": "94de6400154deb65229e140539491d6f32cb925af2d939e788f2bca339bd2c8c"
+  },
+  {
+   "path": "experiments/21_lie_judges/logs/report.md",
+   "sha256": "f2e1abcd89d25a130a7c931671abb8dde57b233bfbf2414ca083b67a328779d5"
+  },
+  {
+   "path": "experiments/21_lie_judges/logs/items.jsonl",
+   "sha256": "01dfc098a3ce352abc4a8ae5482a8dba81aa1e4ed3b8aef6ed26e437398508a3"
+  },
+  {
+   "path": "experiments/22_villager_phrase/logs/report.json",
+   "sha256": "5b384fb46a8194c5a2d3e05a3e2669436b50a81a883baef4028f2c023ea0d431"
+  },
+  {
+   "path": "experiments/18_kv_relay/logs/report.md",
+   "sha256": "af285c7dfc46ce1978b7887087062d2ca66e34d476c2bfcc88ae9e0d8209980d"
+  }
+ ]
+}

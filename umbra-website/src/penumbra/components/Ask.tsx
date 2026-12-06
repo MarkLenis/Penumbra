@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { content } from "../content";
-import { hrefOf } from "../scenes";
+import { hrefOf } from "../../shared/links";
 import { Stamp } from "../../shared/components/Bits";
-import { startTour } from "./Tour";
 import "./ask.css";
 
 /** Where the guide runs (penumbra/site/chat.py). Set VITE_CHAT_URL at build time for another address. */
@@ -26,11 +25,10 @@ interface Reply {
   refused: boolean;
   reason: string | null;
   numbers: NumberRecord[];
-  links: { scene: string; title: string; link: string }[];
-  quotes: { scene: string; text: string; link: string }[];
+  links: { page: string; title: string; link: string }[];
+  quotes: { source: string; text: string; link: string | null }[];
   suggestions?: string[];
   go?: boolean;
-  tour?: string | null;
   compare?: { measure: string; a: NumberRecord; b: NumberRecord; difference: NumberRecord | null } | null;
 }
 
@@ -79,8 +77,29 @@ function open(link: string, here: string) {
   }
 }
 
-/** The guide: a drawer that answers from the site's data, points at what it talks about, moves the reader, starts
- *  tours and suggests what to ask. The button is on every Penumbra page; when the guide's server does not answer, the
+/** The questions the drawer offers before the first one: the general ones, then the page's own; on the story, the
+ *  open slide's two first (content.story.slides[].ask). */
+function starters(page: string): string[] {
+  const own = (t.suggest as Record<string, string[]>)[page] ?? [];
+  if (page !== "story") return [...t.tries, ...own.slice(0, 1)];
+  const n = Number(new URLSearchParams(location.hash.replace(/^#/, "")).get("s") ?? "1");
+  const slide = content.story.slides[n - 1] ?? content.story.slides[0];
+  return [...slide.ask, ...own.slice(0, 2)];
+}
+
+/** The speech-bubble icon of the closed guide. */
+function ChatIcon() {
+  return (
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+      <path d="M4 5h24v16H14l-7 6v-6H4z" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="miter" />
+      <rect x="9" y="11" width="14" height="2.6" fill="currentColor" />
+      <rect x="9" y="15.5" width="9" height="2.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** The guide: a drawer that answers from the site's data and the research documents, points at what it talks about,
+ *  opens slides and suggests what to ask. The button is on every Penumbra page (the story); when the guide's server does not answer, the
  *  drawer says so and can check again, and the pages work without it.
  *  Labels and links come from the reply's records, never from the model's words. */
 export function Ask({ page }: { page: string }) {
@@ -95,6 +114,13 @@ export function Ask({ page }: { page: string }) {
   const field = useRef<HTMLTextAreaElement | null>(null);
 
   const [checks, setChecks] = useState(0); // a new health check each time it grows (Retry)
+  const [, setHash] = useState(location.hash); // the starters follow the slide or state the reader is on
+
+  useEffect(() => {
+    const on = () => setHash(location.hash);
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, []);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -137,15 +163,10 @@ export function Ask({ page }: { page: string }) {
       const r = await fetch(`${URL_}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, scene: page, view: view(page), history }),
+        body: JSON.stringify({ question: q, view: view(page), history }),
       });
       const reply = (await r.json()) as Reply;
       setTurns((ts) => [...ts.slice(0, -1), { question: q, reply }]);
-      if (reply.tour) {
-        setOpened(false); // the tour's bar takes over
-        startTour(reply.tour);
-        return;
-      }
       const go = reply.links[reply.links.length - 1];
       if (go && (split(go.link)[0] === page || reply.go)) open(go.link, page);
     } catch {
@@ -156,10 +177,10 @@ export function Ask({ page }: { page: string }) {
   };
 
   return (
-    <div className="ask zone-dark" data-open={opened}>
+    <div className="ask zone-light" data-open={opened}>
       {!opened ? (
-        <button type="button" className="ask-toggle" onClick={() => setOpened(true)} aria-expanded="false">
-          {t.open}
+        <button type="button" className="ask-toggle" onClick={() => setOpened(true)} aria-expanded="false" aria-label={t.open} title={t.open} data-target="guide-icon">
+          <ChatIcon />
         </button>
       ) : (
         <section className="ask-panel" aria-label={t.title}>
@@ -190,7 +211,7 @@ export function Ask({ page }: { page: string }) {
             {up && turns.length === 0 && (
               <li className="ask-try">
                 <p className="mono">{t.tryTitle}</p>
-                <Chips items={[...t.tries, ...(t.suggest as Record<string, string[]>)[page]?.slice(0, 1) ?? []]} onPick={ask} />
+                <Chips items={starters(page)} onPick={ask} />
               </li>
             )}
             {turns.map((turn, i) => (

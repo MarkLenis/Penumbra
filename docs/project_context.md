@@ -128,7 +128,7 @@ STAGE 1  four-agent study
                                #22 results report ─▶ #21 scale check, #26 fine-tune (go / no-go)
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
-STAGE 4  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs;  #36 hosted website (Penumbra's site)
+STAGE 4  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs ─▶ #183 the 5-minute story replaces the scenes;  #36 hosted website (Penumbra's site; the deck and the guide on Azure since 2026-12-05, deploy/)
          #132 Umbra 0.1, the offline audit (legacy commands, umbra/examples/penumbra) ─▶ #148 the site's recorded Umbra files (command to be renamed umbra site-data)
          umbra/: Umbra, MVP plan v2.1 of 2 December (umbra/PLAN.md); tracks with a gate each (a person passes it):
            0 #165 spike (path A; re-run on the laptop 5 December) ─▶ A #161 core, #166 acceptance ─▶ B #162 runtime, #167 tiny CI, #168 pin 0.3.37,
@@ -373,14 +373,17 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            lie_judges.py (the lie judges: one judge's reads of the frozen claims in two
                            orders, AUROC per side and contrast, the readings; experiments/21_lie_judges),
                            site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
-                           tables and the main batch's log on Hugging Face (--hf) with the functions above;
-                           docs/site_design.md)
+                           tables and the main batch's log on Hugging Face (--hf) with the functions above, and
+                           story.json, the numbers of the 5-minute story; docs/site_design.md)
   site/                    the explainer site's guide and MCP server (#101): tools.py (read-only tools over the site's
-                           data), logs.py (read-only tools over every game log and report on Hugging Face, downloaded
+                           data; the reader moves only between the story's slides), logs.py (read-only tools over every game log and report on Hugging Face, downloaded
                            on first use: summarise a log, find and read a game, a run's outcome, two runs compared, a
                            report quoted; #141), hf_sources.json (the Hugging Face repo, revision, logs and reports), meaning.py (what a request means: an embedding model and example phrasings),
-                           routes.py (plain requests answered without the model), guard.py (guardrails; keywords stop
-                           malicious questions), chat.py (the guide: a local model behind them), mcp_server.py
+                           routes.py (plain requests answered without the model; on the deck, slides), guard.py
+                           (guardrails; keywords stop malicious questions, questions off the research and for
+                           secrets; answers with a token or a path outside are refused), docs.py (the research
+                           documents the guide may search and quote: an allowlist, tokens redacted; #183), chat.py
+                           (the guide: a local model behind them), mcp_server.py
 configs/                   batch configs: mock.json (smoke), main.json (phase one of the main batch on Qwen3-32B,
                            #17: nine runs, 1,704 games; plan in experiments/15_main_plan), main.example.json (the
                            shape with every channel, with the silent-detective arm, #71), single_role.example.json
@@ -443,10 +446,11 @@ umbra/                     Umbra, the product stage: README.md (what it is, limi
                            receiver, checks/ audit and scan, masks/, report/, decode.py, relay.py, canary.py,
                            seal.py, cli.py, service.py, mcp.py, server.py, bench/kv_line.py), its own CI job
 umbra-website/             the explainer site (#101): React + TypeScript + Vite, static; an intro, Penumbra (the
-                           research: nine scenes, from the question to what the 32B study found so far, #141), Umbra
-                           (the product) and one page per scene. Three areas with owners (#137,
+                           research told as the 5-minute story, story.html: ten slides, src/penumbra/story/; how to
+                           give the talk: DEMO.md; #183; penumbra.html and the nine scenes of #141 now redirect to
+                           its slides) and Umbra (the product: one sentence and the way into its app). Three areas with owners (#137,
                            .github/CODEOWNERS; docs/site_design.md, "Areas and owners"): src/shared/ (shell, theme,
-                           hooks, navbar, intro; both review), src/penumbra/ (DmytroYolkin: the research pages, the
+                           hooks, navbar, intro; both review), src/penumbra/ (DmytroYolkin: the story, the
                            guide's drawer; readings.json the counts read by hand) and src/umbra/ (MarkLenis: the
                            product pages); an area imports only itself and shared/, each has its own content/en.json.
                            The Umbra pages: umbra.html, umbra-audit.html (src/umbra/AuditPage.tsx: Umbra's audit page,
@@ -459,6 +463,12 @@ umbra-website/             the explainer site (#101): React + TypeScript + Vite,
                            umbra/src/umbra/static/, git-ignored, which umbra serve, open and demo serve). public/data/penumbra/
                            holds the JSON that analysis/site_data.py builds from the logs; public/data/umbra/ Umbra's
                            recorded runs, which umbra-app.html shows when no umbra serve answers
+deploy/                    the public site on Azure (https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html; deploy/README.md, plan in
+                           docs/azure_deploy_plan.md): guide/ (serve.py builds chat.py's app on Azure OpenAI from the
+                           environment, the only place that reads it; Dockerfile), site/ (nginx with the build's headers),
+                           azure/deploy.ps1 (creates or reuses every resource, builds both images, passes secrets without
+                           printing them; github-deploy.yml, not enabled), check_site.py (Playwright checks of the
+                           deployed site: desktop, phones in Chromium and WebKit, the QR code, the guide)
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
 CLAUDE.md                  what Claude Code loads at the start of a session; points here
@@ -502,6 +512,9 @@ penumbra-batch configs/channel_check.json --games 2 --log data/logs/smoke/channe
 python penumbra/analysis/stats.py [games.jsonl]   # outcomes per batch
 python penumbra/analysis/site_data.py [--hf]      # the explainer site's data: umbra-website/public/data/penumbra/*.json (~40 s); --hf first pulls the Hugging Face logs (needs read access)
 cd umbra-website && npm install && npm run build  # the explainer site: type-check and build the static site into dist/ (npm run dev: local server)
+cd umbra-website && npm run build:penumbra && npm test  # the public site (Penumbra's pages only) into dist-penumbra/, checked for links to Umbra's local pages; the QR address test
+powershell -File deploy\azure\deploy.ps1 -OpenAILocation uksouth [-HfTokenFile <file>] [-SkipImage] [-SkipSite]  # the public site and its guide on Azure (after az login; deploy/README.md)
+python deploy/check_site.py --site https://<site>/ --guide https://<guide> [--shots docs/img/deploy]  # the deployed site in Playwright (needs playwright, opencv-python)
 python -m penumbra.site.chat --server http://127.0.0.1:8080  # the site's guide on a local model in llama-server (--jinja); --mock: no model
 python -m penumbra.site.meaning --eval            # the guide's meaning check vs keywords (needs the embedding llama-server on :8081)
 python -m penumbra.site.mcp_server                # the site's tools as an MCP server over stdio

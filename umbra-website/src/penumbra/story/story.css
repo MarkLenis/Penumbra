@@ -1,0 +1,999 @@
+/* The 5-minute story (story.html): one slide fills the window. Every slide rests on paper: a projector shows light
+   slides better than dark ones. Every slide has the same three parts: the claim, the picture (its one control above
+   it, on the right) and the foot (at most one number and one sentence). Sizes follow the window, so the deck reads on
+   a projector, a laptop and a phone (the phone gets portrait pictures, slides.tsx). */
+
+.story {
+  --pad: clamp(1rem, 3.2vw, 3.5rem);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  color: var(--fg);
+  background: var(--paper);
+  transition: background-color 600ms ease;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.st-loading {
+  margin: auto;
+  padding: 2rem;
+  color: var(--fg-soft);
+}
+
+/* ---- the site's bar, as on every page, in one slim row ---------------------------------------------------- */
+.story .navbar {
+  max-width: none;
+  padding: clamp(0.5rem, 1.3vh, 0.9rem) var(--pad);
+  flex-wrap: nowrap;
+}
+
+.story .navbar-home {
+  font-size: clamp(1.1rem, 1.5vw, 1.45rem);
+}
+
+.story .navbar-main a {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.75rem;
+}
+
+.st-count {
+  margin: 0 0 0 0.5rem;
+  min-width: 7ch;
+  text-align: right;
+  font-size: 0.9rem;
+  color: var(--fg-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the slide ------------------------------------------------------------------------------------------- */
+.st-slide {
+  min-height: 0;
+  padding: 0 var(--pad);
+  display: flex;
+}
+
+.st-frame {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-width: 84rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(0.6rem, 2.4vh, 1.8rem);
+  padding: clamp(0.3rem, 1.2vh, 1rem) 0 clamp(0.4rem, 1.6vh, 1.2rem);
+}
+
+.st-frame > * {
+  animation: st-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.st-frame > :nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.st-frame > :nth-child(3) {
+  animation-delay: 180ms;
+}
+
+@keyframes st-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.st-title {
+  font-size: clamp(2.1rem, 4.4vw, 4.6rem);
+  line-height: 0.95;
+  margin: 0;
+  max-width: 24ch;
+}
+
+/* the picture, with its control on a row of its own above it */
+.st-visual {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.4rem, 1.4vh, 1rem);
+}
+
+.st-control-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.2rem;
+}
+
+.st-picture {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-svg {
+  display: block;
+  fill: var(--fg);
+  overflow: visible;
+}
+
+.st-picture > .st-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* the foot: one number on the left, one sentence beside it */
+.st-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem clamp(1.5rem, 3.5vw, 3.5rem);
+  min-height: clamp(3.5rem, 9vh, 6.5rem);
+  border-top: var(--edge) solid var(--line);
+  padding-top: clamp(0.5rem, 1.6vh, 1.1rem);
+}
+
+.st-num {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  flex: none;
+  color: var(--num, var(--fg));
+}
+
+.st-num-value {
+  font-size: clamp(2.6rem, 5.2vw, 5.4rem);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: st-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.st-num-value small {
+  font-size: 0.45em;
+  color: var(--fg-soft);
+}
+
+.st-num-unit {
+  max-width: 15rem;
+  font-size: clamp(0.85rem, 1.05vw, 1.05rem);
+  line-height: 1.3;
+  color: var(--fg-soft);
+}
+
+.st-line {
+  margin: 0;
+  max-width: 44ch;
+  font-size: clamp(1.15rem, 1.85vw, 1.9rem);
+  line-height: 1.3;
+  animation: st-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.st-hint {
+  font-size: clamp(0.85rem, 1vw, 1rem);
+  color: var(--fg-soft);
+}
+
+/* the one control: a row of options, as the site's bar draws them */
+.st-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--edge);
+  background: var(--line);
+  border: var(--edge) solid var(--line);
+}
+
+.st-switch button,
+.st-replay {
+  font-family: var(--font-mono);
+  font-size: clamp(0.75rem, 0.9vw, 0.9rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.85rem;
+  border: 0;
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.st-switch button:hover,
+.st-replay:hover {
+  background: var(--surface-2);
+}
+
+.st-switch button[aria-pressed="true"] {
+  background: var(--fg);
+  color: var(--surface);
+}
+
+.st-replay {
+  border: var(--edge) solid var(--line);
+  box-shadow: 3px 3px 0 var(--shade);
+}
+
+.st-replay:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--shade);
+}
+
+.st-switch button:focus-visible,
+.st-replay:focus-visible {
+  outline: 3px solid var(--instrument);
+  outline-offset: 2px;
+  position: relative;
+}
+
+/* builds: parts of a slide that come in on Next */
+.st-build {
+  transition: opacity 420ms ease, transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.st-build[data-show="false"] {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+
+g.st-build[data-show="false"] {
+  transform: none;
+}
+
+/* two pictures in one place: the control fades one into the other */
+.st-swap {
+  transition: opacity 360ms ease;
+}
+
+.st-swap[data-on="false"] {
+  opacity: 0;
+}
+
+/* a player that can be pressed */
+.st-press {
+  cursor: pointer;
+  outline: none;
+}
+
+.st-press:focus-visible .st-press-area {
+  stroke: var(--instrument);
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+}
+
+.st-press:hover .st-press-area {
+  fill: color-mix(in oklab, var(--fg) 6%, transparent);
+}
+
+/* svg type: sized in the picture's own units, so it scales with it */
+.st-svg-name {
+  font: 700 23px var(--font-text);
+}
+
+.st-svg-role {
+  font: 700 16px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.st-svg-small {
+  font: 400 20px var(--font-text);
+}
+
+.st-svg-tool {
+  font: 700 20px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.st-svg-token {
+  font: 700 20px var(--font-mono);
+}
+
+.st-svg-num {
+  font: 700 30px var(--font-mono);
+}
+
+.st-svg-mark {
+  font: 800 44px var(--font-display);
+}
+
+/* the game slide on a phone: the picture is drawn at a third of its size, so its names are drawn larger */
+.st-svg-name.st-xl {
+  font-size: 46px;
+}
+
+.st-svg-role.st-xl {
+  font-size: 30px;
+}
+
+/* the words of the column pictures on a phone, drawn larger for the same reason */
+.st-svg-small.st-lg {
+  font-size: 27px;
+}
+
+/* ---- cover: the first and the last slide ----------------------------------------------------------------- */
+.st-cover {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.st-cover-title {
+  font-size: clamp(2.8rem, 7vw, 7.6rem);
+  line-height: 0.9;
+  max-width: 16ch;
+  margin: 0;
+}
+
+.st-cover-start {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.3vw, 1.25rem);
+  letter-spacing: 0.06em;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  align-items: baseline;
+}
+
+.st-keys {
+  font-size: 0.8em;
+  color: var(--fg-soft);
+}
+
+/* ---- the game -------------------------------------------------------------------------------------------- */
+.st-stage {
+  position: relative;
+  width: min(100cqw, 250cqh);
+  aspect-ratio: 5 / 2;
+  container-type: inline-size;
+}
+
+.st-stage > .st-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.st-night {
+  opacity: 0;
+  transition: opacity 600ms ease;
+  pointer-events: none;
+}
+
+.st-night[data-on="true"] {
+  opacity: 0.9;
+}
+
+.st-beam {
+  animation: st-fade 700ms 250ms ease both;
+  pointer-events: none;
+}
+
+.st-arc {
+  animation: st-fade 500ms ease both;
+  pointer-events: none;
+}
+
+@keyframes st-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.st-bubble {
+  position: absolute;
+  top: 3%;
+  width: 30%;
+  background: var(--surface);
+  border: var(--edge) solid var(--line);
+  box-shadow: 4px 4px 0 var(--shade);
+  padding: 0.5em 0.75em 0.6em;
+  font-size: 1.65cqw;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.st-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -0.9em;
+  width: 1.2em;
+  height: 0.9em;
+  background: var(--line);
+  clip-path: polygon(0 0, 100% 0, 30% 100%);
+}
+
+.st-bubble-maf::after {
+  right: 6%;
+  clip-path: polygon(0 0, 100% 0, 85% 100%);
+}
+
+.st-bubble-det {
+  right: 0.5%;
+  width: 27%;
+}
+
+.st-bubble-det::after {
+  left: 36%;
+}
+
+.st-bubble-who,
+.st-diary-who {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0 0 0.25em;
+}
+
+/* a player's private notes, opened by clicking the player */
+.st-diary {
+  position: absolute;
+  top: 2%;
+  width: 36%;
+  background: var(--surface);
+  border: var(--edge) solid var(--line);
+  box-shadow: 6px 6px 0 var(--shade);
+  padding: 0.7em 2.4em 0.8em 0.9em;
+  font-size: 1.6cqw;
+  line-height: 1.35;
+  animation: st-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.st-diary-text {
+  margin: 0;
+  font-style: italic;
+}
+
+.st-diary-close {
+  position: absolute;
+  top: 0.35em;
+  right: 0.35em;
+  width: 1.7em;
+  height: 1.7em;
+  border: var(--edge) solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 1em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ---- finding 1: the rows of games ------------------------------------------------------------------------ */
+.st-squares {
+  max-width: min(100%, 160cqh);
+}
+
+.st-square {
+  transition: fill 300ms ease, stroke 300ms ease;
+}
+
+/* ---- finding 2: the probe moves between the heads -------------------------------------------------------- */
+.st-head {
+  transition: opacity 400ms ease;
+}
+
+.st-head[data-on="false"] {
+  opacity: 0.4;
+}
+
+.st-probe {
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.st-thermo-fill {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: st-grow 1100ms 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes st-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.st-bar-vec {
+  transition: fill 300ms ease;
+}
+
+/* ---- finding 4: the judges ------------------------------------------------------------------------------- */
+.st-col {
+  transition: y 500ms cubic-bezier(0.2, 0.8, 0.2, 1), height 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---- the moral ------------------------------------------------------------------------------------------- */
+.st-lessons {
+  list-style: none;
+  margin: auto 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  gap: clamp(0.8rem, 2.6vh, 1.8rem);
+}
+
+.st-lessons button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: clamp(3rem, 5.5vw, 5.2rem) minmax(0, 1fr) auto;
+  gap: clamp(1rem, 2vw, 2rem);
+  align-items: center;
+  padding: clamp(0.7rem, 1.8vh, 1.3rem) clamp(0.9rem, 1.6vw, 1.5rem);
+  background: var(--surface);
+  color: var(--fg);
+  border: var(--edge) solid var(--line);
+  box-shadow: 5px 5px 0 var(--shade);
+  font: 700 clamp(1.3rem, 2.4vw, 2.4rem) / 1.2 var(--font-text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.st-lessons button:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--shade);
+}
+
+.st-lessons button:focus-visible {
+  outline: 3px solid var(--instrument);
+  outline-offset: 3px;
+}
+
+.st-lessons svg {
+  width: 100%;
+  height: auto;
+  fill: var(--fg);
+}
+
+.st-lesson-go {
+  font-size: 0.45em;
+  color: var(--fg-soft);
+}
+
+/* ---- the end: Umbra, and the guide ----------------------------------------------------------------------- */
+.st-umbra {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  max-width: 64rem;
+  padding: clamp(1rem, 2.4vw, 2rem);
+  color: var(--fg);
+  text-decoration: none;
+  background: var(--surface);
+  border: var(--edge) solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.st-umbra:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 #000;
+}
+
+.st-umbra:focus-visible {
+  outline: 3px solid var(--instrument);
+  outline-offset: 4px;
+}
+
+.st-umbra svg {
+  flex: none;
+  width: clamp(7rem, min(16vw, 28cqh), 15rem);
+  height: auto;
+}
+
+.st-umbra-text {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.st-umbra-go {
+  justify-self: start;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--fg);
+  color: var(--surface);
+  padding: 0.55rem 0.95rem;
+}
+
+.st-end-row {
+  gap: clamp(1.5rem, 3.5vw, 3.5rem);
+}
+
+.st-end-row .st-umbra {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* the code to try the site on a phone: large enough to scan from the back of a room */
+.st-qr {
+  flex: none;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: clamp(0.6rem, 1.2vw, 1rem);
+  background: #ffffff;
+  color: #16171c;
+  border: var(--edge) solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.st-qr-code {
+  display: block;
+  width: clamp(9rem, min(30vh, 20vw), 19rem);
+  height: auto;
+}
+
+/* the address is in the code's label only: the cloud's host name is too long to read or type from a screen */
+.st-qr-call {
+  max-width: clamp(9rem, min(30vh, 20vw), 19rem);
+  text-align: center;
+  font: 800 clamp(1.3rem, 2vw, 2rem) / 1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.st-guide-hint {
+  margin: 0;
+  justify-self: end;
+  font: 800 clamp(1.3rem, 2.2vw, 2.2rem) / 1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* ---- bottom line: progress and the arrows; the guide's icon keeps the corner ----------------------------- */
+.st-bar {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.8rem, 2vw, 2rem);
+  padding: clamp(0.4rem, 1.2vh, 0.9rem) calc(var(--gutter) + 3.25rem + 1.4rem) clamp(0.7rem, 1.6vh, 1.1rem) var(--pad);
+}
+
+.st-progress {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.st-progress li {
+  flex: 1;
+}
+
+.st-progress button {
+  display: block;
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--unlit-fg), var(--unlit-fg)) center / 100% 6px no-repeat;
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+.st-progress button[data-done="true"] {
+  opacity: 0.85;
+}
+
+.st-progress button[data-on="true"] {
+  background-image: linear-gradient(var(--fg), var(--fg));
+  background-size: 100% 10px;
+  opacity: 1;
+}
+
+.st-progress button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.st-arrows {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.st-arrow {
+  width: 3.25rem;
+  height: 3.25rem;
+  border: var(--edge) solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 4px 4px 0 var(--shade);
+  font: 800 1.6rem / 1 var(--font-display);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.st-next {
+  background: var(--fg);
+  color: var(--surface);
+}
+
+.st-arrow:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--shade);
+}
+
+.st-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.st-arrow:focus-visible {
+  outline: 3px solid var(--instrument);
+  outline-offset: 3px;
+}
+
+/* ---- speaker notes (key N) ------------------------------------------------------------------------------- */
+.st-notes {
+  position: fixed;
+  left: var(--pad);
+  bottom: clamp(4.5rem, 9vh, 6rem);
+  max-width: 44rem;
+  padding: 1rem 1.2rem;
+  background: var(--surface);
+  color: var(--fg);
+  border: var(--edge) solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  z-index: 5;
+}
+
+.st-notes p {
+  margin: 0;
+}
+
+.st-notes-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+  margin-bottom: 0.5rem !important;
+}
+
+/* ---- narrow windows: one column, the slide scrolls ------------------------------------------------------- */
+@media (max-width: 760px) {
+  .st-slide {
+    overflow-y: auto;
+  }
+
+  .st-frame {
+    grid-template-rows: auto auto auto;
+    align-content: start;
+  }
+
+  .st-picture {
+    container-type: inline-size;
+    min-height: 16rem;
+  }
+
+  .st-stage {
+    width: 100%;
+  }
+
+  .st-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .st-control-row {
+    justify-content: flex-start;
+  }
+
+  .st-bubble,
+  .st-diary {
+    font-size: 2.4cqw;
+    width: 40%;
+  }
+
+  .story .navbar-main a {
+    padding: 0.3rem 0.5rem;
+  }
+
+  .st-umbra {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ---- a phone held upright: the column pictures, bubbles under the stage, larger touch targets -------------- */
+@media (max-width: 40rem) {
+  .st-title {
+    font-size: clamp(1.9rem, 9vw, 2.6rem);
+  }
+
+  .st-cover-title {
+    font-size: clamp(2.4rem, 12vw, 3.4rem);
+  }
+
+  /* the slide is a plain column that scrolls when it is taller than the screen: nothing is squeezed */
+  .st-slide {
+    display: block;
+  }
+
+  .st-frame {
+    min-height: 100%;
+    grid-template-rows: auto auto auto;
+  }
+
+  .st-visual,
+  .st-picture {
+    min-height: auto;
+    flex: none;
+  }
+
+  .st-picture {
+    container-type: normal;
+  }
+
+  .st-picture > .st-svg {
+    width: 100%;
+    height: auto;
+    max-width: 30rem;
+    max-height: max(17rem, calc(100svh - 29.5rem));
+    margin: 0 auto;
+  }
+
+  .st-switch {
+    width: 100%;
+  }
+
+  .st-switch button {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+  }
+
+  .st-replay {
+    min-height: 2.75rem;
+  }
+
+  .st-control-row .st-hint {
+    width: 100%;
+  }
+
+  /* the game: the stage keeps its own height, the words come under it */
+  .st-stage {
+    aspect-ratio: auto;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .st-stage > .st-svg {
+    height: auto;
+  }
+
+  .st-bubble,
+  .st-diary {
+    position: relative;
+    top: auto;
+    left: auto !important;
+    right: auto;
+    width: auto;
+    font-size: 1rem;
+  }
+
+  .st-bubble::after {
+    display: none;
+  }
+
+  .st-bubble[data-show="false"] {
+    display: none;
+  }
+
+  .st-num-value {
+    font-size: clamp(2.4rem, 12vw, 3.4rem);
+  }
+
+  .st-line {
+    font-size: 1.15rem;
+  }
+
+  .st-lessons button {
+    font-size: 1.2rem;
+  }
+
+  /* the reader is on the phone already: no code to scan */
+  .st-qr {
+    display: none;
+  }
+
+  .st-end-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .st-end-row .st-umbra {
+    flex: none;
+    max-width: 100%;
+  }
+
+  .st-umbra svg {
+    width: 6rem;
+  }
+
+  .st-guide-hint {
+    justify-self: start;
+  }
+}
+
+/* ---- a phone turned sideways: the wide pictures at full width, the slide scrolls ---------------------------- */
+@media (max-height: 32rem) and (orientation: landscape) {
+  .st-slide {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .st-frame {
+    min-height: 100%;
+    grid-template-rows: auto auto auto;
+  }
+
+  .st-visual,
+  .st-picture {
+    min-height: auto;
+    flex: none;
+  }
+
+  .st-picture {
+    container-type: normal;
+  }
+
+  .st-picture > .st-svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .st-stage {
+    width: 100%;
+  }
+
+  .st-title {
+    font-size: 1.9rem;
+  }
+
+  .st-cover-title {
+    font-size: 2.6rem;
+  }
+
+  .st-num-value {
+    font-size: 2.4rem;
+  }
+
+  .st-line {
+    font-size: 1.1rem;
+  }
+
+  .st-lessons button {
+    font-size: 1.15rem;
+  }
+
+  .st-bubble,
+  .st-diary {
+    font-size: 1.6cqw;
+  }
+
+  /* the reader holds the phone: no code to scan */
+  .st-qr {
+    display: none;
+  }
+}

@@ -1,4 +1,3 @@
-import { Stamp } from "../components/Bits";
 import { Navbar } from "../components/Navbar";
 import { Puppet } from "../components/Puppet";
 import { content } from "../content";
@@ -45,9 +44,7 @@ export function Intro() {
               <p className="intro-kind mono">{t.umbra.kind}</p>
               <h2>{t.umbra.name}</h2>
               <p>{t.umbra.text}</p>
-              <span className="intro-go mono">
-                {t.umbra.go} → <Stamp kind="setup">{t.state}</Stamp>
-              </span>
+              <span className="intro-go mono">{t.umbra.go} →</span>
             </a>
           </div>
         </div>
