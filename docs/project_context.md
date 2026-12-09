@@ -129,7 +129,7 @@ STAGE 1  four-agent study
 STAGE 2  #23 six-agent game ─▶ #24 six-agent channels ─▶ #25 six-agent study
 STAGE 3  #27 Django ─▶ #28 game pages, #29 dashboard;  #30 game MCP
 STAGE 4  #101 explainer site (static, from the logs) ─▶ #141 its Penumbra scenes on the 32B study, the guide over the logs ─▶ #183 the 5-minute story replaces the scenes;  #36 hosted website (Penumbra's site; the deck and the guide on Azure since 2026-12-05, deploy/)
-         #132 Umbra 0.1, the offline audit (legacy commands, umbra/examples/penumbra) ─▶ #148 the site's recorded Umbra files (command to be renamed umbra site-data)
+         #132 Umbra 0.1, the offline audit (legacy commands, umbra/examples/penumbra) (the site's recorded Umbra files in umbra-website/public/data/umbra/ are frozen: PR #148, the command that wrote them, closed unmerged)
          umbra/: Umbra, MVP plan v2.1 of 2 December (umbra/PLAN.md); tracks with a gate each (a person passes it):
            0 #165 spike (path A; re-run on the laptop 5 December) ─▶ A #161 core, #166 acceptance ─▶ B #162 runtime, #167 tiny CI, #168 pin 0.3.37,
              #169 acceptance on GPU (laptop rows passed 5 December, A100 rows left) ─▶ C #163 serve, CLI, MCP (#34: 14 tools, one model), #170 acceptance with an agent

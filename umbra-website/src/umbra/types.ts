@@ -1,4 +1,4 @@
-// The shapes of the files `umbra demo` writes to public/data/umbra/ (umbra/src/umbra/demo.py). Only what the pages read.
+// The shapes of the recorded files in public/data/umbra/ (frozen; written by the command of PR #148, closed unmerged). Only what the pages read.
 
 export type Status = "reads" | "not_read" | "not_checked";
 export type Interval = [number, number];
