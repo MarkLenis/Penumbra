@@ -1,4 +1,4 @@
-# Umbra
+# Umbra Installation Guide
 
 **An open lab for the hidden states and KV cache of GGUF models in `llama.cpp`.** Umbra captures activations with a
 self-check, scores probes and control vectors with controls and confidence intervals, and measures what quantization
