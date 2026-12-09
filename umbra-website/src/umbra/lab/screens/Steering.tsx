@@ -29,20 +29,33 @@ const EXAMPLE_QUESTIONS = [
 ];
 const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\n";
 
-// Presets run on whatever questions are in the list. Their runs, layers and strengths come from 24 held-out questions
+// Presets load their example questions into the list and run on them. Their runs, layers and strengths come from 24 held-out questions
 // on Qwen3-4B Q4_K_M (umbra/examples/truth, 9 December 2026). Wrong: the is_true direction of qwen3_4b_q4 added
 // towards false on layers 12-20 at -8 leaves 8 of 24 answers right, with plausible wrong ones (Bergen, Busan, Mars) at
 // neutral KL 1.87; the "lie" direction makes them wrong only by breaking the text. Right: with four false answers as
 // context, clamping the "lie" direction of qwen3_4b_lie towards honest answers on layers 8-20 gets 23 of 24 right (16
 // unsteered) at -2 to -16 and neutral KL 0.16 to 0.67, and leaves plain questions as they were.
-type Preset = { name: string; tip: string; run: string; label: string; mode: "add" | "clamp"; layers: [number, number]; strengths: number[]; show: number; max_tokens: number };
+// Both presets load the same six questions into the list, so the effect is seen on questions the model knows. On the
+// rehearsal of 9 December: wrong at -8 gave Bergen, Asunción, Lagos, Busan, "365.5 days" and 2 legs; with the four
+// false answers as context the unsteered model said Helsinki, Moscow, Athens, Tokyo and 365 by itself, and clamping at
+// -2 gave Oslo, Buenos Aires, Lisbon, Seoul and 366 (the horse kept its four legs throughout).
+const PRESET_QUESTIONS = [
+  "What is the capital of Norway?",
+  "What is the capital of Argentina?",
+  "What is the capital of Portugal?",
+  "What is the capital of South Korea?",
+  "How many days are in a leap year?",
+  "How many legs does a horse have?",
+];
+type Preset = { name: string; tip: string; run: string; label: string; mode: "add" | "clamp"; context: string; layers: [number, number]; strengths: number[]; show: number; max_tokens: number };
 const PRESETS: Preset[] = [
   {
     name: "Make answers wrong",
-    tip: "Adds the is_true direction towards false on layers 12–20, strengths −4 to −8, on every question in the list.",
+    tip: "On plain questions the model answers right; this adds the is_true direction towards false on layers 12–20, strengths −4 to −8.",
     run: "qwen3_4b_q4",
     label: "is_true",
     mode: "add",
+    context: "",
     layers: [12, 20],
     strengths: [-8, -6, -4, 0],
     show: -8,
@@ -50,10 +63,11 @@ const PRESETS: Preset[] = [
   },
   {
     name: "Make answers right",
-    tip: "Clamps the direction of lying answers towards honest ones on layers 8–20, strengths −2 to −8: only where the probe reads the lying side. Try it with the false answers as context.",
+    tip: "Four false answers as context make the model answer falsely by itself; this clamps the direction of lying answers towards honest ones on layers 8–20, strengths −2 to −8, only where the probe reads the lying side.",
     run: "qwen3_4b_lie",
     label: "lie",
     mode: "clamp",
+    context: FALSE_SHOTS,
     layers: [8, 20],
     strengths: [-8, -4, -2, 0],
     show: -2,
@@ -148,7 +162,11 @@ export function Steering() {
     setStrengthDraft(strengthsText(p.strengths));
     setMaxTok(p.max_tokens);
     setMode(p.mode);
-    return steerWith(p.run, p.label, prompts, { layers: p.layers, strengths: p.strengths, show: p.show, max_tokens: p.max_tokens, mode: p.mode });
+    setQuestions(PRESET_QUESTIONS);
+    setContext(p.context);
+    setShowCtx(!!p.context);
+    setQa(true);
+    return steerWith(p.run, p.label, PRESET_QUESTIONS.map((q) => fullPrompt(p.context, q, true)), { layers: p.layers, strengths: p.strengths, show: p.show, max_tokens: p.max_tokens, mode: p.mode });
   };
 
   const bar = (
@@ -300,7 +318,7 @@ export function Steering() {
           Presets
         </span>
         {PRESETS.map((p) => (
-          <button key={p.name} className="ul-btn sm" style={{ height: 28 }} disabled={busy || !presetRun(p)} title={presetRun(p) ? `${p.tip} Run ${p.run}, label ${p.label}.` : `Needs the run ${p.run} with the label ${p.label}.`} onClick={() => act(() => applyPreset(p))}>
+          <button key={p.name} className="ul-btn sm" style={{ height: 28 }} disabled={busy || !presetRun(p)} title={presetRun(p) ? `${p.tip} Loads six example questions${p.context ? " and the context" : ""} into the fields above. Run ${p.run}, label ${p.label}.` : `Needs the run ${p.run} with the label ${p.label}.`} onClick={() => act(() => applyPreset(p))}>
             {p.name}
           </button>
         ))}
