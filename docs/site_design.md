@@ -243,7 +243,8 @@ umbra-website/
                               builds every *.html in the folder
   public/data/penumbra/       built by site_data.py, tracked (small)
   public/data/umbra/          Umbra's recorded runs, shown without `umbra serve`: audit_kv_line, kv_line,
-                              certificates (by `umbra demo`), kv_relay, latent_16 (by hand)
+                              certificates, kv_relay, latent_16; frozen recordings (the command of PR
+                              #148 that wrote the first four was closed unmerged; latent_16 by hand)
   src/
     main.tsx                  fonts and styles; renders the page that <html data-page> names, from the areas'
                               page registries, with the guide's layers on top
@@ -302,7 +303,8 @@ design, `umbra/`). So the site is three areas, and adding a page or words touche
    the guide should know also goes into `PAGES`, `states()` and `targets()` of `penumbra/site/tools.py`.
 4. **Navbar.** The bar is shared (Home, Penumbra, Umbra); an area may put its own items into it as children (the
    story: its slide count).
-5. **Data.** Each area's JSON lives in `public/data/<area>/`. `umbra demo` writes to `public/data/umbra/`.
+5. **Data.** Each area's JSON lives in `public/data/<area>/`. Umbra's files there are frozen recordings; no command
+   rewrites them.
 6. **The guide's layers** (`Overlays`: the drawer and the pointer) are Penumbra's. `main.tsx` asks for them on every
    page; they render only on Penumbra's page, `story.html`, so the intro and the Umbra pages have no drawer. The
    drawer opens from a small chat icon at the bottom right.

@@ -1,6 +1,6 @@
 // Where the app's runs come from. With `umbra serve` running on this machine (default http://127.0.0.1:8765) the
 // runs and reports of its workspace, and checks start there as background jobs. Without it, the recorded runs in
-// public/data/umbra/: the KV-line pilot (kv_line.json and certificates.json, written by `umbra demo`), the KV relay
+// public/data/umbra/: the KV-line pilot (kv_line.json and certificates.json, frozen recordings), the KV relay
 // (kv_relay.json) and the 32B pilot's L-16 soft cell (latent_16.json, copied by hand from Penumbra's reports).
 
 import { useCallback, useEffect, useRef, useState } from "react";

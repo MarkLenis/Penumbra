@@ -315,7 +315,7 @@ export function scanFromReport(doc: {
   };
 }
 
-/** The recorded KV-line file (umbra demo) carries the scan per line and variant. */
+/** The recorded KV-line file (kv_line.json) carries the scan per line and variant. */
 export function scanFromKvLine(k: KvLine): Scan {
   const msgs: ScanMsg[] = [];
   for (const g of k.games)

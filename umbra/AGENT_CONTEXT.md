@@ -36,7 +36,7 @@ edited, this file is meant to become its `CLAUDE.md`. Update it when it stops be
 | The noise floor is `max|Δlogits|/std(logits)` | `SPIKE_DECISION.md`, `runtime/doctor.py` |
 | Control vectors: `direction.N` in a `.cvec.gguf` is added to the output of block N-1 (`l_out-(N-1)`); a direction measured at `l_out-l` is written as `direction.{l+1}`, as `cvector-generator` does | `SPIKE_DECISION.md`, `measure/direction.py` |
 | One model in memory: `serve`, `mcp` and the CLI share the model of a running `umbra serve` | plan v2.1, section 3.4; `serve/client.py` |
-| `umbra demo` is the Spotlight tour; Penumbra's site-data command becomes `umbra site-data` | team, 2 December |
+| `umbra demo` is the Spotlight tour; the site's recorded files in `umbra-website/public/data/umbra/` are frozen (PR #148, the command that wrote them, closed unmerged on 9 December) | team, 2 and 9 December |
 | Package content is edited only in Penumbra's `umbra/`; `MarkLenis/Umbra` holds the packaging shell and receives the rest by `SYNC.md` | plan v2.1, section 3.1 |
 | PyPI name `umbralab`, licence MIT, command `umbra`, `import umbra` | plan v2.1 |
 | Python (package, service, MCP, CLI, the zero-JS HTML report renderer) goes in `umbra/`; the React frontend in `umbra-website/`, Umbra's in `umbra-website/src/umbra/` (the MVP UI in `umbra-website/src/umbra/lab/`, built into `src/umbra/static/`) | the project's standing instruction; plan v2.1 proposed `umbra/web/` (`PLAN.md`, "Since 2 December") |
