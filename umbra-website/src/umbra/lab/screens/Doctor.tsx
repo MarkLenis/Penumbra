@@ -164,7 +164,7 @@ export function Doctor() {
             )}
             <span style={{ flex: 1 }} />
             <RepeatButton onClick={() => sh.openRepeat("Doctor", code)} />
-            <button className="ul-btn-o" disabled={dBusy || !m} onClick={doctor}>
+            <button className="ul-btn-o" data-tour="run-doctor" disabled={dBusy || !m} onClick={doctor}>
               {dBusy ? "Running…" : "Run Doctor"}
             </button>
           </div>

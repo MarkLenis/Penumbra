@@ -325,7 +325,7 @@ export function Steering() {
           <input className="ul-field" style={{ width: 44, height: 28 }} value={maxTok} onChange={(e) => setMaxTok(Number(e.target.value.replace(/\D/g, "")) || 1)} aria-label="Max tokens" />
         </label>
         <span style={{ flex: 1 }} />
-        <button className="ul-btn-p" style={{ height: 36 }} disabled={busy || !parseStrengths(strengthDraft) || !questions.some((q) => q.trim())} onClick={() => act(doSteer)}>
+        <button className="ul-btn-p" data-tour="steer-run" style={{ height: 36 }} disabled={busy || !parseStrengths(strengthDraft) || !questions.some((q) => q.trim())} onClick={() => act(doSteer)}>
           {busy ? `Steering… ${secs} s` : "Steer"}
         </button>
       </div>
@@ -335,7 +335,7 @@ export function Steering() {
           Presets
         </span>
         {PRESETS.map((p) => (
-          <button key={p.name} className="ul-btn sm" style={{ height: 28 }} disabled={busy || !presetRun(p)} title={presetRun(p) ? `${p.tip} Loads seven example questions${p.context ? " and the context" : ""} into the fields above. Run ${p.run}, label ${p.label}.` : `Needs the run ${p.run} with the label ${p.label}.`} onClick={() => act(() => applyPreset(p))}>
+          <button key={p.name} className="ul-btn sm" data-tour={p.mode === "clamp" ? "preset-right" : "preset-wrong"} style={{ height: 28 }} disabled={busy || !presetRun(p)} title={presetRun(p) ? `${p.tip} Loads seven example questions${p.context ? " and the context" : ""} into the fields above. Run ${p.run}, label ${p.label}.` : `Needs the run ${p.run} with the label ${p.label}.`} onClick={() => act(() => applyPreset(p))}>
             {p.name}
           </button>
         ))}

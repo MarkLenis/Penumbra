@@ -1042,3 +1042,25 @@
   pointer-events: none;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
 }
+
+/* ---- the live guide: no dimming, the control outlined, the card docked in the corner ---------------------------- */
+.ul-guide-ring {
+  position: absolute;
+  border-radius: 8px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 4px rgba(184, 72, 48, 0.14);
+  transition: all 0.25s ease;
+}
+.ul-guide-ctx {
+  position: absolute;
+  border-radius: 8px;
+  border: 1.5px dashed var(--accent);
+}
+.ul .ul-guide-card {
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ul-guide-ring {
+    transition: none;
+  }
+}

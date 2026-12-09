@@ -110,7 +110,7 @@ export function Probe() {
         <Bar
           sels={
             <>
-              <Selector name="Run" value={sel.run} open={menu === "run"} onClick={() => setMenu(menu === "run" ? null : "run")} onClose={() => setMenu(null)}>
+              <Selector name="Run" tour="probe-run" value={sel.run} open={menu === "run"} onClick={() => setMenu(menu === "run" ? null : "run")} onClose={() => setMenu(null)}>
                 {byRun.map(({ r, probes }) => (
                   <div key={r.id}>
                     <div className="grp">

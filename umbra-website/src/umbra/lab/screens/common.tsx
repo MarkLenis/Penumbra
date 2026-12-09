@@ -37,7 +37,7 @@ export function Bar({
         {extra}
         {repeat ? <RepeatButton tour={repeat.tour} onClick={() => sh.openRepeat(repeat.title, repeat.code)} /> : null}
         {action ? (
-          <button className="ul-btn-p" disabled={busy} onClick={() => act(onAction)}>
+          <button className="ul-btn-p" data-tour="page-action" disabled={busy} onClick={() => act(onAction)}>
             {busy ? `Running… ${secs} s` : action}
           </button>
         ) : null}

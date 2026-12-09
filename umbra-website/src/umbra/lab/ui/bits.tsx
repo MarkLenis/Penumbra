@@ -104,9 +104,11 @@ export function Selector({
   children,
   open,
   onClose,
+  tour,
 }: {
   name: string;
   value: string;
+  tour?: string;
   onClick?: () => void;
   children?: ReactNode;
   open?: boolean;
@@ -127,7 +129,7 @@ export function Selector({
     };
   }, [open, onClose]);
   return (
-    <div className="ul-sel" ref={ref}>
+    <div className="ul-sel" ref={ref} data-tour={tour}>
       {name}
       {onClick ? (
         <button onClick={onClick} aria-expanded={children ? !!open : undefined}>

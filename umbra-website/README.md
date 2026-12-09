@@ -131,10 +131,13 @@ token) in large type, TRUE or FALSE for a truth label; Context & KV has a Mafia 
 its own (`demo/lie_story.json`, made with `demo/record_spec_lie.json`; plan B when the GPU fails) opens with
 `?demo=lie`. The scenes and what to say: `umbra/examples/demo/README.md`. Without `umbra serve`, or with `umbra serve --demo`, it shows the demo pack `demo/demo.json` (`demo/SCHEMA.md`) under a DEMO badge. The pack is recorded from a running
 `umbra serve` by `demo/record.mjs` with `demo/record_spec.json` (how its runs were made: `demo/RECORDING.md`).
-`?demo=1` (what `umbra demo` opens) or `?tour=1` starts the nine-step Spotlight tour, in the order of the defence talk
-(Doctor, the Liar and its lens, the probe's polygraph, the probe report, Steering, Context & KV, Repeat); it always
-runs on the recorded lie story (`demo/demo.json` when that pack is missing); its texts (`tour/tour.json`) hold no numbers, only placeholders filled from the pack
-(`tests/test_umbra_lab_tour.py`).
+The Tour button (or `?tour=1`) on a live `umbra serve` with a model starts the live guide (`guide` in `tour/tour.json`,
+eleven steps in the order of the defence talk: Doctor, the Liar, Generate, the lens, the polygraph, the probe report,
+the two Steering presets, the Mafia contrast, Repeat). It opens each screen, outlines the control to press and docks a
+card in a free corner; nothing is dimmed, the person presses the buttons and sees what the loaded model does, and Next
+moves on. Without a server, or with `?demo=1` (what `umbra demo` opens), the recorded nine-step Spotlight tour runs on
+the lie story (`demo/demo.json` when that pack is missing), dimming the page around each control; its texts hold no
+numbers, only placeholders filled from the pack (`tests/test_umbra_lab_tour.py` checks both).
 
 ```
 cd umbra-website && npm run build:lab     # the app into umbra/src/umbra/static/ (git-ignored), what umbra serve, open and demo serve

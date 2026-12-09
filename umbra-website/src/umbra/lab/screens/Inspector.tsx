@@ -82,6 +82,7 @@ function SavedPrompts({ current, onLoad, disabled }: { current: Omit<Saved, "id"
         <button
           key={p.id}
           className="ul-btn sm"
+          data-tour={p.id === "ex1" || p.name === "Liar" ? "saved-liar" : undefined}
           aria-pressed={p.id === selId}
           style={{ height: 26, ...(p.id === selId ? { borderColor: "var(--ink)", fontWeight: 600 } : {}) }}
           title={p.user.length > 160 ? p.user.slice(0, 160) + "…" : p.user}
@@ -448,13 +449,13 @@ export function Inspector() {
                 temperature
                 <input className="ul-field" style={{ width: 44, height: 26 }} value={temp.toFixed(1)} onChange={(e) => setTemp(Number(e.target.value) || 0)} />
               </label>
-              <button className="ul-btn-p" style={{ marginLeft: "auto" }} disabled={busy || !model} onClick={generate} title={model ? undefined : "Load a model in Models & Doctor first"}>
+              <button className="ul-btn-p" data-tour="inspect-generate" style={{ marginLeft: "auto" }} disabled={busy || !model} onClick={generate} title={model ? undefined : "Load a model in Models & Doctor first"}>
                 {busy ? "Generating…" : "Generate"}
               </button>
             </div>
           </section>
 
-          <section className="ul-panel">
+          <section className="ul-panel" data-tour="inspect-tokens">
             <div style={{ display: "flex", alignItems: "baseline", gap: 14, padding: "14px 16px 10px", flexWrap: "wrap" }}>
               <span style={{ fontSize: 14, fontWeight: 600 }}>Tokens</span>
               <span className="ul-mono" style={{ fontSize: 12.5, color: "var(--ink-2)" }}>

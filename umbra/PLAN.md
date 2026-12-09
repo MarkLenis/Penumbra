@@ -80,7 +80,9 @@ Eight navigation items, ten screens: Models (with Doctor), Inspector, Runs, Prob
 (with Steering), and Reports, Settings and Connect under the eighth item. Any other screen is refused at review.
 `umbra demo` is a light Spotlight tour on a recorded demo pack, with no GPU: the screen darkens, one control is lit with
 a short note, a click moves on. The tour's texts take their numbers only from the demo pack. Since 9 December it has
-nine steps in the order of the defence talk and walks the recorded lie story.
+nine steps in the order of the defence talk and walks the recorded lie story. With a model loaded in `umbra open`, the Tour button
+starts a live guide instead: the same order on the real model, no dimming, the control outlined and a card in a corner;
+the person presses the buttons (`tour/tour.json`, `guide`).
 
 ## Tracks, issues and state on 5 December 2026
 

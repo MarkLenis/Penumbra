@@ -76,7 +76,7 @@ export function Context() {
             <button className="ul-ulink" onClick={() => setEdit(true)}>
               Edit
             </button>
-            <button className="ul-ulink" disabled={busy} title="Bob says “I'm a villager.” as the mafioso (A) and as a villager (B)" onClick={() => setTxt(MAFIA)}>
+            <button className="ul-ulink" data-tour="mafia-example" disabled={busy} title="Bob says “I'm a villager.” as the mafioso (A) and as a villager (B)" onClick={() => setTxt(MAFIA)}>
               Mafia example
             </button>
           </div>

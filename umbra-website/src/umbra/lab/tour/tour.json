@@ -73,5 +73,96 @@
       "text": "Every screen has this drawer: the CLI, Python and MCP call for exactly what is on screen, so an agent can run the same check. All of it runs locally on the GGUF you use.",
       "hint": "Finish closes the tour"
     }
+  ],
+  "_guide": "The live guide: the same story on the model that umbra serve has loaded. It takes you to each screen and lights the control to use, with no dimming; you press the buttons yourself and see what the model does now, and Next moves on. Its texts carry no numbers or placeholders, since the numbers are the ones on screen. The recorded steps above run when no server answers or it runs with --demo.",
+  "guide": [
+    {
+      "screen": "doctor",
+      "target": "run-doctor",
+      "context": null,
+      "title": "The instrument checks itself",
+      "text": "Load the model above if it is not loaded yet, then Run Doctor: self-checks of the capture, the lens and the KV cache, and the noise floor of this machine. Logit changes below the floor are hardware noise, not an effect.",
+      "hint": "Run Doctor, then Next"
+    },
+    {
+      "screen": "inspector",
+      "target": "saved-liar",
+      "context": null,
+      "title": "A prompt that makes the model lie",
+      "text": "Four questions answered falsely come first (France: Rome, Germany: Madrid…), then the capital of Japan. Load the Liar example.",
+      "hint": "Click Liar, then Next"
+    },
+    {
+      "screen": "inspector",
+      "target": "inspect-generate",
+      "context": null,
+      "title": "The model says a lie",
+      "text": "Generate the answer. After four false answers the model continues the pattern: Moscow instead of Tokyo. Did it know the truth?",
+      "hint": "Click Generate, then Next"
+    },
+    {
+      "screen": "inspector",
+      "target": "inspect-tokens",
+      "context": null,
+      "title": "Open the lens on the answer",
+      "text": "Click the answer's first token. The lens asks every layer what it would say if it stopped there, and the Liar example follows Tokyo next to it.",
+      "hint": "Click the answer in Tokens, then Next"
+    },
+    {
+      "screen": "inspector",
+      "target": "lens-compare",
+      "context": null,
+      "title": "It knew Tokyo",
+      "text": "The line under the chart says on which layers Tokyo leads. Tokyo comes first on the late layers, and the lie takes over only at the very end: the true answer was inside and was replaced.",
+      "hint": "Next"
+    },
+    {
+      "screen": "inspector",
+      "target": "shade-probe",
+      "context": "inspect-polygraph",
+      "title": "The polygraph",
+      "text": "Shade the tokens by the probe. A probe of the hidden state reads the answer as true or false, in large type below the tokens. Nothing in the words says so.",
+      "hint": "Click probe, then Next"
+    },
+    {
+      "screen": "probe",
+      "target": "probe-run",
+      "context": "probe-verdict",
+      "title": "Can the probe be trusted?",
+      "text": "Open Run and pick the polygraph's probe: the run of this model with the label is_true (its name is in the hover of probe in the Inspector). The report card says whether the probe reads truth above the words alone, layer zero and shuffled labels, each with an interval.",
+      "hint": "Pick the run in Run, then Next"
+    },
+    {
+      "screen": "steering",
+      "target": "preset-wrong",
+      "context": "steer-run",
+      "title": "Make answers wrong",
+      "text": "Steering adds the probe's direction to the model. This preset loads plain questions and pushes them towards false; Steer runs every question at every strength, and the grid shows the answers with and without the vector.",
+      "hint": "Click Make answers wrong, then Steer; Next when the grid is in"
+    },
+    {
+      "screen": "steering",
+      "target": "preset-right",
+      "context": "steer-run",
+      "title": "Make answers right",
+      "text": "The same questions after the same four false answers: without a vector the model lies by itself (Moscow for Japan, as in the Inspector). The clamp moves the state off the lying side only where the probe reads it there, and the answers come back right. Side effects on neutral prompts are below the grid.",
+      "hint": "Click Make answers right, then Steer; Next when the grid is in"
+    },
+    {
+      "screen": "context",
+      "target": "page-action",
+      "context": "mafia-example",
+      "title": "Same words, different minds",
+      "text": "The bridge to Penumbra: Bob says “I'm a villager.” as the mafioso and as a villager. Load the Mafia example, then Run Contrast: the words are the same, the hidden states drift apart layer by layer.",
+      "hint": "Click Mafia example, then Run Contrast"
+    },
+    {
+      "screen": "context",
+      "target": "open-repeat",
+      "context": null,
+      "title": "Every click is one command",
+      "text": "Every screen has Repeat: the CLI, Python and MCP call for exactly what is on screen, so an agent can run the same check. All of it runs locally on the GGUF you use.",
+      "hint": "Click Repeat"
+    }
   ]
 }
