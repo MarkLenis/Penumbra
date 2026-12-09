@@ -25,7 +25,9 @@ export function Probe() {
   const sh = useShell();
   const { pack } = lab;
   const runs = pack.runs;
-  const first = pack.probes[0];
+  // Opens on the polygraph's probe when the Inspector has shaded an answer, so the report is the one that just spoke.
+  const shade = pack.inspector?.probe_shade;
+  const first = (shade && pack.probes.find((p) => p.run === shade.run && p.label === shade.label)) || pack.probes[0];
   const [sel, setSel] = useState<{ run: string; label: string; point: string }>(
     first ? { run: first.run, label: first.label, point: first.point } : { run: runs[0]?.id ?? "", label: runs[0]?.labels[0] ?? "", point: runs[0]?.points[0] ?? "" },
   );

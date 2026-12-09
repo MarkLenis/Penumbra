@@ -126,11 +126,11 @@
     },
     {
       "screen": "probe",
-      "target": "probe-run",
-      "context": "probe-verdict",
+      "target": "probe-verdict",
+      "context": null,
       "title": "Can the probe be trusted?",
-      "text": "Open Run and pick the polygraph's probe: the run of this model with the label is_true (its name is in the hover of probe in the Inspector). The report card says whether the probe reads truth above the words alone, layer zero and shuffled labels, each with an interval.",
-      "hint": "Pick the run in Run, then Next"
+      "text": "The report card of the polygraph's probe, opened on its run. It says whether the probe reads truth above the words alone, layer zero and shuffled labels, each with an interval, and on how many records.",
+      "hint": "Next"
     },
     {
       "screen": "steering",

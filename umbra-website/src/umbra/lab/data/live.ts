@@ -155,7 +155,9 @@ export async function loadLive(h: Health, prev: Pack | null): Promise<Pack> {
 /** On first load, the screens open on the newest saved report of each kind instead of empty: a report that does not
  * read (an older format) is skipped. Later loads keep what is on screen. */
 async function savedMeasurements(entries: J[]): Promise<Partial<Pack>> {
-  const newest = [...entries].reverse().sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
+  // Imported runs carry a description in created_at ("record, Qwen3-32B…"), which would sort above every date.
+  const when = (e: J) => (/^\d{4}-\d\d-\d\d/.test(String(e.created_at ?? "")) ? String(e.created_at) : "");
+  const newest = [...entries].reverse().sort((a, b) => when(b).localeCompare(when(a)));
   const of = (kind: string) => newest.filter((e) => e.kind === kind);
   const load = async <T>(e: J | undefined, f: (d: J) => T): Promise<T | null> => {
     if (!e) return null;
