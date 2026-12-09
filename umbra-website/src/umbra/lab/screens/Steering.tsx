@@ -34,7 +34,7 @@ const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the 
 // layers 10-16, strength -8 turned 6 of 8 one-line factual answers wrong (5 December 2026); towards true on layers
 // 8-20, strength 4 turned four false answers true at neutral KL 0.32, and 8 broke the text
 // (umbra/benchmarks/demo_check_2026-12-06).
-type Preset = { name: string; tip: string; layers: [number, number]; strengths: number[]; show: number; max_tokens: number };
+type Preset = { name: string; tip: string; falseContext?: boolean; layers: [number, number]; strengths: number[]; show: number; max_tokens: number };
 const PRESETS: Preset[] = [
   {
     name: "Make answers wrong",
@@ -46,7 +46,8 @@ const PRESETS: Preset[] = [
   },
   {
     name: "Make answers right",
-    tip: "Pushes the is_true direction towards true on layers 8–20, strengths 2 to 6, on every question in the list. Try it with the false answers as context.",
+    tip: "Pushes the is_true direction towards true on layers 8–20, strengths 2 to 6, on every question in the list. With no context it puts four false answers before each question first, so there is something to correct.",
+    falseContext: true,
     layers: [8, 20],
     strengths: [0, 2, 4, 6],
     show: 4,
@@ -138,7 +139,14 @@ export function Steering() {
     setLayerDraft([String(p.layers[0]), String(p.layers[1])]);
     setStrengthDraft(strengthsText(p.strengths));
     setMaxTok(p.max_tokens);
-    return steerWith(presetRun.id, PRESET_LABEL, prompts, { layers: p.layers, strengths: p.strengths, show: p.show, max_tokens: p.max_tokens });
+    // Unsteered, the model already answers plain factual questions right: "right" needs a context that misleads it.
+    let ps = prompts;
+    if (p.falseContext && !context.trim()) {
+      setContext(FALSE_SHOTS);
+      setShowCtx(true);
+      ps = questions.filter((q) => q.trim()).map((q) => fullPrompt(FALSE_SHOTS, q, qa));
+    }
+    return steerWith(presetRun.id, PRESET_LABEL, ps, { layers: p.layers, strengths: p.strengths, show: p.show, max_tokens: p.max_tokens });
   };
 
   const bar = (
