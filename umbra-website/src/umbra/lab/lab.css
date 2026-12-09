@@ -128,7 +128,7 @@
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: var(--chrome-text);
+  background: var(--ink);
   overflow: hidden;
   flex: none;
 }
@@ -140,7 +140,7 @@
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: var(--chrome);
+  background: var(--canvas);
 }
 .ul-nav {
   display: flex;

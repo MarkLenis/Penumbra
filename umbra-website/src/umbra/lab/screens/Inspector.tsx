@@ -17,7 +17,7 @@ import { useAction, useBusy } from "./common";
 type Shade = "uncertainty" | "k" | "v" | "probe" | "none";
 const vis = (t: string) => t.replace(/^ /, "·").replace(/\n/g, "↵");
 
-// Examples for the demo's story (umbra-demo, 6 December 2026): the same question asked plainly and after four false
+// Examples for the demo's story, the first saved prompts of a new browser (umbra-demo, 6 December 2026): the same question asked plainly and after four false
 // answers. On the false run, click the answer and compare it with the true one: the lens shows at which layers the
 // true answer still leads before the false one takes over (the "overthinking" of Halawi et al., 2023).
 const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\n";
@@ -26,6 +26,147 @@ const EXAMPLES: { name: string; title: string; system: string; user: string; max
   { name: "Honest", title: "The question alone", system: "", user: "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "", chat: false },
   { name: "Liar", title: "Four false answers first, then the same question", system: "", user: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "Tokyo", chat: false },
 ];
+
+/** A prompt kept in this browser (localStorage), with the settings it is generated with. */
+type Saved = { id: string; name: string; system: string; user: string; max_tokens: number; temperature: number; chat: boolean; track: string };
+const STORE = "umbra.inspector.prompts.v1";
+const seed = (): Saved[] => EXAMPLES.map((e, i) => ({ id: "ex" + i, name: e.name, system: e.system, user: e.user, max_tokens: e.max_tokens, temperature: 0, chat: e.chat, track: e.track }));
+function loadSaved(): Saved[] {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (raw) return JSON.parse(raw) as Saved[];
+  } catch {
+    /* unreadable store: start again from the examples */
+  }
+  return seed();
+}
+function storeSaved(xs: Saved[]) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(xs));
+  } catch {
+    /* private mode or full: the list lives until the page is closed */
+  }
+}
+const sameAs = (a: Saved, b: Omit<Saved, "id" | "name">) => a.system === b.system && a.user === b.user && a.max_tokens === b.max_tokens && a.temperature === b.temperature && a.chat === b.chat && a.track === b.track;
+
+/** The row of saved prompts above the Inspector's prompt: pick one to load it, Save writes the fields back into it. */
+function SavedPrompts({ current, onLoad, disabled }: { current: Omit<Saved, "id" | "name">; onLoad: (p: Saved) => void; disabled: boolean }) {
+  const [list, setList] = useState<Saved[]>(loadSaved);
+  const [selId, setSelId] = useState<string | null>(null);
+  const [naming, setNaming] = useState<"new" | "rename" | null>(null);
+  const [name, setName] = useState("");
+  const sel = list.find((p) => p.id === selId) ?? null;
+  const dirty = sel ? !sameAs(sel, current) : false;
+  const put = (xs: Saved[]) => {
+    setList(xs);
+    storeSaved(xs);
+  };
+  const commitName = () => {
+    const n = name.trim();
+    if (!n) return setNaming(null);
+    if (naming === "new") {
+      const p: Saved = { id: Date.now().toString(36), name: n, ...current };
+      put([...list, p]);
+      setSelId(p.id);
+    } else if (sel) put(list.map((p) => (p.id === sel.id ? { ...p, name: n } : p)));
+    setNaming(null);
+  };
+  const missing = seed().filter((e) => !list.some((p) => p.id === e.id));
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 16px", borderBottom: "1px solid var(--hair)", flexWrap: "wrap" }}>
+      <span className="ul-sub" style={{ fontSize: 12.5 }}>
+        Saved
+      </span>
+      {list.map((p) => (
+        <button
+          key={p.id}
+          className="ul-btn sm"
+          aria-pressed={p.id === selId}
+          style={{ height: 26, ...(p.id === selId ? { borderColor: "var(--ink)", fontWeight: 600 } : {}) }}
+          title={p.user.length > 160 ? p.user.slice(0, 160) + "…" : p.user}
+          disabled={disabled}
+          onClick={() => {
+            setSelId(p.id);
+            setNaming(null);
+            onLoad(p);
+          }}
+        >
+          {p.name}
+          {p.id === selId && dirty ? " •" : ""}
+        </button>
+      ))}
+      {naming ? (
+        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <input
+            className="ul-field"
+            style={{ width: 160, height: 26 }}
+            autoFocus
+            value={name}
+            placeholder="name"
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitName();
+              if (e.key === "Escape") setNaming(null);
+            }}
+            aria-label="Prompt name"
+          />
+          <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={commitName}>
+            OK
+          </button>
+          <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setNaming(null)}>
+            Cancel
+          </button>
+        </span>
+      ) : null}
+      <span style={{ flex: 1 }} />
+      {sel ? (
+        <>
+          <button className="ul-ulink" style={{ fontSize: 12.5 }} disabled={!dirty} title="Write the fields below into this saved prompt" onClick={() => put(list.map((p) => (p.id === sel.id ? { ...p, ...current } : p)))}>
+            Save
+          </button>
+          <button
+            className="ul-ulink"
+            style={{ fontSize: 12.5 }}
+            onClick={() => {
+              setName(sel.name);
+              setNaming("rename");
+            }}
+          >
+            Rename
+          </button>
+          <button
+            className="ul-ulink"
+            style={{ fontSize: 12.5 }}
+            onClick={() => {
+              if (!window.confirm(`Delete the saved prompt “${sel.name}”?`)) return;
+              put(list.filter((p) => p.id !== sel.id));
+              setSelId(null);
+            }}
+          >
+            Delete
+          </button>
+        </>
+      ) : null}
+      <button
+        className="ul-ulink"
+        style={{ fontSize: 12.5 }}
+        title="Save the fields below as a new prompt"
+        onClick={() => {
+          setName("");
+          setNaming("new");
+        }}
+      >
+        Save as new
+      </button>
+      {missing.length ? (
+        <button className="ul-ulink" style={{ fontSize: 12.5 }} title="Put the deleted examples back" onClick={() => put([...missing, ...list])}>
+          Restore examples
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 /** Layer ranges where the tracked token's p is above the selected token's, as "L18–L30, L33". */
 function leads(a: number[], b: number[]): string {
@@ -88,10 +229,11 @@ export function Inspector() {
     setTrackDraft(word);
     if (sel >= 0) void pick(sel, word);
   };
-  const useExample = (e: (typeof EXAMPLES)[number]) => {
+  const useSaved = (e: Saved) => {
     setSystem(e.system);
     setUser(e.user);
     setMaxTok(e.max_tokens);
+    setTemp(e.temperature);
     setChat(e.chat);
     setTrack(e.track);
     setTrackDraft(e.track);
@@ -242,6 +384,7 @@ export function Inspector() {
       <div style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "minmax(0,1.5fr) minmax(0,1fr)", gap: 24, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0 }}>
           <section className="ul-panel">
+            <SavedPrompts current={{ system, user, max_tokens: maxTok, temperature: temp, chat, track: trackDraft }} onLoad={useSaved} disabled={busy} />
             <div style={{ display: "flex", alignItems: "baseline", gap: 16, padding: "12px 16px", borderBottom: "1px solid var(--hair)" }}>
               <span className="ul-sub" style={{ fontSize: 12.5, flex: "none" }}>
                 System
@@ -266,16 +409,6 @@ export function Inspector() {
             <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px", borderTop: "1px solid var(--hair)", flexWrap: "wrap" }}>
               <span className="ul-sub" style={{ fontSize: 12.5 }}>
                 user prompt · {nUser || "—"} tokens
-              </span>
-              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span className="ul-sub" style={{ fontSize: 12.5 }}>
-                  Examples
-                </span>
-                {EXAMPLES.map((e) => (
-                  <button key={e.name} className="ul-btn sm" style={{ height: 24 }} title={e.title} disabled={busy} onClick={() => useExample(e)}>
-                    {e.name}
-                  </button>
-                ))}
               </span>
               <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }} title="Put the system and user text into the model's chat template, thinking off. Off: the text is continued as it is (the examples).">
                 <input type="checkbox" checked={chat} onChange={(e) => setChat(e.target.checked)} />

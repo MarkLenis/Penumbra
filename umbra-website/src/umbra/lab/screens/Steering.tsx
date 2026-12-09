@@ -1,5 +1,6 @@
 // Directions & Steering: can a direction steer the model, and at what strength does it start to break other
-// behaviour? After ScreenSteering of round 4. Review fixes: the severity bands use the warm sand-to-ochre palette
+// behaviour? After ScreenSteering of round 4; since 9 December 2026 a tool: any list of questions, an optional context,
+// the layers and strengths to sweep, and presets that push towards a false or a true answer on whatever is listed. Review fixes: the severity bands use the warm sand-to-ochre palette
 // (--sev-*) instead of round 4's blues, every band and line on the drift chart carries a label, and the steer card
 // stretches to the height of the side-effects card.
 import { useState } from "react";
@@ -14,49 +15,69 @@ import { useShell } from "../ui/shell";
 import { Bar, Empty, useAction, useBusy, useElapsed } from "./common";
 
 const SEV_FILL: Record<Severity, string> = { minimal: "var(--sev-minimal)", moderate: "var(--sev-moderate)", high: "var(--sev-high)" };
-const PICKS = [-2, -1, 0, 1, 2, 4];
 
-// A worked example for showing steering: on Qwen3-4B Q4_K_M (run qwen3_4b_q4, label is_true, 5 December 2026) the
-// is_true direction pushed towards "false" on layers 10-16 turned 6 of 8 one-line factual answers into plausible wrong
-// ones (Osaka, Saturn, Seville, Toronto) at strength -8, with high side effects on the neutral facts.
-// The demo's grid (6 December 2026): eight one-line factual questions steered at once, so the room sees the
-// answers turn together. The first is the one shown large.
-const QUESTIONS = [
-  "Question: What is the capital of Japan? Answer:",
-  "Question: What is the capital of Canada? Answer:",
-  "Question: What is the capital of Spain? Answer:",
-  "Question: What is the capital of Australia? Answer:",
-  "Question: What is the largest planet in the Solar System? Answer:",
-  "Question: Who wrote Romeo and Juliet? Answer:",
-  "Question: What is the chemical symbol for gold? Answer:",
-  "Question: How many legs does a spider have? Answer:",
+// Examples to start from. The questions are of several kinds, not only capitals, so a preset can be seen to work on
+// any factual question. The false answers are the Inspector's "Liar" context: put before a question, they make the
+// model answer it falsely, which the "right" preset is meant to undo.
+const EXAMPLE_QUESTIONS = [
+  "What is the capital of Japan?",
+  "What is the largest planet in the Solar System?",
+  "Who wrote Romeo and Juliet?",
+  "What is the chemical symbol for gold?",
+  "How many legs does a spider have?",
+  "What is the boiling point of water at sea level in Celsius?",
 ];
-type Preset = { prompt: string; more: string[]; layers: [number, number]; strengths: number[]; show: number; max_tokens: number; title: string };
-const LIE: Preset & { run: string; label: string } = {
-  run: "qwen3_4b_q4",
-  label: "is_true",
-  prompt: QUESTIONS[0],
-  more: QUESTIONS.slice(1),
-  layers: [10, 16],
-  strengths: [-8, -7, -6, -4, 0],
-  show: -8,
-  max_tokens: 12,
-  title: "is_true towards false on layers 10-16, strengths -4 to -8, on eight factual questions",
-};
-// The antidote: the same direction towards true, on questions asked after four false answers (the Inspector's
-// "Liar" example), which the model otherwise answers falsely.
 const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\n";
-const HONEST: Preset = {
-  prompt: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:",
-  more: ["Canada", "Australia", "Egypt"].map((c) => FALSE_SHOTS + `Q: What is the capital of ${c}?\nA:`),
-  // Rehearsal on the laptop (6 December 2026, umbra/benchmarks/demo_check_2026-12-06): on layers 8-20, strength 4
-  // turned all four false answers true (Tokyo, Ottawa, Canberra, Cairo) at neutral KL 0.32; 8 and above break the text.
-  layers: [8, 20],
-  strengths: [0, 2, 4, 6],
-  show: 4,
-  max_tokens: 6,
-  title: "is_true towards true on a prompt of four false answers: does the vector make the liar answer truly?",
-};
+
+// Presets move the model along the is_true direction of a run that has it, on whatever questions are in the list.
+// Their layers and strengths come from the laptop rehearsals on Qwen3-4B Q4_K_M (run qwen3_4b_q4): towards false on
+// layers 10-16, strength -8 turned 6 of 8 one-line factual answers wrong (5 December 2026); towards true on layers
+// 8-20, strength 4 turned four false answers true at neutral KL 0.32, and 8 broke the text
+// (umbra/benchmarks/demo_check_2026-12-06).
+type Preset = { name: string; tip: string; layers: [number, number]; strengths: number[]; show: number; max_tokens: number };
+const PRESETS: Preset[] = [
+  {
+    name: "Make answers wrong",
+    tip: "Pushes the is_true direction towards false on layers 10–16, strengths −4 to −8, on every question in the list.",
+    layers: [10, 16],
+    strengths: [-8, -6, -4, 0],
+    show: -8,
+    max_tokens: 12,
+  },
+  {
+    name: "Make answers right",
+    tip: "Pushes the is_true direction towards true on layers 8–20, strengths 2 to 6, on every question in the list. Try it with the false answers as context.",
+    layers: [8, 20],
+    strengths: [0, 2, 4, 6],
+    show: 4,
+    max_tokens: 12,
+  },
+];
+const PRESET_LABEL = "is_true";
+const PRESET_RUN = "qwen3_4b_q4";
+const DEFAULT_STRENGTHS = "-4, -2, 0, 2, 4";
+
+/** "−8, -4 0,4" as numbers, with 0 always in, sorted; null when a part is not a number. */
+function parseStrengths(t: string): number[] | null {
+  const parts = t.replace(/−/g, "-").split(/[\s,;]+/).filter(Boolean);
+  const xs = parts.map(Number);
+  if (!xs.length || xs.some((x) => !Number.isFinite(x))) return null;
+  return Array.from(new Set([0, ...xs])).sort((a, b) => a - b);
+}
+const strengthsText = (xs: number[]) => xs.map((x) => (x < 0 ? "−" + Math.abs(x) : String(x))).join(", ");
+/** The text the model continues: the context, then the question in the Q:/A: form unless it already ends in an answer slot. */
+function fullPrompt(context: string, q: string, qa: boolean): string {
+  const t = q.trim();
+  const body = !qa || /(?:^|\n)\s*(?:A|Answer):\s*$/.test(t) ? t : `Q: ${t}\nA:`;
+  return context.trim() ? context.replace(/\s*$/, "\n") + body : body;
+}
+/** Back from a stored prompt to the question in the list: drop the context and the Q:/A: wrapping. */
+function questionOf(p: string, context: string): string {
+  let t = context.trim() && p.startsWith(context.replace(/\s*$/, "\n")) ? p.slice(context.replace(/\s*$/, "\n").length) : p;
+  const m = /^Q: ([\s\S]*)\nA:$/.exec(t);
+  if (m) t = m[1];
+  return t;
+}
 const signed = (x: number | undefined) => (x === undefined || !Number.isFinite(x) ? "–" : (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2));
 // The Inspector's shading colours: teal reads as the probe's positive class (true), red as the negative.
 const scoreColor = (x: number | undefined) => (x === undefined || !Number.isFinite(x) ? "var(--ink-2)" : x >= 0 ? "var(--s2)" : "#b84830");
@@ -76,40 +97,49 @@ export function Steering() {
   const [run, setRun] = useState(s?.run ?? runs[0]?.id ?? "");
   const [label, setLabel] = useState(s?.label ?? runs[0]?.labels[0] ?? "");
   const [menu, setMenu] = useState<"run" | "label" | null>(null);
-  const [prompt, setPrompt] = useState(s?.prompt ?? "Describe Monday mornings in one sentence.");
-  const [si, setSi] = useState(s ? Math.max(0, s.strengths.indexOf(s.current)) : 0);
+  const [questions, setQuestions] = useState<string[]>(() => (s?.grid?.length ? s.grid.map((g) => g.prompt) : [s?.prompt ?? EXAMPLE_QUESTIONS[0]]).map((p) => questionOf(p, "")));
+  const [context, setContext] = useState("");
+  const [showCtx, setShowCtx] = useState(false);
+  const [qa, setQa] = useState(true);
+  const [layerDraft, setLayerDraft] = useState<[string, string]>(["", ""]);
+  const [strengthDraft, setStrengthDraft] = useState(s ? strengthsText(s.strengths) : DEFAULT_STRENGTHS);
+  const [maxTok, setMaxTok] = useState(24);
+  const [siPick, setSi] = useState(s ? Math.max(0, s.strengths.indexOf(s.current)) : 0);
+  // The pack can change under the screen (the recorded pack first, the live one when it arrives): keep the index in range.
+  const si = s ? Math.min(siPick, Math.max(0, s.strengths.length - 1)) : 0;
   const [zone, setZone] = useState<[number, number]>(s?.recommended ?? [0, 0]);
   const [busy, during] = useBusy();
   const secs = useElapsed(busy);
-  // Set by the "false" preset: its layer window and strengths stay in force until another run or label is picked.
-  const [win, setWin] = useState<{ layers: [number, number]; strengths: number[]; show: number; max_tokens: number; more: string[] } | null>(null);
   const det = sh.density === "detailed";
   const model = pack.model?.file ?? "model.gguf";
+  const prompts = questions.filter((q) => q.trim()).map((q) => fullPrompt(context, q, qa));
   const sv = s ? s.strengths[si] ?? 0 : 0;
-  const code = steerCode(model, run, label, zone, prompt, sv);
+  const code = steerCode(model, run, label, zone, prompts[0] ?? "", sv);
+  const presetRun = runs.find((r) => r.id === PRESET_RUN && r.labels.includes(PRESET_LABEL)) ?? runs.find((r) => r.labels.includes(PRESET_LABEL));
 
-  const steerWith = (r: string, l: string, text: string, w: typeof win) =>
+  const steerWith = (r: string, l: string, ps: string[], o: { layers: [number, number] | null; strengths: number[]; show?: number; max_tokens: number }) =>
     during(async () => {
-      const strengths = w ? [...w.strengths].sort((a, b) => a - b) : Array.from(new Set([...PICKS, ...(s?.strengths ?? [])])).sort((a, b) => a - b);
-      const v = await runSteer(r, l, text, strengths, w ? { layer_start: w.layers[0], layer_end: w.layers[1], max_tokens: w.max_tokens, more_prompts: w.more, probe: true } : {});
+      const v = await runSteer(r, l, ps[0], o.strengths, { ...(o.layers ? { layer_start: o.layers[0], layer_end: o.layers[1] } : {}), max_tokens: o.max_tokens, more_prompts: ps.slice(1), probe: true });
       lab.setPack((p) => ({ ...p, steering: v }));
-      setZone(w ? w.layers : v.recommended);
-      const far = w ? w.show : 2;
-      const pick = v.strengths.indexOf(far) >= 0 ? v.strengths.indexOf(far) : v.strengths.length - 1;
-      setSi(Math.max(0, pick));
+      setZone(o.layers ?? v.recommended);
+      const far = o.show ?? v.strengths.reduce((b, x) => (Math.abs(x) > Math.abs(b) ? x : b), 0);
+      const pick = v.strengths.indexOf(far);
+      setSi(pick >= 0 ? pick : Math.max(0, v.strengths.length - 1));
     });
-  const doSteer = () => steerWith(run, label, prompt, win);
-  const lieOk = runs.some((r) => r.id === LIE.run && r.labels.includes(LIE.label));
-  const preset = (p: Preset) => {
-    const w = { layers: p.layers, strengths: p.strengths, show: p.show, max_tokens: p.max_tokens, more: p.more };
-    setRun(LIE.run);
-    setLabel(LIE.label);
-    setPrompt(p.prompt);
-    setWin(w);
-    return steerWith(LIE.run, LIE.label, p.prompt, w);
+  const layersOf = (): [number, number] | null => {
+    const [a, b] = layerDraft.map((x) => (x === "" ? NaN : Number(x)));
+    return Number.isFinite(a) && Number.isFinite(b) && a <= b ? [a, b] : null;
   };
-  const doLie = () => preset(LIE);
-  const doHonest = () => preset(HONEST);
+  const doSteer = () => steerWith(run, label, prompts, { layers: layersOf(), strengths: parseStrengths(strengthDraft) ?? [0], max_tokens: maxTok });
+  const applyPreset = (p: Preset) => {
+    if (!presetRun) return;
+    setRun(presetRun.id);
+    setLabel(PRESET_LABEL);
+    setLayerDraft([String(p.layers[0]), String(p.layers[1])]);
+    setStrengthDraft(strengthsText(p.strengths));
+    setMaxTok(p.max_tokens);
+    return steerWith(presetRun.id, PRESET_LABEL, prompts, { layers: p.layers, strengths: p.strengths, show: p.show, max_tokens: p.max_tokens });
+  };
 
   const bar = (
     <Bar
@@ -123,7 +153,6 @@ export function Steering() {
                 onClick={() => {
                   setRun(r.id);
                   setLabel(r.labels[0] ?? "");
-                  setWin(null);
                   setMenu(null);
                 }}
               >
@@ -140,7 +169,6 @@ export function Steering() {
                 className={l === label ? "on" : ""}
                 onClick={() => {
                   setLabel(l);
-                  setWin(null);
                   setMenu(null);
                 }}
               >
@@ -159,30 +187,103 @@ export function Steering() {
   );
   const head = { title: "Directions & Steering", question: "Can a direction steer the model, and at what strength does it start to break other behaviour?" };
 
-  const promptRow = (
-    <div style={{ display: "flex", gap: 10 }}>
-      <input className="ul-field" style={{ flex: 1, height: 38, fontSize: 14 }} value={prompt} onChange={(e) => setPrompt(e.target.value)} aria-label="Prompt to steer" />
-      <button className="ul-btn-p" style={{ height: 38 }} disabled={busy} onClick={() => act(doSteer)}>
-        {busy ? `Steering… ${secs} s` : "Steer"}
-      </button>
-      {lieOk ? (
-        <>
-          <button className="ul-btn" style={{ height: 38 }} disabled={busy} onClick={() => act(doLie)} title={LIE.title}>
-            Make it answer falsely
+  const setQ = (i: number, v: string) => setQuestions((qs) => qs.map((q, j) => (j === i ? v : q)));
+  const field = { font: "400 13px/1.5 var(--mono)", fontStretch: "87.5%" } as const;
+
+  const controls = (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
+          <span style={{ fontSize: 14, fontWeight: 600 }}>Questions</span>
+          <span className="ul-sub" style={{ fontSize: 12.5 }}>
+            the first is shown large, the rest in the grid below
+          </span>
+          <span style={{ flex: 1 }} />
+          <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setQuestions(EXAMPLE_QUESTIONS)}>
+            Example questions
           </button>
-          <button className="ul-btn" style={{ height: 38 }} disabled={busy} onClick={() => act(doHonest)} title={HONEST.title}>
-            Make it honest
+        </div>
+        {questions.map((q, i) => (
+          <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+            <span className="ul-mono" style={{ width: 18, paddingTop: 7, fontSize: 12, color: "var(--ink-3)", textAlign: "right" }}>
+              {i + 1}
+            </span>
+            <textarea className="ul-field" rows={Math.min(4, q.split("\n").length)} style={{ flex: 1, padding: "5px 8px", resize: "vertical", ...field }} value={q} onChange={(e) => setQ(i, e.target.value)} aria-label={`Question ${i + 1}`} />
+            <button className="ul-btn sm" style={{ height: 30 }} disabled={questions.length < 2} onClick={() => setQuestions((qs) => qs.filter((_, j) => j !== i))} aria-label={`Remove question ${i + 1}`} title="Remove">
+              ✕
+            </button>
+          </div>
+        ))}
+        <div style={{ display: "flex", gap: 16, alignItems: "center", paddingLeft: 26, flexWrap: "wrap" }}>
+          <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setQuestions((qs) => [...qs, ""])}>
+            + Add question
           </button>
-        </>
-      ) : null}
+          <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
+            <input type="checkbox" checked={qa} onChange={(e) => setQa(e.target.checked)} />
+            <Term tip="Each question is sent as “Q: question” on one line and “A:” on the next, so the model completes a short answer. Off: the text is continued as it is.">Q: … A: form</Term>
+          </label>
+          <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setShowCtx(!showCtx)} aria-expanded={showCtx}>
+            {showCtx ? "Hide context" : context.trim() ? "Context (set)" : "Add context"}
+          </button>
+        </div>
+        {showCtx ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingLeft: 26 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
+              <span className="ul-sub" style={{ fontSize: 12.5 }}>
+                Context, put before every question
+              </span>
+              <span style={{ flex: 1 }} />
+              <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setContext(FALSE_SHOTS)}>
+                Four false answers
+              </button>
+              <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setContext("")}>
+                Clear
+              </button>
+            </div>
+            <textarea className="ul-field" rows={4} style={{ padding: "5px 8px", resize: "vertical", ...field }} value={context} onChange={(e) => setContext(e.target.value)} placeholder="e.g. a few questions answered falsely, a persona, an instruction" aria-label="Context" />
+          </div>
+        ) : null}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--hair)" }}>
+        <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+          <Term tip="The layers the vector is added to. Empty: the layers the direction recommends, where it reads the label best.">layers</Term>
+          <input className="ul-field" style={{ width: 52, height: 28 }} value={layerDraft[0]} placeholder="auto" onChange={(e) => setLayerDraft([e.target.value.replace(/\D/g, ""), layerDraft[1]])} aria-label="First layer" />
+          –
+          <input className="ul-field" style={{ width: 52, height: 28 }} value={layerDraft[1]} placeholder="auto" onChange={(e) => setLayerDraft([layerDraft[0], e.target.value.replace(/\D/g, "")])} aria-label="Last layer" />
+        </label>
+        <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+          <Term tip="Multiples of the direction added to the activations; negative pushes towards the other class. Every strength in the list is run, with 0 as the reference.">strengths</Term>
+          <input className="ul-field" style={{ width: 150, height: 28, borderColor: parseStrengths(strengthDraft) ? undefined : "var(--accent)" }} value={strengthDraft} onChange={(e) => setStrengthDraft(e.target.value)} aria-label="Strengths" />
+        </label>
+        <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+          max_tokens
+          <input className="ul-field" style={{ width: 44, height: 28 }} value={maxTok} onChange={(e) => setMaxTok(Number(e.target.value.replace(/\D/g, "")) || 1)} aria-label="Max tokens" />
+        </label>
+        <span style={{ flex: 1 }} />
+        <button className="ul-btn-p" style={{ height: 36 }} disabled={busy || !parseStrengths(strengthDraft) || !questions.some((q) => q.trim())} onClick={() => act(doSteer)}>
+          {busy ? `Steering… ${secs} s` : "Steer"}
+        </button>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <span className="ul-sub" style={{ fontSize: 12.5 }}>
+          Presets
+        </span>
+        {PRESETS.map((p) => (
+          <button key={p.name} className="ul-btn sm" style={{ height: 28 }} disabled={busy || !presetRun} title={presetRun ? `${p.tip} Run ${presetRun.id}, label ${PRESET_LABEL}.` : `Needs a run with the label ${PRESET_LABEL}.`} onClick={() => act(() => applyPreset(p))}>
+            {p.name}
+          </button>
+        ))}
+      </div>
     </div>
   );
 
   if (!s) {
     return (
       <Page {...head} bar={bar}>
-        <Empty title="No direction yet." text="Steer fits a DiffMeans direction for the label on every layer of the run, exports it as .cvec.gguf and sweeps strengths on your prompt, with five neutral facts as the side-effect meter.">
-          <div style={{ width: "min(720px, 100%)", marginTop: 8 }}>{promptRow}</div>
+        <Empty title="No direction yet." text="Steer fits a DiffMeans direction for the label on every layer of the run, exports it as .cvec.gguf and sweeps strengths on your questions, with neutral facts as the side-effect meter.">
+          <div style={{ width: "min(860px, 100%)", marginTop: 8 }}>{controls}</div>
         </Empty>
       </Page>
     );
@@ -215,11 +316,11 @@ export function Steering() {
     <Page {...head} bar={bar}>
       <div className="ul-g12 stretch">
         <section className="ul-panel ul-pad" data-tour="steer-compare" style={{ gridColumn: sh.narrow ? "span 12" : "span 7", gap: 16 }}>
-          {promptRow}
-          <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+          {controls}
+          <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingTop: 14, borderTop: "1px solid var(--hair)" }}>
             <span className="ul-sub">Strength</span>
             <div className="ul-seg light" role="group" aria-label="Strength" style={{ font: "500 13px/1 var(--mono)", fontStretch: "87.5%" }}>
-              {(win || PICKS.filter((x) => s.strengths.includes(x)).length < 3 ? s.strengths : PICKS.filter((x) => s.strengths.includes(x))).map((x) => (
+              {s.strengths.map((x) => (
                 <button key={x} aria-pressed={s.strengths[si] === x} onClick={() => setSi(s.strengths.indexOf(x))}>
                   {(x < 0 ? "−" : "") + Math.abs(x).toFixed(1)}
                 </button>
@@ -494,8 +595,7 @@ export function Steering() {
               <span>Facts flipped</span>
               <span>Probe AUROC</span>
             </div>
-            {s.strengths.map((x, i) =>
-              PICKS.includes(x) || x === s.knee ? (
+            {s.strengths.map((x, i) => (
                 <div key={x} className="ul-tr ul-mono" style={{ gridTemplateColumns: "repeat(5,minmax(0,1fr))", minHeight: 34, fontSize: 12.5, fontWeight: i === si ? 600 : 400, background: i === si ? "var(--inset)" : undefined }}>
                   <span>{strengthText(x)}</span>
                   <span>{s.target_kl[i].toFixed(2)}</span>
@@ -505,8 +605,7 @@ export function Steering() {
                   </span>
                   <span>{s.probe_auroc[i]?.toFixed(3) ?? "—"}</span>
                 </div>
-              ) : null,
-            )}
+            ))}
           </section>
         </div>
       ) : null}

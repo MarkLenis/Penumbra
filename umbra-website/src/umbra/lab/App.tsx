@@ -138,6 +138,10 @@ export function App() {
       <ShellContext.Provider value={shell}>
         <div className={"ul" + (compact ? " ul-compact" : "")} ref={root}>
           <header className="ul-top">
+            <div className="ul-logo">
+              <span className="ul-moon" aria-hidden="true" />
+              umbra
+            </div>
             <nav className="ul-nav" aria-label="Places">
               {NAV.map(([id, name, short]) => (
                 <button key={id} data-tour={id === "probe" ? "nav-probe" : undefined} aria-current={id === screen || (id === "reports" && isRep) ? "page" : undefined} onClick={() => setScreen(id)}>
