@@ -32,6 +32,9 @@ Umbra becomes an open lab for the hidden states and KV cache of GGUF models in `
   Inspector (`/api/inspect/stream` takes `"thinking": true`; the thinking and the answer are shown apart, and the
   probe reads the answer); Steering as a tool: any questions, a context, layers and strengths by hand, and two
   presets that push the `is_true` direction to make answers wrong or right.
+- **A broader is_true set** (9 December, `examples/truth/`): 960 statements in 8 topics with negations and the Q/A
+  form; its probe reads a topic it never saw at 0.89 to 0.98 and negations at 0.91, where the probe of 202 simple facts
+  read negations at 0.63.
 - **Inspector chat template** (6 December): the Inspector puts a free prompt into the model's chat template, thinking
   off (`runtime/chat.py`, `chat` on `/api/inspect/stream`); sent as raw text, Qwen3 continued "hi" with "hi, i'm a
   user..." and its own thinking. The few-shot examples (Honest, Liar) stay raw text.
