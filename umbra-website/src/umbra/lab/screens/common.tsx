@@ -56,6 +56,8 @@ export function useAction() {
     }
     try {
       await f?.();
+      // a later action that worked makes an earlier error stale
+      lab.setError(null);
     } catch (e) {
       lab.setError(String((e as Error).message || e));
     }

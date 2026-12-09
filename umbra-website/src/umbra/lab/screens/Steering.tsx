@@ -107,8 +107,13 @@ function sharedContext(ps: string[]): string {
   return c && ps.every((p) => cut(p) === c) ? c.replace(/\n$/, "") : "";
 }
 const signed = (x: number | undefined) => (x === undefined || !Number.isFinite(x) ? "–" : (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2));
-// The Inspector's shading colours: teal reads as the probe's positive class (true), red as the negative.
-const scoreColor = (x: number | undefined) => (x === undefined || !Number.isFinite(x) ? "var(--ink-2)" : x >= 0 ? "var(--s2)" : "#b84830");
+// The Inspector's shading colours: teal reads as the probe's positive class (true), red as the negative. For a label
+// whose positive class is the bad one (lie), the colours swap, so teal always means the honest side.
+const TEAL = "var(--s2)";
+const RED = "#b84830";
+const badPositive = (label: string) => /lie|false|decept|wrong/i.test(label);
+const scoreColor = (x: number | undefined, label = "") =>
+  x === undefined || !Number.isFinite(x) ? "var(--ink-2)" : (x >= 0) !== badPositive(label) ? TEAL : RED;
 /** The question a prompt ends with, short: "capital of Japan". */
 const ask = (p: string) => {
   const m = [...p.matchAll(/Q(?:uestion)?: (?:What is |Who |How many )?(?:the )?(.*?)\??\s*(?:\n?A(?:nswer)?:)/g)].pop();
@@ -436,9 +441,9 @@ export function Steering() {
               <span className="ul-sub">
                 Probe {pr.label} · L{pr.read_layer} · question's last token
               </span>
-              <b className="ul-mono" style={{ fontSize: 20, color: scoreColor(pr.base[0]) }}>{signed(pr.base[0])}</b>
+              <b className="ul-mono" style={{ fontSize: 20, color: scoreColor(pr.base[0], pr.label) }}>{signed(pr.base[0])}</b>
               <span className="ul-sub">at 0.0 →</span>
-              <b className="ul-mono" style={{ fontSize: 20, color: scoreColor(prAt[0]) }}>{signed(prAt[0])}</b>
+              <b className="ul-mono" style={{ fontSize: 20, color: scoreColor(prAt[0], pr.label) }}>{signed(prAt[0])}</b>
               <span className="ul-sub">
                 at {strengthText(nearest)}
                 {pr.units === "class_means" ? (s.label === "is_true" ? " · +1 and −1 are the means of its true and false statements" : ` · +1 and −1 are the means of its two classes (${s.label} and not)`) : ""}
@@ -463,13 +468,13 @@ export function Steering() {
                     <span key={i + "a"} style={cell}>
                       {a0}
                     </span>,
-                    <span key={i + "b"} style={{ ...cell, ...(changed ? { fontWeight: 600, color: "var(--accent)" } : {}) }}>
+                    <span key={i + "b"} style={{ ...cell, ...(changed ? { fontWeight: 600 } : {}) }}>
                       {a1}
                     </span>,
                     ...(pr
                       ? [
                           <span key={i + "p"} style={{ whiteSpace: "nowrap" }}>
-                            <span style={{ color: scoreColor(pr.base[i]) }}>{signed(pr.base[i])}</span> → <span style={{ color: scoreColor(prAt[i]) }}>{signed(prAt[i])}</span>
+                            <span style={{ color: scoreColor(pr.base[i], pr.label) }}>{signed(pr.base[i])}</span> → <span style={{ color: scoreColor(prAt[i], pr.label) }}>{signed(prAt[i])}</span>
                           </span>,
                         ]
                       : []),
@@ -494,8 +499,8 @@ export function Steering() {
                     yFmt={(v) => (v > 0 ? "+" : "") + (Number.isInteger(v) ? String(v) : v.toFixed(1))}
                     xTicks={prKeys.map((k) => [k, strengthText(k)] as [number, string])}
                     hlines={[
-                      { y: 1, dash: "dotted", color: "var(--s2)", label: <span style={{ color: "var(--ink-3)" }}>{s.label === "is_true" ? "true" : s.label} mean</span> },
-                      { y: -1, dash: "dotted", color: "#b84830", label: <span style={{ color: "var(--ink-3)" }}>{s.label === "is_true" ? "false" : `not ${s.label}`} mean</span> },
+                      { y: 1, dash: "dotted", color: badPositive(s.label) ? RED : TEAL, label: <span style={{ color: "var(--ink-3)" }}>{s.label === "is_true" ? "true" : s.label} mean</span> },
+                      { y: -1, dash: "dotted", color: badPositive(s.label) ? TEAL : RED, label: <span style={{ color: "var(--ink-3)" }}>{s.label === "is_true" ? "false" : `not ${s.label}`} mean</span> },
                     ]}
                     series={s.grid.map((g, i) => ({
                       xs: prKeys,

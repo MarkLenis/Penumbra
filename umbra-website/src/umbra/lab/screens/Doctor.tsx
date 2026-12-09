@@ -16,7 +16,7 @@ export function Doctor() {
   const { pack } = lab;
   const m = pack.model;
   const d = pack.doctor;
-  const [path, setPath] = useState(m?.path ?? "");
+  const [path, setPath] = useState(m?.path ?? localStorage.getItem("umbra.modelPath") ?? "");
   const [gpu, setGpu] = useState(m ? m.gpu_layers !== 0 : true);
   const [flash, setFlash] = useState(m?.flash_attn ?? false);
   const [nCtx, setNCtx] = useState(m?.n_ctx ?? 4096);
@@ -29,6 +29,7 @@ export function Doctor() {
     act(() =>
       during(async () => {
         const mm = await loadModel(p, { gpu, flash, n_ctx: nCtx });
+        if (mm?.path) localStorage.setItem("umbra.modelPath", mm.path);
         lab.setPack((x) => ({ ...x, model: mm, doctor: null }));
       }),
     );
@@ -97,7 +98,7 @@ export function Doctor() {
               </label>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <button className="ul-btn-p" disabled={busy} onClick={() => load(path || m?.path || "")}>
+              <button className="ul-btn-p" disabled={busy || !(path || m?.path)} title={path || m?.path ? undefined : "Type the path to a .gguf first"} onClick={() => load(path || m?.path || "")}>
                 {busy ? "Loading…" : m ? "Reload" : "Load"}
               </button>
               {m ? (

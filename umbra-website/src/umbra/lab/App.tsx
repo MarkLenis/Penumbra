@@ -132,6 +132,8 @@ export function App() {
   const vars = useMemo(() => tourVars(tourPack), []);
   const isRep = screen === "reports" || screen === "settings" || screen === "connect";
   const m = pack.machine;
+  // Live, the service reports what loading the model took; a recorded pack carries its own number.
+  const vramUsed = m.vram_used_mib || pack.model?.vram_mib || 0;
   const model = pack.model;
   const doctor = pack.doctor;
 
@@ -175,9 +177,9 @@ export function App() {
           <footer className="ul-foot">
             {m.vram_total_mib ? (
               <span>
-                VRAM {m.vram_used_mib} / {m.vram_total_mib} MiB
+                VRAM {vramUsed} / {m.vram_total_mib} MiB
                 <span className="ul-meter">
-                  <i style={{ width: (100 * m.vram_used_mib) / Math.max(1, m.vram_total_mib) + "%" }} />
+                  <i style={{ width: (100 * vramUsed) / Math.max(1, m.vram_total_mib) + "%" }} />
                 </span>
               </span>
             ) : (
