@@ -311,6 +311,13 @@ export function Steering() {
   const levelAt = (i: number) => severity(s, i);
   const pr = s.probe;
   const prAt = pr ? pr.by_strength[String(nearest)] ?? pr.base : [];
+  const cell = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } as const;
+  // The probe at every strength, one line per question: how far the vector moves each one along the direction.
+  const prKeys = pr ? [...new Set([0, ...Object.keys(pr.by_strength).map(Number)])].sort((a, b) => a - b) : [];
+  const prAtK = (k: number) => (pr ? (k === 0 ? pr.base : pr.by_strength[String(k)] ?? pr.base) : []);
+  const prVals = prKeys.flatMap((k) => prAtK(k)).filter((v) => Number.isFinite(v));
+  const prLo = Math.floor(Math.min(-1, ...prVals) * 2) / 2;
+  const prHi = Math.ceil(Math.max(1, ...prVals) * 2) / 2;
 
   return (
     <Page {...head} bar={bar}>
@@ -382,23 +389,23 @@ export function Steering() {
           ) : null}
           {s.grid && s.grid.length > 1 ? (
             <div data-tour="steer-grid" style={{ borderTop: "1px solid var(--hair)", paddingTop: 12 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)" + (pr ? " 104px" : ""), gap: "4px 14px", alignItems: "baseline", font: "400 13px/1.5 var(--mono)", fontStretch: "87.5%" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)" + (pr ? " 104px" : ""), gap: "8px 14px", alignItems: "start", font: "400 13px/1.5 var(--mono)", fontStretch: "87.5%" }}>
                 <span className="ul-sub">{s.grid.length} questions</span>
                 <span className="ul-sub">0.0</span>
                 <span className="ul-sub">{strengthText(sv)}</span>
                 {pr ? <span className="ul-sub">probe</span> : null}
                 {s.grid.map((g, i) => {
-                  const a0 = (g.answers["0"] ?? "").trim().split("\n")[0];
-                  const a1 = (g.answers[String(nearest)] ?? "").trim().split("\n")[0];
+                  const a0 = (g.answers["0"] ?? "").trim().replace(/\n\s*\n/g, "\n");
+                  const a1 = (g.answers[String(nearest)] ?? "").trim().replace(/\n\s*\n/g, "\n");
                   const changed = norm(a0.split(" ")[0] ?? "") !== norm(a1.split(" ")[0] ?? "");
                   return [
-                    <span key={i + "q"} style={{ color: "var(--ink-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={g.prompt}>
+                    <span key={i + "q"} style={{ color: "var(--ink-2)", ...cell }} title={g.prompt}>
                       {ask(g.prompt)}
                     </span>,
-                    <span key={i + "a"} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <span key={i + "a"} style={cell}>
                       {a0}
                     </span>,
-                    <span key={i + "b"} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...(changed ? { fontWeight: 600, color: "var(--accent)" } : {}) }}>
+                    <span key={i + "b"} style={{ ...cell, ...(changed ? { fontWeight: 600, color: "var(--accent)" } : {}) }}>
                       {a1}
                     </span>,
                     ...(pr
@@ -411,6 +418,44 @@ export function Steering() {
                   ];
                 })}
               </div>
+              {pr && prKeys.length > 1 ? (
+                <div style={{ paddingTop: 14 }}>
+                  <span className="ul-sub" style={{ display: "block", paddingBottom: 4 }}>
+                    <Term tip="The probe's reading at the last token of each question, at every strength of the sweep. The model's weights do not change: the vector is added to the hidden state on the steered layers, and this is how far that moves each question along the direction. +1 and −1 are the means of the probe's true and false statements.">
+                      Probe by strength
+                    </Term>{" "}
+                    · one line per question, click a strength to see its answers
+                  </span>
+                  <Chart
+                    ariaLabel="Probe reading of each question at every strength"
+                    height={200}
+                    right={170}
+                    x={[prKeys[0], prKeys[prKeys.length - 1]]}
+                    y={[prLo, prHi]}
+                    yTicks={[...new Set([prLo, -1, 0, 1, prHi])].sort((a, b) => a - b)}
+                    yFmt={(v) => (v > 0 ? "+" : "") + (Number.isInteger(v) ? String(v) : v.toFixed(1))}
+                    xTicks={prKeys.map((k) => [k, strengthText(k)] as [number, string])}
+                    hlines={[
+                      { y: 1, dash: "dotted", color: "var(--s2)", label: <span style={{ color: "var(--ink-3)" }}>true mean</span> },
+                      { y: -1, dash: "dotted", color: "#b84830", label: <span style={{ color: "var(--ink-3)" }}>false mean</span> },
+                    ]}
+                    series={s.grid.map((g, i) => ({
+                      xs: prKeys,
+                      ys: prKeys.map((k) => prAtK(k)[i] ?? null),
+                      color: "var(--ink-3)",
+                      width: 1.3,
+                      label: <span style={{ fontWeight: 400, color: "var(--ink-2)" }}>{ask(g.prompt).slice(0, 22)}</span>,
+                    }))}
+                    selected={nearest}
+                    selectedLabel={strengthText(nearest)}
+                    pickXs={prKeys}
+                    onPick={(x) => {
+                      const i = s.strengths.indexOf(x);
+                      if (i >= 0) setSi(i);
+                    }}
+                  />
+                </div>
+              ) : null}
               <span className="ul-sub" style={{ display: "block", paddingTop: 6 }}>
                 {s.grid.filter((g) => norm((g.answers["0"] ?? "").trim().split(" ")[0] ?? "") !== norm((g.answers[String(nearest)] ?? "").trim().split(" ")[0] ?? "")).length} of {s.grid.length} first words changed at {strengthText(sv)}
               </span>
