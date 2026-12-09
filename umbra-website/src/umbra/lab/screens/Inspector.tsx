@@ -412,7 +412,7 @@ export function Inspector() {
               </span>
               <textarea className="ul-field" style={{ flex: 1, height: 84, padding: "4px 0", border: 0, background: "transparent", lineHeight: 1.6, fontSize: 13.5, resize: "vertical" }} value={user} onChange={(e) => setUser(e.target.value)} aria-label="User prompt" />
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px", borderTop: "1px solid var(--hair)", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderTop: "1px solid var(--hair)", flexWrap: "wrap" }}>
               <span className="ul-sub" style={{ fontSize: 12.5 }}>
                 user prompt · {nUser || "—"} tokens
               </span>
@@ -440,8 +440,7 @@ export function Inspector() {
                 temperature
                 <input className="ul-field" style={{ width: 44, height: 26 }} value={temp.toFixed(1)} onChange={(e) => setTemp(Number(e.target.value) || 0)} />
               </label>
-              <span style={{ flex: 1 }} />
-              <button className="ul-btn-p" disabled={busy || !model} onClick={generate} title={model ? undefined : "Load a model in Models & Doctor first"}>
+              <button className="ul-btn-p" style={{ marginLeft: "auto" }} disabled={busy || !model} onClick={generate} title={model ? undefined : "Load a model in Models & Doctor first"}>
                 {busy ? "Generating…" : "Generate"}
               </button>
             </div>
@@ -458,11 +457,12 @@ export function Inspector() {
                   {showSys ? "hide system" : tokens.some((t) => t.tmpl) ? "show system and template" : "show system"}
                 </button>
               ) : null}
-              <span style={{ flex: 1 }} />
-              <span className="ul-sub" style={{ fontSize: 12.5 }}>
-                Shade
-              </span>
-              {(
+              {/* One unit, so a narrow window moves the whole switch to the next line instead of splitting it. */}
+              <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "baseline", gap: 14, whiteSpace: "nowrap" }}>
+                <span className="ul-sub" style={{ fontSize: 12.5 }}>
+                  Shade
+                </span>
+                {(
                 [
                   ["uncertainty", "uncertainty"],
                   ["k", "‖K‖"],
@@ -475,6 +475,7 @@ export function Inspector() {
                   {name}
                 </button>
               ))}
+              </span>
             </div>
             {tokens.length ? (
               <div style={{ margin: "0 12px", padding: "12px 14px", borderRadius: 6, background: "var(--inset)", display: "flex", flexDirection: "column", gap: 10 }}>
