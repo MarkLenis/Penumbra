@@ -27,6 +27,11 @@ Umbra becomes an open lab for the hidden states and KV cache of GGUF models in `
   `/api/inspect/lens` and the MCP tool `lens`); `/api/steer` reads a run's probe before and after the vector in the
   Inspector's units; the interface's demo presets, the probe's large readout and the recorded lie story
   (`examples/demo/`, `benchmarks/demo_check_2026-12-06/`).
+- **Lab UI, 9 December**: a quieter look (white canvas, neutral greys, no Simple/Detailed switch, hover explanations
+  of terms); saved prompts in the Inspector (kept in the browser, the examples among them); a `thinking` switch in the
+  Inspector (`/api/inspect/stream` takes `"thinking": true`; the thinking and the answer are shown apart, and the
+  probe reads the answer); Steering as a tool: any questions, a context, layers and strengths by hand, and two
+  presets that push the `is_true` direction to make answers wrong or right.
 - **Inspector chat template** (6 December): the Inspector puts a free prompt into the model's chat template, thinking
   off (`runtime/chat.py`, `chat` on `/api/inspect/stream`); sent as raw text, Qwen3 continued "hi" with "hi, i'm a
   user..." and its own thinking. The few-shot examples (Honest, Liar) stay raw text.

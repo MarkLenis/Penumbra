@@ -161,7 +161,7 @@ The service's API: `GET /api/health`, `GET /api/runs`, `GET /api/runs/<run>/repo
 (`probe` reads a run's probe before and after the vector; a run's probe is scaled as the Inspector's shading, the
 means of its two classes at +1 and -1, `probe_units` `class_means`),
 `/api/inspect/stream` (SSE; `"chat": true` puts the system and user text into the GGUF's chat template with
-thinking off and gives each prompt token its `role`, `template`, `system` or `user`; without it the prompt is raw text),
+thinking off unless `"thinking": true`, and gives each prompt token its `role`, `template`, `system` or `user`; without it the prompt is raw text),
 `/api/inspect/lens` (POST only; `track` (texts) and `track_ids` add those tokens'
 p at every layer, in the top-k or not; the MCP tool `lens` takes `track` too), `/api/inspect/probe` (a saved probe of
 the loaded model read at every token of an inspector session, with its `positive` and `negative` class),

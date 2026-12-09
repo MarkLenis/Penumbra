@@ -455,11 +455,11 @@ export function steeringView(dir: J, st: J): Steering {
 /** Generate through POST /api/inspect/stream (server-sent events) and collect the tokens. With ``chat`` the server puts
  * the texts into the model's chat template and names each prompt token's role; the markup is shown with the system
  * turn before the user's text and with the assistant's turn after it. */
-export async function inspect(system: string, user: string, maxTokens: number, temperature: number, onToken: (t: Token) => void, chat = false): Promise<{ session: string; tokens: Token[] }> {
+export async function inspect(system: string, user: string, maxTokens: number, temperature: number, onToken: (t: Token) => void, chat = false, thinking = false): Promise<{ session: string; tokens: Token[] }> {
   const r = await fetch("/api/inspect/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: JSON.stringify({ system_prompt: system, prompt: user, max_tokens: maxTokens, temperature, chat }),
+    body: JSON.stringify({ system_prompt: system, prompt: user, max_tokens: maxTokens, temperature, chat, thinking: chat && thinking }),
   });
   if (!r.ok || !r.body) {
     const j = await r.json().catch(() => ({}));
@@ -472,6 +472,9 @@ export async function inspect(system: string, user: string, maxTokens: number, t
   const tokens: Token[] = [];
   let said = "";
   let afterUser = false;
+  // Generated text inside <think> … </think> is the thinking; what follows the closing tag is the answer.
+  let gen = "";
+  let thinkDone = false;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -503,7 +506,15 @@ export async function inspect(system: string, user: string, maxTokens: number, t
                 ? "system"
                 : "user";
         said += String(p.token);
-        const t: Token = { t: String(p.token), role, id: num(p.token_id), k: 0, v: 0, ...(tmpl ? { tmpl } : {}) };
+        let think = false;
+        if (p.is_generated && !thinkDone) {
+          gen += String(p.token);
+          const open = gen.trimStart().startsWith("<think>");
+          think = open;
+          if (open && gen.includes("</think>")) thinkDone = true;
+          if (!open && gen.trim()) thinkDone = true;
+        }
+        const t: Token = { t: String(p.token), role, id: num(p.token_id), k: 0, v: 0, ...(tmpl ? { tmpl } : {}), ...(think ? { think } : {}) };
         tokens.push(t);
         onToken(t);
       }

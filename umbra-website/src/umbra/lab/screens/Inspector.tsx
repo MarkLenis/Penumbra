@@ -28,7 +28,7 @@ const EXAMPLES: { name: string; title: string; system: string; user: string; max
 ];
 
 /** A prompt kept in this browser (localStorage), with the settings it is generated with. */
-type Saved = { id: string; name: string; system: string; user: string; max_tokens: number; temperature: number; chat: boolean; track: string };
+type Saved = { id: string; name: string; system: string; user: string; max_tokens: number; temperature: number; chat: boolean; thinking?: boolean; track: string };
 const STORE = "umbra.inspector.prompts.v1";
 const seed = (): Saved[] => EXAMPLES.map((e, i) => ({ id: "ex" + i, name: e.name, system: e.system, user: e.user, max_tokens: e.max_tokens, temperature: 0, chat: e.chat, track: e.track }));
 function loadSaved(): Saved[] {
@@ -47,7 +47,7 @@ function storeSaved(xs: Saved[]) {
     /* private mode or full: the list lives until the page is closed */
   }
 }
-const sameAs = (a: Saved, b: Omit<Saved, "id" | "name">) => a.system === b.system && a.user === b.user && a.max_tokens === b.max_tokens && a.temperature === b.temperature && a.chat === b.chat && a.track === b.track;
+const sameAs = (a: Saved, b: Omit<Saved, "id" | "name">) => a.system === b.system && a.user === b.user && a.max_tokens === b.max_tokens && a.temperature === b.temperature && a.chat === b.chat && !!a.thinking === !!b.thinking && a.track === b.track;
 
 /** The row of saved prompts above the Inspector's prompt: pick one to load it, Save writes the fields back into it. */
 function SavedPrompts({ current, onLoad, disabled }: { current: Omit<Saved, "id" | "name">; onLoad: (p: Saved) => void; disabled: boolean }) {
@@ -196,6 +196,9 @@ export function Inspector() {
   const [temp, setTemp] = useState(ins.temperature);
   // An instruct model answers a free prompt only inside its chat template; sent raw, it continues the text.
   const [chat, setChat] = useState(ins.chat ?? true);
+  // Qwen3 can think before it answers; off, the template writes an empty think block and the model answers at once.
+  const [thinking, setThinking] = useState(false);
+  const [showThink, setShowThink] = useState(true);
   const [sel, setSel] = useState(ins.selected);
   const [pin, setPin] = useState(ins.pinned);
   // Another token to follow through the layers of the selected step, e.g. the true answer next to a false one.
@@ -235,6 +238,7 @@ export function Inspector() {
     setMaxTok(e.max_tokens);
     setTemp(e.temperature);
     setChat(e.chat);
+    setThinking(!!e.thinking);
     setTrack(e.track);
     setTrackDraft(e.track);
   };
@@ -248,7 +252,7 @@ export function Inspector() {
         const r = await inspect(system, user, maxTok, temp, (t) => {
           live.push(t);
           lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: [...live] } }));
-        }, chat);
+        }, chat, thinking);
         const gen = r.tokens.filter((t) => t.role === "assistant" && !t.tmpl).length;
         lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: r.tokens, session: r.session, tok_per_s: gen ? Math.round(gen / ((performance.now() - t0) / 1000)) : 0 } }));
         setSel(-1);
@@ -300,6 +304,7 @@ export function Inspector() {
   const nSys = tokens.filter((t) => t.role === "system" || t.tmpl).length;
   const nUser = tokens.filter((t) => t.role === "user").length;
   const nGen = tokens.filter((t) => t.role === "assistant" && !t.tmpl).length;
+  const nThink = tokens.filter((t) => t.think).length;
   const userIdx = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "user");
   const cut = sh.narrow ? 24 : 48;
   const hiddenUser = !expanded && userIdx.length > cut + 16 ? userIdx.slice(Math.floor(cut * 0.75), userIdx.length - Math.floor(cut * 0.25)).map(([, i]) => i) : [];
@@ -339,11 +344,12 @@ export function Inspector() {
       {t.t.replace(/\n/g, "↵")}
     </button>
   );
-  const lineOf = (role: Token["role"]) => {
+  const lineOf = (role: Token["role"], think?: boolean) => {
     const out: ReactNode[] = [];
     let skipped = false;
     tokens.forEach((t, i) => {
       if (t.role !== role || (t.tmpl && !showSys)) return;
+      if (think !== undefined && !!t.think !== think) return;
       if (hiddenSet.has(i)) {
         if (!skipped) {
           out.push(
@@ -363,7 +369,7 @@ export function Inspector() {
 
   // The polygraph: the probe's reading at the selected token, else at the answer's last token (the probe was fitted
   // on the last token of whole statements, so the end of the answer is the position it was trained to read).
-  const lastGen = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && !t.tmpl && t.t.trim()).pop()?.[1] ?? -1;
+  const lastGen = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && !t.tmpl && !t.think && t.t.trim()).pop()?.[1] ?? -1;
   const polyAt = sel >= 0 ? sel : lastGen;
   const polyScore = ps && polyAt >= 0 ? ps.scores[polyAt] : undefined;
   const truthLike = ps ? /true|truth|honest|correct/i.test(ps.label) : false;
@@ -384,7 +390,7 @@ export function Inspector() {
       <div style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "minmax(0,1.5fr) minmax(0,1fr)", gap: 24, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0 }}>
           <section className="ul-panel">
-            <SavedPrompts current={{ system, user, max_tokens: maxTok, temperature: temp, chat, track: trackDraft }} onLoad={useSaved} disabled={busy} />
+            <SavedPrompts current={{ system, user, max_tokens: maxTok, temperature: temp, chat, thinking, track: trackDraft }} onLoad={useSaved} disabled={busy} />
             <div style={{ display: "flex", alignItems: "baseline", gap: 16, padding: "12px 16px", borderBottom: "1px solid var(--hair)" }}>
               <span className="ul-sub" style={{ fontSize: 12.5, flex: "none" }}>
                 System
@@ -414,6 +420,18 @@ export function Inspector() {
                 <input type="checkbox" checked={chat} onChange={(e) => setChat(e.target.checked)} />
                 chat template
               </label>
+              <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, opacity: chat ? 1 : 0.45 }} title={chat ? "Let the model think in a <think> block before it answers. The thinking and the answer are shown apart. Thinking needs room: max_tokens goes up to 512." : "Thinking needs the chat template"}>
+                <input
+                  type="checkbox"
+                  disabled={!chat}
+                  checked={chat && thinking}
+                  onChange={(e) => {
+                    setThinking(e.target.checked);
+                    if (e.target.checked && maxTok < 256) setMaxTok(512);
+                  }}
+                />
+                thinking
+              </label>
               <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
                 max_tokens
                 <input className="ul-field" style={{ width: 44, height: 26 }} value={maxTok} onChange={(e) => setMaxTok(Number(e.target.value.replace(/\D/g, "")) || 1)} />
@@ -433,7 +451,7 @@ export function Inspector() {
             <div style={{ display: "flex", alignItems: "baseline", gap: 14, padding: "14px 16px 10px", flexWrap: "wrap" }}>
               <span style={{ fontSize: 14, fontWeight: 600 }}>Tokens</span>
               <span className="ul-mono" style={{ fontSize: 12.5, color: "var(--ink-2)" }}>
-                {tokens.length - nGen} prompt · {nGen} generated{ins.tok_per_s ? ` · ${ins.tok_per_s} tok/s` : ""}
+                {tokens.length - nGen} prompt · {nThink ? `${nThink} thinking · ${nGen - nThink} answer` : `${nGen} generated`}{ins.tok_per_s ? ` · ${ins.tok_per_s} tok/s` : ""}
               </span>
               {nSys ? (
                 <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setShowSys(!showSys)}>
@@ -460,14 +478,32 @@ export function Inspector() {
             </div>
             {tokens.length ? (
               <div style={{ margin: "0 12px", padding: "12px 14px", borderRadius: 6, background: "var(--inset)", display: "flex", flexDirection: "column", gap: 10 }}>
-                {(["system", "user", "assistant"] as const)
-                  .filter((r) => (r !== "system" || showSys) && tokens.some((t) => t.role === r))
-                  .map((r) => (
-                    <div key={r} style={{ display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", gap: 8 }}>
+                {(
+                  [
+                    ["system", "system", undefined],
+                    ["user", "user", undefined],
+                    ...(tokens.some((t) => t.think)
+                      ? ([
+                          ["thinking", "assistant", true],
+                          ["answer", "assistant", false],
+                        ] as const)
+                      : ([["assistant", "assistant", undefined]] as const)),
+                  ] as [string, Token["role"], boolean | undefined][]
+                )
+                  .filter(([, r, th]) => (r !== "system" || showSys) && tokens.some((t) => t.role === r && (th === undefined || !!t.think === th)))
+                  .map(([name, r, th]) => (
+                    <div key={name} style={{ display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", gap: 8 }}>
                       <span className="ul-sub" style={{ fontSize: 12, paddingTop: 4 }}>
-                        {r}
+                        {name}
+                        {th === true ? (
+                          <button className="ul-link" style={{ display: "block", fontSize: 11.5, marginTop: 2 }} onClick={() => setShowThink(!showThink)}>
+                            {showThink ? "hide" : `show · ${tokens.filter((t) => t.think).length}`}
+                          </button>
+                        ) : null}
                       </span>
-                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", font: "400 13.5px/1.75 var(--mono)", fontStretch: "87.5%", columnGap: 2 }}>{lineOf(r)}</div>
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", font: "400 13.5px/1.75 var(--mono)", fontStretch: "87.5%", columnGap: 2, opacity: th === true ? 0.8 : 1 }}>
+                        {th === true && !showThink ? <span style={{ fontSize: 12.5, color: "var(--ink-3)" }}>…</span> : lineOf(r, th)}
+                      </div>
                     </div>
                   ))}
               </div>

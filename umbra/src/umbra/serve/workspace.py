@@ -1879,13 +1879,15 @@ class WorkspaceV2:
         temperature: float = 0.0,
         seed: int = 0,
         chat: bool = False,
+        thinking: bool = False,
         emit: Callable[[str, dict[str, Any]], bool | None],
     ) -> dict[str, Any]:
         """Run prompt prefill + token streaming generation and cache ``(T, L, D)`` residuals in RAM.
 
         ``chat`` puts the system and user text into the model's chat template, thinking off (runtime/chat.py), and
         gives every prompt token its role (``template``, ``system`` or ``user``); without it the prompt is the system
-        text, a blank line and the user text, as raw text (the few-shot examples need that).
+        text, a blank line and the user text, as raw text (the few-shot examples need that). ``thinking`` leaves the
+        template's thinking on (Qwen3 then writes a <think> block before its answer); it has no effect without ``chat``.
         """
         if self.demo:
             raise BadRequest("inspector streaming is disabled in demo mode")
@@ -1911,7 +1913,7 @@ class WorkspaceV2:
             be = self._get_or_load_backend_unlocked(None)
             template_source: str | None = None
             if chat:
-                prompt_ids, prompt_roles, full_prompt, template_source = tokenize_chat(be, sys_txt.strip(), p_txt)
+                prompt_ids, prompt_roles, full_prompt, template_source = tokenize_chat(be, sys_txt.strip(), p_txt, thinking=bool(thinking))
             else:
                 full_prompt = raw_prompt
                 prompt_ids = be.tokenize(full_prompt, add_bos=True)
@@ -1930,6 +1932,7 @@ class WorkspaceV2:
                         "prompt": p_txt,
                         "system_prompt": sys_txt,
                         "chat": bool(chat),
+                        "thinking": bool(chat and thinking),
                         "template": template_source,
                     },
                 )

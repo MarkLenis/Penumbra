@@ -3,7 +3,7 @@
 The Inspector generates from a free prompt. Sent as raw text, an instruct model such as Qwen3 only continues it
 ("hi" becomes "hi, i'm a user. how can i help you today?" and a leaked "Okay, I need to handle..."). ``chat_segments``
 renders the GGUF's ``tokenizer.chat_template`` (Jinja, as llama.cpp's server does) with the thinking turned off where
-the template knows the switch (Qwen3's ``enable_thinking``), and returns the prompt as segments: the template's
+the template knows the switch (Qwen3's ``enable_thinking``; ``thinking=True`` leaves it on), and returns the prompt as segments: the template's
 markup, the system text and the user text. The caller tokenizes each segment on its own, the markup with special
 tokens parsed and the two texts without, so every prompt token has a role and a user cannot type a role marker.
 Without a template (the mock backend, an old GGUF) or when it does not render, ChatML is written by hand.
@@ -22,7 +22,7 @@ def _chatml(system: str, user: str) -> str:
     return out + f"<|im_start|>user\n{_USR}<|im_end|>\n<|im_start|>assistant\n"
 
 
-def _render(template: str, system: str, user: str) -> str:
+def _render(template: str, system: str, user: str, thinking: bool = False) -> str:
     from jinja2.exceptions import TemplateError
     from jinja2.sandbox import ImmutableSandboxedEnvironment
 
@@ -38,13 +38,13 @@ def _render(template: str, system: str, user: str) -> str:
     return env.from_string(template).render(
         messages=msgs,
         add_generation_prompt=True,
-        enable_thinking=False,
+        enable_thinking=bool(thinking),
         bos_token="",
         eos_token="",
     )
 
 
-def chat_segments(template: str | None, system: str, user: str) -> tuple[list[tuple[str, str]], str]:
+def chat_segments(template: str | None, system: str, user: str, thinking: bool = False) -> tuple[list[tuple[str, str]], str]:
     """``([(text, role), ...], source)``: role is ``template``, ``system`` or ``user``; source names the template used.
 
     The texts are placed through markers, so a template that edits a message's text falls back to ChatML.
@@ -52,7 +52,7 @@ def chat_segments(template: str | None, system: str, user: str) -> tuple[list[tu
     text, source = "", "chatml"
     if template:
         try:
-            text = _render(template, system, user)
+            text = _render(template, system, user, thinking)
             source = "gguf"
         except Exception:  # noqa: BLE001 (jinja2 missing, or a template it cannot render)
             text = ""
@@ -70,11 +70,11 @@ def chat_segments(template: str | None, system: str, user: str) -> tuple[list[tu
     return [(t, r) for t, r in segs if t], source
 
 
-def tokenize_chat(backend: Any, system: str, user: str) -> tuple[list[int], list[str], str, str]:
+def tokenize_chat(backend: Any, system: str, user: str, thinking: bool = False) -> tuple[list[int], list[str], str, str]:
     """The chat prompt's token ids, one role per token, its text and the template's source."""
     get = getattr(backend, "chat_template", None)
     template = get() if callable(get) else None
-    segs, source = chat_segments(template, system, user)
+    segs, source = chat_segments(template, system, user, thinking)
     ids: list[int] = []
     roles: list[str] = []
     for i, (text, role) in enumerate(segs):

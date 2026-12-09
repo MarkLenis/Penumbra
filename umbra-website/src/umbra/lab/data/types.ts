@@ -53,6 +53,8 @@ export interface Token {
   role: "system" | "user" | "assistant";
   /** A token of the chat template's markup (<|im_start|>user, the empty think block...), not of the texts. */
   tmpl?: boolean;
+  /** A generated token of the model's thinking: the <think> block, its tags included. */
+  think?: boolean;
   id: number;
   k: number;
   v: number;
