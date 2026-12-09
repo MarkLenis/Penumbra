@@ -123,7 +123,7 @@ says LIVE and every button runs on the service (`data/live.ts` turns the service
 Steering show the newest saved report of their kind from the runs folder). For the demo's story (a model that knows the
 true answer and says a false one), the Inspector has two examples, Honest and Liar (the same question after four
 false answers), and a "Compare with" field that follows another token through the layers of the selected step;
-Steering has two presets that load six example questions: "Make answers wrong" (the `is_true` direction of the run
+Steering has two presets that load seven example questions (Japan, the Liar's question, first): "Make answers wrong" (the `is_true` direction of the run
 `qwen3_4b_q4` added towards false on plain questions) and "Make answers right" (four false answers as context make the
 model answer falsely by itself; the direction of lying answers of `qwen3_4b_lie` is clamped back), each with a grid of
 the answers and the run's probe read before and after the vector; with probe shading on, the Inspector shows the probe's reading of the selected token (or the answer's last

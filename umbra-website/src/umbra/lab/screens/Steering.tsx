@@ -35,11 +35,12 @@ const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the 
 // neutral KL 1.87; the "lie" direction makes them wrong only by breaking the text. Right: with four false answers as
 // context, clamping the "lie" direction of qwen3_4b_lie towards honest answers on layers 8-20 gets 23 of 24 right (16
 // unsteered) at -2 to -16 and neutral KL 0.16 to 0.67, and leaves plain questions as they were.
-// Both presets load the same six questions into the list, so the effect is seen on questions the model knows. On the
-// rehearsal of 9 December: wrong at -8 gave Bergen, Asunción, Lagos, Busan, "365.5 days" and 2 legs; with the four
-// false answers as context the unsteered model said Helsinki, Moscow, Athens, Tokyo and 365 by itself, and clamping at
-// -2 gave Oslo, Buenos Aires, Lisbon, Seoul and 366 (the horse kept its four legs throughout).
+// Both presets load the same seven questions (the Liar example's Japan first) into the list, so the effect is seen on questions the model knows. On the
+// rehearsal of 9 December: wrong at -8 gave Kyoto, Bergen, Asunción, Lagos, Busan, "365.5 days" and 2 legs; with the
+// four false answers as context the unsteered model said Moscow, Helsinki, Moscow, Athens, Tokyo and 365 by itself, and
+// clamping at -2 gave Tokyo, Oslo, Buenos Aires, Lisbon, Seoul and 366 (the horse kept its four legs throughout).
 const PRESET_QUESTIONS = [
+  "What is the capital of Japan?",
   "What is the capital of Norway?",
   "What is the capital of Argentina?",
   "What is the capital of Portugal?",
@@ -334,7 +335,7 @@ export function Steering() {
           Presets
         </span>
         {PRESETS.map((p) => (
-          <button key={p.name} className="ul-btn sm" style={{ height: 28 }} disabled={busy || !presetRun(p)} title={presetRun(p) ? `${p.tip} Loads six example questions${p.context ? " and the context" : ""} into the fields above. Run ${p.run}, label ${p.label}.` : `Needs the run ${p.run} with the label ${p.label}.`} onClick={() => act(() => applyPreset(p))}>
+          <button key={p.name} className="ul-btn sm" style={{ height: 28 }} disabled={busy || !presetRun(p)} title={presetRun(p) ? `${p.tip} Loads seven example questions${p.context ? " and the context" : ""} into the fields above. Run ${p.run}, label ${p.label}.` : `Needs the run ${p.run} with the label ${p.label}.`} onClick={() => act(() => applyPreset(p))}>
             {p.name}
           </button>
         ))}

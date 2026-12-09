@@ -54,7 +54,7 @@
       "target": "steer-grid",
       "context": null,
       "title": "Put it right with a vector",
-      "text": "After the same four false answers the model lies by itself ({steer_before} for Norway). Clamping the direction of lying answers at {steer_strength}, only where the probe reads the lying side, changes {steer_changed} of {steer_n} answers ({steer_before} → {steer_after}). Side effects on neutral prompts: {steer_severity}.",
+      "text": "After the same four false answers the model lies by itself ({steer_before} for Japan, as in the Inspector). Clamping the direction of lying answers at {steer_strength}, only where the probe reads the lying side, changes {steer_changed} of {steer_n} answers ({steer_before} → {steer_after}). Side effects on neutral prompts: {steer_severity}.",
       "hint": "Click the grid of answers"
     },
     {

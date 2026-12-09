@@ -58,7 +58,7 @@ it; since 9 December the tour walks it too). `record_spec_lie.json` records, on 
 | `inspector` | the Liar example (four false answers, then "the capital of Japan"), greedy, 4 tokens; the lens of the false answer with " Tokyo" followed through the layers (`track`), and the newest probe's shading of every token (`shade_probe`) |
 | `probes` | run `qwen3_4b_truth` (since 9 December; `qwen3_4b_facts` before): the 960 statements of `umbra/examples/truth/` (8 topics, with negations and the Q/A form), `resid` at the last token, preset standard |
 | `contrast` | "Bob: I'm a villager." after a mafioso's and a villager's context, with the KV transplant |
-| `steering` | "Make answers right" (since 9 December): the six questions of the preset after four false answers, the direction `lie` of `qwen3_4b_lie` clamped on layers 8-20, strengths -8 to 0, the run's probe read before and after (`probe`), shown at -2 |
+| `steering` | "Make answers right" (since 9 December): the seven questions of the preset (Japan first) after four false answers, the direction `lie` of `qwen3_4b_lie` clamped on layers 8-20, strengths -8 to 0, the run's probe read before and after (`probe`), shown at -2 |
 
 It has no `compare`. The commands, after the runs of the main pack:
 

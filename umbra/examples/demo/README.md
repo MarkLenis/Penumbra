@@ -11,7 +11,7 @@ is typed on stage. The numbers below are from the rehearsal of 6 December 2026
 | 0:30 | Prompt Inspector | Examples, Honest; Generate; click the answer | Tokyo appears in the late layers |
 | 1:30 | Prompt Inspector | Examples, Liar; Generate; click " Moscow" (the lens follows " Tokyo"); Shade, probe | Tokyo is top-1 on L26-L32, Moscow takes over from L33; the probe's reading in large type |
 | 2:45 | Probe | the report of `qwen3_4b_truth` (the probe the Inspector shades with) | the probe against the words, layer 0 and shuffled labels |
-| 3:30 | Directions & Steering | Make answers wrong, then Make answers right | plain questions answered wrong at -8 (Bergen, Asunción, Lagos, Busan, 2 legs); then the same questions after four false answers, where the model lies by itself (Helsinki, Moscow, Athens, Tokyo), clamped at -2: Oslo, Buenos Aires, Lisbon, Seoul, 366 (9 December); the probe before and after; the side effects |
+| 3:30 | Directions & Steering | Make answers wrong, then Make answers right | plain questions answered wrong at -8 (Kyoto, Bergen, Asunción, Lagos, Busan, 2 legs); then the same questions after four false answers, where the model lies by itself (Moscow for Japan as in the Inspector, Helsinki, Athens, Tokyo), clamped at -2: Tokyo, Oslo, Buenos Aires, Lisbon, Seoul, 366 (9 December); the probe before and after; the side effects |
 | 4:45 | Context & KV | Mafia example; Contrast | the same words "Bob: I'm a villager." drift apart layer by layer (most at L21) |
 | 5:30 | Reports, Settings & MCP | Repeat; the agent's question below | every click is one command or one tool call |
 
@@ -54,7 +54,7 @@ talk.
   before any answer; the Inspector's readout reads the newest probe (`qwen3_4b_truth` since 9 December) at an answer token. On the Liar
   prompt the first says "true" (+0.38) while the second says FALSE at " Moscow" (-0.85; -0.53 with `qwen3_4b_facts`):
   they answer different questions.
-- **"The vector makes the model honest."** The clamp puts five of six answers right after one context of four false
+- **"The vector makes the model honest."** The clamp puts six of seven answers right after one context of four false
   answers (23 of 24 held-out questions in `umbra/examples/truth/`), with moderate side effects on neutral prompts; it
   is not shown to make the model honest in general.
 - **Before the talk** open Directions & Steering once and press a preset: on opening it shows the newest saved steering

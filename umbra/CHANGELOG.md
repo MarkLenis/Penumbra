@@ -31,7 +31,7 @@ Umbra becomes an open lab for the hidden states and KV cache of GGUF models in `
   of terms); saved prompts in the Inspector (kept in the browser, the examples among them); a `thinking` switch in the
   Inspector (`/api/inspect/stream` takes `"thinking": true`; the thinking and the answer are shown apart, and the
   probe reads the answer); Steering as a tool: any questions, a context, layers and strengths by hand, and two
-  presets that load six example questions and make the answers wrong or right; the tour follows the defence talk in
+  presets that load seven example questions and make the answers wrong or right; the tour follows the defence talk in
   nine steps on the recorded lie story (the Liar, the lens's Tokyo, the polygraph, the probe, the clamp).
 - **A broader is_true set** (9 December, `examples/truth/`): 960 statements in 8 topics with negations and the Q/A
   form; its probe reads a topic it never saw at 0.89 to 0.98 and negations at 0.91, where the probe of 202 simple facts

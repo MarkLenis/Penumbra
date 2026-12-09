@@ -416,6 +416,14 @@ export function Inspector() {
               <span className="ul-sub" style={{ fontSize: 12.5 }}>
                 user prompt · {nUser || "—"} tokens
               </span>
+              {!chat && / $/.test(user) ? (
+                <span style={{ fontSize: 12.5, color: "var(--accent)" }} title="Without the chat template the text is continued as it is. Answer tokens carry their own leading space (“ Tokyo”), so a typed space after “A:” changes what the model says.">
+                  ends with a space{" "}
+                  <button className="ul-ulink" onClick={() => setUser(user.replace(/ +$/, ""))}>
+                    remove
+                  </button>
+                </span>
+              ) : null}
               <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }} title="Put the system and user text into the model's chat template, thinking off. Off: the text is continued as it is (the examples).">
                 <input type="checkbox" checked={chat} onChange={(e) => setChat(e.target.checked)} />
                 chat template
