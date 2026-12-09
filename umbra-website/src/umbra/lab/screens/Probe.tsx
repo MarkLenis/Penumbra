@@ -7,13 +7,18 @@ import { probeCode, eraseCode } from "../data/repeat";
 import { runProbe } from "../data/live";
 import type { ProbeView, Reader, Status as St } from "../data/types";
 import { Chart, MiniRange, layerTicks, range } from "../ui/charts";
-import { Dot, Page, RepeatPanel, Selector, Status, f3 } from "../ui/bits";
+import { Dot, Page, RepeatPanel, Selector, Status, Term, f3 } from "../ui/bits";
 import { useShell } from "../ui/shell";
 import { Bar, Tabs, useBusy } from "./common";
 
 type Tab = "readers" | "sens" | "eff" | "rec";
 
 const KEY_READERS = (r: Reader) => r.key;
+
+const TIP_AUROC =
+  "Area under the ROC curve: the chance that the reader scores a random record with the label above a random record without it. 0.5 is guessing, 1.0 separates them perfectly. Held-out: scored only on records the reader never trained on.";
+const TIP_NCV =
+  "Nested cross-validation: the reader's penalty is tuned inside each training fold, and the score comes only from the fold left out. Folds are split by group, so near-identical prompts never sit on both sides.";
 
 export function Probe() {
   const lab = useLab();
@@ -56,6 +61,12 @@ export function Probe() {
     : view.status === "not_read"
       ? `Logistic L2 peaks at L${best}, level with the words-only control.`
       : `Logistic L2 reads ${view.label} at layer ${best}, above all three controls.`;
+
+  const verdictTip = !checked
+    ? "Run Probe to fit a reader on every layer and score it against the three controls."
+    : view.status === "not_read"
+      ? "A probe is a linear reader (logistic regression with an L2 penalty) fitted on the activations of each layer. Here its best held-out score is no better than a reader that sees only the words, so the activations add nothing the words do not already give."
+      : "A probe is a linear reader (logistic regression with an L2 penalty) fitted on the activations of each layer. It reads the label when its held-out score at the best layer is above all three controls on the right: words only, layer 0 with no context, and shuffled labels.";
 
   const code = probeCode(view.run, view.label, view.point, view.key === "none" ? undefined : view);
   const panelCode = erased ? eraseCode(view.run, view.label, view.point, method === "leace" ? "leace" : "dom") : code;
@@ -146,7 +157,9 @@ export function Probe() {
       <section className="ul-panel ul-hero" data-tour="probe-verdict" style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "minmax(0,440px) minmax(0,1fr)", gap: "24px 56px" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
           <Status k={checked ? view.status : "not_checked"} />
-          <span className="ul-verdict">{verdict}</span>
+          <span className="ul-verdict">
+            <Term tip={verdictTip}>{verdict}</Term>
+          </span>
           {checked ? (
             <>
               <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
@@ -156,7 +169,7 @@ export function Probe() {
                 </span>
               </div>
               <span className="ul-denom">
-                held-out AUROC, nested CV · n {view.n} · {view.groups} groups{view.warnings?.length ? " by template" : ""} · {view.folds ?? 8} folds · best of {nL} layers
+                held-out <Term tip={TIP_AUROC}>AUROC</Term>, <Term tip={TIP_NCV}>nested CV</Term> · n {view.n} · {view.groups} groups{view.warnings?.length ? " by template" : ""} · {view.folds ?? 8} folds · best of {nL} layers
               </span>
             </>
           ) : (

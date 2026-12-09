@@ -574,10 +574,10 @@ export function Inspector() {
                             L{l}
                           </span>
                           <span className="ul-mono" style={{ fontSize: 12.5, overflow: "hidden", whiteSpace: "nowrap" }}>
-                            <span style={T && r.tok.trim() === T.token.trim() ? { color: "var(--s2)", fontWeight: 600 } : l === emerge ? { padding: "0 3px", borderRadius: 2, background: "#e7e3db", fontWeight: 600 } : undefined}>{vis(r.tok).replace(/^·/, "")}</span>
+                            <span style={T && r.tok.trim() === T.token.trim() ? { color: "var(--s2)", fontWeight: 600 } : l === emerge ? { padding: "0 3px", borderRadius: 2, background: "#e4e4e7", fontWeight: 600 } : undefined}>{vis(r.tok).replace(/^·/, "")}</span>
                           </span>
                           <div style={{ position: "relative", height: 8, background: "var(--hair)" }}>
-                            <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: r.p * 100 + "%", background: r.p > r.noise ? "var(--ink)" : "#b9b2a6" }} />
+                            <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: r.p * 100 + "%", background: r.p > r.noise ? "var(--ink)" : "#b5b5bb" }} />
                             <div style={{ position: "absolute", top: -2, bottom: -2, left: r.noise * 100 + "%", borderLeft: "1.5px solid var(--ink-3)" }} />
                           </div>
                           <span className="ul-mono" style={{ fontSize: 12, textAlign: "right" }}>

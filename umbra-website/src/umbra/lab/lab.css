@@ -16,32 +16,32 @@
 }
 
 .ul {
-  --canvas: #e9e3d8;
-  --paper: #fffdf9;
-  --inset: #f5f1ea;
-  --inset-2: #f7f4ee;
-  --inset-line: #ece7de;
+  --canvas: #ffffff;
+  --paper: #f6f6f7;
+  --inset: #ededef;
+  --inset-2: #f0f0f2;
+  --inset-line: #e5e5e8;
   --chrome: #18191c;
-  --chrome-text: #e9e6df;
-  --chrome-muted: #c9c4ba;
-  --statusbar: #e2dbcf;
+  --chrome-text: #e8e8ea;
+  --chrome-muted: #c6c6cb;
+  --statusbar: #ededef;
   --code: #1d1d1f;
   --code-text: #edeae3;
-  --ink: #1c1b19;
-  --ink-2: #3a3834;
-  --ink-3: #5f5a53;
-  --ink-4: #56524b;
-  --line: #e4dfd5;
-  --line-strong: #d6d0c4;
-  --hair: #ece8e0;
-  --row: #f0ece5;
-  --axis: #cfc8bb;
-  --hover: #f2efe9;
+  --ink: #1b1b1d;
+  --ink-2: #38383c;
+  --ink-3: #5c5c62;
+  --ink-4: #535358;
+  --line: #e2e2e5;
+  --line-strong: #d3d3d7;
+  --hair: #e7e7ea;
+  --row: #eaeaed;
+  --axis: #cacace;
+  --hover: #ebebee;
   --accent: #b4502b;
   --accent-hover: #9a4223;
   --reads: #ffdf6b;
-  --notread: #ece8e0;
-  --nc: #a39e94;
+  --notread: #e7e7ea;
+  --nc: #9d9da3;
   --warn-bg: #faf1dc;
   --warn-line: #ead5a2;
   --warn-icon: #8a6100;
@@ -243,7 +243,7 @@
   flex: none;
   overflow: hidden;
   background: var(--statusbar);
-  border-top: 1px solid #d3cbbd;
+  border-top: 1px solid #d2d2d6;
   color: var(--ink-2);
   font: 400 11px/1 var(--mono);
   font-stretch: 75%;
@@ -255,11 +255,11 @@
   gap: 8px;
   flex: none;
   padding: 0 14px;
-  border-right: 1px solid #d3cbbd;
+  border-right: 1px solid #d2d2d6;
 }
 .ul-foot > span.right {
   border-right: 0;
-  border-left: 1px solid #d3cbbd;
+  border-left: 1px solid #d2d2d6;
 }
 .ul-meter {
   position: relative;
@@ -401,7 +401,7 @@
   gap: 7px;
   height: 32px;
   padding: 0 14px;
-  border: 1px solid #cfc7b9;
+  border: 1px solid #cdcdd2;
   border-radius: 7px;
   background: var(--paper);
   font-size: 13px;
@@ -476,7 +476,7 @@
   display: flex;
   padding: 2px;
   border-radius: 7px;
-  background: #ddd6c9;
+  background: #dadade;
   font-size: 13px;
   font-weight: 500;
 }
@@ -753,7 +753,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  border: 1.5px dashed #6b665f;
+  border: 1.5px dashed #66666c;
 }
 .ul-st.above {
   border-color: var(--ink);
@@ -771,8 +771,8 @@
 .ul-st.below i {
   width: 8px;
   height: 8px;
-  border: 1px solid #6b665f;
-  background: repeating-linear-gradient(45deg, #6b665f 0 1px, transparent 1px 3px);
+  border: 1px solid #66666c;
+  background: repeating-linear-gradient(45deg, #66666c 0 1px, transparent 1px 3px);
 }
 
 /* ---- charts --------------------------------------------------------------------------------------------------- */
@@ -860,7 +860,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  background: repeating-linear-gradient(45deg, #e4dfd5 0 1px, transparent 1px 6px);
+  background: repeating-linear-gradient(45deg, #e2e2e5 0 1px, transparent 1px 6px);
 }
 .ul-vline {
   position: absolute;
@@ -1014,4 +1014,32 @@
   .ul-tour-card {
     transition: none;
   }
+}
+
+/* ---- hover explanations of terms (Term in ui/bits.tsx) ------------------------------------------------------- */
+.ul .ul-term {
+  text-decoration: underline dotted var(--nc);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.ul .ul-term:focus-visible {
+  outline-offset: 2px;
+}
+.ul .ul-tip {
+  position: fixed;
+  z-index: 1000;
+  width: max-content;
+  max-width: 340px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--chrome);
+  color: var(--chrome-text);
+  font: 400 12.5px/1.45 var(--sans);
+  font-stretch: normal;
+  letter-spacing: normal;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
 }

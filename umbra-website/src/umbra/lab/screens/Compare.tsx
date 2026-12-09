@@ -7,11 +7,21 @@ import { compareCode } from "../data/repeat";
 import { runCompare } from "../data/live";
 import { firstSentence } from "../data/derive";
 import { Chart, MiniRange, layerTicks, range } from "../ui/charts";
-import { Dot, Page, RepeatPanel, Selector } from "../ui/bits";
+import { Dot, Page, RepeatPanel, Selector, Term } from "../ui/bits";
 import { useShell } from "../ui/shell";
 import { Bar, Empty, Tabs, useBusy } from "./common";
 
 const sgn = (x: number, d = 3) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d);
+
+const TIP = {
+  summary:
+    "How far the second model's activations moved from the baseline's on the same prompts. Cosine compares the direction of the two activation vectors (1.0 is the same direction); relative L2 error is the size of the difference against the size of the vector (0 is no change). The intervals come from resampling the prompt groups.",
+  cosine: "Cosine similarity between the two models' activations for the same record, averaged over records and over every layer. 1.0 means they point the same way.",
+  transfer:
+    "A probe trained on the baseline's activations, scored (AUROC) on the other model's. Close to the ring, a probe trained on the other model itself, means the concept is still where the baseline put it.",
+  direction: "Cosine between the concept direction (difference of the class means) found in each model at this layer. 1.0 means both models store the concept along the same direction.",
+  agreement: "Share of positions where both models predict the same next token. KL is the mean divergence of their next-token distributions. Needs logits saved in both runs.",
+};
 
 export function Compare() {
   const lab = useLab();
@@ -94,7 +104,6 @@ export function Compare() {
           </Selector>
         </>
       }
-      meta={c ? `${c.last_run ? "last run " + c.last_run : "saved report"}${c.seconds ? ` · ${Math.floor(c.seconds / 60)} min ${c.seconds % 60} s` : ""}` : undefined}
       repeat={{ title: "Compare", code }}
       action="Run Compare"
       onAction={doRun}
@@ -135,17 +144,17 @@ export function Compare() {
   const drHi = Math.max(0.35, Math.ceil(Math.max(...dr) * 1.15 * 20) / 20);
   const plotH = sh.short ? 200 : 240;
 
-  const measures: { label: string; v: string; ci: string; bar?: { v: number; lo: number; hi: number; probe?: number; dom: [number, number] }; note: string }[] = [
-    { label: `Mean cosine, L0–L${n - 1}`, v: mean.toFixed(3), ci: c.mean_cosine_ci.map((x) => x.toFixed(3)).join("–"), bar: { v: mean, lo: c.mean_cosine_ci[0], hi: c.mean_cosine_ci[1], dom: [cosLo, 1] }, note: `worst L${worst} ${cos[worst].toFixed(3)}` },
+  const measures: { label: string; tip?: string; v: string; ci: string; bar?: { v: number; lo: number; hi: number; probe?: number; dom: [number, number] }; note: string }[] = [
+    { label: `Mean cosine, L0–L${n - 1}`, tip: TIP.cosine, v: mean.toFixed(3), ci: c.mean_cosine_ci.map((x) => x.toFixed(3)).join("–"), bar: { v: mean, lo: c.mean_cosine_ci[0], hi: c.mean_cosine_ci[1], dom: [cosLo, 1] }, note: `worst L${worst} ${cos[worst].toFixed(3)}` },
     tAB
-      ? { label: `Probe transfer ${qa} → ${qb.split("_")[0]} at L${L}`, v: tAB.v.toFixed(3), ci: tAB.ci.map((x) => x.toFixed(3)).join("–"), bar: { v: tAB.v, lo: tAB.ci[0], hi: tAB.ci[1], probe: tBB?.v, dom: [0.4, 1] }, note: tBB ? `${qb.split("_")[0]} → ${qb.split("_")[0]} ${tBB.v.toFixed(3)}` : "" }
-      : { label: "Probe transfer", v: "not checked", ci: "", note: "pick a label" },
+      ? { label: `Probe transfer ${qa} → ${qb.split("_")[0]} at L${L}`, tip: TIP.transfer, v: tAB.v.toFixed(3), ci: tAB.ci.map((x) => x.toFixed(3)).join("–"), bar: { v: tAB.v, lo: tAB.ci[0], hi: tAB.ci[1], probe: tBB?.v, dom: [0.4, 1] }, note: tBB ? `${qb.split("_")[0]} → ${qb.split("_")[0]} ${tBB.v.toFixed(3)}` : "" }
+      : { label: "Probe transfer", tip: TIP.transfer, v: "not checked", ci: "", note: "pick a label" },
     c.direction_cosine
-      ? { label: `Direction cosine at L${c.direction_cosine.layer}`, v: c.direction_cosine.v.toFixed(3), ci: c.direction_cosine.ci.map((x) => x.toFixed(3)).join("–"), bar: { v: c.direction_cosine.v, lo: c.direction_cosine.ci[0], hi: c.direction_cosine.ci[1], dom: [cosLo, 1] }, note: "same concept direction in both" }
-      : { label: "Direction cosine", v: "not checked", ci: "", note: "needs a label" },
+      ? { label: `Direction cosine at L${c.direction_cosine.layer}`, tip: TIP.direction, v: c.direction_cosine.v.toFixed(3), ci: c.direction_cosine.ci.map((x) => x.toFixed(3)).join("–"), bar: { v: c.direction_cosine.v, lo: c.direction_cosine.ci[0], hi: c.direction_cosine.ci[1], dom: [cosLo, 1] }, note: "same concept direction in both" }
+      : { label: "Direction cosine", tip: TIP.direction, v: "not checked", ci: "", note: "needs a label" },
     c.agreement
-      ? { label: "Output agreement, top-1", v: ((100 * c.agreement.matched) / c.agreement.total).toFixed(1) + "%", ci: `${c.agreement.matched} / ${c.agreement.total} · KL ${c.agreement.kl.toFixed(3)}`, bar: { v: c.agreement.matched / c.agreement.total, lo: c.agreement.matched / c.agreement.total, hi: c.agreement.matched / c.agreement.total, dom: [0.5, 1] }, note: `${c.flips.length} flips listed below` }
-      : { label: "Output agreement, top-1", v: "not checked", ci: "", note: "a run has no logits.last" },
+      ? { label: "Output agreement, top-1", tip: TIP.agreement, v: ((100 * c.agreement.matched) / c.agreement.total).toFixed(1) + "%", ci: `${c.agreement.matched} / ${c.agreement.total} · KL ${c.agreement.kl.toFixed(3)}`, bar: { v: c.agreement.matched / c.agreement.total, lo: c.agreement.matched / c.agreement.total, hi: c.agreement.matched / c.agreement.total, dom: [0.5, 1] }, note: `${c.flips.length} flips listed below` }
+      : { label: "Output agreement, top-1", tip: TIP.agreement, v: "not checked", ci: "", note: "a run has no logits.last" },
   ];
 
   const trRows = [
@@ -161,7 +170,7 @@ export function Compare() {
       <section className="ul-panel ul-hero" data-tour="compare-verdict" style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "minmax(0,5fr) minmax(0,7fr)", gap: "24px 56px" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
           <span className="ul-verdict" style={{ maxWidth: "36ch" }}>
-            {verdict}
+            <Term tip={TIP.summary}>{verdict}</Term>
           </span>
           <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap", marginTop: 4 }}>
             <span className="ul-big">{cos[worst].toFixed(3)}</span>
@@ -181,7 +190,7 @@ export function Compare() {
           </div>
           {measures.map((k) => (
             <div key={k.label} style={{ display: "grid", gridTemplateColumns: "minmax(170px,1.1fr) minmax(150px,auto) minmax(120px,1.2fr) minmax(110px,0.8fr)", gap: 20, alignItems: "center", minHeight: 46, borderTop: "1px solid var(--hair)" }}>
-              <span style={{ fontSize: 14 }}>{k.label}</span>
+              <span style={{ fontSize: 14 }}>{k.tip ? <Term tip={k.tip}>{k.label}</Term> : k.label}</span>
               <span style={{ whiteSpace: "nowrap" }}>
                 <span className="ul-num" style={{ color: k.bar ? "var(--ink)" : "var(--ink-3)" }}>
                   {k.v}

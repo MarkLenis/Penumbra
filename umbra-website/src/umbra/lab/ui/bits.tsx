@@ -23,6 +23,27 @@ export function Status({ k, sm, label }: { k: ChipKind; sm?: boolean; label?: st
   );
 }
 
+/** A term with a dotted underline that explains itself on hover or keyboard focus. The tip is fixed to the viewport,
+    so panels with overflow: hidden do not clip it. */
+export function Term({ tip, children }: { tip: ReactNode; children: ReactNode }) {
+  const [at, setAt] = useState<{ x: number; y: number; up: boolean } | null>(null);
+  const show = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const up = r.bottom + 160 > window.innerHeight;
+    setAt({ x: Math.max(8, Math.min(r.left, window.innerWidth - 348)), y: up ? r.top - 8 : r.bottom + 8, up });
+  };
+  return (
+    <span className="ul-term" tabIndex={0} onMouseEnter={(e) => show(e.currentTarget)} onMouseLeave={() => setAt(null)} onFocus={(e) => show(e.currentTarget)} onBlur={() => setAt(null)}>
+      {children}
+      {at ? (
+        <span role="tooltip" className="ul-tip" style={{ left: at.x, top: at.y, transform: at.up ? "translateY(-100%)" : undefined }}>
+          {tip}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export type Density = "simple" | "detailed";
 
 export function DensitySwitch({ value, onChange }: { value: Density; onChange: (d: Density) => void }) {
@@ -260,13 +281,13 @@ export function RepeatDrawer({ open, onClose, title, code }: { open: boolean; on
 }
 
 /** The page frame: title, question, the selector line and the actions on the right. */
-export function Page({ title, question, bar, children }: { title: string; question: string; bar?: ReactNode; children: ReactNode }) {
+export function Page({ title, question, bar, children }: { title: string; question?: string; bar?: ReactNode; children: ReactNode }) {
   return (
     <div className="ul-page">
       <div className="ul-page-in">
         <header className="ul-head">
           <h1>{title}</h1>
-          <p>{question}</p>
+          {question ? <p>{question}</p> : null}
           {bar ? <div className="ul-bar">{bar}</div> : null}
         </header>
         {children}

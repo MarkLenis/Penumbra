@@ -190,7 +190,7 @@ export function Context() {
               <div key={r.name} style={{ display: "grid", gridTemplateColumns: "100px minmax(0,1fr) 56px", gap: 12, alignItems: "center", height: 24 }}>
                 <span style={{ fontSize: 13, fontWeight: r.name.startsWith("transplant") ? 600 : 400 }}>{r.name}</span>
                 <div style={{ position: "relative", height: 12 }}>
-                  <div style={{ position: "absolute", left: 0, top: 2, height: 8, width: (100 * r.rel) / barMax + "%", background: above(r.rel) ? "var(--ink)" : "#c9c3b7", borderRadius: 1 }} />
+                  <div style={{ position: "absolute", left: 0, top: 2, height: 8, width: (100 * r.rel) / barMax + "%", background: above(r.rel) ? "var(--ink)" : "#c7c7cc", borderRadius: 1 }} />
                   {nf !== null ? <div style={{ position: "absolute", top: -4, bottom: -4, left: (100 * nf) / barMax + "%", borderLeft: "1.5px dashed var(--accent)" }} /> : null}
                 </div>
                 <span className="ul-mono" style={{ fontSize: 12.5, textAlign: "right" }}>

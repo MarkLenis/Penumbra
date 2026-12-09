@@ -316,7 +316,7 @@ export function MiniRange({ lo, hi, v, probe, dom = [0.4, 1] }: { lo: number; hi
   return (
     <div style={{ position: "relative", height: 14 }}>
       <div style={{ position: "absolute", left: 0, right: 0, top: 7, height: 1, background: "var(--row)" }} />
-      <div style={{ position: "absolute", left: f(lo), width: `calc(${f(hi)} - ${f(lo)})`, top: 6, height: 2, background: "#c9c3b7", borderRadius: 1 }} />
+      <div style={{ position: "absolute", left: f(lo), width: `calc(${f(hi)} - ${f(lo)})`, top: 6, height: 2, background: "#c7c7cc", borderRadius: 1 }} />
       <i className="ul-pt" style={{ left: f(v), top: 7, background: "var(--ctl)", width: 7, height: 7 }} />
       {probe !== undefined ? <i className="ul-ring" style={{ left: f(probe), top: 7, width: 9, height: 9, boxShadow: "0 0 0 1.6px var(--ink)" }} /> : null}
     </div>

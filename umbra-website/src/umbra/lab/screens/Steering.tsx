@@ -9,7 +9,7 @@ import { runSteer } from "../data/live";
 import { severity, strengthText } from "../data/derive";
 import type { Severity } from "../data/derive";
 import { Chart, layerTicks, range } from "../ui/charts";
-import { Dot, Page, RepeatPanel, Selector } from "../ui/bits";
+import { Dot, Page, RepeatPanel, Selector, Term } from "../ui/bits";
 import { useShell } from "../ui/shell";
 import { Bar, Empty, useAction, useBusy, useElapsed } from "./common";
 
@@ -245,7 +245,7 @@ export function Steering() {
                 <div style={{ flex: 1, padding: "14px 16px", borderRadius: 6, background: "var(--inset)", font: "400 14px/1.65 var(--mono)", fontStretch: "87.5%" }}>
                   {(ws as [string, boolean][]).map(([w, ch], i) => (
                     <span key={i}>
-                      <span style={ch ? { background: "#ece7de", boxShadow: "inset 0 -1.5px 0 var(--ink)" } : undefined}>{w}</span>{" "}
+                      <span style={ch ? { background: "#e5e5e8", boxShadow: "inset 0 -1.5px 0 var(--ink)" } : undefined}>{w}</span>{" "}
                     </span>
                   ))}
                 </div>
@@ -254,10 +254,10 @@ export function Steering() {
           </div>
           <div style={{ display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13, color: "var(--ink-2)" }}>
             <span>
-              target KL <b className="ul-mono" style={{ fontSize: 15 }}>{s.target_kl[si].toFixed(2)}</b>
+              <Term tip="KL divergence between the model's next-token distributions with and without the vector, on this prompt: how much steering changed the answer. 0 means no change.">target KL</Term> <b className="ul-mono" style={{ fontSize: 15 }}>{s.target_kl[si].toFixed(2)}</b>
             </span>
             <span>
-              top-1 flips <b className="ul-mono" style={{ fontSize: 15 }}>{Math.round(s.top1_flips[si] * 100)}%</b> of positions
+              <Term tip="Share of answer positions where the most likely next token is different with the vector than without it.">top-1 flips</Term> <b className="ul-mono" style={{ fontSize: 15 }}>{Math.round(s.top1_flips[si] * 100)}%</b> of positions
             </span>
             <span>underlined words differ from 0.0</span>
           </div>
@@ -324,7 +324,7 @@ export function Steering() {
             <span style={{ padding: "3px 8px", borderRadius: 4, background: SEV_FILL[sev], boxShadow: "inset 0 0 0 1px var(--sev-edge)", fontSize: 12 }}>{sev === "minimal" ? "below both thresholds" : sev === "moderate" ? `neutral KL ≥ ${th.minimal_below} or a fact flipped` : `neutral KL ≥ ${th.moderate_below}`}</span>
           </div>
           <span className="ul-sub">
-            neutral KL <b className="ul-mono">{s.neutral_kl[si].toFixed(3)}</b> · <b className="ul-mono">{flipped}</b> of {nFacts} facts flipped
+            <Term tip={`The same KL, measured on ${nFacts} neutral prompts that have nothing to do with the label: the side effect of the vector. Below ${th.minimal_below} is minimal, below ${th.moderate_below} moderate, above that high.`}>neutral KL</Term> <b className="ul-mono">{s.neutral_kl[si].toFixed(3)}</b> · <b className="ul-mono">{flipped}</b> of {nFacts} facts flipped
           </span>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, paddingTop: 14, marginTop: 6, borderTop: "1px solid var(--hair)" }}>
             <span style={{ fontSize: 13.5, fontWeight: 600 }}>Neutral drift by strength</span>
@@ -349,7 +349,7 @@ export function Steering() {
                 { y: (sq(th.minimal_below) + sq(th.moderate_below)) / 2, color: "transparent", label: `moderate < ${th.moderate_below}` },
                 { y: (sq(th.moderate_below) + 1) / 2, color: "transparent", label: "high" },
               ]}
-              vlines={[{ x: 0, dash: "dotted", color: "var(--ink-3)" }, ...(s.knee !== null ? [{ x: s.knee, dash: "dashed" as const, color: "#6b665f", label: `knee ${strengthText(s.knee)}` }] : [])]}
+              vlines={[{ x: 0, dash: "dotted", color: "var(--ink-3)" }, ...(s.knee !== null ? [{ x: s.knee, dash: "dashed" as const, color: "#66666c", label: `knee ${strengthText(s.knee)}` }] : [])]}
               selected={sv}
               selectedLabel={<span style={{ padding: "2px 6px", borderRadius: 3, background: "var(--ink)", color: "var(--paper)" }}>current {strengthText(sv)}</span>}
               pickXs={s.strengths}

@@ -138,10 +138,6 @@ export function App() {
       <ShellContext.Provider value={shell}>
         <div className={"ul" + (compact ? " ul-compact" : "")} ref={root}>
           <header className="ul-top">
-            <div className="ul-logo">
-              <span className="ul-moon" aria-hidden="true" />
-              umbra
-            </div>
             <nav className="ul-nav" aria-label="Places">
               {NAV.map(([id, name, short]) => (
                 <button key={id} data-tour={id === "probe" ? "nav-probe" : undefined} aria-current={id === screen || (id === "reports" && isRep) ? "page" : undefined} onClick={() => setScreen(id)}>
@@ -151,13 +147,6 @@ export function App() {
             </nav>
             <span style={{ flex: 1 }} />
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span
-                className={"ul-mode" + (shownMode === "demo" ? " demo" : "")}
-                title={shownMode === "demo" ? (offline ? "No umbra serve: the recorded demo pack" : "umbra serve in demo mode: the recorded demo pack, nothing is computed") : "umbra serve: measured on this machine"}
-              >
-                <i />
-                {shownMode === "demo" ? "DEMO" : "LIVE"}
-              </span>
               <button className={"ul-pill" + (model ? "" : " load")} title="Models & Doctor" onClick={() => setScreen("doctor")}>
                 {model ? `${model.name} ${model.quant}${doctor ? ` · ${doctor.passed}/${doctor.total}` : ""}` : "Load model"}
               </button>
