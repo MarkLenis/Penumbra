@@ -12,7 +12,7 @@ patch if it has one, and update this table.
 | `LatentMAS/` | [Gen-Verse/LatentMAS](https://github.com/Gen-Verse/LatentMAS) @ `9a9e4d3`, with `patches/latentmas_logging.diff` applied | `assets/` (README images, slides), `example_logs/` |
 
 `llm-mafia-game` has no license file, so ask its author before this repository is made public.
-LatentMAS is Apache-2.0; keep its `LICENSE` with it.
+LatentMAS is Apache-2.0; keep its `LICENSE` with it. The MIT licence at the root (`LICENSE`) does not cover this folder.
 
 The venvs are not committed. Experiment 01 used a uv venv at `LatentMAS/.venv` (Python 3.10, CUDA torch,
 transformers 4.57); the exact versions are in its README. A venv only works at the path it was created

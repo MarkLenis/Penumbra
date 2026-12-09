@@ -178,6 +178,10 @@ when it is not built they say so and serve a page that lists the API.
 
 Reports are JSON (the source) and one HTML page each; they hold message IDs, scores and summaries, never tensors.
 
+## Licence
+
+MIT: `LICENSE` at the root of the repository (MarkLenis/Penumbra, and MarkLenis/Umbra after the sync).
+
 ## Contents
 
 | File | What it is |

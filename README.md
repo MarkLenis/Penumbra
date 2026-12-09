@@ -238,6 +238,7 @@ python -m penumbra.site.mcp_server                   # read-only research MCP ov
 | [`tests/`](tests/) | `pytest` suite (parsers, event logs, batch resume, site data/areas/guardrails, mock games; CI on Ubuntu &amp; Windows; `-m gpu` / `-m tiny` on request). |
 | [`tools/`](tools/) | Local helper scripts (`llama_server.ps1`, `gpu_sampler.ps1`). |
 | [`third_party/`](third_party/) | Unmodified vendored upstream repos (see [below](#third_party)). |
+| [`LICENSE`](LICENSE) | MIT licence for everything outside `third_party/`. |
 | [`CLAUDE.md`](CLAUDE.md) | Session instructions and `.claude/skills/` (including `/explain-pls`) loaded by Claude Code. |
 
 <details>
@@ -279,3 +280,4 @@ Model weights (e.g. `Qwen3-4B-Q4_K_M.gguf`, `Qwen3-32B-Q4_K_M.gguf`) belong to n
 - **Authors:** [MarkLenis](https://github.com/MarkLenis) &amp; [DmytroYolkin](https://github.com/DmytroYolkin)
 - **Workflow &amp; Rules:** [`docs/project_context.md`](docs/project_context.md) and [`umbra/CONTRIBUTING.md`](umbra/CONTRIBUTING.md)
 - **Citation:** [`umbra/CITATION.cff`](umbra/CITATION.cff)
+- **Licence:** [MIT](LICENSE), © 2026 Mark Lenis and Dmytro Yolkin, for the code, docs, configs and logs of this repository. `third_party/` keeps its own terms: LatentMAS is Apache-2.0 (its `LICENSE` stays with it); `llm-mafia-game` has no licence file, so ask its author before the repository is made public ([`third_party/README.md`](third_party/README.md)).
