@@ -144,8 +144,9 @@ about 15-22 person hours and 5-10 A100 hours. Both teammates pass gates; by defa
   the frontend goes in `umbra-website/`, preferably `umbra-website/src/umbra/`, so the UI is being built in
   `umbra-website/src/umbra/lab/` and its build is written into `umbra/src/umbra/static/`, which `umbra serve` serves
   and the wheel carries. If the team wants `umbra/web/` after all, the move is a folder rename and one build path.
-- **`umbra demo` is the tour** (answer 7 of 2 December); Penumbra's site-data command of PR #148 becomes
-  `umbra site-data`. Until the UI is built, `umbra demo` says so and serves a page that lists the API.
+- **`umbra demo` is the tour** (answer 7 of 2 December). The command of PR #148 that wrote the site's recorded
+  files was to become `umbra site-data`; the PR was closed unmerged on 9 December, so those files in
+  `umbra-website/public/data/umbra/` are frozen and no command rebuilds them.
 - **One model in memory** is done in PR #163 (`serve/client.py`): the CLI's model commands and `umbra mcp` send
   their work to a running `umbra serve`.
 - **The capture spike** moved from `MarkLenis/Umbra` to `spikes/00_capture/` (#165); a branch in `MarkLenis/Umbra`
