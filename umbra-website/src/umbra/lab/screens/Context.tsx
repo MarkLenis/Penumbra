@@ -82,7 +82,7 @@ export function Context() {
           </div>
         )
       }
-      repeat={{ title: "Context & KV", code }}
+      repeat={{ title: "Context & KV", code, tour: "open-repeat" }}
       action="Run Contrast"
       onAction={doRun}
       busy={busy}
@@ -226,6 +226,7 @@ export function Context() {
           </span>
         </div>
         <Chart
+          tour="contrast-drift"
           ariaLabel="Shared-text drift by layer for the residual, K and V"
           height={sh.short ? 220 : 250}
           right={70}

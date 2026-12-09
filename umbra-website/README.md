@@ -123,15 +123,17 @@ says LIVE and every button runs on the service (`data/live.ts` turns the service
 Steering show the newest saved report of their kind from the runs folder). For the demo's story (a model that knows the
 true answer and says a false one), the Inspector has two examples, Honest and Liar (the same question after four
 false answers), and a "Compare with" field that follows another token through the layers of the selected step;
-Steering has "Make it answer falsely" and "Make it honest" (the `is_true` direction of the run `qwen3_4b_q4` on eight
-questions, or on the Liar prompt), each with a grid of the answers and the run's probe read before and after the
-vector; with probe shading on, the Inspector shows the probe's reading of the selected token (or the answer's last
+Steering has two presets that load six example questions: "Make answers wrong" (the `is_true` direction of the run
+`qwen3_4b_q4` added towards false on plain questions) and "Make answers right" (four false answers as context make the
+model answer falsely by itself; the direction of lying answers of `qwen3_4b_lie` is clamped back), each with a grid of
+the answers and the run's probe read before and after the vector; with probe shading on, the Inspector shows the probe's reading of the selected token (or the answer's last
 token) in large type, TRUE or FALSE for a truth label; Context & KV has a Mafia example. The story recorded as a pack of
 its own (`demo/lie_story.json`, made with `demo/record_spec_lie.json`; plan B when the GPU fails) opens with
 `?demo=lie`. The scenes and what to say: `umbra/examples/demo/README.md`. Without `umbra serve`, or with `umbra serve --demo`, it shows the demo pack `demo/demo.json` (`demo/SCHEMA.md`) under a DEMO badge. The pack is recorded from a running
 `umbra serve` by `demo/record.mjs` with `demo/record_spec.json` (how its runs were made: `demo/RECORDING.md`).
-`?demo=1` (what `umbra demo` opens) or `?tour=1` starts the eight-step Spotlight tour, which always runs on the demo
-pack; its texts (`tour/tour.json`) hold no numbers, only placeholders filled from the pack
+`?demo=1` (what `umbra demo` opens) or `?tour=1` starts the nine-step Spotlight tour, in the order of the defence talk
+(Doctor, the Liar and its lens, the probe's polygraph, the probe report, Steering, Context & KV, Repeat); it always
+runs on the recorded lie story (`demo/demo.json` when that pack is missing); its texts (`tour/tour.json`) hold no numbers, only placeholders filled from the pack
 (`tests/test_umbra_lab_tour.py`).
 
 ```

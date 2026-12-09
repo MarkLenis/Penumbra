@@ -423,6 +423,7 @@ export function steeringView(dir: J, st: J): Steering {
     run: String(dir.run),
     label: String(dir.label),
     method: "DiffMeans",
+    ...(st.mode === "clamp" ? { mode: "clamp" as const } : {}),
     recommended: rec.length ? [Math.min(...rec), Math.max(...rec)] : [best, best],
     direction_auroc: ((dir.by_layer ?? []) as J[]).map((r) => num(r.auroc)),
     raw_auroc: ((dir.by_layer ?? []) as J[]).map((r) => num(r.raw_auroc)),

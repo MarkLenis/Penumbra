@@ -471,7 +471,7 @@ export function Inspector() {
                   ["none", "none"],
                 ] as [Shade, string][]
               ).map(([id, name]) => (
-                <button key={id} className="ul-mono" aria-pressed={shade === id} onClick={() => setShade(id)} style={{ fontSize: 13, fontWeight: shade === id ? 600 : 400, borderBottom: shade === id ? "1.5px solid var(--ink)" : "1.5px solid transparent" }}>
+                <button key={id} className="ul-mono" data-tour={id === "probe" ? "shade-probe" : undefined} aria-pressed={shade === id} onClick={() => setShade(id)} style={{ fontSize: 13, fontWeight: shade === id ? 600 : 400, borderBottom: shade === id ? "1.5px solid var(--ink)" : "1.5px solid transparent" }}>
                   {name}
                 </button>
               ))}

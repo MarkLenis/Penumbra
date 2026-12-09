@@ -21,6 +21,8 @@ import { Context } from "./screens/Context";
 import { Steering } from "./screens/Steering";
 import { Reports } from "./screens/Reports";
 
+const tourPack = storyPack ?? demoPack;
+
 const NAV: [ScreenId, string, string][] = [
   ["doctor", "Models & Doctor", "Doctor"],
   ["inspector", "Prompt Inspector", "Inspector"],
@@ -83,10 +85,10 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The tour always walks the demo pack, also on a live server: its texts are about that recording.
-  // ?demo=lie draws the recorded lie story (plan B of the defence demo), live server or not.
+  // The tour walks the recorded lie story (the defence demo's scenes), also on a live server: its texts are about that
+  // recording; without the story it falls back to the demo pack. ?demo=lie draws the lie story outside the tour too.
   const onDemo = tour > 0 || mode === "demo" || !livePack || story !== null;
-  const pack = tour > 0 || !story ? (onDemo ? demoPack : livePack) : story;
+  const pack = tour > 0 ? tourPack : !story ? (onDemo ? demoPack : livePack) : story;
   const shownMode: Mode = onDemo ? "demo" : "live";
 
   const startTour = () => {
@@ -127,7 +129,7 @@ export function App() {
     compact,
     short: vp.h < 900,
   };
-  const vars = useMemo(() => tourVars(demoPack), []);
+  const vars = useMemo(() => tourVars(tourPack), []);
   const isRep = screen === "reports" || screen === "settings" || screen === "connect";
   const m = pack.machine;
   const model = pack.model;
@@ -144,7 +146,7 @@ export function App() {
             </div>
             <nav className="ul-nav" aria-label="Places">
               {NAV.map(([id, name, short]) => (
-                <button key={id} data-tour={id === "probe" ? "nav-probe" : undefined} aria-current={id === screen || (id === "reports" && isRep) ? "page" : undefined} onClick={() => setScreen(id)}>
+                <button key={id} data-tour={id === "probe" ? "nav-probe" : id === "steering" ? "nav-steering" : id === "context" ? "nav-context" : undefined} aria-current={id === screen || (id === "reports" && isRep) ? "page" : undefined} onClick={() => setScreen(id)}>
                   {compact ? short : name}
                 </button>
               ))}

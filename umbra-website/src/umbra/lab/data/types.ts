@@ -226,6 +226,8 @@ export interface Steering {
   knee: number | null;
   /** Side-effect level per strength as the backend judged it; without it the thresholds above decide. */
   levels?: ("minimal" | "moderate" | "high")[];
+  /** How the vector was applied: added on every layer of the window, or clamped where the probe reads the wrong side. */
+  mode?: "add" | "clamp";
   verdict?: string;
   warnings?: Warning[];
   cvec_path?: string;

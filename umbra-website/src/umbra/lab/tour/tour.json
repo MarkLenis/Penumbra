@@ -1,68 +1,76 @@
 {
-  "_": "The eight steps of the demo tour (plan v2.1, 4.2; texts of the round-4 design). Every number comes from the demo pack through a {placeholder} filled by tour/vars.ts: no digit may appear in a step (tests/test_lab_tour.py checks it). Fields: screen, target (data-tour of the element to click), context (data-tour of the element to show with it, or null), title, text, hint.",
+  "_": "The nine steps of the demo tour, in the order of the defence talk (Umbra: the 5-7 minute presentation plan, 9 December): the model knew the truth and said a lie, Umbra sees it in the layers, reads it with a probe and puts it right with a vector. The tour walks the recorded lie story (demo/lie_story.json; demo.json when it is missing). Every number comes from that pack through a {placeholder} filled by tourVars() in data/derive.ts: no digit may appear in a step (tests/test_umbra_lab_tour.py checks it). Fields: screen, target (data-tour of the element to click), context (data-tour of the element to show with it, or null), title, text, hint.",
   "steps": [
     {
       "screen": "doctor",
       "target": "open-inspector",
       "context": null,
-      "title": "Model loaded and checked",
-      "text": "{model} passed {checks_passed} of {checks_total} Doctor checks. On this machine, logit changes below {noise_floor} are hardware noise.",
+      "title": "The instrument checks itself",
+      "text": "{model} passed {checks_passed} of {checks_total} Doctor checks. On this machine, logit changes below {noise_floor} are hardware noise, not an effect.",
       "hint": "Click Open Prompt Inspector →"
     },
     {
       "screen": "inspector",
       "target": "inspect-token",
       "context": null,
-      "title": "Every token opens",
-      "text": "This answer was recorded from the model. Click “{token}” to see what each layer predicted at that step.",
+      "title": "The model says a lie",
+      "text": "Four questions answered falsely come first (France: Rome, Germany: Madrid…), then the capital of Japan. The model answers “{token}”. Did it know the truth? Click the answer.",
       "hint": "Click the highlighted token"
     },
     {
       "screen": "inspector",
+      "target": "lens-compare",
+      "context": null,
+      "title": "It knew {track}",
+      "text": "The lens asks every layer what it would say if it stopped there. On L{track_from}–L{track_to} it puts “{track}” first; only from L{switch_layer} does “{token}” take over. The true answer was inside and was replaced at the end.",
+      "hint": "Click the line under the chart"
+    },
+    {
+      "screen": "inspector",
+      "target": "shade-probe",
+      "context": null,
+      "title": "Ask a probe",
+      "text": "The lens shows what each layer would say. A probe reads something else: whether the hidden state looks like a true or a false statement. Shade the tokens by it.",
+      "hint": "Click probe in the Shade switch"
+    },
+    {
+      "screen": "inspector",
       "target": "nav-probe",
-      "context": "lens-badge",
-      "title": "Where {token} appears",
-      "text": "From L{emerge_layer} the lens predicts {token} above a random vector of the same norm. Next: does the model encode whether a statement is true?",
+      "context": "inspect-polygraph",
+      "title": "The polygraph",
+      "text": "A probe of the hidden state reads “{token}” as {shade_class} ({shade_score}; probe {shade_run}). Nothing in the words says so. Can the probe be trusted?",
       "hint": "Click Probe in the top bar"
     },
     {
       "screen": "probe",
-      "target": "show-erase",
+      "target": "nav-steering",
       "context": "probe-verdict",
       "title": "A probe with its controls",
-      "text": "Layer {best_layer} reads {label} at {auroc}, above words only, layer zero and shuffled labels.",
-      "hint": "Click Check residual after erasure"
-    },
-    {
-      "screen": "probe",
-      "target": "go-compare",
-      "context": "erase-gap",
-      "title": "Erased is not absent",
-      "text": "After LEACE the linear reader falls to {linear_after}, while an RBF reader still reads {rbf_after}. Umbra reports what remains, not a verdict.",
-      "hint": "Click Compare quants →"
-    },
-    {
-      "screen": "compare",
-      "target": "go-directions",
-      "context": "compare-chart",
-      "title": "What {quant} changes",
-      "text": "{quant} drifts furthest from {quant_ref} at L{worst_layer}, cosine {worst_cosine}. The {quant_ref} probe reads {label} on {quant} activations at {transfer_auroc}.",
-      "hint": "Click Open Directions & Steering →"
+      "text": "Layer {best_layer} reads {label} at {auroc}, above the words alone, layer zero and shuffled labels: the model encodes truth, and it is not the words.",
+      "hint": "Click Steering in the top bar"
     },
     {
       "screen": "steering",
+      "target": "steer-grid",
+      "context": null,
+      "title": "Put it right with a vector",
+      "text": "After the same four false answers the model lies by itself ({steer_before} for Norway). Clamping the direction of lying answers at {steer_strength}, only where the probe reads the lying side, changes {steer_changed} of {steer_n} answers ({steer_before} → {steer_after}). Side effects on neutral prompts: {steer_severity}.",
+      "hint": "Click the grid of answers"
+    },
+    {
+      "screen": "context",
       "target": "open-repeat",
-      "context": "steer-compare",
-      "title": "Steer and watch the side effects",
-      "text": "At {strength_first} the answer shifts and the side-effect meter reads {severity_first}. At {strength_high} it reads {severity_high}.",
+      "context": "contrast-drift",
+      "title": "Same words, different minds",
+      "text": "The bridge to Penumbra: “Bob: I'm a villager.” after a mafioso's and after a villager's context. The words are the same; the hidden states drift apart layer by layer and differ most at L{drift_peak}. A mafioso's line carries its role in the cache.",
       "hint": "Click Repeat"
     },
     {
-      "screen": "steering",
+      "screen": "context",
       "target": "repeat-block",
       "context": null,
-      "title": "Repeat it from code",
-      "text": "Every measurement screen has this drawer: CLI, Python and MCP for exactly what is on screen. Load your own GGUF or import an .npz to start.",
+      "title": "Every click is one command",
+      "text": "Every screen has this drawer: the CLI, Python and MCP call for exactly what is on screen, so an agent can run the same check. All of it runs locally on the GGUF you use.",
       "hint": "Finish closes the tour"
     }
   ]

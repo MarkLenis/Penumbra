@@ -1,4 +1,4 @@
-// The eight-step Spotlight tour (plan v2.1, 4.2), after the round-4 shell (Umbra.dc.html): the page dims around the
+// The Spotlight tour (plan v2.1, 4.2), after the round-4 shell (Umbra.dc.html): the page dims around the
 // element to click, a card explains it, and clicking that element (or Next) moves on. Steps live in tour.json, numbers
 // come from the demo pack (data/derive.ts tourVars), so the texts never carry a number of their own.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -70,7 +70,8 @@ export function Tour({ root, step, vars, onStep, onClose }: { root: RefObject<HT
                 const cEl = st.context ? R.querySelector(`[data-tour="${st.context}"]`) : null;
                 const cr = cEl?.getBoundingClientRect();
                 let d = er.bottom - pr.bottom + pr.height * 0.3;
-                if (er.top < pr.top + 8) d = er.top - pr.top - 24;
+                // a target taller than the pane shows its top, where its rows start
+                if (er.top < pr.top + 8 || er.height > pr.height * 0.7) d = er.top - pr.top - 24;
                 // keep the context box in view when both fit; the target itself always comes fully into view
                 else if (cr && cEl && q.contains(cEl)) d = Math.max(Math.min(d, cr.top - pr.top - 8), er.bottom - pr.bottom + 24);
                 q.scrollTop += d;

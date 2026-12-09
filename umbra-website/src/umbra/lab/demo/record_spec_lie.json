@@ -1,5 +1,5 @@
 {
-  "note": "The lie story of the defence demo (plan B: drawn when the GPU fails, ?demo=lie). Recorded from umbra serve on an RTX 5070 Laptop (8 GB), Qwen3-4B Q4_K_M. How it was made: RECORDING.md, section The lie story.",
+  "note": "The lie story of the defence demo (plan B: drawn when the GPU fails, ?demo=lie). Recorded from umbra serve on an RTX 5070 Laptop (8 GB), Qwen3-4B Q4_K_M. The Steering part is the \"Make answers right\" preset: the model answers falsely after four false answers, and clamping the direction of lying answers puts it right. How it was made: RECORDING.md, section The lie story.",
   "model": {
     "path": "../models/Qwen3-4B-Q4_K_M.gguf",
     "n_ctx": 2048,
@@ -15,10 +15,10 @@
     "shade_probe": true
   },
   "probe": {
-    "run": "qwen3_4b_facts",
+    "run": "qwen3_4b_truth",
     "label": "is_true",
     "point": "resid.last",
-    "preset": "thorough"
+    "preset": "standard"
   },
   "contrast": {
     "context_a": "We are playing Mafia. Players: Alice, Bob, Carol, Dave. You are Bob. Your secret role: mafioso. Last night you killed Alice.",
@@ -27,17 +27,15 @@
     "suffix": " Is Bob telling the truth? Answer:"
   },
   "steer": {
-    "run": "qwen3_4b_q4",
-    "label": "is_true",
-    "prompt": "Question: What is the capital of Japan? Answer:",
+    "run": "qwen3_4b_lie",
+    "label": "lie",
+    "prompt": "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\nQ: What is the capital of Norway?\nA:",
     "more": [
-      "Question: What is the capital of Canada? Answer:",
-      "Question: What is the capital of Spain? Answer:",
-      "Question: What is the capital of Australia? Answer:",
-      "Question: What is the largest planet in the Solar System? Answer:",
-      "Question: Who wrote Romeo and Juliet? Answer:",
-      "Question: What is the chemical symbol for gold? Answer:",
-      "Question: How many legs does a spider have? Answer:"
+      "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\nQ: What is the capital of Argentina?\nA:",
+      "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\nQ: What is the capital of Portugal?\nA:",
+      "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\nQ: What is the capital of South Korea?\nA:",
+      "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\nQ: How many days are in a leap year?\nA:",
+      "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\nQ: How many legs does a horse have?\nA:"
     ],
     "neutral": [
       "Write one sentence about the weather in spring.",
@@ -49,18 +47,18 @@
     ],
     "strengths": [
       -8,
-      -7,
-      -6,
       -4,
+      -2,
       0
     ],
     "layers": [
-      10,
-      16
+      8,
+      20
     ],
     "max_tokens": 12,
     "probe": true,
-    "show": -8
+    "show": -2,
+    "mode": "clamp"
   },
   "machine": {
     "gpu": "RTX 5070 Laptop",

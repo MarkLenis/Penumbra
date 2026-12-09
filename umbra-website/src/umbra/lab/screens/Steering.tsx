@@ -97,6 +97,15 @@ function questionOf(p: string, context: string): string {
   if (m) t = m[1];
   return t;
 }
+/** The context a sweep's prompts share: everything before the last "Q: " of each, when it is the same for all. */
+function sharedContext(ps: string[]): string {
+  const cut = (p: string) => {
+    const i = p.lastIndexOf("\nQ: ");
+    return i > 0 ? p.slice(0, i + 1) : "";
+  };
+  const c = cut(ps[0] ?? "");
+  return c && ps.every((p) => cut(p) === c) ? c.replace(/\n$/, "") : "";
+}
 const signed = (x: number | undefined) => (x === undefined || !Number.isFinite(x) ? "–" : (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2));
 // The Inspector's shading colours: teal reads as the probe's positive class (true), red as the negative.
 const scoreColor = (x: number | undefined) => (x === undefined || !Number.isFinite(x) ? "var(--ink-2)" : x >= 0 ? "var(--s2)" : "#b84830");
@@ -116,12 +125,14 @@ export function Steering() {
   const [run, setRun] = useState(s?.run ?? runs[0]?.id ?? "");
   const [label, setLabel] = useState(s?.label ?? runs[0]?.labels[0] ?? "");
   const [menu, setMenu] = useState<"run" | "label" | null>(null);
-  const [questions, setQuestions] = useState<string[]>(() => (s?.grid?.length ? s.grid.map((g) => g.prompt) : [s?.prompt ?? EXAMPLE_QUESTIONS[0]]).map((p) => questionOf(p, "")));
-  const [context, setContext] = useState("");
-  const [showCtx, setShowCtx] = useState(false);
+  const shownPrompts = s?.grid?.length ? s.grid.map((g) => g.prompt) : [s?.prompt ?? EXAMPLE_QUESTIONS[0]];
+  const ctx0 = sharedContext(shownPrompts);
+  const [questions, setQuestions] = useState<string[]>(() => shownPrompts.map((p) => questionOf(p, ctx0)));
+  const [context, setContext] = useState(ctx0);
+  const [showCtx, setShowCtx] = useState(!!ctx0);
   // add: the vector times the strength on every position. clamp: only where the probe reads the wrong side.
-  const [mode, setMode] = useState<"add" | "clamp">("add");
-  const [shownMode, setShownMode] = useState<"add" | "clamp">("add");
+  const [mode, setMode] = useState<"add" | "clamp">(s?.mode ?? "add");
+  const [shownMode, setShownMode] = useState<"add" | "clamp">(s?.mode ?? "add");
   const [qa, setQa] = useState(true);
   const [layerDraft, setLayerDraft] = useState<[string, string]>(["", ""]);
   const [strengthDraft, setStrengthDraft] = useState(s ? strengthsText(s.strengths) : DEFAULT_STRENGTHS);

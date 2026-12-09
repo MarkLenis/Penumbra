@@ -20,9 +20,9 @@ def steps():
     return json.loads((LAB / "tour" / "tour.json").read_text(encoding="utf-8"))["steps"]
 
 
-def test_eight_steps_on_known_screens():
+def test_nine_steps_on_known_screens():
     s = steps()
-    assert len(s) == 8
+    assert len(s) == 9
     assert all(x["screen"] in SCREENS for x in s), [x["screen"] for x in s]
 
 

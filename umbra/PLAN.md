@@ -78,8 +78,9 @@ Audience: engineers, ML engineers, `llama.cpp` users and interpretability resear
 
 Eight navigation items, ten screens: Models (with Doctor), Inspector, Runs, Probe, Compare, ContextKV, Directions
 (with Steering), and Reports, Settings and Connect under the eighth item. Any other screen is refused at review.
-`umbra demo` is a light Spotlight tour of eight steps on a recorded demo pack, with no GPU: the screen darkens, one
-control is lit with a short note, a click moves on. The tour's texts take their numbers only from the demo pack.
+`umbra demo` is a light Spotlight tour on a recorded demo pack, with no GPU: the screen darkens, one control is lit with
+a short note, a click moves on. The tour's texts take their numbers only from the demo pack. Since 9 December it has
+nine steps in the order of the defence talk and walks the recorded lie story.
 
 ## Tracks, issues and state on 5 December 2026
 
