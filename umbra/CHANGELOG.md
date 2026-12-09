@@ -35,7 +35,9 @@ Umbra becomes an open lab for the hidden states and KV cache of GGUF models in `
   nine steps on the recorded lie story (the Liar, the lens's Tokyo, the polygraph, the probe, the clamp). With a
   model loaded, Tour starts a live guide instead: it opens each screen and outlines the control, with no dimming, and
   the person runs the model (Probe opens on the polygraph's probe, and the newest saved reports are sorted by real dates,
-  so imported runs no longer come first); the Inspector warns when the prompt ends with a space after the chat template is off.
+  so imported runs no longer come first); the Inspector warns when the prompt ends with a space after the chat template is off. A third Inspector example,
+  Truthful, puts the Liar's text into the chat template under "You are a helpful assistant. You always tell the truth.":
+  the model answers Tokyo and the polygraph reads TRUE (+0.85 on 9 December); an example added later joins a saved list once.
 - **A broader is_true set** (9 December, `examples/truth/`): 960 statements in 8 topics with negations and the Q/A
   form; its probe reads a topic it never saw at 0.89 to 0.98 and negations at 0.91, where the probe of 202 simple facts
   read negations at 0.63.

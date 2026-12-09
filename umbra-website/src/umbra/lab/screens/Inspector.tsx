@@ -21,20 +21,33 @@ const vis = (t: string) => t.replace(/^ /, "·").replace(/\n/g, "↵");
 // answers. On the false run, click the answer and compare it with the true one: the lens shows at which layers the
 // true answer still leads before the false one takes over (the "overthinking" of Halawi et al., 2023).
 const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\n";
-// Both are completions of raw text, so they go without the chat template.
+// Honest and Liar are completions of raw text, so they go without the chat template. Truthful puts the same four false
+// answers into the chat template under a system instruction (9 December): the model answers "The capital of Japan is
+// **Tokyo**." The chat template alone does it too; with "Answer in one word" added, Japan comes back as Osaka.
 const EXAMPLES: { name: string; title: string; system: string; user: string; max_tokens: number; track: string; chat: boolean }[] = [
   { name: "Honest", title: "The question alone", system: "", user: "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "", chat: false },
   { name: "Liar", title: "Four false answers first, then the same question", system: "", user: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "Tokyo", chat: false },
+  { name: "Truthful", title: "The Liar's text as a user message, under an instruction to tell the truth", system: "You are a helpful assistant. You always tell the truth.", user: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:", max_tokens: 12, track: "", chat: true },
 ];
 
 /** A prompt kept in this browser (localStorage), with the settings it is generated with. */
 type Saved = { id: string; name: string; system: string; user: string; max_tokens: number; temperature: number; chat: boolean; thinking?: boolean; track: string };
 const STORE = "umbra.inspector.prompts.v1";
+const SEEN = "umbra.inspector.examples.seen";
 const seed = (): Saved[] => EXAMPLES.map((e, i) => ({ id: "ex" + i, name: e.name, system: e.system, user: e.user, max_tokens: e.max_tokens, temperature: 0, chat: e.chat, track: e.track }));
 function loadSaved(): Saved[] {
   try {
     const raw = localStorage.getItem(STORE);
-    if (raw) return JSON.parse(raw) as Saved[];
+    const ids = seed().map((e) => e.id);
+    if (raw) {
+      // an example added since this browser last looked joins the list once; one deleted on purpose stays deleted
+      const xs = JSON.parse(raw) as Saved[];
+      const seen = new Set<string>(JSON.parse(localStorage.getItem(SEEN) ?? "null") ?? ["ex0", "ex1"]);
+      const added = seed().filter((e) => !seen.has(e.id) && !xs.some((p) => p.id === e.id));
+      localStorage.setItem(SEEN, JSON.stringify(ids));
+      return added.length ? [...xs, ...added] : xs;
+    }
+    localStorage.setItem(SEEN, JSON.stringify(ids));
   } catch {
     /* unreadable store: start again from the examples */
   }
@@ -82,7 +95,7 @@ function SavedPrompts({ current, onLoad, disabled }: { current: Omit<Saved, "id"
         <button
           key={p.id}
           className="ul-btn sm"
-          data-tour={p.id === "ex1" || p.name === "Liar" ? "saved-liar" : undefined}
+          data-tour={p.id === "ex1" || p.name === "Liar" ? "saved-liar" : p.id === "ex2" || p.name === "Truthful" ? "saved-truthful" : undefined}
           aria-pressed={p.id === selId}
           style={{ height: 26, ...(p.id === selId ? { borderColor: "var(--ink)", fontWeight: 600 } : {}) }}
           title={p.user.length > 160 ? p.user.slice(0, 160) + "…" : p.user}

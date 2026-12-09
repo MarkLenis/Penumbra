@@ -132,7 +132,8 @@ its own (`demo/lie_story.json`, made with `demo/record_spec_lie.json`; plan B wh
 `?demo=lie`. The scenes and what to say: `umbra/examples/demo/README.md`. Without `umbra serve`, or with `umbra serve --demo`, it shows the demo pack `demo/demo.json` (`demo/SCHEMA.md`) under a DEMO badge. The pack is recorded from a running
 `umbra serve` by `demo/record.mjs` with `demo/record_spec.json` (how its runs were made: `demo/RECORDING.md`).
 The Tour button (or `?tour=1`) on a live `umbra serve` with a model starts the live guide (`guide` in `tour/tour.json`,
-eleven steps in the order of the defence talk: Doctor, the Liar, Generate, the lens, the polygraph, the probe report,
+twelve steps in the order of the defence talk: Doctor, the Liar, Generate, the lens, the polygraph, the Truthful example
+(the Liar's text in the chat template under "You always tell the truth": the true capital, TRUE), the probe report,
 the two Steering presets, the Mafia contrast, Repeat). It opens each screen, outlines the control to press and docks a
 card in a free corner; nothing is dimmed, the person presses the buttons and sees what the loaded model does, and Next
 moves on. Without a server, or with `?demo=1` (what `umbra demo` opens), the recorded nine-step Spotlight tour runs on

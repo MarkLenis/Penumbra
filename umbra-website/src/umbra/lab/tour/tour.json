@@ -125,6 +125,14 @@
       "hint": "Click probe, then Next"
     },
     {
+      "screen": "inspector",
+      "target": "saved-truthful",
+      "context": "inspect-generate",
+      "title": "An instruction against the context",
+      "text": "The same four false answers, now as a user message in the chat template, under the system instruction “You are a helpful assistant. You always tell the truth.” Generate: the model gives the true capital and the polygraph turns to TRUE. The fact was never lost; the lie came from continuing a pattern of plain text.",
+      "hint": "Click Truthful, then Generate, then Next"
+    },
+    {
       "screen": "probe",
       "target": "probe-verdict",
       "context": null,
