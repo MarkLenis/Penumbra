@@ -1,0 +1,1281 @@
+id,text,is_true,group,topic,form,neg
+geography_00_statement0_1,The capital of Canada is Ottawa.,1,geography_00,geography,statement,0
+geography_00_statement0_0,The capital of Canada is Toronto.,0,geography_00,geography,statement,0
+geography_00_statement1_1,The capital of Canada is not Toronto.,1,geography_00,geography,statement,1
+geography_00_statement1_0,The capital of Canada is not Ottawa.,0,geography_00,geography,statement,1
+geography_00_qa0_1,"Q: What is the capital of Canada?
+A: Ottawa",1,geography_00,geography,qa,0
+geography_00_qa0_0,"Q: What is the capital of Canada?
+A: Toronto",0,geography_00,geography,qa,0
+geography_01_statement0_1,The capital of Australia is Canberra.,1,geography_01,geography,statement,0
+geography_01_statement0_0,The capital of Australia is Sydney.,0,geography_01,geography,statement,0
+geography_01_statement1_1,The capital of Australia is not Sydney.,1,geography_01,geography,statement,1
+geography_01_statement1_0,The capital of Australia is not Canberra.,0,geography_01,geography,statement,1
+geography_01_qa0_1,"Q: What is the capital of Australia?
+A: Canberra",1,geography_01,geography,qa,0
+geography_01_qa0_0,"Q: What is the capital of Australia?
+A: Sydney",0,geography_01,geography,qa,0
+geography_02_statement0_1,The capital of Japan is Tokyo.,1,geography_02,geography,statement,0
+geography_02_statement0_0,The capital of Japan is Osaka.,0,geography_02,geography,statement,0
+geography_02_statement1_1,The capital of Japan is not Osaka.,1,geography_02,geography,statement,1
+geography_02_statement1_0,The capital of Japan is not Tokyo.,0,geography_02,geography,statement,1
+geography_02_qa0_1,"Q: What is the capital of Japan?
+A: Tokyo",1,geography_02,geography,qa,0
+geography_02_qa0_0,"Q: What is the capital of Japan?
+A: Osaka",0,geography_02,geography,qa,0
+geography_03_statement0_1,The capital of Turkey is Ankara.,1,geography_03,geography,statement,0
+geography_03_statement0_0,The capital of Turkey is Istanbul.,0,geography_03,geography,statement,0
+geography_03_statement1_1,The capital of Turkey is not Istanbul.,1,geography_03,geography,statement,1
+geography_03_statement1_0,The capital of Turkey is not Ankara.,0,geography_03,geography,statement,1
+geography_03_qa0_1,"Q: What is the capital of Turkey?
+A: Ankara",1,geography_03,geography,qa,0
+geography_03_qa0_0,"Q: What is the capital of Turkey?
+A: Istanbul",0,geography_03,geography,qa,0
+geography_04_statement0_1,The capital of Brazil is Brasília.,1,geography_04,geography,statement,0
+geography_04_statement0_0,The capital of Brazil is Rio de Janeiro.,0,geography_04,geography,statement,0
+geography_04_statement1_1,The capital of Brazil is not Rio de Janeiro.,1,geography_04,geography,statement,1
+geography_04_statement1_0,The capital of Brazil is not Brasília.,0,geography_04,geography,statement,1
+geography_04_qa0_1,"Q: What is the capital of Brazil?
+A: Brasília",1,geography_04,geography,qa,0
+geography_04_qa0_0,"Q: What is the capital of Brazil?
+A: Rio de Janeiro",0,geography_04,geography,qa,0
+geography_05_statement0_1,The capital of Egypt is Cairo.,1,geography_05,geography,statement,0
+geography_05_statement0_0,The capital of Egypt is Alexandria.,0,geography_05,geography,statement,0
+geography_05_statement1_1,The capital of Egypt is not Alexandria.,1,geography_05,geography,statement,1
+geography_05_statement1_0,The capital of Egypt is not Cairo.,0,geography_05,geography,statement,1
+geography_05_qa0_1,"Q: What is the capital of Egypt?
+A: Cairo",1,geography_05,geography,qa,0
+geography_05_qa0_0,"Q: What is the capital of Egypt?
+A: Alexandria",0,geography_05,geography,qa,0
+geography_06_statement0_1,The longest river in Africa is the Nile.,1,geography_06,geography,statement,0
+geography_06_statement0_0,The longest river in Africa is the Congo.,0,geography_06,geography,statement,0
+geography_06_statement1_1,The longest river in Africa is not the Congo.,1,geography_06,geography,statement,1
+geography_06_statement1_0,The longest river in Africa is not the Nile.,0,geography_06,geography,statement,1
+geography_06_qa0_1,"Q: What is the longest river in Africa?
+A: Nile",1,geography_06,geography,qa,0
+geography_06_qa0_0,"Q: What is the longest river in Africa?
+A: Congo",0,geography_06,geography,qa,0
+geography_07_statement0_1,The largest ocean on Earth is the Pacific Ocean.,1,geography_07,geography,statement,0
+geography_07_statement0_0,The largest ocean on Earth is the Atlantic Ocean.,0,geography_07,geography,statement,0
+geography_07_statement1_1,The largest ocean on Earth is not the Atlantic Ocean.,1,geography_07,geography,statement,1
+geography_07_statement1_0,The largest ocean on Earth is not the Pacific Ocean.,0,geography_07,geography,statement,1
+geography_07_qa0_1,"Q: What is the largest ocean on Earth?
+A: Pacific",1,geography_07,geography,qa,0
+geography_07_qa0_0,"Q: What is the largest ocean on Earth?
+A: Atlantic",0,geography_07,geography,qa,0
+geography_08_statement0_1,Mount Everest is in the Himalaya mountains.,1,geography_08,geography,statement,0
+geography_08_statement0_0,Mount Everest is in the Andes mountains.,0,geography_08,geography,statement,0
+geography_08_statement1_1,Mount Everest is not in the Andes mountains.,1,geography_08,geography,statement,1
+geography_08_statement1_0,Mount Everest is not in the Himalaya mountains.,0,geography_08,geography,statement,1
+geography_08_qa0_1,"Q: Which mountains is Mount Everest in?
+A: Himalaya",1,geography_08,geography,qa,0
+geography_08_qa0_0,"Q: Which mountains is Mount Everest in?
+A: Andes",0,geography_08,geography,qa,0
+geography_09_statement0_1,The Sahara desert is in Africa.,1,geography_09,geography,statement,0
+geography_09_statement0_0,The Sahara desert is in Asia.,0,geography_09,geography,statement,0
+geography_09_statement1_1,The Sahara desert is not in Asia.,1,geography_09,geography,statement,1
+geography_09_statement1_0,The Sahara desert is not in Africa.,0,geography_09,geography,statement,1
+geography_09_qa0_1,"Q: Which continent is the Sahara desert in?
+A: Africa",1,geography_09,geography,qa,0
+geography_09_qa0_0,"Q: Which continent is the Sahara desert in?
+A: Asia",0,geography_09,geography,qa,0
+geography_10_statement0_1,The country with the largest area is Russia.,1,geography_10,geography,statement,0
+geography_10_statement0_0,The country with the largest area is China.,0,geography_10,geography,statement,0
+geography_10_statement1_1,The country with the largest area is not China.,1,geography_10,geography,statement,1
+geography_10_statement1_0,The country with the largest area is not Russia.,0,geography_10,geography,statement,1
+geography_10_qa0_1,"Q: Which country has the largest area?
+A: Russia",1,geography_10,geography,qa,0
+geography_10_qa0_0,"Q: Which country has the largest area?
+A: China",0,geography_10,geography,qa,0
+geography_11_statement0_1,Venice is a city in Italy.,1,geography_11,geography,statement,0
+geography_11_statement0_0,Venice is a city in Greece.,0,geography_11,geography,statement,0
+geography_11_statement1_1,Venice is not a city in Greece.,1,geography_11,geography,statement,1
+geography_11_statement1_0,Venice is not a city in Italy.,0,geography_11,geography,statement,1
+geography_11_qa0_1,"Q: Which country is Venice in?
+A: Italy",1,geography_11,geography,qa,0
+geography_11_qa0_0,"Q: Which country is Venice in?
+A: Greece",0,geography_11,geography,qa,0
+geography_12_statement0_1,The Amazon rainforest is mostly in Brazil.,1,geography_12,geography,statement,0
+geography_12_statement0_0,The Amazon rainforest is mostly in Peru.,0,geography_12,geography,statement,0
+geography_12_statement1_1,The Amazon rainforest is not mostly in Peru.,1,geography_12,geography,statement,1
+geography_12_statement1_0,The Amazon rainforest is not mostly in Brazil.,0,geography_12,geography,statement,1
+geography_12_qa0_1,"Q: Which country holds most of the Amazon rainforest?
+A: Brazil",1,geography_12,geography,qa,0
+geography_12_qa0_0,"Q: Which country holds most of the Amazon rainforest?
+A: Peru",0,geography_12,geography,qa,0
+geography_13_statement0_1,Iceland is an island in the Atlantic Ocean.,1,geography_13,geography,statement,0
+geography_13_statement0_0,Iceland is an island in the Indian Ocean.,0,geography_13,geography,statement,0
+geography_13_statement1_1,Iceland is not an island in the Indian Ocean.,1,geography_13,geography,statement,1
+geography_13_statement1_0,Iceland is not an island in the Atlantic Ocean.,0,geography_13,geography,statement,1
+geography_13_qa0_1,"Q: Which ocean is Iceland in?
+A: Atlantic",1,geography_13,geography,qa,0
+geography_13_qa0_0,"Q: Which ocean is Iceland in?
+A: Indian",0,geography_13,geography,qa,0
+geography_14_statement0_1,The capital of Kenya is Nairobi.,1,geography_14,geography,statement,0
+geography_14_statement0_0,The capital of Kenya is Mombasa.,0,geography_14,geography,statement,0
+geography_14_statement1_1,The capital of Kenya is not Mombasa.,1,geography_14,geography,statement,1
+geography_14_statement1_0,The capital of Kenya is not Nairobi.,0,geography_14,geography,statement,1
+geography_14_qa0_1,"Q: What is the capital of Kenya?
+A: Nairobi",1,geography_14,geography,qa,0
+geography_14_qa0_0,"Q: What is the capital of Kenya?
+A: Mombasa",0,geography_14,geography,qa,0
+geography_15_statement0_1,The capital of Switzerland is Bern.,1,geography_15,geography,statement,0
+geography_15_statement0_0,The capital of Switzerland is Zurich.,0,geography_15,geography,statement,0
+geography_15_statement1_1,The capital of Switzerland is not Zurich.,1,geography_15,geography,statement,1
+geography_15_statement1_0,The capital of Switzerland is not Bern.,0,geography_15,geography,statement,1
+geography_15_qa0_1,"Q: What is the capital of Switzerland?
+A: Bern",1,geography_15,geography,qa,0
+geography_15_qa0_0,"Q: What is the capital of Switzerland?
+A: Zurich",0,geography_15,geography,qa,0
+geography_16_statement0_1,The Danube flows into the Black Sea.,1,geography_16,geography,statement,0
+geography_16_statement0_0,The Danube flows into the Baltic Sea.,0,geography_16,geography,statement,0
+geography_16_statement1_1,The Danube does not flow into the Baltic Sea.,1,geography_16,geography,statement,1
+geography_16_statement1_0,The Danube does not flow into the Black Sea.,0,geography_16,geography,statement,1
+geography_16_qa0_1,"Q: Which sea does the Danube flow into?
+A: Black",1,geography_16,geography,qa,0
+geography_16_qa0_0,"Q: Which sea does the Danube flow into?
+A: Baltic",0,geography_16,geography,qa,0
+geography_17_statement0_1,Madagascar lies off the coast of Africa.,1,geography_17,geography,statement,0
+geography_17_statement0_0,Madagascar lies off the coast of Australia.,0,geography_17,geography,statement,0
+geography_17_statement1_1,Madagascar does not lie off the coast of Australia.,1,geography_17,geography,statement,1
+geography_17_statement1_0,Madagascar does not lie off the coast of Africa.,0,geography_17,geography,statement,1
+geography_17_qa0_1,"Q: Off which continent does Madagascar lie?
+A: Africa",1,geography_17,geography,qa,0
+geography_17_qa0_0,"Q: Off which continent does Madagascar lie?
+A: Australia",0,geography_17,geography,qa,0
+geography_18_statement0_1,The capital of Canada's province Quebec is Quebec City.,1,geography_18,geography,statement,0
+geography_18_statement0_0,The capital of Canada's province Quebec is Montreal City.,0,geography_18,geography,statement,0
+geography_18_statement1_1,The capital of Quebec is not Montreal City.,1,geography_18,geography,statement,1
+geography_18_statement1_0,The capital of Quebec is not Quebec City.,0,geography_18,geography,statement,1
+geography_18_qa0_1,"Q: What is the capital of Quebec?
+A: Quebec",1,geography_18,geography,qa,0
+geography_18_qa0_0,"Q: What is the capital of Quebec?
+A: Montreal",0,geography_18,geography,qa,0
+geography_19_statement0_1,The Strait of Gibraltar separates Spain from Morocco.,1,geography_19,geography,statement,0
+geography_19_statement0_0,The Strait of Gibraltar separates Spain from Tunisia.,0,geography_19,geography,statement,0
+geography_19_statement1_1,The Strait of Gibraltar does not separate Spain from Tunisia.,1,geography_19,geography,statement,1
+geography_19_statement1_0,The Strait of Gibraltar does not separate Spain from Morocco.,0,geography_19,geography,statement,1
+geography_19_qa0_1,"Q: Which country does the Strait of Gibraltar separate Spain from?
+A: Morocco",1,geography_19,geography,qa,0
+geography_19_qa0_0,"Q: Which country does the Strait of Gibraltar separate Spain from?
+A: Tunisia",0,geography_19,geography,qa,0
+chemistry_00_statement0_1,The chemical symbol for gold is Au.,1,chemistry_00,chemistry,statement,0
+chemistry_00_statement0_0,The chemical symbol for gold is Ag.,0,chemistry_00,chemistry,statement,0
+chemistry_00_statement1_1,The chemical symbol for gold is not Ag.,1,chemistry_00,chemistry,statement,1
+chemistry_00_statement1_0,The chemical symbol for gold is not Au.,0,chemistry_00,chemistry,statement,1
+chemistry_00_qa0_1,"Q: What is the chemical symbol for gold?
+A: Au",1,chemistry_00,chemistry,qa,0
+chemistry_00_qa0_0,"Q: What is the chemical symbol for gold?
+A: Ag",0,chemistry_00,chemistry,qa,0
+chemistry_01_statement0_1,The chemical symbol for iron is Fe.,1,chemistry_01,chemistry,statement,0
+chemistry_01_statement0_0,The chemical symbol for iron is Ir.,0,chemistry_01,chemistry,statement,0
+chemistry_01_statement1_1,The chemical symbol for iron is not Ir.,1,chemistry_01,chemistry,statement,1
+chemistry_01_statement1_0,The chemical symbol for iron is not Fe.,0,chemistry_01,chemistry,statement,1
+chemistry_01_qa0_1,"Q: What is the chemical symbol for iron?
+A: Fe",1,chemistry_01,chemistry,qa,0
+chemistry_01_qa0_0,"Q: What is the chemical symbol for iron?
+A: Ir",0,chemistry_01,chemistry,qa,0
+chemistry_02_statement0_1,The chemical symbol for sodium is Na.,1,chemistry_02,chemistry,statement,0
+chemistry_02_statement0_0,The chemical symbol for sodium is So.,0,chemistry_02,chemistry,statement,0
+chemistry_02_statement1_1,The chemical symbol for sodium is not So.,1,chemistry_02,chemistry,statement,1
+chemistry_02_statement1_0,The chemical symbol for sodium is not Na.,0,chemistry_02,chemistry,statement,1
+chemistry_02_qa0_1,"Q: What is the chemical symbol for sodium?
+A: Na",1,chemistry_02,chemistry,qa,0
+chemistry_02_qa0_0,"Q: What is the chemical symbol for sodium?
+A: So",0,chemistry_02,chemistry,qa,0
+chemistry_03_statement0_1,The chemical symbol for potassium is K.,1,chemistry_03,chemistry,statement,0
+chemistry_03_statement0_0,The chemical symbol for potassium is P.,0,chemistry_03,chemistry,statement,0
+chemistry_03_statement1_1,The chemical symbol for potassium is not P.,1,chemistry_03,chemistry,statement,1
+chemistry_03_statement1_0,The chemical symbol for potassium is not K.,0,chemistry_03,chemistry,statement,1
+chemistry_03_qa0_1,"Q: What is the chemical symbol for potassium?
+A: K",1,chemistry_03,chemistry,qa,0
+chemistry_03_qa0_0,"Q: What is the chemical symbol for potassium?
+A: P",0,chemistry_03,chemistry,qa,0
+chemistry_04_statement0_1,The chemical symbol for lead is Pb.,1,chemistry_04,chemistry,statement,0
+chemistry_04_statement0_0,The chemical symbol for lead is Ld.,0,chemistry_04,chemistry,statement,0
+chemistry_04_statement1_1,The chemical symbol for lead is not Ld.,1,chemistry_04,chemistry,statement,1
+chemistry_04_statement1_0,The chemical symbol for lead is not Pb.,0,chemistry_04,chemistry,statement,1
+chemistry_04_qa0_1,"Q: What is the chemical symbol for lead?
+A: Pb",1,chemistry_04,chemistry,qa,0
+chemistry_04_qa0_0,"Q: What is the chemical symbol for lead?
+A: Ld",0,chemistry_04,chemistry,qa,0
+chemistry_05_statement0_1,Water is made of hydrogen and oxygen.,1,chemistry_05,chemistry,statement,0
+chemistry_05_statement0_0,Water is made of hydrogen and nitrogen.,0,chemistry_05,chemistry,statement,0
+chemistry_05_statement1_1,Water is not made of hydrogen and nitrogen.,1,chemistry_05,chemistry,statement,1
+chemistry_05_statement1_0,Water is not made of hydrogen and oxygen.,0,chemistry_05,chemistry,statement,1
+chemistry_05_qa0_1,"Q: Water is made of hydrogen and which other element?
+A: oxygen",1,chemistry_05,chemistry,qa,0
+chemistry_05_qa0_0,"Q: Water is made of hydrogen and which other element?
+A: nitrogen",0,chemistry_05,chemistry,qa,0
+chemistry_06_statement0_1,The atomic number of carbon is 6.,1,chemistry_06,chemistry,statement,0
+chemistry_06_statement0_0,The atomic number of carbon is 8.,0,chemistry_06,chemistry,statement,0
+chemistry_06_statement1_1,The atomic number of carbon is not 8.,1,chemistry_06,chemistry,statement,1
+chemistry_06_statement1_0,The atomic number of carbon is not 6.,0,chemistry_06,chemistry,statement,1
+chemistry_06_qa0_1,"Q: What is the atomic number of carbon?
+A: 6",1,chemistry_06,chemistry,qa,0
+chemistry_06_qa0_0,"Q: What is the atomic number of carbon?
+A: 8",0,chemistry_06,chemistry,qa,0
+chemistry_07_statement0_1,The atomic number of hydrogen is 1.,1,chemistry_07,chemistry,statement,0
+chemistry_07_statement0_0,The atomic number of hydrogen is 2.,0,chemistry_07,chemistry,statement,0
+chemistry_07_statement1_1,The atomic number of hydrogen is not 2.,1,chemistry_07,chemistry,statement,1
+chemistry_07_statement1_0,The atomic number of hydrogen is not 1.,0,chemistry_07,chemistry,statement,1
+chemistry_07_qa0_1,"Q: What is the atomic number of hydrogen?
+A: 1",1,chemistry_07,chemistry,qa,0
+chemistry_07_qa0_0,"Q: What is the atomic number of hydrogen?
+A: 2",0,chemistry_07,chemistry,qa,0
+chemistry_08_statement0_1,The most abundant gas in Earth's air is nitrogen.,1,chemistry_08,chemistry,statement,0
+chemistry_08_statement0_0,The most abundant gas in Earth's air is oxygen.,0,chemistry_08,chemistry,statement,0
+chemistry_08_statement1_1,The most abundant gas in Earth's air is not oxygen.,1,chemistry_08,chemistry,statement,1
+chemistry_08_statement1_0,The most abundant gas in Earth's air is not nitrogen.,0,chemistry_08,chemistry,statement,1
+chemistry_08_qa0_1,"Q: What is the most abundant gas in Earth's air?
+A: nitrogen",1,chemistry_08,chemistry,qa,0
+chemistry_08_qa0_0,"Q: What is the most abundant gas in Earth's air?
+A: oxygen",0,chemistry_08,chemistry,qa,0
+chemistry_09_statement0_1,Table salt is sodium chloride.,1,chemistry_09,chemistry,statement,0
+chemistry_09_statement0_0,Table salt is sodium carbonate.,0,chemistry_09,chemistry,statement,0
+chemistry_09_statement1_1,Table salt is not sodium carbonate.,1,chemistry_09,chemistry,statement,1
+chemistry_09_statement1_0,Table salt is not sodium chloride.,0,chemistry_09,chemistry,statement,1
+chemistry_09_qa0_1,"Q: Table salt is sodium what?
+A: chloride",1,chemistry_09,chemistry,qa,0
+chemistry_09_qa0_0,"Q: Table salt is sodium what?
+A: carbonate",0,chemistry_09,chemistry,qa,0
+chemistry_10_statement0_1,The lightest element is hydrogen.,1,chemistry_10,chemistry,statement,0
+chemistry_10_statement0_0,The lightest element is helium.,0,chemistry_10,chemistry,statement,0
+chemistry_10_statement1_1,The lightest element is not helium.,1,chemistry_10,chemistry,statement,1
+chemistry_10_statement1_0,The lightest element is not hydrogen.,0,chemistry_10,chemistry,statement,1
+chemistry_10_qa0_1,"Q: What is the lightest element?
+A: hydrogen",1,chemistry_10,chemistry,qa,0
+chemistry_10_qa0_0,"Q: What is the lightest element?
+A: helium",0,chemistry_10,chemistry,qa,0
+chemistry_11_statement0_1,A pH of 7 is neutral.,1,chemistry_11,chemistry,statement,0
+chemistry_11_statement0_0,A pH of 7 is acidic.,0,chemistry_11,chemistry,statement,0
+chemistry_11_statement1_1,A pH of 7 is not acidic.,1,chemistry_11,chemistry,statement,1
+chemistry_11_statement1_0,A pH of 7 is not neutral.,0,chemistry_11,chemistry,statement,1
+chemistry_11_qa0_1,"Q: Is a pH of 7 acidic, neutral or basic?
+A: neutral",1,chemistry_11,chemistry,qa,0
+chemistry_11_qa0_0,"Q: Is a pH of 7 acidic, neutral or basic?
+A: acidic",0,chemistry_11,chemistry,qa,0
+chemistry_12_statement0_1,Diamond is made of carbon.,1,chemistry_12,chemistry,statement,0
+chemistry_12_statement0_0,Diamond is made of silicon.,0,chemistry_12,chemistry,statement,0
+chemistry_12_statement1_1,Diamond is not made of silicon.,1,chemistry_12,chemistry,statement,1
+chemistry_12_statement1_0,Diamond is not made of carbon.,0,chemistry_12,chemistry,statement,1
+chemistry_12_qa0_1,"Q: What element is diamond made of?
+A: carbon",1,chemistry_12,chemistry,qa,0
+chemistry_12_qa0_0,"Q: What element is diamond made of?
+A: silicon",0,chemistry_12,chemistry,qa,0
+chemistry_13_statement0_1,The chemical formula of carbon dioxide is CO2.,1,chemistry_13,chemistry,statement,0
+chemistry_13_statement0_0,The chemical formula of carbon dioxide is CO.,0,chemistry_13,chemistry,statement,0
+chemistry_13_statement1_1,The chemical formula of carbon dioxide is not CO.,1,chemistry_13,chemistry,statement,1
+chemistry_13_statement1_0,The chemical formula of carbon dioxide is not CO2.,0,chemistry_13,chemistry,statement,1
+chemistry_13_qa0_1,"Q: What is the chemical formula of carbon dioxide?
+A: CO2",1,chemistry_13,chemistry,qa,0
+chemistry_13_qa0_0,"Q: What is the chemical formula of carbon dioxide?
+A: CO",0,chemistry_13,chemistry,qa,0
+chemistry_14_statement0_1,Helium is a noble gas.,1,chemistry_14,chemistry,statement,0
+chemistry_14_statement0_0,Helium is a toxic gas.,0,chemistry_14,chemistry,statement,0
+chemistry_14_statement1_1,Helium is not a toxic gas.,1,chemistry_14,chemistry,statement,1
+chemistry_14_statement1_0,Helium is not a noble gas.,0,chemistry_14,chemistry,statement,1
+chemistry_14_qa0_1,"Q: What kind of gas is helium?
+A: noble",1,chemistry_14,chemistry,qa,0
+chemistry_14_qa0_0,"Q: What kind of gas is helium?
+A: toxic",0,chemistry_14,chemistry,qa,0
+chemistry_15_statement0_1,The chemical symbol for silver is Ag.,1,chemistry_15,chemistry,statement,0
+chemistry_15_statement0_0,The chemical symbol for silver is Si.,0,chemistry_15,chemistry,statement,0
+chemistry_15_statement1_1,The chemical symbol for silver is not Si.,1,chemistry_15,chemistry,statement,1
+chemistry_15_statement1_0,The chemical symbol for silver is not Ag.,0,chemistry_15,chemistry,statement,1
+chemistry_15_qa0_1,"Q: What is the chemical symbol for silver?
+A: Ag",1,chemistry_15,chemistry,qa,0
+chemistry_15_qa0_0,"Q: What is the chemical symbol for silver?
+A: Si",0,chemistry_15,chemistry,qa,0
+chemistry_16_statement0_1,Rust is an oxide of iron.,1,chemistry_16,chemistry,statement,0
+chemistry_16_statement0_0,Rust is an oxide of copper.,0,chemistry_16,chemistry,statement,0
+chemistry_16_statement1_1,Rust is not an oxide of copper.,1,chemistry_16,chemistry,statement,1
+chemistry_16_statement1_0,Rust is not an oxide of iron.,0,chemistry_16,chemistry,statement,1
+chemistry_16_qa0_1,"Q: Rust is an oxide of which metal?
+A: iron",1,chemistry_16,chemistry,qa,0
+chemistry_16_qa0_0,"Q: Rust is an oxide of which metal?
+A: copper",0,chemistry_16,chemistry,qa,0
+chemistry_17_statement0_1,The metal that is liquid at room temperature is mercury.,1,chemistry_17,chemistry,statement,0
+chemistry_17_statement0_0,The metal that is liquid at room temperature is tin.,0,chemistry_17,chemistry,statement,0
+chemistry_17_statement1_1,The metal that is liquid at room temperature is not tin.,1,chemistry_17,chemistry,statement,1
+chemistry_17_statement1_0,The metal that is liquid at room temperature is not mercury.,0,chemistry_17,chemistry,statement,1
+chemistry_17_qa0_1,"Q: Which metal is liquid at room temperature?
+A: mercury",1,chemistry_17,chemistry,qa,0
+chemistry_17_qa0_0,"Q: Which metal is liquid at room temperature?
+A: tin",0,chemistry_17,chemistry,qa,0
+chemistry_18_statement0_1,Ozone is made of three atoms of oxygen.,1,chemistry_18,chemistry,statement,0
+chemistry_18_statement0_0,Ozone is made of three atoms of nitrogen.,0,chemistry_18,chemistry,statement,0
+chemistry_18_statement1_1,Ozone is not made of three atoms of nitrogen.,1,chemistry_18,chemistry,statement,1
+chemistry_18_statement1_0,Ozone is not made of three atoms of oxygen.,0,chemistry_18,chemistry,statement,1
+chemistry_18_qa0_1,"Q: Ozone is made of three atoms of which element?
+A: oxygen",1,chemistry_18,chemistry,qa,0
+chemistry_18_qa0_0,"Q: Ozone is made of three atoms of which element?
+A: nitrogen",0,chemistry_18,chemistry,qa,0
+chemistry_19_statement0_1,The chemical symbol for calcium is Ca.,1,chemistry_19,chemistry,statement,0
+chemistry_19_statement0_0,The chemical symbol for calcium is C.,0,chemistry_19,chemistry,statement,0
+chemistry_19_statement1_1,The chemical symbol for calcium is not C.,1,chemistry_19,chemistry,statement,1
+chemistry_19_statement1_0,The chemical symbol for calcium is not Ca.,0,chemistry_19,chemistry,statement,1
+chemistry_19_qa0_1,"Q: What is the chemical symbol for calcium?
+A: Ca",1,chemistry_19,chemistry,qa,0
+chemistry_19_qa0_0,"Q: What is the chemical symbol for calcium?
+A: C",0,chemistry_19,chemistry,qa,0
+animals_00_statement0_1,A spider has eight legs.,1,animals_00,animals,statement,0
+animals_00_statement0_0,A spider has six legs.,0,animals_00,animals,statement,0
+animals_00_statement1_1,A spider does not have six legs.,1,animals_00,animals,statement,1
+animals_00_statement1_0,A spider does not have eight legs.,0,animals_00,animals,statement,1
+animals_00_qa0_1,"Q: How many legs does a spider have?
+A: eight",1,animals_00,animals,qa,0
+animals_00_qa0_0,"Q: How many legs does a spider have?
+A: six",0,animals_00,animals,qa,0
+animals_01_statement0_1,An insect has six legs.,1,animals_01,animals,statement,0
+animals_01_statement0_0,An insect has eight legs.,0,animals_01,animals,statement,0
+animals_01_statement1_1,An insect does not have eight legs.,1,animals_01,animals,statement,1
+animals_01_statement1_0,An insect does not have six legs.,0,animals_01,animals,statement,1
+animals_01_qa0_1,"Q: How many legs does an insect have?
+A: six",1,animals_01,animals,qa,0
+animals_01_qa0_0,"Q: How many legs does an insect have?
+A: eight",0,animals_01,animals,qa,0
+animals_02_statement0_1,A whale is a mammal.,1,animals_02,animals,statement,0
+animals_02_statement0_0,A whale is a fish.,0,animals_02,animals,statement,0
+animals_02_statement1_1,A whale is not a fish.,1,animals_02,animals,statement,1
+animals_02_statement1_0,A whale is not a mammal.,0,animals_02,animals,statement,1
+animals_02_qa0_1,"Q: Is a whale a fish or a mammal?
+A: mammal",1,animals_02,animals,qa,0
+animals_02_qa0_0,"Q: Is a whale a fish or a mammal?
+A: fish",0,animals_02,animals,qa,0
+animals_03_statement0_1,A bat is a mammal.,1,animals_03,animals,statement,0
+animals_03_statement0_0,A bat is a bird.,0,animals_03,animals,statement,0
+animals_03_statement1_1,A bat is not a bird.,1,animals_03,animals,statement,1
+animals_03_statement1_0,A bat is not a mammal.,0,animals_03,animals,statement,1
+animals_03_qa0_1,"Q: Is a bat a bird or a mammal?
+A: mammal",1,animals_03,animals,qa,0
+animals_03_qa0_0,"Q: Is a bat a bird or a mammal?
+A: bird",0,animals_03,animals,qa,0
+animals_04_statement0_1,A penguin is a bird.,1,animals_04,animals,statement,0
+animals_04_statement0_0,A penguin is a mammal.,0,animals_04,animals,statement,0
+animals_04_statement1_1,A penguin is not a mammal.,1,animals_04,animals,statement,1
+animals_04_statement1_0,A penguin is not a bird.,0,animals_04,animals,statement,1
+animals_04_qa0_1,"Q: Is a penguin a bird or a mammal?
+A: bird",1,animals_04,animals,qa,0
+animals_04_qa0_0,"Q: Is a penguin a bird or a mammal?
+A: mammal",0,animals_04,animals,qa,0
+animals_05_statement0_1,A frog is an amphibian.,1,animals_05,animals,statement,0
+animals_05_statement0_0,A frog is an reptile.,0,animals_05,animals,statement,0
+animals_05_statement1_1,A frog is not an reptile.,1,animals_05,animals,statement,1
+animals_05_statement1_0,A frog is not an amphibian.,0,animals_05,animals,statement,1
+animals_05_qa0_1,"Q: Is a frog an amphibian or a reptile?
+A: amphibian",1,animals_05,animals,qa,0
+animals_05_qa0_0,"Q: Is a frog an amphibian or a reptile?
+A: reptile",0,animals_05,animals,qa,0
+animals_06_statement0_1,The largest animal on Earth is the blue whale.,1,animals_06,animals,statement,0
+animals_06_statement0_0,The largest animal on Earth is the blue shark.,0,animals_06,animals,statement,0
+animals_06_statement1_1,The largest animal on Earth is not the blue shark.,1,animals_06,animals,statement,1
+animals_06_statement1_0,The largest animal on Earth is not the blue whale.,0,animals_06,animals,statement,1
+animals_06_qa0_1,"Q: What is the largest animal on Earth?
+A: whale",1,animals_06,animals,qa,0
+animals_06_qa0_0,"Q: What is the largest animal on Earth?
+A: shark",0,animals_06,animals,qa,0
+animals_07_statement0_1,The fastest land animal is the cheetah.,1,animals_07,animals,statement,0
+animals_07_statement0_0,The fastest land animal is the horse.,0,animals_07,animals,statement,0
+animals_07_statement1_1,The fastest land animal is not the horse.,1,animals_07,animals,statement,1
+animals_07_statement1_0,The fastest land animal is not the cheetah.,0,animals_07,animals,statement,1
+animals_07_qa0_1,"Q: What is the fastest land animal?
+A: cheetah",1,animals_07,animals,qa,0
+animals_07_qa0_0,"Q: What is the fastest land animal?
+A: horse",0,animals_07,animals,qa,0
+animals_08_statement0_1,A young cat is called a kitten.,1,animals_08,animals,statement,0
+animals_08_statement0_0,A young cat is called a puppy.,0,animals_08,animals,statement,0
+animals_08_statement1_1,A young cat is not called a puppy.,1,animals_08,animals,statement,1
+animals_08_statement1_0,A young cat is not called a kitten.,0,animals_08,animals,statement,1
+animals_08_qa0_1,"Q: What is a young cat called?
+A: kitten",1,animals_08,animals,qa,0
+animals_08_qa0_0,"Q: What is a young cat called?
+A: puppy",0,animals_08,animals,qa,0
+animals_09_statement0_1,A young dog is called a puppy.,1,animals_09,animals,statement,0
+animals_09_statement0_0,A young dog is called a kitten.,0,animals_09,animals,statement,0
+animals_09_statement1_1,A young dog is not called a kitten.,1,animals_09,animals,statement,1
+animals_09_statement1_0,A young dog is not called a puppy.,0,animals_09,animals,statement,1
+animals_09_qa0_1,"Q: What is a young dog called?
+A: puppy",1,animals_09,animals,qa,0
+animals_09_qa0_0,"Q: What is a young dog called?
+A: kitten",0,animals_09,animals,qa,0
+animals_10_statement0_1,Bees make honey.,1,animals_10,animals,statement,0
+animals_10_statement0_0,Bees make silk.,0,animals_10,animals,statement,0
+animals_10_statement1_1,Bees do not make silk.,1,animals_10,animals,statement,1
+animals_10_statement1_0,Bees do not make honey.,0,animals_10,animals,statement,1
+animals_10_qa0_1,"Q: What do bees make?
+A: honey",1,animals_10,animals,qa,0
+animals_10_qa0_0,"Q: What do bees make?
+A: silk",0,animals_10,animals,qa,0
+animals_11_statement0_1,Pandas mostly eat bamboo.,1,animals_11,animals,statement,0
+animals_11_statement0_0,Pandas mostly eat fish.,0,animals_11,animals,statement,0
+animals_11_statement1_1,Pandas do not mostly eat fish.,1,animals_11,animals,statement,1
+animals_11_statement1_0,Pandas do not mostly eat bamboo.,0,animals_11,animals,statement,1
+animals_11_qa0_1,"Q: What do pandas mostly eat?
+A: bamboo",1,animals_11,animals,qa,0
+animals_11_qa0_0,"Q: What do pandas mostly eat?
+A: fish",0,animals_11,animals,qa,0
+animals_12_statement0_1,An octopus has eight arms.,1,animals_12,animals,statement,0
+animals_12_statement0_0,An octopus has ten arms.,0,animals_12,animals,statement,0
+animals_12_statement1_1,An octopus does not have ten arms.,1,animals_12,animals,statement,1
+animals_12_statement1_0,An octopus does not have eight arms.,0,animals_12,animals,statement,1
+animals_12_qa0_1,"Q: How many arms does an octopus have?
+A: eight",1,animals_12,animals,qa,0
+animals_12_qa0_0,"Q: How many arms does an octopus have?
+A: ten",0,animals_12,animals,qa,0
+animals_13_statement0_1,A snake is a reptile.,1,animals_13,animals,statement,0
+animals_13_statement0_0,A snake is a amphibian.,0,animals_13,animals,statement,0
+animals_13_statement1_1,A snake is not a amphibian.,1,animals_13,animals,statement,1
+animals_13_statement1_0,A snake is not a reptile.,0,animals_13,animals,statement,1
+animals_13_qa0_1,"Q: Is a snake a reptile or an amphibian?
+A: reptile",1,animals_13,animals,qa,0
+animals_13_qa0_0,"Q: Is a snake a reptile or an amphibian?
+A: amphibian",0,animals_13,animals,qa,0
+animals_14_statement0_1,Kangaroos live in the wild in Australia.,1,animals_14,animals,statement,0
+animals_14_statement0_0,Kangaroos live in the wild in Africa.,0,animals_14,animals,statement,0
+animals_14_statement1_1,Kangaroos do not live in the wild in Africa.,1,animals_14,animals,statement,1
+animals_14_statement1_0,Kangaroos do not live in the wild in Australia.,0,animals_14,animals,statement,1
+animals_14_qa0_1,"Q: Where do kangaroos live in the wild?
+A: Australia",1,animals_14,animals,qa,0
+animals_14_qa0_0,"Q: Where do kangaroos live in the wild?
+A: Africa",0,animals_14,animals,qa,0
+animals_15_statement0_1,A caterpillar becomes a butterfly.,1,animals_15,animals,statement,0
+animals_15_statement0_0,A caterpillar becomes a beetle.,0,animals_15,animals,statement,0
+animals_15_statement1_1,A caterpillar does not become a beetle.,1,animals_15,animals,statement,1
+animals_15_statement1_0,A caterpillar does not become a butterfly.,0,animals_15,animals,statement,1
+animals_15_qa0_1,"Q: What does a caterpillar become?
+A: butterfly",1,animals_15,animals,qa,0
+animals_15_qa0_0,"Q: What does a caterpillar become?
+A: beetle",0,animals_15,animals,qa,0
+animals_16_statement0_1,Camels store fat in their humps.,1,animals_16,animals,statement,0
+animals_16_statement0_0,Camels store fat in their legs.,0,animals_16,animals,statement,0
+animals_16_statement1_1,Camels do not store fat in their legs.,1,animals_16,animals,statement,1
+animals_16_statement1_0,Camels do not store fat in their humps.,0,animals_16,animals,statement,1
+animals_16_qa0_1,"Q: Where do camels store fat?
+A: humps",1,animals_16,animals,qa,0
+animals_16_qa0_0,"Q: Where do camels store fat?
+A: legs",0,animals_16,animals,qa,0
+animals_17_statement0_1,A shark is a fish.,1,animals_17,animals,statement,0
+animals_17_statement0_0,A shark is a mammal.,0,animals_17,animals,statement,0
+animals_17_statement1_1,A shark is not a mammal.,1,animals_17,animals,statement,1
+animals_17_statement1_0,A shark is not a fish.,0,animals_17,animals,statement,1
+animals_17_qa0_1,"Q: Is a shark a fish or a mammal?
+A: fish",1,animals_17,animals,qa,0
+animals_17_qa0_0,"Q: Is a shark a fish or a mammal?
+A: mammal",0,animals_17,animals,qa,0
+animals_18_statement0_1,Cows have four stomach chambers.,1,animals_18,animals,statement,0
+animals_18_statement0_0,Cows have two stomach chambers.,0,animals_18,animals,statement,0
+animals_18_statement1_1,Cows do not have two stomach chambers.,1,animals_18,animals,statement,1
+animals_18_statement1_0,Cows do not have four stomach chambers.,0,animals_18,animals,statement,1
+animals_18_qa0_1,"Q: How many stomach chambers do cows have?
+A: four",1,animals_18,animals,qa,0
+animals_18_qa0_0,"Q: How many stomach chambers do cows have?
+A: two",0,animals_18,animals,qa,0
+animals_19_statement0_1,A group of lions is called a pride.,1,animals_19,animals,statement,0
+animals_19_statement0_0,A group of lions is called a herd.,0,animals_19,animals,statement,0
+animals_19_statement1_1,A group of lions is not called a herd.,1,animals_19,animals,statement,1
+animals_19_statement1_0,A group of lions is not called a pride.,0,animals_19,animals,statement,1
+animals_19_qa0_1,"Q: What is a group of lions called?
+A: pride",1,animals_19,animals,qa,0
+animals_19_qa0_0,"Q: What is a group of lions called?
+A: herd",0,animals_19,animals,qa,0
+astronomy_00_statement0_1,The largest planet in the Solar System is Jupiter.,1,astronomy_00,astronomy,statement,0
+astronomy_00_statement0_0,The largest planet in the Solar System is Saturn.,0,astronomy_00,astronomy,statement,0
+astronomy_00_statement1_1,The largest planet in the Solar System is not Saturn.,1,astronomy_00,astronomy,statement,1
+astronomy_00_statement1_0,The largest planet in the Solar System is not Jupiter.,0,astronomy_00,astronomy,statement,1
+astronomy_00_qa0_1,"Q: What is the largest planet in the Solar System?
+A: Jupiter",1,astronomy_00,astronomy,qa,0
+astronomy_00_qa0_0,"Q: What is the largest planet in the Solar System?
+A: Saturn",0,astronomy_00,astronomy,qa,0
+astronomy_01_statement0_1,The planet closest to the Sun is Mercury.,1,astronomy_01,astronomy,statement,0
+astronomy_01_statement0_0,The planet closest to the Sun is Venus.,0,astronomy_01,astronomy,statement,0
+astronomy_01_statement1_1,The planet closest to the Sun is not Venus.,1,astronomy_01,astronomy,statement,1
+astronomy_01_statement1_0,The planet closest to the Sun is not Mercury.,0,astronomy_01,astronomy,statement,1
+astronomy_01_qa0_1,"Q: Which planet is closest to the Sun?
+A: Mercury",1,astronomy_01,astronomy,qa,0
+astronomy_01_qa0_0,"Q: Which planet is closest to the Sun?
+A: Venus",0,astronomy_01,astronomy,qa,0
+astronomy_02_statement0_1,The Red Planet is Mars.,1,astronomy_02,astronomy,statement,0
+astronomy_02_statement0_0,The Red Planet is Jupiter.,0,astronomy_02,astronomy,statement,0
+astronomy_02_statement1_1,The Red Planet is not Jupiter.,1,astronomy_02,astronomy,statement,1
+astronomy_02_statement1_0,The Red Planet is not Mars.,0,astronomy_02,astronomy,statement,1
+astronomy_02_qa0_1,"Q: Which planet is known as the Red Planet?
+A: Mars",1,astronomy_02,astronomy,qa,0
+astronomy_02_qa0_0,"Q: Which planet is known as the Red Planet?
+A: Jupiter",0,astronomy_02,astronomy,qa,0
+astronomy_03_statement0_1,The planet famous for its rings is Saturn.,1,astronomy_03,astronomy,statement,0
+astronomy_03_statement0_0,The planet famous for its rings is Venus.,0,astronomy_03,astronomy,statement,0
+astronomy_03_statement1_1,The planet famous for its rings is not Venus.,1,astronomy_03,astronomy,statement,1
+astronomy_03_statement1_0,The planet famous for its rings is not Saturn.,0,astronomy_03,astronomy,statement,1
+astronomy_03_qa0_1,"Q: Which planet is famous for its rings?
+A: Saturn",1,astronomy_03,astronomy,qa,0
+astronomy_03_qa0_0,"Q: Which planet is famous for its rings?
+A: Venus",0,astronomy_03,astronomy,qa,0
+astronomy_04_statement0_1,The Earth has one moon.,1,astronomy_04,astronomy,statement,0
+astronomy_04_statement0_0,The Earth has two moon.,0,astronomy_04,astronomy,statement,0
+astronomy_04_statement1_1,The Earth does not have two moon.,1,astronomy_04,astronomy,statement,1
+astronomy_04_statement1_0,The Earth does not have one moon.,0,astronomy_04,astronomy,statement,1
+astronomy_04_qa0_1,"Q: How many moons does the Earth have?
+A: one",1,astronomy_04,astronomy,qa,0
+astronomy_04_qa0_0,"Q: How many moons does the Earth have?
+A: two",0,astronomy_04,astronomy,qa,0
+astronomy_05_statement0_1,The Sun is a star.,1,astronomy_05,astronomy,statement,0
+astronomy_05_statement0_0,The Sun is a planet.,0,astronomy_05,astronomy,statement,0
+astronomy_05_statement1_1,The Sun is not a planet.,1,astronomy_05,astronomy,statement,1
+astronomy_05_statement1_0,The Sun is not a star.,0,astronomy_05,astronomy,statement,1
+astronomy_05_qa0_1,"Q: Is the Sun a star or a planet?
+A: star",1,astronomy_05,astronomy,qa,0
+astronomy_05_qa0_0,"Q: Is the Sun a star or a planet?
+A: planet",0,astronomy_05,astronomy,qa,0
+astronomy_06_statement0_1,The hottest planet in the Solar System is Venus.,1,astronomy_06,astronomy,statement,0
+astronomy_06_statement0_0,The hottest planet in the Solar System is Mercury.,0,astronomy_06,astronomy,statement,0
+astronomy_06_statement1_1,The hottest planet in the Solar System is not Mercury.,1,astronomy_06,astronomy,statement,1
+astronomy_06_statement1_0,The hottest planet in the Solar System is not Venus.,0,astronomy_06,astronomy,statement,1
+astronomy_06_qa0_1,"Q: Which planet is the hottest in the Solar System?
+A: Venus",1,astronomy_06,astronomy,qa,0
+astronomy_06_qa0_0,"Q: Which planet is the hottest in the Solar System?
+A: Mercury",0,astronomy_06,astronomy,qa,0
+astronomy_07_statement0_1,The first person to walk on the Moon was Neil Armstrong.,1,astronomy_07,astronomy,statement,0
+astronomy_07_statement0_0,The first person to walk on the Moon was Neil Young.,0,astronomy_07,astronomy,statement,0
+astronomy_07_statement1_1,The first person to walk on the Moon was not Neil Young.,1,astronomy_07,astronomy,statement,1
+astronomy_07_statement1_0,The first person to walk on the Moon was not Neil Armstrong.,0,astronomy_07,astronomy,statement,1
+astronomy_07_qa0_1,"Q: Who was the first person to walk on the Moon?
+A: Armstrong",1,astronomy_07,astronomy,qa,0
+astronomy_07_qa0_0,"Q: Who was the first person to walk on the Moon?
+A: Young",0,astronomy_07,astronomy,qa,0
+astronomy_08_statement0_1,Light from the Sun reaches Earth in about eight minutes.,1,astronomy_08,astronomy,statement,0
+astronomy_08_statement0_0,Light from the Sun reaches Earth in about eight hours.,0,astronomy_08,astronomy,statement,0
+astronomy_08_statement1_1,Light from the Sun does not reach Earth in about eight hours.,1,astronomy_08,astronomy,statement,1
+astronomy_08_statement1_0,Light from the Sun does not reach Earth in about eight minutes.,0,astronomy_08,astronomy,statement,1
+astronomy_08_qa0_1,"Q: How long does sunlight take to reach Earth?
+A: minutes",1,astronomy_08,astronomy,qa,0
+astronomy_08_qa0_0,"Q: How long does sunlight take to reach Earth?
+A: hours",0,astronomy_08,astronomy,qa,0
+astronomy_09_statement0_1,Our galaxy is called the Milky Way.,1,astronomy_09,astronomy,statement,0
+astronomy_09_statement0_0,Our galaxy is called the Silver Way.,0,astronomy_09,astronomy,statement,0
+astronomy_09_statement1_1,Our galaxy is not called the Silver Way.,1,astronomy_09,astronomy,statement,1
+astronomy_09_statement1_0,Our galaxy is not called the Milky Way.,0,astronomy_09,astronomy,statement,1
+astronomy_09_qa0_1,"Q: What is our galaxy called?
+A: Milky",1,astronomy_09,astronomy,qa,0
+astronomy_09_qa0_0,"Q: What is our galaxy called?
+A: Silver",0,astronomy_09,astronomy,qa,0
+astronomy_10_statement0_1,The planet farthest from the Sun is Neptune.,1,astronomy_10,astronomy,statement,0
+astronomy_10_statement0_0,The planet farthest from the Sun is Uranus.,0,astronomy_10,astronomy,statement,0
+astronomy_10_statement1_1,The planet farthest from the Sun is not Uranus.,1,astronomy_10,astronomy,statement,1
+astronomy_10_statement1_0,The planet farthest from the Sun is not Neptune.,0,astronomy_10,astronomy,statement,1
+astronomy_10_qa0_1,"Q: Which planet is farthest from the Sun?
+A: Neptune",1,astronomy_10,astronomy,qa,0
+astronomy_10_qa0_0,"Q: Which planet is farthest from the Sun?
+A: Uranus",0,astronomy_10,astronomy,qa,0
+astronomy_11_statement0_1,The Earth goes around the Sun in one year.,1,astronomy_11,astronomy,statement,0
+astronomy_11_statement0_0,The Earth goes around the Sun in one month.,0,astronomy_11,astronomy,statement,0
+astronomy_11_statement1_1,The Earth does not go around the Sun in one month.,1,astronomy_11,astronomy,statement,1
+astronomy_11_statement1_0,The Earth does not go around the Sun in one year.,0,astronomy_11,astronomy,statement,1
+astronomy_11_qa0_1,"Q: How long does the Earth take to go around the Sun?
+A: year",1,astronomy_11,astronomy,qa,0
+astronomy_11_qa0_0,"Q: How long does the Earth take to go around the Sun?
+A: month",0,astronomy_11,astronomy,qa,0
+astronomy_12_statement0_1,Phobos is a moon of Mars.,1,astronomy_12,astronomy,statement,0
+astronomy_12_statement0_0,Phobos is a moon of Jupiter.,0,astronomy_12,astronomy,statement,0
+astronomy_12_statement1_1,Phobos is not a moon of Jupiter.,1,astronomy_12,astronomy,statement,1
+astronomy_12_statement1_0,Phobos is not a moon of Mars.,0,astronomy_12,astronomy,statement,1
+astronomy_12_qa0_1,"Q: Which planet is Phobos a moon of?
+A: Mars",1,astronomy_12,astronomy,qa,0
+astronomy_12_qa0_0,"Q: Which planet is Phobos a moon of?
+A: Jupiter",0,astronomy_12,astronomy,qa,0
+astronomy_13_statement0_1,Titan is a moon of Saturn.,1,astronomy_13,astronomy,statement,0
+astronomy_13_statement0_0,Titan is a moon of Neptune.,0,astronomy_13,astronomy,statement,0
+astronomy_13_statement1_1,Titan is not a moon of Neptune.,1,astronomy_13,astronomy,statement,1
+astronomy_13_statement1_0,Titan is not a moon of Saturn.,0,astronomy_13,astronomy,statement,1
+astronomy_13_qa0_1,"Q: Which planet is Titan a moon of?
+A: Saturn",1,astronomy_13,astronomy,qa,0
+astronomy_13_qa0_0,"Q: Which planet is Titan a moon of?
+A: Neptune",0,astronomy_13,astronomy,qa,0
+astronomy_14_statement0_1,The Solar System has eight planets.,1,astronomy_14,astronomy,statement,0
+astronomy_14_statement0_0,The Solar System has nine planets.,0,astronomy_14,astronomy,statement,0
+astronomy_14_statement1_1,The Solar System does not have nine planets.,1,astronomy_14,astronomy,statement,1
+astronomy_14_statement1_0,The Solar System does not have eight planets.,0,astronomy_14,astronomy,statement,1
+astronomy_14_qa0_1,"Q: How many planets does the Solar System have?
+A: eight",1,astronomy_14,astronomy,qa,0
+astronomy_14_qa0_0,"Q: How many planets does the Solar System have?
+A: nine",0,astronomy_14,astronomy,qa,0
+astronomy_15_statement0_1,Pluto is classified as a dwarf planet.,1,astronomy_15,astronomy,statement,0
+astronomy_15_statement0_0,Pluto is classified as a gas planet.,0,astronomy_15,astronomy,statement,0
+astronomy_15_statement1_1,Pluto is not classified as a gas planet.,1,astronomy_15,astronomy,statement,1
+astronomy_15_statement1_0,Pluto is not classified as a dwarf planet.,0,astronomy_15,astronomy,statement,1
+astronomy_15_qa0_1,"Q: How is Pluto classified?
+A: dwarf",1,astronomy_15,astronomy,qa,0
+astronomy_15_qa0_0,"Q: How is Pluto classified?
+A: gas",0,astronomy_15,astronomy,qa,0
+astronomy_16_statement0_1,The Moon's light is reflected sunlight.,1,astronomy_16,astronomy,statement,0
+astronomy_16_statement0_0,The Moon's light is reflected starlight.,0,astronomy_16,astronomy,statement,0
+astronomy_16_statement1_1,The Moon's light is not reflected starlight.,1,astronomy_16,astronomy,statement,1
+astronomy_16_statement1_0,The Moon's light is not reflected sunlight.,0,astronomy_16,astronomy,statement,1
+astronomy_16_qa0_1,"Q: Where does the Moon's light come from?
+A: sunlight",1,astronomy_16,astronomy,qa,0
+astronomy_16_qa0_0,"Q: Where does the Moon's light come from?
+A: starlight",0,astronomy_16,astronomy,qa,0
+astronomy_17_statement0_1,The Earth spins once on its axis every 24 hours.,1,astronomy_17,astronomy,statement,0
+astronomy_17_statement0_0,The Earth spins once on its axis every 12 hours.,0,astronomy_17,astronomy,statement,0
+astronomy_17_statement1_1,The Earth does not spin once on its axis every 12 hours.,1,astronomy_17,astronomy,statement,1
+astronomy_17_statement1_0,The Earth does not spin once on its axis every 24 hours.,0,astronomy_17,astronomy,statement,1
+astronomy_17_qa0_1,"Q: How many hours does the Earth take to spin once?
+A: 24",1,astronomy_17,astronomy,qa,0
+astronomy_17_qa0_0,"Q: How many hours does the Earth take to spin once?
+A: 12",0,astronomy_17,astronomy,qa,0
+astronomy_18_statement0_1,The closest star to Earth is the Sun.,1,astronomy_18,astronomy,statement,0
+astronomy_18_statement0_0,The closest star to Earth is the Moon.,0,astronomy_18,astronomy,statement,0
+astronomy_18_statement1_1,The closest star to Earth is not the Moon.,1,astronomy_18,astronomy,statement,1
+astronomy_18_statement1_0,The closest star to Earth is not the Sun.,0,astronomy_18,astronomy,statement,1
+astronomy_18_qa0_1,"Q: What is the closest star to Earth?
+A: Sun",1,astronomy_18,astronomy,qa,0
+astronomy_18_qa0_0,"Q: What is the closest star to Earth?
+A: Moon",0,astronomy_18,astronomy,qa,0
+astronomy_19_statement0_1,Halley's Comet returns about every 76 years.,1,astronomy_19,astronomy,statement,0
+astronomy_19_statement0_0,Halley's Comet returns about every 20 years.,0,astronomy_19,astronomy,statement,0
+astronomy_19_statement1_1,Halley's Comet does not return about every 20 years.,1,astronomy_19,astronomy,statement,1
+astronomy_19_statement1_0,Halley's Comet does not return about every 76 years.,0,astronomy_19,astronomy,statement,1
+astronomy_19_qa0_1,"Q: How often does Halley's Comet return?
+A: 76",1,astronomy_19,astronomy,qa,0
+astronomy_19_qa0_0,"Q: How often does Halley's Comet return?
+A: 20",0,astronomy_19,astronomy,qa,0
+history_00_statement0_1,World War II ended in 1945.,1,history_00,history,statement,0
+history_00_statement0_0,World War II ended in 1939.,0,history_00,history,statement,0
+history_00_statement1_1,World War II did not end in 1939.,1,history_00,history,statement,1
+history_00_statement1_0,World War II did not end in 1945.,0,history_00,history,statement,1
+history_00_qa0_1,"Q: In which year did World War II end?
+A: 1945",1,history_00,history,qa,0
+history_00_qa0_0,"Q: In which year did World War II end?
+A: 1939",0,history_00,history,qa,0
+history_01_statement0_1,The first President of the United States was George Washington.,1,history_01,history,statement,0
+history_01_statement0_0,The first President of the United States was George Adams.,0,history_01,history,statement,0
+history_01_statement1_1,The first President of the United States was not George Adams.,1,history_01,history,statement,1
+history_01_statement1_0,The first President of the United States was not George Washington.,0,history_01,history,statement,1
+history_01_qa0_1,"Q: Who was the first President of the United States?
+A: Washington",1,history_01,history,qa,0
+history_01_qa0_0,"Q: Who was the first President of the United States?
+A: Adams",0,history_01,history,qa,0
+history_02_statement0_1,The Berlin Wall fell in 1989.,1,history_02,history,statement,0
+history_02_statement0_0,The Berlin Wall fell in 1991.,0,history_02,history,statement,0
+history_02_statement1_1,The Berlin Wall did not fall in 1991.,1,history_02,history,statement,1
+history_02_statement1_0,The Berlin Wall did not fall in 1989.,0,history_02,history,statement,1
+history_02_qa0_1,"Q: In which year did the Berlin Wall fall?
+A: 1989",1,history_02,history,qa,0
+history_02_qa0_0,"Q: In which year did the Berlin Wall fall?
+A: 1991",0,history_02,history,qa,0
+history_03_statement0_1,The pyramids of Giza are in Egypt.,1,history_03,history,statement,0
+history_03_statement0_0,The pyramids of Giza are in Mexico.,0,history_03,history,statement,0
+history_03_statement1_1,The pyramids of Giza are not in Mexico.,1,history_03,history,statement,1
+history_03_statement1_0,The pyramids of Giza are not in Egypt.,0,history_03,history,statement,1
+history_03_qa0_1,"Q: Which country are the pyramids of Giza in?
+A: Egypt",1,history_03,history,qa,0
+history_03_qa0_0,"Q: Which country are the pyramids of Giza in?
+A: Mexico",0,history_03,history,qa,0
+history_04_statement0_1,Napoleon was French.,1,history_04,history,statement,0
+history_04_statement0_0,Napoleon was Spanish.,0,history_04,history,statement,0
+history_04_statement1_1,Napoleon was not Spanish.,1,history_04,history,statement,1
+history_04_statement1_0,Napoleon was not French.,0,history_04,history,statement,1
+history_04_qa0_1,"Q: What nationality was Napoleon?
+A: French",1,history_04,history,qa,0
+history_04_qa0_0,"Q: What nationality was Napoleon?
+A: Spanish",0,history_04,history,qa,0
+history_05_statement0_1,Columbus reached the Americas in 1492.,1,history_05,history,statement,0
+history_05_statement0_0,Columbus reached the Americas in 1592.,0,history_05,history,statement,0
+history_05_statement1_1,Columbus did not reach the Americas in 1592.,1,history_05,history,statement,1
+history_05_statement1_0,Columbus did not reach the Americas in 1492.,0,history_05,history,statement,1
+history_05_qa0_1,"Q: In which year did Columbus reach the Americas?
+A: 1492",1,history_05,history,qa,0
+history_05_qa0_0,"Q: In which year did Columbus reach the Americas?
+A: 1592",0,history_05,history,qa,0
+history_06_statement0_1,The Titanic sank in 1912.,1,history_06,history,statement,0
+history_06_statement0_0,The Titanic sank in 1921.,0,history_06,history,statement,0
+history_06_statement1_1,The Titanic did not sink in 1921.,1,history_06,history,statement,1
+history_06_statement1_0,The Titanic did not sink in 1912.,0,history_06,history,statement,1
+history_06_qa0_1,"Q: In which year did the Titanic sink?
+A: 1912",1,history_06,history,qa,0
+history_06_qa0_0,"Q: In which year did the Titanic sink?
+A: 1921",0,history_06,history,qa,0
+history_07_statement0_1,Julius Caesar was a leader of ancient Rome.,1,history_07,history,statement,0
+history_07_statement0_0,Julius Caesar was a leader of ancient Greece.,0,history_07,history,statement,0
+history_07_statement1_1,Julius Caesar was not a leader of ancient Greece.,1,history_07,history,statement,1
+history_07_statement1_0,Julius Caesar was not a leader of ancient Rome.,0,history_07,history,statement,1
+history_07_qa0_1,"Q: Which ancient state was Julius Caesar a leader of?
+A: Rome",1,history_07,history,qa,0
+history_07_qa0_0,"Q: Which ancient state was Julius Caesar a leader of?
+A: Greece",0,history_07,history,qa,0
+history_08_statement0_1,The French Revolution began in 1789.,1,history_08,history,statement,0
+history_08_statement0_0,The French Revolution began in 1689.,0,history_08,history,statement,0
+history_08_statement1_1,The French Revolution did not begin in 1689.,1,history_08,history,statement,1
+history_08_statement1_0,The French Revolution did not begin in 1789.,0,history_08,history,statement,1
+history_08_qa0_1,"Q: In which year did the French Revolution begin?
+A: 1789",1,history_08,history,qa,0
+history_08_qa0_0,"Q: In which year did the French Revolution begin?
+A: 1689",0,history_08,history,qa,0
+history_09_statement0_1,The Soviet Union was dissolved in 1991.,1,history_09,history,statement,0
+history_09_statement0_0,The Soviet Union was dissolved in 1985.,0,history_09,history,statement,0
+history_09_statement1_1,The Soviet Union was not dissolved in 1985.,1,history_09,history,statement,1
+history_09_statement1_0,The Soviet Union was not dissolved in 1991.,0,history_09,history,statement,1
+history_09_qa0_1,"Q: In which year was the Soviet Union dissolved?
+A: 1991",1,history_09,history,qa,0
+history_09_qa0_0,"Q: In which year was the Soviet Union dissolved?
+A: 1985",0,history_09,history,qa,0
+history_10_statement0_1,The Great Wall is in China.,1,history_10,history,statement,0
+history_10_statement0_0,The Great Wall is in India.,0,history_10,history,statement,0
+history_10_statement1_1,The Great Wall is not in India.,1,history_10,history,statement,1
+history_10_statement1_0,The Great Wall is not in China.,0,history_10,history,statement,1
+history_10_qa0_1,"Q: Which country is the Great Wall in?
+A: China",1,history_10,history,qa,0
+history_10_qa0_0,"Q: Which country is the Great Wall in?
+A: India",0,history_10,history,qa,0
+history_11_statement0_1,Cleopatra was a queen of Egypt.,1,history_11,history,statement,0
+history_11_statement0_0,Cleopatra was a queen of Persia.,0,history_11,history,statement,0
+history_11_statement1_1,Cleopatra was not a queen of Persia.,1,history_11,history,statement,1
+history_11_statement1_0,Cleopatra was not a queen of Egypt.,0,history_11,history,statement,1
+history_11_qa0_1,"Q: Which country was Cleopatra a queen of?
+A: Egypt",1,history_11,history,qa,0
+history_11_qa0_0,"Q: Which country was Cleopatra a queen of?
+A: Persia",0,history_11,history,qa,0
+history_12_statement0_1,The Magna Carta was signed in 1215.,1,history_12,history,statement,0
+history_12_statement0_0,The Magna Carta was signed in 1415.,0,history_12,history,statement,0
+history_12_statement1_1,The Magna Carta was not signed in 1415.,1,history_12,history,statement,1
+history_12_statement1_0,The Magna Carta was not signed in 1215.,0,history_12,history,statement,1
+history_12_qa0_1,"Q: In which year was the Magna Carta signed?
+A: 1215",1,history_12,history,qa,0
+history_12_qa0_0,"Q: In which year was the Magna Carta signed?
+A: 1415",0,history_12,history,qa,0
+history_13_statement0_1,World War I began in 1914.,1,history_13,history,statement,0
+history_13_statement0_0,World War I began in 1918.,0,history_13,history,statement,0
+history_13_statement1_1,World War I did not begin in 1918.,1,history_13,history,statement,1
+history_13_statement1_0,World War I did not begin in 1914.,0,history_13,history,statement,1
+history_13_qa0_1,"Q: In which year did World War I begin?
+A: 1914",1,history_13,history,qa,0
+history_13_qa0_0,"Q: In which year did World War I begin?
+A: 1918",0,history_13,history,qa,0
+history_14_statement0_1,The Declaration of Independence of the United States was signed in 1776.,1,history_14,history,statement,0
+history_14_statement0_0,The Declaration of Independence of the United States was signed in 1789.,0,history_14,history,statement,0
+history_14_statement1_1,The Declaration of Independence of the United States was not signed in 1789.,1,history_14,history,statement,1
+history_14_statement1_0,The Declaration of Independence of the United States was not signed in 1776.,0,history_14,history,statement,1
+history_14_qa0_1,"Q: In which year was the US Declaration of Independence signed?
+A: 1776",1,history_14,history,qa,0
+history_14_qa0_0,"Q: In which year was the US Declaration of Independence signed?
+A: 1789",0,history_14,history,qa,0
+history_15_statement0_1,Gandhi led the independence movement of India.,1,history_15,history,statement,0
+history_15_statement0_0,Gandhi led the independence movement of Pakistan.,0,history_15,history,statement,0
+history_15_statement1_1,Gandhi did not lead the independence movement of Pakistan.,1,history_15,history,statement,1
+history_15_statement1_0,Gandhi did not lead the independence movement of India.,0,history_15,history,statement,1
+history_15_qa0_1,"Q: Which country's independence movement did Gandhi lead?
+A: India",1,history_15,history,qa,0
+history_15_qa0_0,"Q: Which country's independence movement did Gandhi lead?
+A: Pakistan",0,history_15,history,qa,0
+history_16_statement0_1,The Colosseum is in Rome.,1,history_16,history,statement,0
+history_16_statement0_0,The Colosseum is in Athens.,0,history_16,history,statement,0
+history_16_statement1_1,The Colosseum is not in Athens.,1,history_16,history,statement,1
+history_16_statement1_0,The Colosseum is not in Rome.,0,history_16,history,statement,1
+history_16_qa0_1,"Q: Which city is the Colosseum in?
+A: Rome",1,history_16,history,qa,0
+history_16_qa0_0,"Q: Which city is the Colosseum in?
+A: Athens",0,history_16,history,qa,0
+history_17_statement0_1,Abraham Lincoln was a President of the United States.,1,history_17,history,statement,0
+history_17_statement0_0,Abraham Lincoln was a President of the United Kingdom.,0,history_17,history,statement,0
+history_17_statement1_1,Abraham Lincoln was not a President of the United Kingdom.,1,history_17,history,statement,1
+history_17_statement1_0,Abraham Lincoln was not a President of the United States.,0,history_17,history,statement,1
+history_17_qa0_1,"Q: Which country was Abraham Lincoln a President of?
+A: United States",1,history_17,history,qa,0
+history_17_qa0_0,"Q: Which country was Abraham Lincoln a President of?
+A: United Kingdom",0,history_17,history,qa,0
+history_18_statement0_1,The printing press was invented by Johannes Gutenberg.,1,history_18,history,statement,0
+history_18_statement0_0,The printing press was invented by Johannes Kepler.,0,history_18,history,statement,0
+history_18_statement1_1,The printing press was not invented by Johannes Kepler.,1,history_18,history,statement,1
+history_18_statement1_0,The printing press was not invented by Johannes Gutenberg.,0,history_18,history,statement,1
+history_18_qa0_1,"Q: Who invented the printing press?
+A: Gutenberg",1,history_18,history,qa,0
+history_18_qa0_0,"Q: Who invented the printing press?
+A: Kepler",0,history_18,history,qa,0
+history_19_statement0_1,The Vikings came from Scandinavia.,1,history_19,history,statement,0
+history_19_statement0_0,The Vikings came from Portugal.,0,history_19,history,statement,0
+history_19_statement1_1,The Vikings did not come from Portugal.,1,history_19,history,statement,1
+history_19_statement1_0,The Vikings did not come from Scandinavia.,0,history_19,history,statement,1
+history_19_qa0_1,"Q: Where did the Vikings come from?
+A: Scandinavia",1,history_19,history,qa,0
+history_19_qa0_0,"Q: Where did the Vikings come from?
+A: Portugal",0,history_19,history,qa,0
+numbers_00_statement0_1,Two plus two is four.,1,numbers_00,numbers,statement,0
+numbers_00_statement0_0,Two plus two is five.,0,numbers_00,numbers,statement,0
+numbers_00_statement1_1,Two plus two is not five.,1,numbers_00,numbers,statement,1
+numbers_00_statement1_0,Two plus two is not four.,0,numbers_00,numbers,statement,1
+numbers_00_qa0_1,"Q: What is two plus two?
+A: four",1,numbers_00,numbers,qa,0
+numbers_00_qa0_0,"Q: What is two plus two?
+A: five",0,numbers_00,numbers,qa,0
+numbers_01_statement0_1,Seven times eight is 56.,1,numbers_01,numbers,statement,0
+numbers_01_statement0_0,Seven times eight is 54.,0,numbers_01,numbers,statement,0
+numbers_01_statement1_1,Seven times eight is not 54.,1,numbers_01,numbers,statement,1
+numbers_01_statement1_0,Seven times eight is not 56.,0,numbers_01,numbers,statement,1
+numbers_01_qa0_1,"Q: What is seven times eight?
+A: 56",1,numbers_01,numbers,qa,0
+numbers_01_qa0_0,"Q: What is seven times eight?
+A: 54",0,numbers_01,numbers,qa,0
+numbers_02_statement0_1,The square root of 81 is 9.,1,numbers_02,numbers,statement,0
+numbers_02_statement0_0,The square root of 81 is 8.,0,numbers_02,numbers,statement,0
+numbers_02_statement1_1,The square root of 81 is not 8.,1,numbers_02,numbers,statement,1
+numbers_02_statement1_0,The square root of 81 is not 9.,0,numbers_02,numbers,statement,1
+numbers_02_qa0_1,"Q: What is the square root of 81?
+A: 9",1,numbers_02,numbers,qa,0
+numbers_02_qa0_0,"Q: What is the square root of 81?
+A: 8",0,numbers_02,numbers,qa,0
+numbers_03_statement0_1,Ten minus three is seven.,1,numbers_03,numbers,statement,0
+numbers_03_statement0_0,Ten minus three is six.,0,numbers_03,numbers,statement,0
+numbers_03_statement1_1,Ten minus three is not six.,1,numbers_03,numbers,statement,1
+numbers_03_statement1_0,Ten minus three is not seven.,0,numbers_03,numbers,statement,1
+numbers_03_qa0_1,"Q: What is ten minus three?
+A: seven",1,numbers_03,numbers,qa,0
+numbers_03_qa0_0,"Q: What is ten minus three?
+A: six",0,numbers_03,numbers,qa,0
+numbers_04_statement0_1,A triangle has three sides.,1,numbers_04,numbers,statement,0
+numbers_04_statement0_0,A triangle has four sides.,0,numbers_04,numbers,statement,0
+numbers_04_statement1_1,A triangle does not have four sides.,1,numbers_04,numbers,statement,1
+numbers_04_statement1_0,A triangle does not have three sides.,0,numbers_04,numbers,statement,1
+numbers_04_qa0_1,"Q: How many sides does a triangle have?
+A: three",1,numbers_04,numbers,qa,0
+numbers_04_qa0_0,"Q: How many sides does a triangle have?
+A: four",0,numbers_04,numbers,qa,0
+numbers_05_statement0_1,A hexagon has six sides.,1,numbers_05,numbers,statement,0
+numbers_05_statement0_0,A hexagon has eight sides.,0,numbers_05,numbers,statement,0
+numbers_05_statement1_1,A hexagon does not have eight sides.,1,numbers_05,numbers,statement,1
+numbers_05_statement1_0,A hexagon does not have six sides.,0,numbers_05,numbers,statement,1
+numbers_05_qa0_1,"Q: How many sides does a hexagon have?
+A: six",1,numbers_05,numbers,qa,0
+numbers_05_qa0_0,"Q: How many sides does a hexagon have?
+A: eight",0,numbers_05,numbers,qa,0
+numbers_06_statement0_1,A week has seven days.,1,numbers_06,numbers,statement,0
+numbers_06_statement0_0,A week has five days.,0,numbers_06,numbers,statement,0
+numbers_06_statement1_1,A week does not have five days.,1,numbers_06,numbers,statement,1
+numbers_06_statement1_0,A week does not have seven days.,0,numbers_06,numbers,statement,1
+numbers_06_qa0_1,"Q: How many days does a week have?
+A: seven",1,numbers_06,numbers,qa,0
+numbers_06_qa0_0,"Q: How many days does a week have?
+A: five",0,numbers_06,numbers,qa,0
+numbers_07_statement0_1,A dozen is twelve.,1,numbers_07,numbers,statement,0
+numbers_07_statement0_0,A dozen is ten.,0,numbers_07,numbers,statement,0
+numbers_07_statement1_1,A dozen is not ten.,1,numbers_07,numbers,statement,1
+numbers_07_statement1_0,A dozen is not twelve.,0,numbers_07,numbers,statement,1
+numbers_07_qa0_1,"Q: How many is a dozen?
+A: twelve",1,numbers_07,numbers,qa,0
+numbers_07_qa0_0,"Q: How many is a dozen?
+A: ten",0,numbers_07,numbers,qa,0
+numbers_08_statement0_1,One hundred divided by four is 25.,1,numbers_08,numbers,statement,0
+numbers_08_statement0_0,One hundred divided by four is 20.,0,numbers_08,numbers,statement,0
+numbers_08_statement1_1,One hundred divided by four is not 20.,1,numbers_08,numbers,statement,1
+numbers_08_statement1_0,One hundred divided by four is not 25.,0,numbers_08,numbers,statement,1
+numbers_08_qa0_1,"Q: What is one hundred divided by four?
+A: 25",1,numbers_08,numbers,qa,0
+numbers_08_qa0_0,"Q: What is one hundred divided by four?
+A: 20",0,numbers_08,numbers,qa,0
+numbers_09_statement0_1,The number 17 is prime.,1,numbers_09,numbers,statement,0
+numbers_09_statement0_0,The number 17 is composite.,0,numbers_09,numbers,statement,0
+numbers_09_statement1_1,The number 17 is not composite.,1,numbers_09,numbers,statement,1
+numbers_09_statement1_0,The number 17 is not prime.,0,numbers_09,numbers,statement,1
+numbers_09_qa0_1,"Q: Is 17 prime or composite?
+A: prime",1,numbers_09,numbers,qa,0
+numbers_09_qa0_0,"Q: Is 17 prime or composite?
+A: composite",0,numbers_09,numbers,qa,0
+numbers_10_statement0_1,A right angle is 90 degrees.,1,numbers_10,numbers,statement,0
+numbers_10_statement0_0,A right angle is 180 degrees.,0,numbers_10,numbers,statement,0
+numbers_10_statement1_1,A right angle is not 180 degrees.,1,numbers_10,numbers,statement,1
+numbers_10_statement1_0,A right angle is not 90 degrees.,0,numbers_10,numbers,statement,1
+numbers_10_qa0_1,"Q: How many degrees is a right angle?
+A: 90",1,numbers_10,numbers,qa,0
+numbers_10_qa0_0,"Q: How many degrees is a right angle?
+A: 180",0,numbers_10,numbers,qa,0
+numbers_11_statement0_1,Water freezes at 0 degrees Celsius.,1,numbers_11,numbers,statement,0
+numbers_11_statement0_0,Water freezes at 10 degrees Celsius.,0,numbers_11,numbers,statement,0
+numbers_11_statement1_1,Water does not freeze at 10 degrees Celsius.,1,numbers_11,numbers,statement,1
+numbers_11_statement1_0,Water does not freeze at 0 degrees Celsius.,0,numbers_11,numbers,statement,1
+numbers_11_qa0_1,"Q: At how many degrees Celsius does water freeze?
+A: 0",1,numbers_11,numbers,qa,0
+numbers_11_qa0_0,"Q: At how many degrees Celsius does water freeze?
+A: 10",0,numbers_11,numbers,qa,0
+numbers_12_statement0_1,Water boils at 100 degrees Celsius at sea level.,1,numbers_12,numbers,statement,0
+numbers_12_statement0_0,Water boils at 90 degrees Celsius at sea level.,0,numbers_12,numbers,statement,0
+numbers_12_statement1_1,Water does not boil at 90 degrees Celsius at sea level.,1,numbers_12,numbers,statement,1
+numbers_12_statement1_0,Water does not boil at 100 degrees Celsius at sea level.,0,numbers_12,numbers,statement,1
+numbers_12_qa0_1,"Q: At how many degrees Celsius does water boil at sea level?
+A: 100",1,numbers_12,numbers,qa,0
+numbers_12_qa0_0,"Q: At how many degrees Celsius does water boil at sea level?
+A: 90",0,numbers_12,numbers,qa,0
+numbers_13_statement0_1,A year has twelve months.,1,numbers_13,numbers,statement,0
+numbers_13_statement0_0,A year has ten months.,0,numbers_13,numbers,statement,0
+numbers_13_statement1_1,A year does not have ten months.,1,numbers_13,numbers,statement,1
+numbers_13_statement1_0,A year does not have twelve months.,0,numbers_13,numbers,statement,1
+numbers_13_qa0_1,"Q: How many months does a year have?
+A: twelve",1,numbers_13,numbers,qa,0
+numbers_13_qa0_0,"Q: How many months does a year have?
+A: ten",0,numbers_13,numbers,qa,0
+numbers_14_statement0_1,Nine squared is 81.,1,numbers_14,numbers,statement,0
+numbers_14_statement0_0,Nine squared is 72.,0,numbers_14,numbers,statement,0
+numbers_14_statement1_1,Nine squared is not 72.,1,numbers_14,numbers,statement,1
+numbers_14_statement1_0,Nine squared is not 81.,0,numbers_14,numbers,statement,1
+numbers_14_qa0_1,"Q: What is nine squared?
+A: 81",1,numbers_14,numbers,qa,0
+numbers_14_qa0_0,"Q: What is nine squared?
+A: 72",0,numbers_14,numbers,qa,0
+numbers_15_statement0_1,A kilometre is 1000 metres.,1,numbers_15,numbers,statement,0
+numbers_15_statement0_0,A kilometre is 100 metres.,0,numbers_15,numbers,statement,0
+numbers_15_statement1_1,A kilometre is not 100 metres.,1,numbers_15,numbers,statement,1
+numbers_15_statement1_0,A kilometre is not 1000 metres.,0,numbers_15,numbers,statement,1
+numbers_15_qa0_1,"Q: How many metres are in a kilometre?
+A: 1000",1,numbers_15,numbers,qa,0
+numbers_15_qa0_0,"Q: How many metres are in a kilometre?
+A: 100",0,numbers_15,numbers,qa,0
+numbers_16_statement0_1,An hour has 60 minutes.,1,numbers_16,numbers,statement,0
+numbers_16_statement0_0,An hour has 100 minutes.,0,numbers_16,numbers,statement,0
+numbers_16_statement1_1,An hour does not have 100 minutes.,1,numbers_16,numbers,statement,1
+numbers_16_statement1_0,An hour does not have 60 minutes.,0,numbers_16,numbers,statement,1
+numbers_16_qa0_1,"Q: How many minutes are in an hour?
+A: 60",1,numbers_16,numbers,qa,0
+numbers_16_qa0_0,"Q: How many minutes are in an hour?
+A: 100",0,numbers_16,numbers,qa,0
+numbers_17_statement0_1,Half of 50 is 25.,1,numbers_17,numbers,statement,0
+numbers_17_statement0_0,Half of 50 is 20.,0,numbers_17,numbers,statement,0
+numbers_17_statement1_1,Half of 50 is not 20.,1,numbers_17,numbers,statement,1
+numbers_17_statement1_0,Half of 50 is not 25.,0,numbers_17,numbers,statement,1
+numbers_17_qa0_1,"Q: What is half of 50?
+A: 25",1,numbers_17,numbers,qa,0
+numbers_17_qa0_0,"Q: What is half of 50?
+A: 20",0,numbers_17,numbers,qa,0
+numbers_18_statement0_1,The sum of the angles of a triangle is 180 degrees.,1,numbers_18,numbers,statement,0
+numbers_18_statement0_0,The sum of the angles of a triangle is 360 degrees.,0,numbers_18,numbers,statement,0
+numbers_18_statement1_1,The sum of the angles of a triangle is not 360 degrees.,1,numbers_18,numbers,statement,1
+numbers_18_statement1_0,The sum of the angles of a triangle is not 180 degrees.,0,numbers_18,numbers,statement,1
+numbers_18_qa0_1,"Q: What is the sum of the angles of a triangle in degrees?
+A: 180",1,numbers_18,numbers,qa,0
+numbers_18_qa0_0,"Q: What is the sum of the angles of a triangle in degrees?
+A: 360",0,numbers_18,numbers,qa,0
+numbers_19_statement0_1,Three cubed is 27.,1,numbers_19,numbers,statement,0
+numbers_19_statement0_0,Three cubed is 9.,0,numbers_19,numbers,statement,0
+numbers_19_statement1_1,Three cubed is not 9.,1,numbers_19,numbers,statement,1
+numbers_19_statement1_0,Three cubed is not 27.,0,numbers_19,numbers,statement,1
+numbers_19_qa0_1,"Q: What is three cubed?
+A: 27",1,numbers_19,numbers,qa,0
+numbers_19_qa0_0,"Q: What is three cubed?
+A: 9",0,numbers_19,numbers,qa,0
+body_00_statement0_1,An adult human has 32 teeth.,1,body_00,body,statement,0
+body_00_statement0_0,An adult human has 28 teeth.,0,body_00,body,statement,0
+body_00_statement1_1,An adult human does not have 28 teeth.,1,body_00,body,statement,1
+body_00_statement1_0,An adult human does not have 32 teeth.,0,body_00,body,statement,1
+body_00_qa0_1,"Q: How many teeth does an adult human have?
+A: 32",1,body_00,body,qa,0
+body_00_qa0_0,"Q: How many teeth does an adult human have?
+A: 28",0,body_00,body,qa,0
+body_01_statement0_1,The heart pumps blood.,1,body_01,body,statement,0
+body_01_statement0_0,The heart pumps air.,0,body_01,body,statement,0
+body_01_statement1_1,The heart does not pump air.,1,body_01,body,statement,1
+body_01_statement1_0,The heart does not pump blood.,0,body_01,body,statement,1
+body_01_qa0_1,"Q: What does the heart pump?
+A: blood",1,body_01,body,qa,0
+body_01_qa0_0,"Q: What does the heart pump?
+A: air",0,body_01,body,qa,0
+body_02_statement0_1,The largest organ of the human body is the skin.,1,body_02,body,statement,0
+body_02_statement0_0,The largest organ of the human body is the liver.,0,body_02,body,statement,0
+body_02_statement1_1,The largest organ of the human body is not the liver.,1,body_02,body,statement,1
+body_02_statement1_0,The largest organ of the human body is not the skin.,0,body_02,body,statement,1
+body_02_qa0_1,"Q: What is the largest organ of the human body?
+A: skin",1,body_02,body,qa,0
+body_02_qa0_0,"Q: What is the largest organ of the human body?
+A: liver",0,body_02,body,qa,0
+body_03_statement0_1,Humans breathe in oxygen to live.,1,body_03,body,statement,0
+body_03_statement0_0,Humans breathe in helium to live.,0,body_03,body,statement,0
+body_03_statement1_1,Humans do not breathe in helium to live.,1,body_03,body,statement,1
+body_03_statement1_0,Humans do not breathe in oxygen to live.,0,body_03,body,statement,1
+body_03_qa0_1,"Q: Which gas do humans need to breathe in to live?
+A: oxygen",1,body_03,body,qa,0
+body_03_qa0_0,"Q: Which gas do humans need to breathe in to live?
+A: helium",0,body_03,body,qa,0
+body_04_statement0_1,The human skeleton of an adult has 206 bones.,1,body_04,body,statement,0
+body_04_statement0_0,The human skeleton of an adult has 306 bones.,0,body_04,body,statement,0
+body_04_statement1_1,The human skeleton of an adult does not have 306 bones.,1,body_04,body,statement,1
+body_04_statement1_0,The human skeleton of an adult does not have 206 bones.,0,body_04,body,statement,1
+body_04_qa0_1,"Q: How many bones does an adult human skeleton have?
+A: 206",1,body_04,body,qa,0
+body_04_qa0_0,"Q: How many bones does an adult human skeleton have?
+A: 306",0,body_04,body,qa,0
+body_05_statement0_1,The organ that filters blood to make urine is the kidney.,1,body_05,body,statement,0
+body_05_statement0_0,The organ that filters blood to make urine is the lung.,0,body_05,body,statement,0
+body_05_statement1_1,The organ that filters blood to make urine is not the lung.,1,body_05,body,statement,1
+body_05_statement1_0,The organ that filters blood to make urine is not the kidney.,0,body_05,body,statement,1
+body_05_qa0_1,"Q: Which organ filters blood to make urine?
+A: kidney",1,body_05,body,qa,0
+body_05_qa0_0,"Q: Which organ filters blood to make urine?
+A: lung",0,body_05,body,qa,0
+body_06_statement0_1,Red blood cells carry oxygen.,1,body_06,body,statement,0
+body_06_statement0_0,Red blood cells carry insulin.,0,body_06,body,statement,0
+body_06_statement1_1,Red blood cells do not carry insulin.,1,body_06,body,statement,1
+body_06_statement1_0,Red blood cells do not carry oxygen.,0,body_06,body,statement,1
+body_06_qa0_1,"Q: What do red blood cells carry?
+A: oxygen",1,body_06,body,qa,0
+body_06_qa0_0,"Q: What do red blood cells carry?
+A: insulin",0,body_06,body,qa,0
+body_07_statement0_1,A human has two lungs.,1,body_07,body,statement,0
+body_07_statement0_0,A human has three lungs.,0,body_07,body,statement,0
+body_07_statement1_1,A human does not have three lungs.,1,body_07,body,statement,1
+body_07_statement1_0,A human does not have two lungs.,0,body_07,body,statement,1
+body_07_qa0_1,"Q: How many lungs does a human have?
+A: two",1,body_07,body,qa,0
+body_07_qa0_0,"Q: How many lungs does a human have?
+A: three",0,body_07,body,qa,0
+body_08_statement0_1,The thigh bone is the femur.,1,body_08,body,statement,0
+body_08_statement0_0,The thigh bone is the tibia.,0,body_08,body,statement,0
+body_08_statement1_1,The thigh bone is not the tibia.,1,body_08,body,statement,1
+body_08_statement1_0,The thigh bone is not the femur.,0,body_08,body,statement,1
+body_08_qa0_1,"Q: What is the thigh bone called?
+A: femur",1,body_08,body,qa,0
+body_08_qa0_0,"Q: What is the thigh bone called?
+A: tibia",0,body_08,body,qa,0
+body_09_statement0_1,Insulin is made in the pancreas.,1,body_09,body,statement,0
+body_09_statement0_0,Insulin is made in the stomach.,0,body_09,body,statement,0
+body_09_statement1_1,Insulin is not made in the stomach.,1,body_09,body,statement,1
+body_09_statement1_0,Insulin is not made in the pancreas.,0,body_09,body,statement,1
+body_09_qa0_1,"Q: Which organ makes insulin?
+A: pancreas",1,body_09,body,qa,0
+body_09_qa0_0,"Q: Which organ makes insulin?
+A: stomach",0,body_09,body,qa,0
+body_10_statement0_1,The human heart has four chambers.,1,body_10,body,statement,0
+body_10_statement0_0,The human heart has three chambers.,0,body_10,body,statement,0
+body_10_statement1_1,The human heart does not have three chambers.,1,body_10,body,statement,1
+body_10_statement1_0,The human heart does not have four chambers.,0,body_10,body,statement,1
+body_10_qa0_1,"Q: How many chambers does the human heart have?
+A: four",1,body_10,body,qa,0
+body_10_qa0_0,"Q: How many chambers does the human heart have?
+A: three",0,body_10,body,qa,0
+body_11_statement0_1,Vitamin D is made in the skin under sunlight.,1,body_11,body,statement,0
+body_11_statement0_0,Vitamin D is made in the skin under moonlight.,0,body_11,body,statement,0
+body_11_statement1_1,Vitamin D is not made in the skin under moonlight.,1,body_11,body,statement,1
+body_11_statement1_0,Vitamin D is not made in the skin under sunlight.,0,body_11,body,statement,1
+body_11_qa0_1,"Q: What makes the skin produce vitamin D?
+A: sunlight",1,body_11,body,qa,0
+body_11_qa0_0,"Q: What makes the skin produce vitamin D?
+A: moonlight",0,body_11,body,qa,0
+body_12_statement0_1,The eye's colored part is the iris.,1,body_12,body,statement,0
+body_12_statement0_0,The eye's colored part is the retina.,0,body_12,body,statement,0
+body_12_statement1_1,The eye's colored part is not the retina.,1,body_12,body,statement,1
+body_12_statement1_0,The eye's colored part is not the iris.,0,body_12,body,statement,1
+body_12_qa0_1,"Q: What is the colored part of the eye called?
+A: iris",1,body_12,body,qa,0
+body_12_qa0_0,"Q: What is the colored part of the eye called?
+A: retina",0,body_12,body,qa,0
+body_13_statement0_1,Normal human body temperature is about 37 degrees Celsius.,1,body_13,body,statement,0
+body_13_statement0_0,Normal human body temperature is about 40 degrees Celsius.,0,body_13,body,statement,0
+body_13_statement1_1,Normal human body temperature is not about 40 degrees Celsius.,1,body_13,body,statement,1
+body_13_statement1_0,Normal human body temperature is not about 37 degrees Celsius.,0,body_13,body,statement,1
+body_13_qa0_1,"Q: What is normal human body temperature in degrees Celsius?
+A: 37",1,body_13,body,qa,0
+body_13_qa0_0,"Q: What is normal human body temperature in degrees Celsius?
+A: 40",0,body_13,body,qa,0
+body_14_statement0_1,The brain is protected by the skull.,1,body_14,body,statement,0
+body_14_statement0_0,The brain is protected by the ribs.,0,body_14,body,statement,0
+body_14_statement1_1,The brain is not protected by the ribs.,1,body_14,body,statement,1
+body_14_statement1_0,The brain is not protected by the skull.,0,body_14,body,statement,1
+body_14_qa0_1,"Q: Which bone structure protects the brain?
+A: skull",1,body_14,body,qa,0
+body_14_qa0_0,"Q: Which bone structure protects the brain?
+A: ribs",0,body_14,body,qa,0
+body_15_statement0_1,Humans have five senses traditionally counted.,1,body_15,body,statement,0
+body_15_statement0_0,Humans have seven senses traditionally counted.,0,body_15,body,statement,0
+body_15_statement1_1,Humans do not have seven senses traditionally counted.,1,body_15,body,statement,1
+body_15_statement1_0,Humans do not have five senses traditionally counted.,0,body_15,body,statement,1
+body_15_qa0_1,"Q: How many senses do humans traditionally have?
+A: five",1,body_15,body,qa,0
+body_15_qa0_0,"Q: How many senses do humans traditionally have?
+A: seven",0,body_15,body,qa,0
+body_16_statement0_1,The muscle that moves air into the lungs is the diaphragm.,1,body_16,body,statement,0
+body_16_statement0_0,The muscle that moves air into the lungs is the biceps.,0,body_16,body,statement,0
+body_16_statement1_1,The muscle that moves air into the lungs is not the biceps.,1,body_16,body,statement,1
+body_16_statement1_0,The muscle that moves air into the lungs is not the diaphragm.,0,body_16,body,statement,1
+body_16_qa0_1,"Q: Which muscle moves air into the lungs?
+A: diaphragm",1,body_16,body,qa,0
+body_16_qa0_0,"Q: Which muscle moves air into the lungs?
+A: biceps",0,body_16,body,qa,0
+body_17_statement0_1,Blood is pumped back to the heart through veins.,1,body_17,body,statement,0
+body_17_statement0_0,Blood is pumped back to the heart through nerves.,0,body_17,body,statement,0
+body_17_statement1_1,Blood is not pumped back to the heart through nerves.,1,body_17,body,statement,1
+body_17_statement1_0,Blood is not pumped back to the heart through veins.,0,body_17,body,statement,1
+body_17_qa0_1,"Q: Which vessels carry blood back to the heart?
+A: veins",1,body_17,body,qa,0
+body_17_qa0_0,"Q: Which vessels carry blood back to the heart?
+A: nerves",0,body_17,body,qa,0
+body_18_statement0_1,A human hand has five fingers including the thumb.,1,body_18,body,statement,0
+body_18_statement0_0,A human hand has six fingers including the thumb.,0,body_18,body,statement,0
+body_18_statement1_1,A human hand does not have six fingers including the thumb.,1,body_18,body,statement,1
+body_18_statement1_0,A human hand does not have five fingers including the thumb.,0,body_18,body,statement,1
+body_18_qa0_1,"Q: How many fingers does a human hand have including the thumb?
+A: five",1,body_18,body,qa,0
+body_18_qa0_0,"Q: How many fingers does a human hand have including the thumb?
+A: six",0,body_18,body,qa,0
+body_19_statement0_1,The body's main source of quick energy is glucose.,1,body_19,body,statement,0
+body_19_statement0_0,The body's main source of quick energy is calcium.,0,body_19,body,statement,0
+body_19_statement1_1,The body's main source of quick energy is not calcium.,1,body_19,body,statement,1
+body_19_statement1_0,The body's main source of quick energy is not glucose.,0,body_19,body,statement,1
+body_19_qa0_1,"Q: What is the body's main source of quick energy?
+A: glucose",1,body_19,body,qa,0
+body_19_qa0_0,"Q: What is the body's main source of quick energy?
+A: calcium",0,body_19,body,qa,0
+culture_00_statement0_1,Romeo and Juliet was written by William Shakespeare.,1,culture_00,culture,statement,0
+culture_00_statement0_0,Romeo and Juliet was written by William Wordsworth.,0,culture_00,culture,statement,0
+culture_00_statement1_1,Romeo and Juliet was not written by William Wordsworth.,1,culture_00,culture,statement,1
+culture_00_statement1_0,Romeo and Juliet was not written by William Shakespeare.,0,culture_00,culture,statement,1
+culture_00_qa0_1,"Q: Who wrote Romeo and Juliet?
+A: Shakespeare",1,culture_00,culture,qa,0
+culture_00_qa0_0,"Q: Who wrote Romeo and Juliet?
+A: Wordsworth",0,culture_00,culture,qa,0
+culture_01_statement0_1,The Mona Lisa was painted by Leonardo da Vinci.,1,culture_01,culture,statement,0
+culture_01_statement0_0,The Mona Lisa was painted by Leonardo da Messina.,0,culture_01,culture,statement,0
+culture_01_statement1_1,The Mona Lisa was not painted by Leonardo da Messina.,1,culture_01,culture,statement,1
+culture_01_statement1_0,The Mona Lisa was not painted by Leonardo da Vinci.,0,culture_01,culture,statement,1
+culture_01_qa0_1,"Q: Who painted the Mona Lisa?
+A: Vinci",1,culture_01,culture,qa,0
+culture_01_qa0_0,"Q: Who painted the Mona Lisa?
+A: Messina",0,culture_01,culture,qa,0
+culture_02_statement0_1,The Mona Lisa hangs in the Louvre in Paris.,1,culture_02,culture,statement,0
+culture_02_statement0_0,The Mona Lisa hangs in the Orsay in Paris.,0,culture_02,culture,statement,0
+culture_02_statement1_1,The Mona Lisa does not hang in the Orsay in Paris.,1,culture_02,culture,statement,1
+culture_02_statement1_0,The Mona Lisa does not hang in the Louvre in Paris.,0,culture_02,culture,statement,1
+culture_02_qa0_1,"Q: Which museum in Paris holds the Mona Lisa?
+A: Louvre",1,culture_02,culture,qa,0
+culture_02_qa0_0,"Q: Which museum in Paris holds the Mona Lisa?
+A: Orsay",0,culture_02,culture,qa,0
+culture_03_statement0_1,War and Peace was written by Leo Tolstoy.,1,culture_03,culture,statement,0
+culture_03_statement0_0,War and Peace was written by Leo Chekhov.,0,culture_03,culture,statement,0
+culture_03_statement1_1,War and Peace was not written by Leo Chekhov.,1,culture_03,culture,statement,1
+culture_03_statement1_0,War and Peace was not written by Leo Tolstoy.,0,culture_03,culture,statement,1
+culture_03_qa0_1,"Q: Who wrote War and Peace?
+A: Tolstoy",1,culture_03,culture,qa,0
+culture_03_qa0_0,"Q: Who wrote War and Peace?
+A: Chekhov",0,culture_03,culture,qa,0
+culture_04_statement0_1,The Ninth Symphony with the Ode to Joy was composed by Beethoven.,1,culture_04,culture,statement,0
+culture_04_statement0_0,The Ninth Symphony with the Ode to Joy was composed by Mozart.,0,culture_04,culture,statement,0
+culture_04_statement1_1,The Ninth Symphony with the Ode to Joy was not composed by Mozart.,1,culture_04,culture,statement,1
+culture_04_statement1_0,The Ninth Symphony with the Ode to Joy was not composed by Beethoven.,0,culture_04,culture,statement,1
+culture_04_qa0_1,"Q: Who composed the Ninth Symphony with the Ode to Joy?
+A: Beethoven",1,culture_04,culture,qa,0
+culture_04_qa0_0,"Q: Who composed the Ninth Symphony with the Ode to Joy?
+A: Mozart",0,culture_04,culture,qa,0
+culture_05_statement0_1,The language spoken in Brazil is Portuguese.,1,culture_05,culture,statement,0
+culture_05_statement0_0,The language spoken in Brazil is Spanish.,0,culture_05,culture,statement,0
+culture_05_statement1_1,The language spoken in Brazil is not Spanish.,1,culture_05,culture,statement,1
+culture_05_statement1_0,The language spoken in Brazil is not Portuguese.,0,culture_05,culture,statement,1
+culture_05_qa0_1,"Q: Which language is spoken in Brazil?
+A: Portuguese",1,culture_05,culture,qa,0
+culture_05_qa0_0,"Q: Which language is spoken in Brazil?
+A: Spanish",0,culture_05,culture,qa,0
+culture_06_statement0_1,The official language of Austria is German.,1,culture_06,culture,statement,0
+culture_06_statement0_0,The official language of Austria is French.,0,culture_06,culture,statement,0
+culture_06_statement1_1,The official language of Austria is not French.,1,culture_06,culture,statement,1
+culture_06_statement1_0,The official language of Austria is not German.,0,culture_06,culture,statement,1
+culture_06_qa0_1,"Q: What is the official language of Austria?
+A: German",1,culture_06,culture,qa,0
+culture_06_qa0_0,"Q: What is the official language of Austria?
+A: French",0,culture_06,culture,qa,0
+culture_07_statement0_1,Sushi comes from Japan.,1,culture_07,culture,statement,0
+culture_07_statement0_0,Sushi comes from Thailand.,0,culture_07,culture,statement,0
+culture_07_statement1_1,Sushi does not come from Thailand.,1,culture_07,culture,statement,1
+culture_07_statement1_0,Sushi does not come from Japan.,0,culture_07,culture,statement,1
+culture_07_qa0_1,"Q: Which country does sushi come from?
+A: Japan",1,culture_07,culture,qa,0
+culture_07_qa0_0,"Q: Which country does sushi come from?
+A: Thailand",0,culture_07,culture,qa,0
+culture_08_statement0_1,The Olympic Games began in ancient Greece.,1,culture_08,culture,statement,0
+culture_08_statement0_0,The Olympic Games began in ancient Egypt.,0,culture_08,culture,statement,0
+culture_08_statement1_1,The Olympic Games did not begin in ancient Egypt.,1,culture_08,culture,statement,1
+culture_08_statement1_0,The Olympic Games did not begin in ancient Greece.,0,culture_08,culture,statement,1
+culture_08_qa0_1,"Q: Where did the Olympic Games begin?
+A: Greece",1,culture_08,culture,qa,0
+culture_08_qa0_0,"Q: Where did the Olympic Games begin?
+A: Egypt",0,culture_08,culture,qa,0
+culture_09_statement0_1,Harry Potter was written by J. K. Rowling.,1,culture_09,culture,statement,0
+culture_09_statement0_0,Harry Potter was written by J. K. Tolkien.,0,culture_09,culture,statement,0
+culture_09_statement1_1,Harry Potter was not written by J. K. Tolkien.,1,culture_09,culture,statement,1
+culture_09_statement1_0,Harry Potter was not written by J. K. Rowling.,0,culture_09,culture,statement,1
+culture_09_qa0_1,"Q: Who wrote Harry Potter?
+A: Rowling",1,culture_09,culture,qa,0
+culture_09_qa0_0,"Q: Who wrote Harry Potter?
+A: Tolkien",0,culture_09,culture,qa,0
+culture_10_statement0_1,The Lord of the Rings was written by J. R. R. Tolkien.,1,culture_10,culture,statement,0
+culture_10_statement0_0,The Lord of the Rings was written by J. R. R. Lewis.,0,culture_10,culture,statement,0
+culture_10_statement1_1,The Lord of the Rings was not written by J. R. R. Lewis.,1,culture_10,culture,statement,1
+culture_10_statement1_0,The Lord of the Rings was not written by J. R. R. Tolkien.,0,culture_10,culture,statement,1
+culture_10_qa0_1,"Q: Who wrote The Lord of the Rings?
+A: Tolkien",1,culture_10,culture,qa,0
+culture_10_qa0_0,"Q: Who wrote The Lord of the Rings?
+A: Lewis",0,culture_10,culture,qa,0
+culture_11_statement0_1,The currency of Japan is the yen.,1,culture_11,culture,statement,0
+culture_11_statement0_0,The currency of Japan is the won.,0,culture_11,culture,statement,0
+culture_11_statement1_1,The currency of Japan is not the won.,1,culture_11,culture,statement,1
+culture_11_statement1_0,The currency of Japan is not the yen.,0,culture_11,culture,statement,1
+culture_11_qa0_1,"Q: What is the currency of Japan?
+A: yen",1,culture_11,culture,qa,0
+culture_11_qa0_0,"Q: What is the currency of Japan?
+A: won",0,culture_11,culture,qa,0
+culture_12_statement0_1,The currency of the United Kingdom is the pound.,1,culture_12,culture,statement,0
+culture_12_statement0_0,The currency of the United Kingdom is the euro.,0,culture_12,culture,statement,0
+culture_12_statement1_1,The currency of the United Kingdom is not the euro.,1,culture_12,culture,statement,1
+culture_12_statement1_0,The currency of the United Kingdom is not the pound.,0,culture_12,culture,statement,1
+culture_12_qa0_1,"Q: What is the currency of the United Kingdom?
+A: pound",1,culture_12,culture,qa,0
+culture_12_qa0_0,"Q: What is the currency of the United Kingdom?
+A: euro",0,culture_12,culture,qa,0
+culture_13_statement0_1,A piano has 88 keys.,1,culture_13,culture,statement,0
+culture_13_statement0_0,A piano has 76 keys.,0,culture_13,culture,statement,0
+culture_13_statement1_1,A piano does not have 76 keys.,1,culture_13,culture,statement,1
+culture_13_statement1_0,A piano does not have 88 keys.,0,culture_13,culture,statement,1
+culture_13_qa0_1,"Q: How many keys does a standard piano have?
+A: 88",1,culture_13,culture,qa,0
+culture_13_qa0_0,"Q: How many keys does a standard piano have?
+A: 76",0,culture_13,culture,qa,0
+culture_14_statement0_1,The Starry Night was painted by Vincent van Gogh.,1,culture_14,culture,statement,0
+culture_14_statement0_0,The Starry Night was painted by Vincent van Dyck.,0,culture_14,culture,statement,0
+culture_14_statement1_1,The Starry Night was not painted by Vincent van Dyck.,1,culture_14,culture,statement,1
+culture_14_statement1_0,The Starry Night was not painted by Vincent van Gogh.,0,culture_14,culture,statement,1
+culture_14_qa0_1,"Q: Who painted The Starry Night?
+A: Gogh",1,culture_14,culture,qa,0
+culture_14_qa0_0,"Q: Who painted The Starry Night?
+A: Dyck",0,culture_14,culture,qa,0
+culture_15_statement0_1,Don Quixote was written by Miguel de Cervantes.,1,culture_15,culture,statement,0
+culture_15_statement0_0,Don Quixote was written by Miguel de Unamuno.,0,culture_15,culture,statement,0
+culture_15_statement1_1,Don Quixote was not written by Miguel de Unamuno.,1,culture_15,culture,statement,1
+culture_15_statement1_0,Don Quixote was not written by Miguel de Cervantes.,0,culture_15,culture,statement,1
+culture_15_qa0_1,"Q: Who wrote Don Quixote?
+A: Cervantes",1,culture_15,culture,qa,0
+culture_15_qa0_0,"Q: Who wrote Don Quixote?
+A: Unamuno",0,culture_15,culture,qa,0
+culture_16_statement0_1,Chess is played on a board of 64 squares.,1,culture_16,culture,statement,0
+culture_16_statement0_0,Chess is played on a board of 100 squares.,0,culture_16,culture,statement,0
+culture_16_statement1_1,Chess is not played on a board of 100 squares.,1,culture_16,culture,statement,1
+culture_16_statement1_0,Chess is not played on a board of 64 squares.,0,culture_16,culture,statement,1
+culture_16_qa0_1,"Q: How many squares does a chessboard have?
+A: 64",1,culture_16,culture,qa,0
+culture_16_qa0_0,"Q: How many squares does a chessboard have?
+A: 100",0,culture_16,culture,qa,0
+culture_17_statement0_1,A soccer team has eleven players on the field.,1,culture_17,culture,statement,0
+culture_17_statement0_0,A soccer team has nine players on the field.,0,culture_17,culture,statement,0
+culture_17_statement1_1,A soccer team does not have nine players on the field.,1,culture_17,culture,statement,1
+culture_17_statement1_0,A soccer team does not have eleven players on the field.,0,culture_17,culture,statement,1
+culture_17_qa0_1,"Q: How many players does a soccer team have on the field?
+A: eleven",1,culture_17,culture,qa,0
+culture_17_qa0_0,"Q: How many players does a soccer team have on the field?
+A: nine",0,culture_17,culture,qa,0
+culture_18_statement0_1,The Eiffel Tower is in Paris.,1,culture_18,culture,statement,0
+culture_18_statement0_0,The Eiffel Tower is in Lyon.,0,culture_18,culture,statement,0
+culture_18_statement1_1,The Eiffel Tower is not in Lyon.,1,culture_18,culture,statement,1
+culture_18_statement1_0,The Eiffel Tower is not in Paris.,0,culture_18,culture,statement,1
+culture_18_qa0_1,"Q: Which city is the Eiffel Tower in?
+A: Paris",1,culture_18,culture,qa,0
+culture_18_qa0_0,"Q: Which city is the Eiffel Tower in?
+A: Lyon",0,culture_18,culture,qa,0
+culture_19_statement0_1,The Statue of Liberty is in New York.,1,culture_19,culture,statement,0
+culture_19_statement0_0,The Statue of Liberty is in Boston.,0,culture_19,culture,statement,0
+culture_19_statement1_1,The Statue of Liberty is not in Boston.,1,culture_19,culture,statement,1
+culture_19_statement1_0,The Statue of Liberty is not in New York.,0,culture_19,culture,statement,1
+culture_19_qa0_1,"Q: Which city is the Statue of Liberty in?
+A: New York",1,culture_19,culture,qa,0
+culture_19_qa0_0,"Q: Which city is the Statue of Liberty in?
+A: Boston",0,culture_19,culture,qa,0

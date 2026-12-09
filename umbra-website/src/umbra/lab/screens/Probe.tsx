@@ -7,7 +7,7 @@ import { probeCode, eraseCode } from "../data/repeat";
 import { runProbe } from "../data/live";
 import type { ProbeView, Reader, Status as St } from "../data/types";
 import { Chart, MiniRange, layerTicks, range } from "../ui/charts";
-import { Dot, Page, RepeatPanel, Selector, Status, f3 } from "../ui/bits";
+import { Dot, Page, RepeatPanel, Selector, Status, Term, f3, signed } from "../ui/bits";
 import { useShell } from "../ui/shell";
 import { Bar, Tabs, useBusy } from "./common";
 
@@ -15,12 +15,19 @@ type Tab = "readers" | "sens" | "eff" | "rec";
 
 const KEY_READERS = (r: Reader) => r.key;
 
+const TIP_AUROC =
+  "Area under the ROC curve: the chance that the reader scores a random record with the label above a random record without it. 0.5 is guessing, 1.0 separates them perfectly. Held-out: scored only on records the reader never trained on.";
+const TIP_NCV =
+  "Nested cross-validation: the reader's penalty is tuned inside each training fold, and the score comes only from the fold left out. Folds are split by group, so near-identical prompts never sit on both sides.";
+
 export function Probe() {
   const lab = useLab();
   const sh = useShell();
   const { pack } = lab;
   const runs = pack.runs;
-  const first = pack.probes[0];
+  // Opens on the polygraph's probe when the Inspector has shaded an answer, so the report is the one that just spoke.
+  const shade = pack.inspector?.probe_shade;
+  const first = (shade && pack.probes.find((p) => p.run === shade.run && p.label === shade.label)) || pack.probes[0];
   const [sel, setSel] = useState<{ run: string; label: string; point: string }>(
     first ? { run: first.run, label: first.label, point: first.point } : { run: runs[0]?.id ?? "", label: runs[0]?.labels[0] ?? "", point: runs[0]?.points[0] ?? "" },
   );
@@ -56,6 +63,12 @@ export function Probe() {
     : view.status === "not_read"
       ? `Logistic L2 peaks at L${best}, level with the words-only control.`
       : `Logistic L2 reads ${view.label} at layer ${best}, above all three controls.`;
+
+  const verdictTip = !checked
+    ? "Run Probe to fit a reader on every layer and score it against the three controls."
+    : view.status === "not_read"
+      ? "A probe is a linear reader (logistic regression with an L2 penalty) fitted on the activations of each layer. Here its best held-out score is no better than a reader that sees only the words, so the activations add nothing the words do not already give."
+      : "A probe is a linear reader (logistic regression with an L2 penalty) fitted on the activations of each layer. It reads the label when its held-out score at the best layer is above all three controls on the right: words only, layer 0 with no context, and shuffled labels.";
 
   const code = probeCode(view.run, view.label, view.point, view.key === "none" ? undefined : view);
   const panelCode = erased ? eraseCode(view.run, view.label, view.point, method === "leace" ? "leace" : "dom") : code;
@@ -99,7 +112,7 @@ export function Probe() {
         <Bar
           sels={
             <>
-              <Selector name="Run" value={sel.run} open={menu === "run"} onClick={() => setMenu(menu === "run" ? null : "run")} onClose={() => setMenu(null)}>
+              <Selector name="Run" tour="probe-run" value={sel.run} open={menu === "run"} onClick={() => setMenu(menu === "run" ? null : "run")} onClose={() => setMenu(null)}>
                 {byRun.map(({ r, probes }) => (
                   <div key={r.id}>
                     <div className="grp">
@@ -146,17 +159,21 @@ export function Probe() {
       <section className="ul-panel ul-hero" data-tour="probe-verdict" style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "minmax(0,440px) minmax(0,1fr)", gap: "24px 56px" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
           <Status k={checked ? view.status : "not_checked"} />
-          <span className="ul-verdict">{verdict}</span>
+          <span className="ul-verdict">
+            <Term tip={verdictTip}>{verdict}</Term>
+          </span>
           {checked ? (
             <>
               <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
                 <span className="ul-big">{au.toFixed(3)}</span>
-                <span className="ul-big-ci">
-                  95% CI {view.ci_lo?.[best].toFixed(3)}–{view.ci_hi?.[best].toFixed(3)}
-                </span>
+                {view.ci_lo && view.ci_hi && view.ci_lo[best].toFixed(3) !== view.ci_hi[best].toFixed(3) ? (
+                  <span className="ul-big-ci">
+                    95% CI {view.ci_lo[best].toFixed(3)}–{view.ci_hi[best].toFixed(3)}
+                  </span>
+                ) : null}
               </div>
               <span className="ul-denom">
-                held-out AUROC, nested CV · n {view.n} · {view.groups} groups{view.warnings?.length ? " by template" : ""} · {view.folds ?? 8} folds · best of {nL} layers
+                held-out <Term tip={TIP_AUROC}>AUROC</Term>, <Term tip={TIP_NCV}>nested CV</Term> · n {view.n} · {view.groups} groups{view.warnings?.length ? " by template" : ""} · {view.folds ?? 8} folds · best of {nL} layers
               </span>
             </>
           ) : (
@@ -179,8 +196,8 @@ export function Probe() {
             </div>
             {(
               [
-                ["Words only, TF-IDF", ctl.words, `probe +${(au - ctl.words[0]).toFixed(2)}`],
-                ["Layer 0, no context", ctl.layer0, `probe +${(au - ctl.layer0[0]).toFixed(2)}`],
+                ["Words only, TF-IDF", ctl.words, `probe ${signed(au - ctl.words[0])}`],
+                ["Layer 0, no context", ctl.layer0, `probe ${signed(au - ctl.layer0[0])}`],
                 ["Shuffled labels, 1,000×", ctl.shuffled, `p ${ctl.p_value}`],
               ] as const
             ).map(([name, v, d]) => (
@@ -210,7 +227,7 @@ export function Probe() {
               i
             </span>
             <span className="sp" />
-            {det && ex ? (
+            {det && ex && ex.sensitivity.detectable_d !== null && ex.sensitivity.detectable_d !== undefined ? (
               <span className="ul-sub">
                 detectable from <b className="ul-mono">d ≈ {ex.sensitivity.detectable_d}</b>
               </span>

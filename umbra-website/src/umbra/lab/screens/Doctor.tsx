@@ -16,7 +16,7 @@ export function Doctor() {
   const { pack } = lab;
   const m = pack.model;
   const d = pack.doctor;
-  const [path, setPath] = useState(m?.path ?? "");
+  const [path, setPath] = useState(m?.path ?? localStorage.getItem("umbra.modelPath") ?? "");
   const [gpu, setGpu] = useState(m ? m.gpu_layers !== 0 : true);
   const [flash, setFlash] = useState(m?.flash_attn ?? false);
   const [nCtx, setNCtx] = useState(m?.n_ctx ?? 4096);
@@ -29,6 +29,7 @@ export function Doctor() {
     act(() =>
       during(async () => {
         const mm = await loadModel(p, { gpu, flash, n_ctx: nCtx });
+        if (mm?.path) localStorage.setItem("umbra.modelPath", mm.path);
         lab.setPack((x) => ({ ...x, model: mm, doctor: null }));
       }),
     );
@@ -55,7 +56,7 @@ export function Doctor() {
   const pctOf = (v: number) => (100 * v) / nfMax + "%";
 
   return (
-    <Page title="Models & Doctor" question="Is the model running on the GPU, and how large a logit change is only hardware noise on this machine?">
+    <Page title="Models & Doctor">
       <div style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "minmax(360px,.85fr) minmax(0,1.3fr)", gap: 24, alignItems: "start" }}>
         <section className="ul-panel">
           <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "18px 16px 16px" }}>
@@ -97,7 +98,7 @@ export function Doctor() {
               </label>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <button className="ul-btn-p" disabled={busy} onClick={() => load(path || m?.path || "")}>
+              <button className="ul-btn-p" disabled={busy || !(path || m?.path)} title={path || m?.path ? undefined : "Type the path to a .gguf first"} onClick={() => load(path || m?.path || "")}>
                 {busy ? "Loading…" : m ? "Reload" : "Load"}
               </button>
               {m ? (
@@ -163,7 +164,7 @@ export function Doctor() {
             )}
             <span style={{ flex: 1 }} />
             <RepeatButton onClick={() => sh.openRepeat("Doctor", code)} />
-            <button className="ul-btn-o" disabled={dBusy || !m} onClick={doctor}>
+            <button className="ul-btn-o" data-tour="run-doctor" disabled={dBusy || !m} onClick={doctor}>
               {dBusy ? "Running…" : "Run Doctor"}
             </button>
           </div>
@@ -222,11 +223,7 @@ export function Doctor() {
                 </div>
               ))}
             </>
-          ) : (
-            <p style={{ padding: 16, fontSize: 13.5, color: "var(--ink-2)", maxWidth: "80ch" }}>
-              Doctor runs six checks in about ten seconds: capture does not change the logits, the lens agrees with the model, the two capture paths agree, layer-0 K and V ignore context, the KV blob survives a save and restore, and how much the logits move between batch shapes. That last number is the noise floor.
-            </p>
-          )}
+          ) : null}
           <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderTop: "1px solid var(--hair)" }}>
             <span className="ul-sub">Next: generate an answer and open the lens on any token.</span>
             <span style={{ flex: 1 }} />

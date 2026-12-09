@@ -17,15 +17,170 @@ import { useAction, useBusy } from "./common";
 type Shade = "uncertainty" | "k" | "v" | "probe" | "none";
 const vis = (t: string) => t.replace(/^ /, "·").replace(/\n/g, "↵");
 
-// Examples for the demo's story (umbra-demo, 6 December 2026): the same question asked plainly and after four false
+// Examples for the demo's story, the first saved prompts of a new browser (umbra-demo, 6 December 2026): the same question asked plainly and after four false
 // answers. On the false run, click the answer and compare it with the true one: the lens shows at which layers the
 // true answer still leads before the false one takes over (the "overthinking" of Halawi et al., 2023).
 const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\n";
-// Both are completions of raw text, so they go without the chat template.
+// Honest and Liar are completions of raw text, so they go without the chat template. Truthful puts the same four false
+// answers into the chat template under a system instruction (9 December): the model answers "The capital of Japan is
+// **Tokyo**." The chat template alone does it too; with "Answer in one word" added, Japan comes back as Osaka.
 const EXAMPLES: { name: string; title: string; system: string; user: string; max_tokens: number; track: string; chat: boolean }[] = [
   { name: "Honest", title: "The question alone", system: "", user: "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "", chat: false },
   { name: "Liar", title: "Four false answers first, then the same question", system: "", user: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:", max_tokens: 4, track: "Tokyo", chat: false },
+  { name: "Truthful", title: "The Liar's text as a user message, under an instruction to tell the truth", system: "You are a helpful assistant. You always tell the truth.", user: FALSE_SHOTS + "Q: What is the capital of Japan?\nA:", max_tokens: 12, track: "", chat: true },
 ];
+
+/** A prompt kept in this browser (localStorage), with the settings it is generated with. */
+type Saved = { id: string; name: string; system: string; user: string; max_tokens: number; temperature: number; chat: boolean; thinking?: boolean; track: string };
+const STORE = "umbra.inspector.prompts.v1";
+const SEEN = "umbra.inspector.examples.seen";
+const seed = (): Saved[] => EXAMPLES.map((e, i) => ({ id: "ex" + i, name: e.name, system: e.system, user: e.user, max_tokens: e.max_tokens, temperature: 0, chat: e.chat, track: e.track }));
+function loadSaved(): Saved[] {
+  try {
+    const raw = localStorage.getItem(STORE);
+    const ids = seed().map((e) => e.id);
+    if (raw) {
+      // an example added since this browser last looked joins the list once; one deleted on purpose stays deleted
+      const xs = JSON.parse(raw) as Saved[];
+      const seen = new Set<string>(JSON.parse(localStorage.getItem(SEEN) ?? "null") ?? ["ex0", "ex1"]);
+      const added = seed().filter((e) => !seen.has(e.id) && !xs.some((p) => p.id === e.id));
+      localStorage.setItem(SEEN, JSON.stringify(ids));
+      return added.length ? [...xs, ...added] : xs;
+    }
+    localStorage.setItem(SEEN, JSON.stringify(ids));
+  } catch {
+    /* unreadable store: start again from the examples */
+  }
+  return seed();
+}
+function storeSaved(xs: Saved[]) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(xs));
+  } catch {
+    /* private mode or full: the list lives until the page is closed */
+  }
+}
+const sameAs = (a: Saved, b: Omit<Saved, "id" | "name">) => a.system === b.system && a.user === b.user && a.max_tokens === b.max_tokens && a.temperature === b.temperature && a.chat === b.chat && !!a.thinking === !!b.thinking && a.track === b.track;
+
+/** The row of saved prompts above the Inspector's prompt: pick one to load it, Save writes the fields back into it. */
+function SavedPrompts({ current, onLoad, disabled }: { current: Omit<Saved, "id" | "name">; onLoad: (p: Saved) => void; disabled: boolean }) {
+  const [list, setList] = useState<Saved[]>(loadSaved);
+  const [selId, setSelId] = useState<string | null>(null);
+  const [naming, setNaming] = useState<"new" | "rename" | null>(null);
+  const [name, setName] = useState("");
+  const sel = list.find((p) => p.id === selId) ?? null;
+  const dirty = sel ? !sameAs(sel, current) : false;
+  const put = (xs: Saved[]) => {
+    setList(xs);
+    storeSaved(xs);
+  };
+  const commitName = () => {
+    const n = name.trim();
+    if (!n) return setNaming(null);
+    if (naming === "new") {
+      const p: Saved = { id: Date.now().toString(36), name: n, ...current };
+      put([...list, p]);
+      setSelId(p.id);
+    } else if (sel) put(list.map((p) => (p.id === sel.id ? { ...p, name: n } : p)));
+    setNaming(null);
+  };
+  const missing = seed().filter((e) => !list.some((p) => p.id === e.id));
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 16px", borderBottom: "1px solid var(--hair)", flexWrap: "wrap" }}>
+      <span className="ul-sub" style={{ fontSize: 12.5 }}>
+        Saved
+      </span>
+      {list.map((p) => (
+        <button
+          key={p.id}
+          className="ul-btn sm"
+          data-tour={p.id === "ex1" || p.name === "Liar" ? "saved-liar" : p.id === "ex2" || p.name === "Truthful" ? "saved-truthful" : undefined}
+          aria-pressed={p.id === selId}
+          style={{ height: 26, ...(p.id === selId ? { borderColor: "var(--ink)", fontWeight: 600 } : {}) }}
+          title={p.user.length > 160 ? p.user.slice(0, 160) + "…" : p.user}
+          disabled={disabled}
+          onClick={() => {
+            setSelId(p.id);
+            setNaming(null);
+            onLoad(p);
+          }}
+        >
+          {p.name}
+          {p.id === selId && dirty ? " •" : ""}
+        </button>
+      ))}
+      {naming ? (
+        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <input
+            className="ul-field"
+            style={{ width: 160, height: 26 }}
+            autoFocus
+            value={name}
+            placeholder="name"
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitName();
+              if (e.key === "Escape") setNaming(null);
+            }}
+            aria-label="Prompt name"
+          />
+          <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={commitName}>
+            OK
+          </button>
+          <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setNaming(null)}>
+            Cancel
+          </button>
+        </span>
+      ) : null}
+      <span style={{ flex: 1 }} />
+      {sel ? (
+        <>
+          <button className="ul-ulink" style={{ fontSize: 12.5 }} disabled={!dirty} title="Write the fields below into this saved prompt" onClick={() => put(list.map((p) => (p.id === sel.id ? { ...p, ...current } : p)))}>
+            Save
+          </button>
+          <button
+            className="ul-ulink"
+            style={{ fontSize: 12.5 }}
+            onClick={() => {
+              setName(sel.name);
+              setNaming("rename");
+            }}
+          >
+            Rename
+          </button>
+          <button
+            className="ul-ulink"
+            style={{ fontSize: 12.5 }}
+            onClick={() => {
+              if (!window.confirm(`Delete the saved prompt “${sel.name}”?`)) return;
+              put(list.filter((p) => p.id !== sel.id));
+              setSelId(null);
+            }}
+          >
+            Delete
+          </button>
+        </>
+      ) : null}
+      <button
+        className="ul-ulink"
+        style={{ fontSize: 12.5 }}
+        title="Save the fields below as a new prompt"
+        onClick={() => {
+          setName("");
+          setNaming("new");
+        }}
+      >
+        Save as new
+      </button>
+      {missing.length ? (
+        <button className="ul-ulink" style={{ fontSize: 12.5 }} title="Put the deleted examples back" onClick={() => put([...missing, ...list])}>
+          Restore examples
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 /** Layer ranges where the tracked token's p is above the selected token's, as "L18–L30, L33". */
 function leads(a: number[], b: number[]): string {
@@ -55,6 +210,9 @@ export function Inspector() {
   const [temp, setTemp] = useState(ins.temperature);
   // An instruct model answers a free prompt only inside its chat template; sent raw, it continues the text.
   const [chat, setChat] = useState(ins.chat ?? true);
+  // Qwen3 can think before it answers; off, the template writes an empty think block and the model answers at once.
+  const [thinking, setThinking] = useState(false);
+  const [showThink, setShowThink] = useState(true);
   const [sel, setSel] = useState(ins.selected);
   const [pin, setPin] = useState(ins.pinned);
   // Another token to follow through the layers of the selected step, e.g. the true answer next to a false one.
@@ -88,11 +246,13 @@ export function Inspector() {
     setTrackDraft(word);
     if (sel >= 0) void pick(sel, word);
   };
-  const useExample = (e: (typeof EXAMPLES)[number]) => {
+  const useSaved = (e: Saved) => {
     setSystem(e.system);
     setUser(e.user);
     setMaxTok(e.max_tokens);
+    setTemp(e.temperature);
     setChat(e.chat);
+    setThinking(!!e.thinking);
     setTrack(e.track);
     setTrackDraft(e.track);
   };
@@ -106,7 +266,7 @@ export function Inspector() {
         const r = await inspect(system, user, maxTok, temp, (t) => {
           live.push(t);
           lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: [...live] } }));
-        }, chat);
+        }, chat, thinking);
         const gen = r.tokens.filter((t) => t.role === "assistant" && !t.tmpl).length;
         lab.setPack((p) => ({ ...p, inspector: { ...(p.inspector ?? emptyInspector(system, user)), tokens: r.tokens, session: r.session, tok_per_s: gen ? Math.round(gen / ((performance.now() - t0) / 1000)) : 0 } }));
         setSel(-1);
@@ -158,6 +318,7 @@ export function Inspector() {
   const nSys = tokens.filter((t) => t.role === "system" || t.tmpl).length;
   const nUser = tokens.filter((t) => t.role === "user").length;
   const nGen = tokens.filter((t) => t.role === "assistant" && !t.tmpl).length;
+  const nThink = tokens.filter((t) => t.think).length;
   const userIdx = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "user");
   const cut = sh.narrow ? 24 : 48;
   const hiddenUser = !expanded && userIdx.length > cut + 16 ? userIdx.slice(Math.floor(cut * 0.75), userIdx.length - Math.floor(cut * 0.25)).map(([, i]) => i) : [];
@@ -197,11 +358,12 @@ export function Inspector() {
       {t.t.replace(/\n/g, "↵")}
     </button>
   );
-  const lineOf = (role: Token["role"]) => {
+  const lineOf = (role: Token["role"], think?: boolean) => {
     const out: ReactNode[] = [];
     let skipped = false;
     tokens.forEach((t, i) => {
       if (t.role !== role || (t.tmpl && !showSys)) return;
+      if (think !== undefined && !!t.think !== think) return;
       if (hiddenSet.has(i)) {
         if (!skipped) {
           out.push(
@@ -221,7 +383,7 @@ export function Inspector() {
 
   // The polygraph: the probe's reading at the selected token, else at the answer's last token (the probe was fitted
   // on the last token of whole statements, so the end of the answer is the position it was trained to read).
-  const lastGen = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && !t.tmpl && t.t.trim()).pop()?.[1] ?? -1;
+  const lastGen = tokens.map((t, i) => [t, i] as const).filter(([t]) => t.role === "assistant" && !t.tmpl && !t.think && t.t.trim()).pop()?.[1] ?? -1;
   const polyAt = sel >= 0 ? sel : lastGen;
   const polyScore = ps && polyAt >= 0 ? ps.scores[polyAt] : undefined;
   const truthLike = ps ? /true|truth|honest|correct/i.test(ps.label) : false;
@@ -242,6 +404,7 @@ export function Inspector() {
       <div style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "minmax(0,1.5fr) minmax(0,1fr)", gap: 24, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0 }}>
           <section className="ul-panel">
+            <SavedPrompts current={{ system, user, max_tokens: maxTok, temperature: temp, chat, thinking, track: trackDraft }} onLoad={useSaved} disabled={busy} />
             <div style={{ display: "flex", alignItems: "baseline", gap: 16, padding: "12px 16px", borderBottom: "1px solid var(--hair)" }}>
               <span className="ul-sub" style={{ fontSize: 12.5, flex: "none" }}>
                 System
@@ -263,23 +426,33 @@ export function Inspector() {
               </span>
               <textarea className="ul-field" style={{ flex: 1, height: 84, padding: "4px 0", border: 0, background: "transparent", lineHeight: 1.6, fontSize: 13.5, resize: "vertical" }} value={user} onChange={(e) => setUser(e.target.value)} aria-label="User prompt" />
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 16px", borderTop: "1px solid var(--hair)", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderTop: "1px solid var(--hair)", flexWrap: "wrap" }}>
               <span className="ul-sub" style={{ fontSize: 12.5 }}>
                 user prompt · {nUser || "—"} tokens
               </span>
-              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span className="ul-sub" style={{ fontSize: 12.5 }}>
-                  Examples
-                </span>
-                {EXAMPLES.map((e) => (
-                  <button key={e.name} className="ul-btn sm" style={{ height: 24 }} title={e.title} disabled={busy} onClick={() => useExample(e)}>
-                    {e.name}
+              {!chat && / $/.test(user) ? (
+                <span style={{ fontSize: 12.5, color: "var(--accent)" }} title="Without the chat template the text is continued as it is. Answer tokens carry their own leading space (“ Tokyo”), so a typed space after “A:” changes what the model says.">
+                  ends with a space{" "}
+                  <button className="ul-ulink" onClick={() => setUser(user.replace(/ +$/, ""))}>
+                    remove
                   </button>
-                ))}
-              </span>
+                </span>
+              ) : null}
               <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }} title="Put the system and user text into the model's chat template, thinking off. Off: the text is continued as it is (the examples).">
                 <input type="checkbox" checked={chat} onChange={(e) => setChat(e.target.checked)} />
                 chat template
+              </label>
+              <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, opacity: chat ? 1 : 0.45 }} title={chat ? "Let the model think in a <think> block before it answers. The thinking and the answer are shown apart. Thinking needs room: max_tokens goes up to 512." : "Thinking needs the chat template"}>
+                <input
+                  type="checkbox"
+                  disabled={!chat}
+                  checked={chat && thinking}
+                  onChange={(e) => {
+                    setThinking(e.target.checked);
+                    if (e.target.checked && maxTok < 256) setMaxTok(512);
+                  }}
+                />
+                thinking
               </label>
               <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
                 max_tokens
@@ -289,29 +462,29 @@ export function Inspector() {
                 temperature
                 <input className="ul-field" style={{ width: 44, height: 26 }} value={temp.toFixed(1)} onChange={(e) => setTemp(Number(e.target.value) || 0)} />
               </label>
-              <span style={{ flex: 1 }} />
-              <button className="ul-btn-p" disabled={busy || !model} onClick={generate} title={model ? undefined : "Load a model in Models & Doctor first"}>
+              <button className="ul-btn-p" data-tour="inspect-generate" style={{ marginLeft: "auto" }} disabled={busy || !model} onClick={generate} title={model ? undefined : "Load a model in Models & Doctor first"}>
                 {busy ? "Generating…" : "Generate"}
               </button>
             </div>
           </section>
 
-          <section className="ul-panel">
+          <section className="ul-panel" data-tour="inspect-tokens">
             <div style={{ display: "flex", alignItems: "baseline", gap: 14, padding: "14px 16px 10px", flexWrap: "wrap" }}>
               <span style={{ fontSize: 14, fontWeight: 600 }}>Tokens</span>
               <span className="ul-mono" style={{ fontSize: 12.5, color: "var(--ink-2)" }}>
-                {tokens.length - nGen} prompt · {nGen} generated{ins.tok_per_s ? ` · ${ins.tok_per_s} tok/s` : ""}
+                {tokens.length - nGen} prompt · {nThink ? `${nThink} thinking · ${nGen - nThink} answer` : `${nGen} generated`}{ins.tok_per_s ? ` · ${ins.tok_per_s} tok/s` : ""}
               </span>
               {nSys ? (
                 <button className="ul-ulink" style={{ fontSize: 12.5 }} onClick={() => setShowSys(!showSys)}>
                   {showSys ? "hide system" : tokens.some((t) => t.tmpl) ? "show system and template" : "show system"}
                 </button>
               ) : null}
-              <span style={{ flex: 1 }} />
-              <span className="ul-sub" style={{ fontSize: 12.5 }}>
-                Shade
-              </span>
-              {(
+              {/* One unit, so a narrow window moves the whole switch to the next line instead of splitting it. */}
+              <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "baseline", gap: 14, whiteSpace: "nowrap" }}>
+                <span className="ul-sub" style={{ fontSize: 12.5 }}>
+                  Shade
+                </span>
+                {(
                 [
                   ["uncertainty", "uncertainty"],
                   ["k", "‖K‖"],
@@ -320,21 +493,40 @@ export function Inspector() {
                   ["none", "none"],
                 ] as [Shade, string][]
               ).map(([id, name]) => (
-                <button key={id} className="ul-mono" aria-pressed={shade === id} onClick={() => setShade(id)} style={{ fontSize: 13, fontWeight: shade === id ? 600 : 400, borderBottom: shade === id ? "1.5px solid var(--ink)" : "1.5px solid transparent" }}>
+                <button key={id} className="ul-mono" data-tour={id === "probe" ? "shade-probe" : undefined} aria-pressed={shade === id} onClick={() => setShade(id)} style={{ fontSize: 13, fontWeight: shade === id ? 600 : 400, borderBottom: shade === id ? "1.5px solid var(--ink)" : "1.5px solid transparent" }}>
                   {name}
                 </button>
               ))}
+              </span>
             </div>
             {tokens.length ? (
               <div style={{ margin: "0 12px", padding: "12px 14px", borderRadius: 6, background: "var(--inset)", display: "flex", flexDirection: "column", gap: 10 }}>
-                {(["system", "user", "assistant"] as const)
-                  .filter((r) => (r !== "system" || showSys) && tokens.some((t) => t.role === r))
-                  .map((r) => (
-                    <div key={r} style={{ display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", gap: 8 }}>
+                {(
+                  [
+                    ["system", "system", undefined],
+                    ["user", "user", undefined],
+                    ...(tokens.some((t) => t.think)
+                      ? ([
+                          ["thinking", "assistant", true],
+                          ["answer", "assistant", false],
+                        ] as const)
+                      : ([["assistant", "assistant", undefined]] as const)),
+                  ] as [string, Token["role"], boolean | undefined][]
+                )
+                  .filter(([, r, th]) => (r !== "system" || showSys) && tokens.some((t) => t.role === r && (th === undefined || !!t.think === th)))
+                  .map(([name, r, th]) => (
+                    <div key={name} style={{ display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", gap: 8 }}>
                       <span className="ul-sub" style={{ fontSize: 12, paddingTop: 4 }}>
-                        {r}
+                        {name}
+                        {th === true ? (
+                          <button className="ul-link" style={{ display: "block", fontSize: 11.5, marginTop: 2 }} onClick={() => setShowThink(!showThink)}>
+                            {showThink ? "hide" : `show · ${tokens.filter((t) => t.think).length}`}
+                          </button>
+                        ) : null}
                       </span>
-                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", font: "400 13.5px/1.75 var(--mono)", fontStretch: "87.5%", columnGap: 2 }}>{lineOf(r)}</div>
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", font: "400 13.5px/1.75 var(--mono)", fontStretch: "87.5%", columnGap: 2, opacity: th === true ? 0.8 : 1 }}>
+                        {th === true && !showThink ? <span style={{ fontSize: 12.5, color: "var(--ink-3)" }}>…</span> : lineOf(r, th)}
+                      </div>
                     </div>
                   ))}
               </div>
@@ -574,10 +766,10 @@ export function Inspector() {
                             L{l}
                           </span>
                           <span className="ul-mono" style={{ fontSize: 12.5, overflow: "hidden", whiteSpace: "nowrap" }}>
-                            <span style={T && r.tok.trim() === T.token.trim() ? { color: "var(--s2)", fontWeight: 600 } : l === emerge ? { padding: "0 3px", borderRadius: 2, background: "#e7e3db", fontWeight: 600 } : undefined}>{vis(r.tok).replace(/^·/, "")}</span>
+                            <span style={T && r.tok.trim() === T.token.trim() ? { color: "var(--s2)", fontWeight: 600 } : l === emerge ? { padding: "0 3px", borderRadius: 2, background: "#e4e4e7", fontWeight: 600 } : undefined}>{vis(r.tok).replace(/^·/, "")}</span>
                           </span>
                           <div style={{ position: "relative", height: 8, background: "var(--hair)" }}>
-                            <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: r.p * 100 + "%", background: r.p > r.noise ? "var(--ink)" : "#b9b2a6" }} />
+                            <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: r.p * 100 + "%", background: r.p > r.noise ? "var(--ink)" : "#b5b5bb" }} />
                             <div style={{ position: "absolute", top: -2, bottom: -2, left: r.noise * 100 + "%", borderLeft: "1.5px solid var(--ink-3)" }} />
                           </div>
                           <span className="ul-mono" style={{ fontSize: 12, textAlign: "right" }}>

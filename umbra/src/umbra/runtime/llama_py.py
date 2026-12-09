@@ -206,6 +206,13 @@ def _load_ggml_base(llama_cpp_mod: Any) -> ctypes.CDLL:
         ctypes.c_size_t,
     ]
     lib.ggml_backend_tensor_get.restype = None
+    lib.ggml_backend_tensor_set.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_size_t,
+        ctypes.c_size_t,
+    ]
+    lib.ggml_backend_tensor_set.restype = None
     return lib
 
 
@@ -354,6 +361,10 @@ class LlamaPyBackend:
         self._captured_last: dict[bytes, np.ndarray] = {}
         self._captured_all: dict[bytes, list[np.ndarray]] = {}
         self._cb_error: Exception | None = None
+        # Conditional steering (set_clamp): node name -> (unit direction, threshold, target, side).
+        self._clamp: dict[bytes, tuple[np.ndarray, float, float, int]] = {}
+        self._clamp_rows = 0
+        self._clamp_hits = 0
         self._cb_eval_fn = L.ggml_backend_sched_eval_callback(self._on_eval)
 
         cp = L.llama_context_default_params()
@@ -386,14 +397,40 @@ class LlamaPyBackend:
         if self._closed or self._ctx is None or self._model is None:
             raise RuntimeError("LlamaPyBackend is closed")
 
+    def _apply_clamp(self, tensor_ptr: Any, spec: tuple[np.ndarray, float, float, int]) -> None:
+        # Only the last row: the position whose next token is being chosen (the prompt's last token, then each
+        # generated one). The tensor is written back before the next layer reads it, as the scheduler computes the
+        # graph up to an observed node, calls back, and goes on from there.
+        u, thr, target, side = spec
+        width = self._info.n_embd
+        nb = int(self._ggml.ggml_nbytes(tensor_ptr))
+        ne = int(self._ggml.ggml_nelements(tensor_ptr))
+        row_bytes = width * 4
+        if nb != ne * 4 or ne % width or nb < row_bytes:
+            return
+        row = np.empty(width, dtype=np.float32)
+        self._ggml.ggml_backend_tensor_get(tensor_ptr, row.ctypes.data_as(ctypes.c_void_p), nb - row_bytes, row_bytes)
+        p = float(row @ u)
+        self._clamp_rows += 1
+        if (side > 0 and p < thr) or (side < 0 and p > thr):
+            row += np.float32(target - p) * u
+            self._ggml.ggml_backend_tensor_set(tensor_ptr, row.ctypes.data_as(ctypes.c_void_p), nb - row_bytes, row_bytes)
+            self._clamp_hits += 1
+
     def _on_eval(self, tensor_ptr: Any, ask: bool, _user_data: Any) -> bool:
-        if not self._capture_active:
+        if not self._capture_active and not self._clamp:
             return False if ask else True
         try:
             raw_name = self._ggml.ggml_get_name(tensor_ptr)
-            if not raw_name or raw_name not in self._wanted_nodes_bytes:
+            spec = self._clamp.get(raw_name) if (raw_name and self._clamp) else None
+            want = bool(self._capture_active and raw_name and raw_name in self._wanted_nodes_bytes)
+            if spec is None and not want:
                 return False if ask else True
             if ask:
+                return True
+            if spec is not None:
+                self._apply_clamp(tensor_ptr, spec)
+            if not want:
                 return True
 
             nb = int(self._ggml.ggml_nbytes(tensor_ptr))
@@ -920,6 +957,31 @@ class LlamaPyBackend:
         )
         self._cvec_buf = buf
         cvec_mod.apply_cvec(self._L, self._ctx, buf, self._info.n_embd, il_start, il_end)
+
+    def set_clamp(self, spec: Mapping[int, tuple[np.ndarray, float, float, int]] | None) -> None:
+        """Conditional steering on the residual stream, or ``None`` to stop it.
+
+        ``spec`` maps a 0-based layer ``l`` to ``(direction, threshold, target, side)``: at ``l_out-l`` of the position
+        being predicted, the projection ``p`` on the unit direction is moved to ``target`` when it is on the wrong
+        side of ``threshold`` (below it for ``side`` > 0, above it for ``side`` < 0); the rest of the state is kept.
+        ``clamp_stats()`` counts the rows read and changed since the last call.
+        """
+        self._check_open()
+        self._clamp = {}
+        self._clamp_rows = self._clamp_hits = 0
+        if not spec:
+            return
+        for l, (u, thr, target, side) in spec.items():
+            v = np.asarray(u, dtype=np.float32).reshape(-1)
+            n = float(np.linalg.norm(v))
+            if v.size != self._info.n_embd or n == 0.0:
+                raise ValueError(f"clamp direction for layer {l} must be a non-zero vector of {self._info.n_embd}")
+            self._clamp[f"l_out-{int(l)}".encode("utf-8")] = (v / n, float(thr), float(target), 1 if side > 0 else -1)
+
+    def clamp_stats(self) -> tuple[int, int]:
+        out = (self._clamp_rows, self._clamp_hits)
+        self._clamp_rows = self._clamp_hits = 0
+        return out
 
     def get_output_norm(self) -> np.ndarray | None:
         return None if self._output_norm is None else self._output_norm.copy()

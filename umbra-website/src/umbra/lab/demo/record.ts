@@ -21,7 +21,7 @@ export interface RecordSpec {
   contrast: { context_a: string; context_b: string; text: string; suffix: string };
   /** more: further questions steered in the same sweep (the grid); layers: the steered window; probe: read the
    * run's probe before and after the vector. */
-  steer: { run: string; label: string; prompt: string; neutral: string[]; strengths: number[]; more?: string[]; layers?: [number, number]; max_tokens?: number; probe?: boolean; show?: number };
+  steer: { run: string; label: string; prompt: string; neutral: string[]; strengths: number[]; more?: string[]; layers?: [number, number]; max_tokens?: number; probe?: boolean; show?: number; mode?: "add" | "clamp" };
   machine: { gpu: string; vram_used_mib: number; demo_pack: string };
 }
 
@@ -90,7 +90,8 @@ export async function record(spec: RecordSpec): Promise<Pack> {
     strengths: w.strengths,
     ...(w.layers ? { layer_start: w.layers[0], layer_end: w.layers[1] } : {}),
     ...(w.max_tokens ? { max_tokens: w.max_tokens } : {}),
-    ...(w.probe ? { probe: w.run, probe_label: w.label, probe_layer: dir.best_layer } : {}),
+    ...(w.probe || w.mode === "clamp" ? { probe: w.run, probe_label: w.label, probe_layer: dir.best_layer } : {}),
+    ...(w.mode ? { mode: w.mode } : {}),
   });
   const steering = steeringView(dir, st);
   if (w.show !== undefined && steering.strengths.includes(w.show)) steering.current = w.show;

@@ -31,6 +31,12 @@ def test_chat_segments_render_the_gguf_template_with_thinking_off() -> None:
     ]
 
 
+def test_chat_segments_leave_thinking_on_when_asked() -> None:
+    pytest.importorskip("jinja2")
+    segs, _ = chat_segments(QWEN3_LIKE, "", "hi", thinking=True)
+    assert segs[-1] == ("<|im_end|>\n<|im_start|>assistant\n", "template")
+
+
 def test_chat_segments_fall_back_to_chatml() -> None:
     segs, source = chat_segments(None, "", "hi")
     assert source == "chatml"

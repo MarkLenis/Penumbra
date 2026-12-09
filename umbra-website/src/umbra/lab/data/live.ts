@@ -155,7 +155,9 @@ export async function loadLive(h: Health, prev: Pack | null): Promise<Pack> {
 /** On first load, the screens open on the newest saved report of each kind instead of empty: a report that does not
  * read (an older format) is skipped. Later loads keep what is on screen. */
 async function savedMeasurements(entries: J[]): Promise<Partial<Pack>> {
-  const newest = [...entries].reverse().sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
+  // Imported runs carry a description in created_at ("record, Qwen3-32B…"), which would sort above every date.
+  const when = (e: J) => (/^\d{4}-\d\d-\d\d/.test(String(e.created_at ?? "")) ? String(e.created_at) : "");
+  const newest = [...entries].reverse().sort((a, b) => when(b).localeCompare(when(a)));
   const of = (kind: string) => newest.filter((e) => e.kind === kind);
   const load = async <T>(e: J | undefined, f: (d: J) => T): Promise<T | null> => {
     if (!e) return null;
@@ -378,12 +380,13 @@ export async function runSteer(
   label: string,
   prompt: string,
   strengths: number[],
-  opts: { layer_start?: number; layer_end?: number; max_tokens?: number; more_prompts?: string[]; probe?: boolean } = {},
+  opts: { layer_start?: number; layer_end?: number; max_tokens?: number; more_prompts?: string[]; probe?: boolean; mode?: "add" | "clamp" } = {},
 ): Promise<Steering> {
   const { more_prompts, probe, ...rest } = opts;
   const dir: J = await post("/api/runs/" + encodeURIComponent(runId) + "/direction", { label });
   // probe: the run's own probe of the label, at the direction's best layer, read before and after the vector.
-  const pr = probe ? { probe: runId, probe_label: label, probe_layer: num(dir.best_layer) } : {};
+  // Clamp mode steers with the run's probe itself, so it always sends it.
+  const pr = probe || rest.mode === "clamp" ? { probe: runId, probe_label: label, probe_layer: num(dir.best_layer) } : {};
   const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt, ...(more_prompts ?? [])], strengths, ...rest, ...pr });
   return steeringView(dir, st);
 }
@@ -422,6 +425,7 @@ export function steeringView(dir: J, st: J): Steering {
     run: String(dir.run),
     label: String(dir.label),
     method: "DiffMeans",
+    ...(st.mode === "clamp" ? { mode: "clamp" as const } : {}),
     recommended: rec.length ? [Math.min(...rec), Math.max(...rec)] : [best, best],
     direction_auroc: ((dir.by_layer ?? []) as J[]).map((r) => num(r.auroc)),
     raw_auroc: ((dir.by_layer ?? []) as J[]).map((r) => num(r.raw_auroc)),
@@ -455,11 +459,11 @@ export function steeringView(dir: J, st: J): Steering {
 /** Generate through POST /api/inspect/stream (server-sent events) and collect the tokens. With ``chat`` the server puts
  * the texts into the model's chat template and names each prompt token's role; the markup is shown with the system
  * turn before the user's text and with the assistant's turn after it. */
-export async function inspect(system: string, user: string, maxTokens: number, temperature: number, onToken: (t: Token) => void, chat = false): Promise<{ session: string; tokens: Token[] }> {
+export async function inspect(system: string, user: string, maxTokens: number, temperature: number, onToken: (t: Token) => void, chat = false, thinking = false): Promise<{ session: string; tokens: Token[] }> {
   const r = await fetch("/api/inspect/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: JSON.stringify({ system_prompt: system, prompt: user, max_tokens: maxTokens, temperature, chat }),
+    body: JSON.stringify({ system_prompt: system, prompt: user, max_tokens: maxTokens, temperature, chat, thinking: chat && thinking }),
   });
   if (!r.ok || !r.body) {
     const j = await r.json().catch(() => ({}));
@@ -472,6 +476,9 @@ export async function inspect(system: string, user: string, maxTokens: number, t
   const tokens: Token[] = [];
   let said = "";
   let afterUser = false;
+  // Generated text inside <think> … </think> is the thinking; what follows the closing tag is the answer.
+  let gen = "";
+  let thinkDone = false;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -503,7 +510,15 @@ export async function inspect(system: string, user: string, maxTokens: number, t
                 ? "system"
                 : "user";
         said += String(p.token);
-        const t: Token = { t: String(p.token), role, id: num(p.token_id), k: 0, v: 0, ...(tmpl ? { tmpl } : {}) };
+        let think = false;
+        if (p.is_generated && !thinkDone) {
+          gen += String(p.token);
+          const open = gen.trimStart().startsWith("<think>");
+          think = open;
+          if (open && gen.includes("</think>")) thinkDone = true;
+          if (!open && gen.trim()) thinkDone = true;
+        }
+        const t: Token = { t: String(p.token), role, id: num(p.token_id), k: 0, v: 0, ...(tmpl ? { tmpl } : {}), ...(think ? { think } : {}) };
         tokens.push(t);
         onToken(t);
       }

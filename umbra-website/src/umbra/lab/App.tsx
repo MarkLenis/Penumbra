@@ -11,7 +11,7 @@ import { RepeatDrawer } from "./ui/bits";
 import type { Density, RepeatCode } from "./ui/bits";
 import { ShellContext } from "./ui/shell";
 import type { ScreenId, Shell } from "./ui/shell";
-import { STEPS, Tour } from "./tour/Tour";
+import { GUIDE, STEPS, Tour } from "./tour/Tour";
 import { Doctor } from "./screens/Doctor";
 import { Inspector } from "./screens/Inspector";
 import { Runs } from "./screens/Runs";
@@ -20,6 +20,8 @@ import { Compare } from "./screens/Compare";
 import { Context } from "./screens/Context";
 import { Steering } from "./screens/Steering";
 import { Reports } from "./screens/Reports";
+
+const tourPack = storyPack ?? demoPack;
 
 const NAV: [ScreenId, string, string][] = [
   ["doctor", "Models & Doctor", "Doctor"],
@@ -49,9 +51,10 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const story = wantsStory() && storyPack ? storyPack : null;
   const [screen, setScreen] = useState<ScreenId>(wantsTour() ? "doctor" : story ? "inspector" : "probe");
-  const [density, setDensity] = useState<Density>("simple");
+  const [density, setDensity] = useState<Density>("detailed");
   const [repeat, setRepeat] = useState<{ title: string; code: RepeatCode } | null>(null);
   const [tour, setTour] = useState(0);
+  const [guide, setGuide] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const vp = useViewport();
 
@@ -60,7 +63,7 @@ export function App() {
     if (!h) {
       setOffline(true);
       setMode("demo");
-      return;
+      return false;
     }
     setOffline(false);
     setMode(h.mode);
@@ -68,39 +71,48 @@ export function App() {
       try {
         const p = await loadLive(h, livePack);
         setLivePack(p);
+        return true;
       } catch (e) {
         setError(String((e as Error).message || e));
       }
     }
+    return false;
     // livePack is read once to keep what the screens already measured
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    refresh().then(() => {
-      if (wantsTour()) startTour();
+    refresh().then((live) => {
+      if (wantsTour()) startTour(live);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The tour always walks the demo pack, also on a live server: its texts are about that recording.
-  // ?demo=lie draws the recorded lie story (plan B of the defence demo), live server or not.
-  const onDemo = tour > 0 || mode === "demo" || !livePack || story !== null;
-  const pack = tour > 0 || !story ? (onDemo ? demoPack : livePack) : story;
+  // With a live server the Tour button starts the live guide: the same story on the loaded model, the person pressing
+  // the buttons. Without one, or with ?demo=1 (umbra demo), the tour walks the recorded lie story; without the story it
+  // falls back to the demo pack. ?demo=lie draws the lie story outside the tour too.
+  const recorded = tour > 0 && !guide;
+  const onDemo = recorded || mode === "demo" || !livePack || story !== null;
+  const pack = recorded ? tourPack : !story ? (onDemo ? demoPack : livePack) : story;
+  const steps = guide ? GUIDE : STEPS;
   const shownMode: Mode = onDemo ? "demo" : "live";
 
-  const startTour = () => {
+  const startTour = (live = mode === "live" && !!livePack) => {
+    const g = live && !new URLSearchParams(window.location.search).has("demo");
     setRepeat(null);
-    setDensity("simple");
+    setGuide(g);
     setTour(1);
-    setScreen(STEPS[0].screen as ScreenId);
+    setScreen((g ? GUIDE : STEPS)[0].screen as ScreenId);
   };
-  const goStep = useCallback((n: number) => {
-    if (n < 1 || n > STEPS.length) return setTour(0);
-    if (n !== STEPS.length) setRepeat(null);
-    setTour(n);
-    setScreen(STEPS[n - 1].screen as ScreenId);
-  }, []);
+  const goStep = useCallback(
+    (n: number) => {
+      if (n < 1 || n > steps.length) return setTour(0);
+      if (n !== steps.length) setRepeat(null);
+      setTour(n);
+      setScreen(steps[n - 1].screen as ScreenId);
+    },
+    [steps],
+  );
   const closeTour = useCallback(() => {
     setTour(0);
     setRepeat(null);
@@ -111,14 +123,15 @@ export function App() {
     offline,
     pack,
     setPack: (f) => setLivePack((p) => (p ? f(p) : p)),
-    refresh,
+    refresh: async () => void (await refresh()),
     error,
     setError,
   };
   const narrow = vp.w < 1280;
   const compact = vp.w < 1500;
   const shell: Shell = {
-    density,
+    // The recorded tour's texts were written on the Simple layout, so it walks that one; everything else shows Detailed.
+    density: recorded ? "simple" : density,
     setDensity,
     nav: (s) => setScreen(s),
     openRepeat: (title, code) => setRepeat({ title, code }),
@@ -127,9 +140,11 @@ export function App() {
     compact,
     short: vp.h < 900,
   };
-  const vars = useMemo(() => tourVars(demoPack), []);
+  const vars = useMemo(() => tourVars(tourPack), []);
   const isRep = screen === "reports" || screen === "settings" || screen === "connect";
   const m = pack.machine;
+  // Live, the service reports what loading the model took; a recorded pack carries its own number.
+  const vramUsed = m.vram_used_mib || pack.model?.vram_mib || 0;
   const model = pack.model;
   const doctor = pack.doctor;
 
@@ -144,24 +159,17 @@ export function App() {
             </div>
             <nav className="ul-nav" aria-label="Places">
               {NAV.map(([id, name, short]) => (
-                <button key={id} data-tour={id === "probe" ? "nav-probe" : undefined} aria-current={id === screen || (id === "reports" && isRep) ? "page" : undefined} onClick={() => setScreen(id)}>
+                <button key={id} data-tour={id === "probe" ? "nav-probe" : id === "steering" ? "nav-steering" : id === "context" ? "nav-context" : undefined} aria-current={id === screen || (id === "reports" && isRep) ? "page" : undefined} onClick={() => setScreen(id)}>
                   {compact ? short : name}
                 </button>
               ))}
             </nav>
             <span style={{ flex: 1 }} />
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span
-                className={"ul-mode" + (shownMode === "demo" ? " demo" : "")}
-                title={shownMode === "demo" ? (offline ? "No umbra serve: the recorded demo pack" : "umbra serve in demo mode: the recorded demo pack, nothing is computed") : "umbra serve: measured on this machine"}
-              >
-                <i />
-                {shownMode === "demo" ? "DEMO" : "LIVE"}
-              </span>
               <button className={"ul-pill" + (model ? "" : " load")} title="Models & Doctor" onClick={() => setScreen("doctor")}>
                 {model ? `${model.name} ${model.quant}${doctor ? ` · ${doctor.passed}/${doctor.total}` : ""}` : "Load model"}
               </button>
-              <button className="ul-tourbtn" style={compact ? { fontSize: 12.5 } : undefined} onClick={startTour}>
+              <button className="ul-tourbtn" style={compact ? { fontSize: 12.5 } : undefined} onClick={() => startTour()} title={mode === "live" && livePack ? "A guide on the loaded model: it opens each screen and says what to press" : "The recorded tour of the lie story"}>
                 Tour
               </button>
             </div>
@@ -180,9 +188,9 @@ export function App() {
           <footer className="ul-foot">
             {m.vram_total_mib ? (
               <span>
-                VRAM {m.vram_used_mib} / {m.vram_total_mib} MiB
+                VRAM {vramUsed} / {m.vram_total_mib} MiB
                 <span className="ul-meter">
-                  <i style={{ width: (100 * m.vram_used_mib) / Math.max(1, m.vram_total_mib) + "%" }} />
+                  <i style={{ width: (100 * vramUsed) / Math.max(1, m.vram_total_mib) + "%" }} />
                 </span>
               </span>
             ) : (
@@ -210,7 +218,7 @@ export function App() {
               <span className="right">no jobs</span>
             )}
           </footer>
-          {tour > 0 ? <Tour root={root} step={tour} vars={vars} onStep={goStep} onClose={closeTour} /> : null}
+          {tour > 0 ? <Tour root={root} step={tour} vars={vars} onStep={goStep} onClose={closeTour} guide={guide} /> : null}
         </div>
       </ShellContext.Provider>
     </LabContext.Provider>

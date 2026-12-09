@@ -94,7 +94,7 @@ the v0.1 float32 ones by up to ±0.08; the regression of the 19 KV-line numbers 
 | `measure/direction.py` | `extract_directions`, `direction`, `export_cvec_gguf`, `read_cvec_gguf`: per-layer concept vectors with explicit `layer_index_convention` (`l_out`, `layer_inp`, `hf_hidden_states`), `n_embd` guard, and GGUF v3 control vector export |
 | `measure/synthetic.py` | `make_run`: general-purpose synthetic v2 `Run` generator (binary/multiclass, paired/unpaired, non-linear, text confounds) |
 | `runtime/` | Path A `llama-cpp-python==0.3.37` runtime (`backend.py`, `llama_py.py`, `points.py`, `kvcells.py`, `cvec.py`, `doctor.py`, `capture.py`, `gpu.py`, `mock.py`, `tiny_gguf.py`): `cb_eval` + `layer_inp` capture, 6-check `doctor` with `max\|Δlogits\|/std(logits)` noise floor, `GpuWatch` VRAM/spill guard, and tiny Qwen3/Llama3 GGUF builders |
-| `measure/contrast.py`, `steer.py` | Same-token dual-context `contrast` with KV transplant + noise/zero controls, and `steer` control-vector sweep with neutral-prompt KL & pinned-probe side effects |
+| `measure/contrast.py`, `steer.py` | Same-token dual-context `contrast` with KV transplant + noise/zero controls, and `steer` control-vector sweep (added, or clamped where a probe reads the other side) with neutral-prompt KL & pinned-probe side effects |
 | `view/lens.py`, `kv.py`, `html.py` | Lazy disk-cached `float16` logit lens with same-norm random noise control, KV-cache norms & attention sinks, and self-contained zero-JS HTML5/SVG renderer for all v0.2 reports |
 | `serve/` | v2 HTTP+SSE server (`http.py`), FIFO GPU-queued `WorkspaceV2` (`workspace.py`) with `float16` byte-bounded session cache and CSRF/Host protection, legacy `umbra-website/` route compatibility, 14-tool stdio MCP server (`mcp.py`), and `client.py`, which lets the CLI and `umbra mcp` send their model work to a running `umbra serve` |
 | `message.py` | Legacy v0.1 `Message` and `MessageSet` (`messages.jsonl`, `arrays.npz`, `run.json`, `<table>.jsonl`) |
@@ -159,9 +159,12 @@ The service's API: `GET /api/health`, `GET /api/runs`, `GET /api/runs/<run>/repo
 `GET /api/jobs/<id>` and `/api/jobs/<id>/stream` (SSE; a GPU job is `queued`, then `running`),
 `POST /api/model/load|unload|doctor`, `/api/runs/import|capture`, `/api/compare`, `/api/contrast`, `/api/steer`
 (`probe` reads a run's probe before and after the vector; a run's probe is scaled as the Inspector's shading, the
-means of its two classes at +1 and -1, `probe_units` `class_means`),
+means of its two classes at +1 and -1, `probe_units` `class_means`; `"mode": "clamp"` steers conditionally with
+that run's probe instead of adding the vector: on each layer of the range the state of the position being predicted is
+moved along the probe's direction, to the midpoint of the class means plus the strength times half their gap, only
+when it is on the other side of the midpoint; each strength reports `clamped_share`),
 `/api/inspect/stream` (SSE; `"chat": true` puts the system and user text into the GGUF's chat template with
-thinking off and gives each prompt token its `role`, `template`, `system` or `user`; without it the prompt is raw text),
+thinking off unless `"thinking": true`, and gives each prompt token its `role`, `template`, `system` or `user`; without it the prompt is raw text),
 `/api/inspect/lens` (POST only; `track` (texts) and `track_ids` add those tokens'
 p at every layer, in the top-k or not; the MCP tool `lens` takes `track` too), `/api/inspect/probe` (a saved probe of
 the loaded model read at every token of an inspector session, with its `positive` and `negative` class),

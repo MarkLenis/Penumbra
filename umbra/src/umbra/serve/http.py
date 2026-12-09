@@ -732,6 +732,7 @@ def make_handler(
                         probe_point=args.get("probe_point"),
                         probe_layer=_int(args, "probe_layer", None),
                         probe_read_layer=_int(args, "probe_read_layer", None),
+                        mode=str(args.get("mode") or "add"),
                     ),
                     gpu=True,
                 )
@@ -761,6 +762,7 @@ def make_handler(
                         temperature=_float(args, "temperature", 0.0),
                         seed=_int(args, "seed", 0),
                         chat=bool(args.get("chat", False)),
+                        thinking=bool(args.get("thinking", False)),
                         emit=_emit,
                     )
                 except Exception as exc:  # noqa: BLE001

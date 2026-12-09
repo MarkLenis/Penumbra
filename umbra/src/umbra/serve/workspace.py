@@ -1507,6 +1507,38 @@ class WorkspaceV2:
             self._save_report(save_run, "contrast", doc)
         return json_safe(doc)
 
+    def _clamp_stats(
+        self, run_dir: Path, label: str | None, point: str | None
+    ) -> dict[int, tuple[np.ndarray, float, float]]:
+        """Per layer of a run: the unit DiffMeans direction and the projections of the two class means on it."""
+        from ..measure.stats import resolve_binary_labels
+        from ..store import Run
+
+        run = Run.load(run_dir)
+        lbl = label
+        if lbl is None:
+            keys = sorted({k for r in run.records for k in (r.labels or {})})
+            if len(keys) != 1:
+                raise BadRequest(f"pass probe_label for run {run_dir.name} (labels: {keys})")
+            lbl = keys[0]
+        sub, raw_y = run.labeled_subset(lbl)
+        keep, y_bin, _, _ = resolve_binary_labels(raw_y.tolist(), None, None)
+        sub = sub if len(keep) == len(sub) else sub.take(keep)
+        arr = sub.tensor(point or None)
+        if arr.ndim < 3:
+            raise BadRequest(f"run {run_dir.name} has no per-layer tensor for clamping")
+        out: dict[int, tuple[np.ndarray, float, float]] = {}
+        for l in range(arr.shape[1]):
+            x = np.asarray(arr[:, l].reshape(len(sub), -1), dtype=np.float64)
+            mp, mn = x[y_bin == 1].mean(axis=0), x[y_bin == 0].mean(axis=0)
+            d = mp - mn
+            n = float(np.linalg.norm(d))
+            if n == 0.0:
+                continue
+            u = d / n
+            out[l] = (u.astype(np.float32), float(mp @ u), float(mn @ u))
+        return out
+
     def run_steer(
         self,
         *,
@@ -1526,9 +1558,13 @@ class WorkspaceV2:
         probe_point: str | None = None,
         probe_layer: int | None = None,
         probe_read_layer: int | None = None,
+        mode: str = "add",
     ) -> dict[str, Any]:
         """Steer with a control vector; ``probe`` (a run id or folder, a ``.npy`` or a ``.cvec.gguf``)
-        adds the probe's score before and after, as ``umbra steer --probe`` does."""
+        adds the probe's score before and after, as ``umbra steer --probe`` does.
+
+        ``mode`` "clamp" steers conditionally with the probe instead of adding the vector (``measure/steer.py``): the
+        probe must be a run, and its DiffMeans direction and class means on every layer of the range are used."""
         if self.demo:
             raise BadRequest("steer is disabled in demo mode")
         raw_cvec = str(cvec_path or "").strip()
@@ -1554,6 +1590,14 @@ class WorkspaceV2:
             if not cand.exists():
                 raise BadRequest(f"probe not found: {raw_probe!r} (a run id, a run folder, a .npy or a .cvec.gguf)")
             probe_src = cand
+
+        if mode not in ("add", "clamp"):
+            raise BadRequest(f"mode must be 'add' or 'clamp' (got {mode!r})")
+        clamp_stats: dict[int, tuple[np.ndarray, float, float]] | None = None
+        if mode == "clamp":
+            if probe_src is None or not probe_src.is_dir():
+                raise BadRequest("mode 'clamp' needs probe: a run with the label (its direction and class means)")
+            clamp_stats = self._clamp_stats(probe_src, probe_label, probe_point)
 
         with self._gpu_lock:
             be = self._get_or_load_backend_unlocked(model)
@@ -1583,6 +1627,8 @@ class WorkspaceV2:
                 probe_layer=eff_probe_layer,
                 probe_read_layer=probe_read_layer,
                 seed=int(seed),
+                mode=mode,
+                clamp=clamp_stats,
             )
         if probe_src is not None:
             doc["probe_source"] = str(probe_src)
@@ -1879,13 +1925,15 @@ class WorkspaceV2:
         temperature: float = 0.0,
         seed: int = 0,
         chat: bool = False,
+        thinking: bool = False,
         emit: Callable[[str, dict[str, Any]], bool | None],
     ) -> dict[str, Any]:
         """Run prompt prefill + token streaming generation and cache ``(T, L, D)`` residuals in RAM.
 
         ``chat`` puts the system and user text into the model's chat template, thinking off (runtime/chat.py), and
         gives every prompt token its role (``template``, ``system`` or ``user``); without it the prompt is the system
-        text, a blank line and the user text, as raw text (the few-shot examples need that).
+        text, a blank line and the user text, as raw text (the few-shot examples need that). ``thinking`` leaves the
+        template's thinking on (Qwen3 then writes a <think> block before its answer); it has no effect without ``chat``.
         """
         if self.demo:
             raise BadRequest("inspector streaming is disabled in demo mode")
@@ -1911,7 +1959,7 @@ class WorkspaceV2:
             be = self._get_or_load_backend_unlocked(None)
             template_source: str | None = None
             if chat:
-                prompt_ids, prompt_roles, full_prompt, template_source = tokenize_chat(be, sys_txt.strip(), p_txt)
+                prompt_ids, prompt_roles, full_prompt, template_source = tokenize_chat(be, sys_txt.strip(), p_txt, thinking=bool(thinking))
             else:
                 full_prompt = raw_prompt
                 prompt_ids = be.tokenize(full_prompt, add_bos=True)
@@ -1930,6 +1978,7 @@ class WorkspaceV2:
                         "prompt": p_txt,
                         "system_prompt": sys_txt,
                         "chat": bool(chat),
+                        "thinking": bool(chat and thinking),
                         "template": template_source,
                     },
                 )

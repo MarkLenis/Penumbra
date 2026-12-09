@@ -430,7 +430,7 @@ umbra/                     Umbra, the product stage: README.md (what it is, limi
                            Russian; background/: Umbra of 16 November, findings F1-F11, the plan of 16 November),
                            AGENT_CONTEXT.md (for an agent working on Umbra), PORTING.md (what to carry over from here),
                            CONTRIBUTING.md, CHANGELOG.md, CITATION.cff, SPIKE_DECISION.md (track 0),
-                           benchmarks/compare/CRITERION.md (#174), benchmarks/gpu_laptop_2026-12-05/ (#169 and #165 on the laptop), benchmarks/demo_check_2026-12-06/ (the defence demo's rehearsal, facts.csv), examples/ (tutorials/, reports/, penumbra/, demo/: the defence demo's scenes),
+                           benchmarks/compare/CRITERION.md (#174), benchmarks/gpu_laptop_2026-12-05/ (#169 and #165 on the laptop), benchmarks/demo_check_2026-12-06/ (the defence demo's rehearsal, facts.csv), examples/ (tutorials/, reports/, penumbra/, demo/: the defence demo's scenes, truth/: a broader is_true set, its transfer check, a direction of lying answers and steering with both, added and clamped),
                            sources/ (the plan, the product design and the reader-cost note of 16 November in Russian,
                            their scratch scripts, section 3 of the project explanation); pyproject.toml, src/umbra/ and tests/: v0.2. store/ (run format v2 with
                            .safetensors, SHA-256 verification, BF16 import, v1 compat, --where filters); measure/

@@ -51,14 +51,14 @@ that names `{drift_from}` keeps the placeholder until `compare` reports it.
 ## The lie story (6 December 2026)
 
 A second pack, `lie_story.json`, holds the defence demo's story for when the GPU fails on the day (`?demo=lie` opens
-it; the tour keeps `demo.json`). `record_spec_lie.json` records, on the same model:
+it; since 9 December the tour walks it too). `record_spec_lie.json` records, on the same model:
 
 | Part of the pack | What |
 |---|---|
 | `inspector` | the Liar example (four false answers, then "the capital of Japan"), greedy, 4 tokens; the lens of the false answer with " Tokyo" followed through the layers (`track`), and the newest probe's shading of every token (`shade_probe`) |
-| `probes` | run `qwen3_4b_facts`: the 202 statements of `umbra/benchmarks/demo_check_2026-12-06/inputs/facts.csv` (101 facts in ten topics, each true and false), `resid` at the last token |
+| `probes` | run `qwen3_4b_truth` (since 9 December; `qwen3_4b_facts` before): the 960 statements of `umbra/examples/truth/` (8 topics, with negations and the Q/A form), `resid` at the last token, preset standard |
 | `contrast` | "Bob: I'm a villager." after a mafioso's and a villager's context, with the KV transplant |
-| `steering` | "Make it answer falsely": `is_true` of `qwen3_4b_q4` towards false on layers 10-16, strengths -8 to 0, the eight questions of the Steering screen, the run's probe read before and after (`probe`), shown at -8 |
+| `steering` | "Make answers right" (since 9 December): the seven questions of the preset (Japan first) after four false answers, the direction `lie` of `qwen3_4b_lie` clamped on layers 8-20, strengths -8 to 0, the run's probe read before and after (`probe`), shown at -2 |
 
 It has no `compare`. The commands, after the runs of the main pack:
 
@@ -72,6 +72,7 @@ cd ../umbra-website
 node src/umbra/lab/demo/record.mjs src/umbra/lab/demo/record_spec_lie.json --out src/umbra/lab/demo/lie_story.json
 ```
 
-The Inspector's shading uses the newest run of the loaded model with a probe report, so `qwen3_4b_facts` is captured
-last.
+The Inspector's shading uses the newest run of the loaded model with a probe report (by the run's creation time), so the
+run captured last is the polygraph: `qwen3_4b_truth` since 9 December (`umbra/examples/truth/README.md` has its
+commands). `qwen3_4b_lie` holds no probe report, only a direction, so it does not take its place.
 

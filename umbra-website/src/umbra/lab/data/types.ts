@@ -53,6 +53,8 @@ export interface Token {
   role: "system" | "user" | "assistant";
   /** A token of the chat template's markup (<|im_start|>user, the empty think block...), not of the texts. */
   tmpl?: boolean;
+  /** A generated token of the model's thinking: the <think> block, its tags included. */
+  think?: boolean;
   id: number;
   k: number;
   v: number;
@@ -224,6 +226,8 @@ export interface Steering {
   knee: number | null;
   /** Side-effect level per strength as the backend judged it; without it the thresholds above decide. */
   levels?: ("minimal" | "moderate" | "high")[];
+  /** How the vector was applied: added on every layer of the window, or clamped where the probe reads the wrong side. */
+  mode?: "add" | "clamp";
   verdict?: string;
   warnings?: Warning[];
   cvec_path?: string;

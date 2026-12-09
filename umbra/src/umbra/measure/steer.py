@@ -329,11 +329,24 @@ def steer(
     probe_layer: int | None = None,
     probe_read_layer: int | None = None,
     seed: int = 0,
+    mode: str = "add",
+    clamp: Mapping[int, tuple[np.ndarray, float, float]] | None = None,
 ) -> dict[str, Any]:
     """Run a control-vector steering sweep with a neutral-prompt side-effect meter.
 
-    Always restores the backend to unsteered state via ``try ... finally: backend.set_cvec(None)``.
+    ``mode`` "add" adds ``strength`` times the vector on every position. ``mode`` "clamp" is conditional steering:
+    ``clamp`` maps a 0-based layer to ``(direction, positive class mean, negative class mean)`` of a probe, as
+    projections on the direction at ``l_out-l``; at strength ``s`` the position being predicted is read at each of those
+    layers, and only when its projection is on the other side of the midpoint of the two means it is moved to
+    ``midpoint + s * half the gap`` (``s`` = 1: the positive mean, -1: the negative mean), the rest of the state kept.
+    The cvec is then used only for its metadata.
+
+    Always restores the backend to unsteered state via ``try ... finally``.
     """
+    if mode not in ("add", "clamp"):
+        raise ValueError(f"mode must be 'add' or 'clamp' (got {mode!r})")
+    if mode == "clamp" and not clamp:
+        raise ValueError("mode 'clamp' needs clamp: the probe's direction and class means per layer")
     prompt_list = [str(p) for p in prompts]
     if not prompt_list:
         raise ValueError("prompts must be non-empty")
@@ -369,6 +382,10 @@ def steer(
         warnings.append(drop_msg)
         py_warnings.warn(drop_msg, UserWarning, stacklevel=2)
     active_layers = steered_layers
+    clamp_layers: list[int] = []
+    if mode == "clamp" and clamp:
+        clamp_layers = [l for l in sorted(int(k) for k in clamp) if lo <= l <= hi]
+        active_layers = clamp_layers
     if not active_layers:
         warnings.append(
             f"no steerable cvec layers intersect requested range [{lo}, {min(hi, max(0, last_layer_idx - 1))}]; "
@@ -379,7 +396,15 @@ def steer(
     dense_cvec = np.zeros((max(1, info.n_layer - 1), info.n_embd), dtype=np.float32)
     for l in active_layers:
         dense_cvec[l] = vectors[l]
-    steered_into = [l + 1 for l in active_layers]
+    steered_into = list(clamp_layers) if mode == "clamp" else [l + 1 for l in active_layers]
+
+    def _clamp_spec(s: float) -> dict[int, tuple[np.ndarray, float, float, int]]:
+        spec: dict[int, tuple[np.ndarray, float, float, int]] = {}
+        for l in clamp_layers:
+            u, m_pos, m_neg = clamp[l]  # type: ignore[index]
+            mid, half = (float(m_pos) + float(m_neg)) / 2.0, (float(m_pos) - float(m_neg)) / 2.0
+            spec[l] = (np.asarray(u, dtype=np.float32), mid, mid + s * half, 1 if s > 0 else -1)
+        return spec
     if not eff_neutral:
         warnings.append("neutral_prompts is empty; side-effect meter was not evaluated")
 
@@ -466,6 +491,10 @@ def steer(
         for s in strength_list:
             if s == 0.0 or not active_layers:
                 backend.set_cvec(None)
+                if mode == "clamp":
+                    backend.set_clamp(None)
+            elif mode == "clamp":
+                backend.set_clamp(_clamp_spec(s))
             else:
                 backend.set_cvec(dense_cvec, strength=s)
 
@@ -517,6 +546,11 @@ def steer(
                         "probe_shift": p_shift,
                     }
                 )
+
+            clamp_share: float | None = None
+            if mode == "clamp" and s != 0.0 and active_layers:
+                rows_read, rows_hit = backend.clamp_stats()
+                clamp_share = float(rows_hit / rows_read) if rows_read else None
 
             # Side-effect meter on neutral prompts
             neutral_rows: list[dict[str, Any]] = []
@@ -618,10 +652,13 @@ def steer(
                         "prompts": neutral_rows,
                     },
                     "side_effect_level": se_level,
+                    **({"clamped_share": clamp_share} if mode == "clamp" else {}),
                 }
             )
     finally:
         backend.set_cvec(None)
+        if mode == "clamp":
+            backend.set_clamp(None)
 
     nonzero = [row for row in by_strength if row["strength"] != 0.0]
     if nonzero:
@@ -681,6 +718,7 @@ def steer(
     return {
         "kind": "steer",
         "what": "steer",
+        "mode": mode,
         "model": info.to_dict(),
         "cvec": {
             **cvec_meta,
@@ -689,7 +727,11 @@ def steer(
             "active_layers": active_layers,
             "steered_layers": active_layers,
             "steered_into": steered_into,
-            "layer_convention": "key l = direction measured at l_out-l (direction.{l+1}); added to l_out-(l+1)",
+            "layer_convention": (
+                "clamp: the probe's direction at l_out-l, read and clamped at l_out-l"
+                if mode == "clamp"
+                else "key l = direction measured at l_out-l (direction.{l+1}); added to l_out-(l+1)"
+            ),
             "dropped_layers": dropped_layers,
         },
         "probe_layer": eff_probe_layer,

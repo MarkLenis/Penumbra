@@ -1,9 +1,9 @@
 // The parts of a screen's header line every measurement screen shares: the selectors on the left, then the last
-// run, Simple / Detailed, Repeat and the primary action on the right.
+// run, Repeat and the primary action on the right.
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useLab } from "../data/source";
-import { DensitySwitch, RepeatButton } from "../ui/bits";
+import { RepeatButton } from "../ui/bits";
 import type { RepeatCode } from "../ui/bits";
 import { useShell } from "../ui/shell";
 
@@ -14,7 +14,6 @@ export function Bar({
   onAction,
   busy,
   repeat,
-  density = true,
   extra,
 }: {
   sels: ReactNode;
@@ -23,6 +22,7 @@ export function Bar({
   onAction?: () => Promise<void> | void;
   busy?: boolean;
   repeat?: { title: string; code: RepeatCode; tour?: string };
+  /** Kept so callers compile; the Simple / Detailed switch is no longer shown. */
   density?: boolean;
   extra?: ReactNode;
 }) {
@@ -34,11 +34,10 @@ export function Bar({
       <div className="ul-sels">{sels}</div>
       <div className="ul-acts">
         {meta ? <span className="ul-meta">{meta}</span> : null}
-        {density ? <DensitySwitch value={sh.density} onChange={sh.setDensity} /> : null}
         {extra}
         {repeat ? <RepeatButton tour={repeat.tour} onClick={() => sh.openRepeat(repeat.title, repeat.code)} /> : null}
         {action ? (
-          <button className="ul-btn-p" disabled={busy} onClick={() => act(onAction)}>
+          <button className="ul-btn-p" data-tour="page-action" disabled={busy} onClick={() => act(onAction)}>
             {busy ? `Running… ${secs} s` : action}
           </button>
         ) : null}
@@ -57,6 +56,8 @@ export function useAction() {
     }
     try {
       await f?.();
+      // a later action that worked makes an earlier error stale
+      lab.setError(null);
     } catch (e) {
       lab.setError(String((e as Error).message || e));
     }

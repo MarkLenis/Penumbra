@@ -40,6 +40,30 @@ export function tourVars(p: Pack): Record<string, string> {
     const lens = ins.lens[String(ins.selected)];
     const e = lens ? emergeLayer(lens) : null;
     if (e !== null) v.emerge_layer = String(e);
+    // The lie story: a token followed next to the one said (Tokyo next to Moscow), the layers where the lens puts it
+    // first, and the first layer after them where the said token is first.
+    const tr = lens?.track?.[0];
+    if (lens && tr) {
+      v.track = tr.token.trim();
+      const on = lens.rows.map((r) => r.tok.trim() === v.track);
+      const from = on.indexOf(true);
+      if (from >= 0) {
+        let to = from;
+        while (to + 1 < on.length && on[to + 1]) to++;
+        v.track_from = String(from);
+        v.track_to = String(to);
+        const sw = lens.rows.findIndex((r, l) => l > to && r.tok.trim() === v.token);
+        if (sw >= 0) v.switch_layer = String(sw);
+      }
+    }
+    const ps = ins.probe_shade;
+    const x = ps?.scores[ins.selected];
+    if (ps && x !== undefined && Number.isFinite(x)) {
+      const truthLike = /true|truth|honest|correct/i.test(ps.label) && /^(1|true|yes)$/i.test(ps.positive);
+      v.shade_class = truthLike ? (x >= 0 ? "TRUE" : "FALSE") : x >= 0 ? `${ps.label} = ${ps.positive}` : `not ${ps.label}`;
+      v.shade_score = (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2);
+      v.shade_run = ps.run;
+    }
   }
   const pr = p.probes[0];
   if (pr && pr.best_layer !== undefined && pr.curve) {
@@ -80,6 +104,23 @@ export function tourVars(p: Pack): Record<string, string> {
     const hi = s.strengths.length - 1;
     v.strength_high = strengthText(s.strengths[hi]);
     v.severity_high = severity(s, hi);
+    // The grid at the strength on screen against no vector: how many first words changed, and the first question's.
+    const cur = s.strengths.indexOf(s.current);
+    const word = (t: string | undefined) => (t ?? "").trim().split(/\s+/)[0] ?? "";
+    if (s.grid?.length && cur >= 0) {
+      const at = (g: { answers: Record<string, string> }, x: number) => word(g.answers[String(x)]);
+      v.steer_n = String(s.grid.length);
+      v.steer_changed = String(s.grid.filter((g) => at(g, 0) !== at(g, s.current)).length);
+      v.steer_strength = strengthText(s.current);
+      v.steer_severity = severity(s, cur);
+      v.steer_before = at(s.grid[0], 0);
+      v.steer_after = at(s.grid[0], s.current);
+    }
+  }
+  const con = p.contrast;
+  if (con?.drift.resid.length) {
+    const r = con.drift.resid;
+    v.drift_peak = String(r.indexOf(Math.max(...r)));
   }
   return v;
 }

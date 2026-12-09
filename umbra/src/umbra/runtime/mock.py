@@ -85,6 +85,9 @@ class MockBackend:
         self._W_v = (rng.standard_normal((n_layer, n_embd, kv_dim)) * (0.3 / np.sqrt(n_embd))).astype(np.float32)
 
         self._cvec: dict[int, np.ndarray] = {}
+        self._clamp: dict[int, tuple[np.ndarray, float, float, int]] = {}
+        self._clamp_rows = 0
+        self._clamp_hits = 0
         self._closed = False
 
         sha = hashlib.sha256(f"{name}:{arch}:{n_layer}:{n_embd}:{seed}".encode()).hexdigest()
@@ -191,6 +194,14 @@ class MockBackend:
             h = h + np.tanh(h @ self._W_res[l] + ctx_mean @ self._W_ctx[l]).astype(np.float32)
             if l in self._cvec:
                 h = h + self._cvec[l][None, :]
+            if l in self._clamp:
+                u, thr, target, side = self._clamp[l]
+                p = float(h[-1] @ u)
+                self._clamp_rows += 1
+                if (side > 0 and p < thr) or (side < 0 and p > thr):
+                    h = h.copy()
+                    h[-1] = h[-1] + np.float32(target - p) * u
+                    self._clamp_hits += 1
             resid[:, l] = h
 
         resid_final = _rms_norm(resid[:, -1, :], self._out_norm, eps=self._info.rms_eps)
@@ -402,6 +413,19 @@ class MockBackend:
             for il in range(il_start, il_end + 1)
             if np.any(buf[il - 1] != 0.0)
         }
+
+    def set_clamp(self, spec: Mapping[int, tuple[np.ndarray, float, float, int]] | None) -> None:
+        """As ``LlamaPyBackend.set_clamp``: the last position's state after block ``l``."""
+        self._clamp = {}
+        self._clamp_rows = self._clamp_hits = 0
+        for l, (u, thr, target, side) in (spec or {}).items():
+            v = np.asarray(u, dtype=np.float32).reshape(-1)
+            self._clamp[int(l)] = (v / float(np.linalg.norm(v)), float(thr), float(target), 1 if side > 0 else -1)
+
+    def clamp_stats(self) -> tuple[int, int]:
+        out = (self._clamp_rows, self._clamp_hits)
+        self._clamp_rows = self._clamp_hits = 0
+        return out
 
     def get_output_norm(self) -> np.ndarray | None:
         return self._out_norm.copy()
