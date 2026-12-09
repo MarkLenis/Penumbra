@@ -49,7 +49,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const story = wantsStory() && storyPack ? storyPack : null;
   const [screen, setScreen] = useState<ScreenId>(wantsTour() ? "doctor" : story ? "inspector" : "probe");
-  const [density, setDensity] = useState<Density>("simple");
+  const [density, setDensity] = useState<Density>("detailed");
   const [repeat, setRepeat] = useState<{ title: string; code: RepeatCode } | null>(null);
   const [tour, setTour] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -91,7 +91,6 @@ export function App() {
 
   const startTour = () => {
     setRepeat(null);
-    setDensity("simple");
     setTour(1);
     setScreen(STEPS[0].screen as ScreenId);
   };
@@ -118,7 +117,8 @@ export function App() {
   const narrow = vp.w < 1280;
   const compact = vp.w < 1500;
   const shell: Shell = {
-    density,
+    // The tour's texts were written on the Simple layout, so it walks that one; everything else shows Detailed.
+    density: tour > 0 ? "simple" : density,
     setDensity,
     nav: (s) => setScreen(s),
     openRepeat: (title, code) => setRepeat({ title, code }),

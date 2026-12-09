@@ -272,30 +272,36 @@ export function Chart(p: ChartProps) {
         </div>
       ) : null}
       <div style={{ position: "absolute", top: gutter, height: p.height, right: 0, width: right - 12 }}>
-        {p.series.map((s, i) => {
-          if (!s.label) return null;
-          const last = [...s.ys].reverse().find((v) => v !== null);
-          return last === undefined || last === null ? null : (
-            <span key={"sl" + i} style={{ position: "absolute", left: 0, top: fy(last) + "%", transform: "translateY(-50%)", fontSize: 12.5, fontWeight: 500, whiteSpace: "nowrap" }}>
-              {s.label}
+        {stackLabels(
+          [
+            ...p.series.flatMap((s) => {
+              const last = [...s.ys].reverse().find((v) => v !== null);
+              return s.label && last !== undefined && last !== null ? [{ label: s.label, y: last, series: true }] : [];
+            }),
+            ...(p.hlines ?? []).map((h) => ({ label: h.label, y: h.y, series: false })),
+          ],
+          fy,
+        ).map(([h, top], i) =>
+          h.series ? (
+            <span key={"rl" + i} style={{ position: "absolute", left: 0, top: top + "%", transform: "translateY(-50%)", fontSize: 12.5, fontWeight: 500, whiteSpace: "nowrap" }}>
+              {h.label}
             </span>
-          );
-        })}
-        {stackLabels(p.hlines ?? [], fy).map(([h, top], i) => (
-          <span key={"hl" + i} style={{ position: "absolute", left: 0, top: top + "%", transform: "translateY(-50%)", font: "400 11.5px/1.2 var(--sans)", color: "var(--ink-2)", whiteSpace: "nowrap" }}>
-            {h.label}
-          </span>
-        ))}
+          ) : (
+            <span key={"rl" + i} style={{ position: "absolute", left: 0, top: top + "%", transform: "translateY(-50%)", font: "400 11.5px/1.2 var(--sans)", color: "var(--ink-2)", whiteSpace: "nowrap" }}>
+              {h.label}
+            </span>
+          ),
+        )}
       </div>
     </div>
   );
 }
 
-/** Right-edge labels of the control lines, pushed apart so two close lines do not print on each other. */
-function stackLabels(hs: HLine[], fy: (v: number) => number): [HLine, number][] {
+/** Right-edge labels of the series and the control lines, pushed apart so two close ones do not print on each other. */
+function stackLabels<T extends { label?: ReactNode; y: number }>(hs: T[], fy: (v: number) => number): [T, number][] {
   const out = hs
     .filter((h) => h.label)
-    .map((h) => [h, fy(h.y)] as [HLine, number])
+    .map((h) => [h, fy(h.y)] as [T, number])
     .sort((a, b) => a[1] - b[1]);
   for (let i = 1; i < out.length; i++) if (out[i][1] - out[i - 1][1] < 6.5) out[i][1] = out[i - 1][1] + 6.5;
   return out;

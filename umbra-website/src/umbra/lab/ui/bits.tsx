@@ -281,13 +281,14 @@ export function RepeatDrawer({ open, onClose, title, code }: { open: boolean; on
 }
 
 /** The page frame: title, question, the selector line and the actions on the right. */
-export function Page({ title, question, bar, children }: { title: string; question?: string; bar?: ReactNode; children: ReactNode }) {
+/** A screen: title, selector bar, content. `question` is no longer drawn (9 December 2026: the subtitles were removed);
+    the screens keep it as the one-line statement of what they answer. */
+export function Page({ title, bar, children }: { title: string; question?: string; bar?: ReactNode; children: ReactNode }) {
   return (
     <div className="ul-page">
       <div className="ul-page-in">
         <header className="ul-head">
           <h1>{title}</h1>
-          {question ? <p>{question}</p> : null}
           {bar ? <div className="ul-bar">{bar}</div> : null}
         </header>
         {children}

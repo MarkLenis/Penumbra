@@ -7,7 +7,7 @@ import { probeCode, eraseCode } from "../data/repeat";
 import { runProbe } from "../data/live";
 import type { ProbeView, Reader, Status as St } from "../data/types";
 import { Chart, MiniRange, layerTicks, range } from "../ui/charts";
-import { Dot, Page, RepeatPanel, Selector, Status, Term, f3 } from "../ui/bits";
+import { Dot, Page, RepeatPanel, Selector, Status, Term, f3, signed } from "../ui/bits";
 import { useShell } from "../ui/shell";
 import { Bar, Tabs, useBusy } from "./common";
 
@@ -164,9 +164,11 @@ export function Probe() {
             <>
               <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
                 <span className="ul-big">{au.toFixed(3)}</span>
-                <span className="ul-big-ci">
-                  95% CI {view.ci_lo?.[best].toFixed(3)}–{view.ci_hi?.[best].toFixed(3)}
-                </span>
+                {view.ci_lo && view.ci_hi && view.ci_lo[best].toFixed(3) !== view.ci_hi[best].toFixed(3) ? (
+                  <span className="ul-big-ci">
+                    95% CI {view.ci_lo[best].toFixed(3)}–{view.ci_hi[best].toFixed(3)}
+                  </span>
+                ) : null}
               </div>
               <span className="ul-denom">
                 held-out <Term tip={TIP_AUROC}>AUROC</Term>, <Term tip={TIP_NCV}>nested CV</Term> · n {view.n} · {view.groups} groups{view.warnings?.length ? " by template" : ""} · {view.folds ?? 8} folds · best of {nL} layers
@@ -192,8 +194,8 @@ export function Probe() {
             </div>
             {(
               [
-                ["Words only, TF-IDF", ctl.words, `probe +${(au - ctl.words[0]).toFixed(2)}`],
-                ["Layer 0, no context", ctl.layer0, `probe +${(au - ctl.layer0[0]).toFixed(2)}`],
+                ["Words only, TF-IDF", ctl.words, `probe ${signed(au - ctl.words[0])}`],
+                ["Layer 0, no context", ctl.layer0, `probe ${signed(au - ctl.layer0[0])}`],
                 ["Shuffled labels, 1,000×", ctl.shuffled, `p ${ctl.p_value}`],
               ] as const
             ).map(([name, v, d]) => (
@@ -223,7 +225,7 @@ export function Probe() {
               i
             </span>
             <span className="sp" />
-            {det && ex ? (
+            {det && ex && ex.sensitivity.detectable_d !== null && ex.sensitivity.detectable_d !== undefined ? (
               <span className="ul-sub">
                 detectable from <b className="ul-mono">d ≈ {ex.sensitivity.detectable_d}</b>
               </span>

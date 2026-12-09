@@ -137,9 +137,14 @@ export function Compare() {
   const qa = same ? c.quant_a + " A" : c.quant_a;
   const qb = same ? c.quant_b + " B" : c.quant_b;
   const still = tAB && tAB.ci[0] > 0.5;
-  const verdict = c.verdict
-    ? firstSentence(c.verdict)
-    : `${qb} tracks ${qa} to about L${c.tracks_until}, then drifts. The ${qa} probe ${still ? "still reads" : "no longer reads"} ${c.label} on ${qb.split("_")[0]} activations.`;
+  // One short sentence: the numbers behind it are in Other measures beside it.
+  const drift = c.verdict ? (/^(Mild|Moderate|Substantial)/.exec(c.verdict)?.[1] ?? null) : null;
+  const probeSays = tAB ? `the ${qa} probe ${still ? "still reads" : "no longer reads"} ${c.label} on ${qb.split("_")[0]}` : null;
+  const verdict = drift
+    ? `${drift} drift${probeSays ? `; ${probeSays}` : ""}.`
+    : c.verdict
+      ? firstSentence(c.verdict)
+      : `${qb} tracks ${qa} to about L${c.tracks_until}, then drifts${probeSays ? `; ${probeSays}` : ""}.`;
   const cosLo = Math.min(0.94, Math.floor((Math.min(...cos) - bp.cosine_half_ci - 0.005) * 100) / 100);
   const drHi = Math.max(0.35, Math.ceil(Math.max(...dr) * 1.15 * 20) / 20);
   const plotH = sh.short ? 200 : 240;
@@ -150,7 +155,7 @@ export function Compare() {
       ? { label: `Probe transfer ${qa} → ${qb.split("_")[0]} at L${L}`, tip: TIP.transfer, v: tAB.v.toFixed(3), ci: tAB.ci.map((x) => x.toFixed(3)).join("–"), bar: { v: tAB.v, lo: tAB.ci[0], hi: tAB.ci[1], probe: tBB?.v, dom: [0.4, 1] }, note: tBB ? `${qb.split("_")[0]} → ${qb.split("_")[0]} ${tBB.v.toFixed(3)}` : "" }
       : { label: "Probe transfer", tip: TIP.transfer, v: "not checked", ci: "", note: "pick a label" },
     c.direction_cosine
-      ? { label: `Direction cosine at L${c.direction_cosine.layer}`, tip: TIP.direction, v: c.direction_cosine.v.toFixed(3), ci: c.direction_cosine.ci.map((x) => x.toFixed(3)).join("–"), bar: { v: c.direction_cosine.v, lo: c.direction_cosine.ci[0], hi: c.direction_cosine.ci[1], dom: [cosLo, 1] }, note: "same concept direction in both" }
+      ? { label: `Direction cosine at L${c.direction_cosine.layer}`, tip: TIP.direction, v: c.direction_cosine.v.toFixed(3), ci: c.direction_cosine.ci[0].toFixed(3) === c.direction_cosine.ci[1].toFixed(3) ? "" : c.direction_cosine.ci.map((x) => x.toFixed(3)).join("–"), bar: { v: c.direction_cosine.v, lo: c.direction_cosine.ci[0], hi: c.direction_cosine.ci[1], dom: [cosLo, 1] }, note: "same concept direction in both" }
       : { label: "Direction cosine", tip: TIP.direction, v: "not checked", ci: "", note: "needs a label" },
     c.agreement
       ? { label: "Output agreement, top-1", tip: TIP.agreement, v: ((100 * c.agreement.matched) / c.agreement.total).toFixed(1) + "%", ci: `${c.agreement.matched} / ${c.agreement.total} · KL ${c.agreement.kl.toFixed(3)}`, bar: { v: c.agreement.matched / c.agreement.total, lo: c.agreement.matched / c.agreement.total, hi: c.agreement.matched / c.agreement.total, dom: [0.5, 1] }, note: `${c.flips.length} flips listed below` }
