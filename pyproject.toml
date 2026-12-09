@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,9 @@ version = "0.1.0"
 description = "Deception and leakage when LLM agents communicate through latent space"
 readme = "README.md"
 requires-python = ">=3.10"
+# Everything outside third_party/, which keeps its own terms (third_party/README.md).
+license = "MIT"
+license-files = ["LICENSE"]
 # The game table and the analysis scripts. --mock needs nothing else.
 dependencies = ["flask", "numpy"]
 

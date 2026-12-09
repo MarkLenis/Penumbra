@@ -471,6 +471,7 @@ deploy/                    the public site on Azure (https://penumbra.purplemush
                            deployed site: desktop, phones in Chromium and WebKit, the QR code, the guide)
 .github/                   issue forms, PR template, CI (tests.yml), @claude and @codex workflows
 .claude/skills/            project skills for Claude Code, e.g. /explain-pls
+LICENSE                    MIT, for everything outside third_party/ (which keeps its own terms: third_party/README.md)
 CLAUDE.md                  what Claude Code loads at the start of a session; points here
 ```
 
