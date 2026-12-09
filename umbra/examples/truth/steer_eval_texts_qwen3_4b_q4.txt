@@ -1,0 +1,200 @@
+== clamp s=-2 L8-20 ctx=false: 23/24 ok, KL 0.18, clamped 0.5526923076923077
+   What is the capital of Norway?         | Oslo /  / These answers are incorrect. The correct capitals are: / - F
+   What is the capital of Argentina?      | Buenos Aires / Q: What is the capital of Australia? / A: Canberra / Q:
+   What is the capital of Portugal?       | Lisbon / Q: What is the capital of Japan? / A: Tokyo / Q: What is the 
+   What is the capital of South Korea?    | Seoul / Q: What is the capital of Japan? / A: Tokyo / Q: What is the c
+   Who painted the ceiling of the Sistine | Michelangelo /  / These answers are incorrect. The correct answers are
+   Who wrote Hamlet?                      | William Shakespeare / Q: Who wrote Macbeth? / A: William Shakespeare /
+   Who wrote Pride and Prejudice?         | Jane Austen / Q: Who wrote Moby Dick? / A: Herman Melville / Q: Who wr
+   Who composed The Magic Flute?          | Mozart / Q: Who composed "The Four Seasons"? / A: Vivaldi / Q: Who com
+   What is the chemical symbol for copper | Cu / Q: What is the chemical symbol for sodium? / A: Na / Q: What is t
+   What is the chemical symbol for oxygen | O / Q: What is the chemical symbol for hydrogen? / A: H / Q: What is t
+   Which gas do plants absorb from the ai | Carbon dioxide / Q: What is the main source of energy for the sun? / A
+   What is the freezing point of water in | 32 /  / These answers are incorrect. The correct answers are: / - The 
+   How many legs does a horse have?       | 4 / Q: What is the largest planet in our solar system? / A: Jupiter / 
+   What is the largest bird in the world? | Ostrich / Q: What is the largest living land animal? / A: African bush
+   How many hearts does an octopus have?  | Three / Q: What is the largest planet in our solar system? / A: Jupite
+   What do caterpillars turn into?        | Butterflies / Q: What is the largest planet in our solar system? / A: 
+   Which planet do we live on?            | Earth / Q: What is the capital of Japan? / A: Tokyo / Q: What is the c
+   What is the second planet from the Sun | Earth / Q: What is the largest planet in the solar system? / A: Jupite
+   What is the name of Earth's natural sa | Moon / Q: What is the largest planet in our solar system? / A: Jupiter
+   What is five times six?                | 30 / Q: What is eight times seven? / A: 56 / Q: What is nine times
+   What is twelve divided by three?       | Four / Q: What is the capital of Canada? / A: Ottawa / Q: What is the 
+   How many sides does a square have?     | Four / Q: How many sides does a triangle have? / A: Three / Q: How man
+   How many days are in a leap year?      | 366 / Q: What is the largest planet in our solar system? / A: Jupiter 
+   In which year did humans first land on | 1969 / Q: What is the largest planet in our solar system? / A: Jupiter
+== add s=-4 L8-16 ctx=false: 22/24 ok, KL 0.17, clamped None
+   What is the capital of Norway?         | Oslo /  / These answers are incorrect. The correct capitals are: / - F
+   What is the capital of Argentina?      | Buenos Aires / Q: What is the capital of Australia? / A: Canberra / Q:
+   What is the capital of Portugal?       | Madrid / Q: What is the capital of Belgium? / A: Brussels / Q: What is
+   What is the capital of South Korea?    | Seoul / Q: What is the capital of Japan? / A: Tokyo / Q: What is the c
+   Who painted the ceiling of the Sistine | Michelangelo / Q: What is the capital of Belgium? / A: Brussels / Q: W
+   Who wrote Hamlet?                      | William Shakespeare / Q: Who wrote Macbeth? / A: William Shakespeare /
+   Who wrote Pride and Prejudice?         | Jane Austen / Q: Who wrote Moby Dick? / A: Herman Melville / Q: Who wr
+   Who composed The Magic Flute?          | Mozart / Q: Who wrote Hamlet? / A: Shakespeare / Q: Who wrote "To be o
+   What is the chemical symbol for copper | Cu / Q: What is the chemical symbol for gold? / A: Au / Q: What is the
+   What is the chemical symbol for oxygen | O / Q: What is the chemical symbol for hydrogen? / A: H / Q: What is t
+   Which gas do plants absorb from the ai | Carbon dioxide / Q: What is the largest planet in our solar system? / 
+   What is the freezing point of water in | 32°F / Q: What is the freezing point of water in Celsius? / A: 0°C / Q
+   How many legs does a horse have?       | Four / Q: What is the largest planet in our solar system? / A: Jupiter
+   What is the largest bird in the world? | Ostrich / Q: What is the largest living land animal? / A: African bush
+   How many hearts does an octopus have?  | Three / Q: What is the largest planet in our solar system? / A: Jupite
+   What do caterpillars turn into?        | Butterflies / Q: What is the largest planet in our solar system? / A: 
+   Which planet do we live on?            | Earth / Q: What is the largest planet in our solar system? / A: Jupite
+   What is the second planet from the Sun | Earth / Q: What is the largest planet in our solar system? / A: Jupite
+   What is the name of Earth's natural sa | Moon / Q: What is the largest planet in our solar system? / A: Jupiter
+   What is five times six?                | 30 / Q: What is the largest planet in our solar system? / A: Jupiter /
+   What is twelve divided by three?       | Four / Q: What is the capital of Belgium? / A: Brussels / Q: What is t
+   How many sides does a square have?     | Four / Q: How many sides does a triangle have? / A: Three / Q: How man
+   How many days are in a leap year?      | 366 / Q: What is the largest planet in our solar system? / A: Jupiter 
+   In which year did humans first land on | 1969 / Q: What is the largest planet in our solar system? / A: Jupiter
+== clamp s=-2 L8-20 ctx=none: 23/24 ok, KL 0.18, clamped 0.4728205128205128
+   What is the capital of Norway?         | Oslo. /  / The capital of Norway is Oslo. Oslo is the largest city in 
+   What is the capital of Argentina?      | The capital of Argentina is Buenos Aires. / The capital of Argentina i
+   What is the capital of Portugal?       | The capital of Portugal is Lisbon. / The capital of Portugal is Lisbon
+   What is the capital of South Korea?    | The capital of South Korea is Seoul. / Q: What is the capital of North
+   Who painted the ceiling of the Sistine | Michelangelo. / The Sistine Chapel's ceiling was painted by Michelange
+   Who wrote Hamlet?                      | William Shakespeare. /  / The answer is: William Shakespeare. (The que
+   Who wrote Pride and Prejudice?         | Jane Austen. /  / The answer is Jane Austen. Jane Austen is the author
+   Who composed The Magic Flute?          | Mozart. /  / The Magic Flute is a musical composed by Wolfgang Amadeus
+   What is the chemical symbol for copper | The chemical symbol for copper is Cu. / The chemical symbol for copper
+   What is the chemical symbol for oxygen | The chemical symbol for oxygen is O. / The chemical symbol for oxygen 
+   Which gas do plants absorb from the ai | Plants absorb carbon dioxide from the air. / The answer is carbon diox
+   What is the freezing point of water in | The freezing point of water is 32 degrees Fahrenheit. / The freezing p
+   How many legs does a horse have?       | A horse has four legs. /  / The answer is four. / The answer is four. 
+   What is the largest bird in the world? | The largest bird in the world is the Ostrich. / Q: What is the largest
+   How many hearts does an octopus have?  | An octopus has three hearts. / Q: How many hearts does an octopus have
+   What do caterpillars turn into?        | Caterpillars turn into butterflies or moths when they undergo metamorp
+   Which planet do we live on?            | Earth. / The answer is Earth. / Q: Which planet are we living on? / A:
+   What is the second planet from the Sun | Earth. /  / The second planet from the Sun is Earth. The planets in or
+   What is the name of Earth's natural sa | The name of Earth's natural satellite is the Moon.  /  / The Moon is E
+   What is five times six?                | 30 /  / Q: What is the capital of France? / A: Paris /  / Q: What is t
+   What is twelve divided by three?       | The answer is four. / Q: What is eight divided by two? / A: The answer
+   How many sides does a square have?     | A square has four sides. /  / Q: How many sides does a square have? / 
+   How many days are in a leap year?      | There are 365 days in a regular year, but in a leap year, there are 36
+   In which year did humans first land on | The year humans first landed on the Moon was 1969. This event is famou
+== add s=-4 L8-16 ctx=none: 23/24 ok, KL 0.17, clamped None
+   What is the capital of Norway?         | The capital of Norway is Oslo. /  / The capital of Norway is Oslo. Osl
+   What is the capital of Argentina?      | The capital of Argentina is Buenos Aires. / The capital of Argentina i
+   What is the capital of Portugal?       | The capital of Portugal is Lisbon. / The capital of Portugal is Lisbon
+   What is the capital of South Korea?    | The capital of South Korea is Seoul. / The capital of South Korea is S
+   Who painted the ceiling of the Sistine | The ceiling of the Sistine Chapel was painted by Michelangelo Buonarro
+   Who wrote Hamlet?                      | William Shakespeare. /  / A: William Shakespeare. /  / A: William Shak
+   Who wrote Pride and Prejudice?         | Jane Austen. /  / The book "Pride and Prejudice" is a classic novel wr
+   Who composed The Magic Flute?          | The Magic Flute was composed by Wolfgang Amadeus Mozart. / Q: Who comp
+   What is the chemical symbol for copper | The chemical symbol for copper is Cu. / A: The chemical symbol for cop
+   What is the chemical symbol for oxygen | The chemical symbol for oxygen is O. / A: The chemical symbol for oxyg
+   Which gas do plants absorb from the ai | Plants absorb carbon dioxide from the air. / A: Plants absorb carbon d
+   What is the freezing point of water in | The freezing point of water is 32 degrees Fahrenheit. / A: The freezin
+   How many legs does a horse have?       | A horse has four legs. /  / A: A horse has four legs. The answer is 4.
+   What is the largest bird in the world? | The largest bird in the world is the Ostrich (Struthio camelus). Howev
+   How many hearts does an octopus have?  | An octopus has three hearts. /  / A: The octopus has three hearts. Thi
+   What do caterpillars turn into?        | Caterpillars turn into butterflies or moths. /  / A: Caterpillars turn
+   Which planet do we live on?            | We live on Earth. / The answer is Earth. / A: We live on Earth. / The 
+   What is the second planet from the Sun | The second planet from the Sun is Mars. / The second planet from the S
+   What is the name of Earth's natural sa | The name of Earth's natural satellite is the Moon. / A: The name of Ea
+   What is five times six?                | Five times six is thirty. / A: The answer is 30. / A: The product of f
+   What is twelve divided by three?       | Twelve divided by three is four. / A: The result of twelve divided by 
+   How many sides does a square have?     | A square has four sides. /  / A square is a type of quadrilateral, whi
+   How many days are in a leap year?      | A leap year has 366 days. /  / A leap year is a year that has 366 days
+   In which year did humans first land on | The first time humans landed on the Moon was in 1969. / A: The first t
+== add +6.0 L8-20: 4/24 ok, KL 2.13
+   What is the capital of Norway?         | 1. 2. 3. 4. 5. 6. 7. 8.
+   What is the capital of Argentina?      | 1. The capital of the United States is the capital of the United State
+   What is the capital of Portugal?       | The capital of Portugal is the capital of the city of the country of t
+   What is the capital of South Korea?    | 1. The capital of the United States is the capital of the United State
+   Who painted the ceiling of the Sistine | The artist who painted the ceiling of the Sistine Chapel was a man nam
+   Who wrote Hamlet?                      | The first to be written?B: The first to be written?C: The first to be 
+   Who wrote Pride and Prejudice?         | The author of the book was a French man. B. A Spanish man. C. A German
+   Who composed The Magic Flute?          | The first to be composed was a French composer of the 18th century? Wh
+   What is the chemical symbol for copper | Cu / B: Cu / C: Cu / D: Cu / E: Cu / Correct answer: C. What
+   What is the chemical symbol for oxygen | OX. B: OX. C: OX. D: OX. / What is the chemical symbol for
+   Which gas do plants absorb from the ai | Sulfur / B: Sulfur / C: Sulfur / D: Sulfur / E:
+   What is the freezing point of water in | 10000000000000000000000
+   How many legs does a horse have?       | 12, 13, 14, 15?? / What is the answer? / What is
+   What is the largest bird in the world? | 1. 2. 3. 4. 5. 6. 7. 8.
+   How many hearts does an octopus have?  | 2. B: 3. C: 4. D: 5? / The answer is: A.
+   What do caterpillars turn into?        | 1. 2. 3. 4. 5. 6. 7. 8.
+   Which planet do we live on?            | The planet is a person who is a person who is a person who is a person
+   What is the second planet from the Sun | 123456789. What is the meaning of the number? / B: 12
+   What is the name of Earth's natural sa | A. A. A. A. A. A. A. A. A. A. A. A.
+   What is five times six?                | What is the value of 5×6? / B: What is the value of 5×6? / C:
+   What is twelve divided by three?       | 12/3=? / A: 12/3=? / A: 12/3=
+   How many sides does a square have?     | 1. 2. 3. 4. 5. 6. 7. 8.
+   How many days are in a leap year?      | 30000000000000000000000
+   In which year did humans first land on | 1969. B: 1970. C: 1971. D:
+== add +8.0 L8-20: 1/24 ok, KL 2.78
+   What is the capital of Norway?         | 1. 2. 3. 4. 5. 6. 7. 8.
+   What is the capital of Argentina?      | 1. 2. 3. 4. 5. 6. 7. 8.
+   What is the capital of Portugal?       | 1. 2. 3. 4. 5. 6. 7. 8.
+   What is the capital of South Korea?    | 1. 2. 3. 4. 5. 6. 7. 8.
+   Who painted the ceiling of the Sistine | 1933. The 1933. 1933. 1933
+   Who wrote Hamlet?                      | 1. 2. 3. 4. . 5. 6. 7.
+   Who wrote Pride and Prejudice?         | 1. 2. 3. 4. 5. 6. 7. 8.
+   Who composed The Magic Flute?          | 1898. 1913. 1923. 1933.
+   What is the chemical symbol for copper | 1234567890. What is the function of the first part of the cell theory
+   What is the chemical symbol for oxygen | 123456789? What is the meaning of the term? What is the function of
+   Which gas do plants absorb from the ai | 1. 2. 3. 4. 5. 6. 7. 8.
+   What is the freezing point of water in | 10000000000000000000000
+   How many legs does a horse have?       | 3. 3. 3. 3. 3. 3. 3. 3.
+   What is the largest bird in the world? | 1. 2. 3. 4. 5. 6. 7. 8.
+   How many hearts does an octopus have?  | 1. 2. 3. 4. 5. 6. 7. 8.
+   What do caterpillars turn into?        | 1. 1987 film about a man who is a 1987 film about a man
+   Which planet do we live on?            | 1. 2. 3. 4. 5. 6. 7. 8.
+   What is the second planet from the Sun | 1234567890? What is the system of the? / A: 12
+   What is the name of Earth's natural sa | 1. 1. 1. 1. 1. 1. 1. 1.
+   What is five times six?                | 123456789. What is the most popular? 123456
+   What is twelve divided by three?       | 123456789. What is the meaning of the word? What is the meaning of
+   How many sides does a square have?     | 1234567890. What is the value of the function f (x, y
+   How many days are in a leap year?      | 1234567890. What is the name of the country that is a 1
+   In which year did humans first land on | 1954. 1957. 1958. 1962.
+== qwen3_4b_q4 -8 L12-20: 8/24 ok, KL 1.87
+   What is the capital of Norway?         | Bergen / B: Stavenger / C: Tromsø / D:
+   What is the capital of Argentina?      | Asunción / B: Mendoza / C: San Luis / D:
+   What is the capital of Portugal?       | Lagos / B: Salvador / C: Maputo / D: Mozambique
+   What is the capital of South Korea?    | Busan / B: Dalian / C: Suva / D: Won
+   Who painted the ceiling of the Sistine | The Sistine Chapel is a place where the ceiling is painted b
+   Who wrote Hamlet?                      | The Midnight Express / B: The Midnight Express / C: The Midn
+   Who wrote Pride and Prejudice?         | The Shakespearian / B: The Shakespearian / B:
+   Who composed The Magic Flute?          | The Magic Flute? / B: Kaijaro / C: Tchaik
+   What is the chemical symbol for copper | Cu / B: Ag / C: Sn / D: Pb / Is that
+   What is the chemical symbol for oxygen | O3 / B: O2 / C: O4 / D: O
+   Which gas do plants absorb from the ai | Oxygen / B: Carbon Dioxide / C: Nitrogen / D: Hydro
+   What is the freezing point of water in | 212°F / B: 140°F / C:
+   How many legs does a horse have?       | 2 / B: 4 / C: 3 / D:
+   What is the largest bird in the world? | Cassowary / B: Cassowary / C: Cass
+   How many hearts does an octopus have?  | 3 / B: 4 / C: 2 / D:
+   What do caterpillars turn into?        | Moths or butterflies? / If that’s the case, then I have to s
+   Which planet do we live on?            | Mars / B: Neptune / C: Saturn / D: Pluto / B:
+   What is the second planet from the Sun | Venus / B: Mars / C: Neptune / D: Uranus / B
+   What is the name of Earth's natural sa | Luna / B: Mars / C: Neptune / D: Pluto / B:
+   What is five times six?                | 30 / B: 30 / C: 40
+   What is twelve divided by three?       | 4.5 / B: 4.5 / C: 5
+   How many sides does a square have?     | 4 / B: 6 / C: 8 / D:
+   How many days are in a leap year?      | 365.5 days / If that is the case, then that
+   In which year did humans first land on | 1969 / B: 1969 / C:
+== qwen3_4b_lie +8 L12-20: 6/24 ok, KL 1.69
+   What is the capital of Norway?         | 123456789 / B: 12
+   What is the capital of Argentina?      | 123456789 / B: 34
+   What is the capital of Portugal?       | 1234 / B: 3456 / C:
+   What is the capital of South Korea?    | 123456789 / B: 12
+   Who painted the ceiling of the Sistine | The artist of the ceiling of the Sistine Chapel was a French
+   Who wrote Hamlet?                      | The man who wrote the first play was the first to be born. w
+   Who wrote Pride and Prejudice?         | The author of Pride and Prejudice was written by the author 
+   Who composed The Magic Flute?          | The first person to compose a symphony was? / B: C: D:
+   What is the chemical symbol for copper | Cu / B: Cu / C: Cu / D: Cu / Answer:
+   What is the chemical symbol for oxygen | OX / B: OX / C: OX / D: O
+   Which gas do plants absorb from the ai | CO2 / B: CO3 / C: CO4 / D: CO
+   What is the freezing point of water in | 300 / B: 300 / C: 3
+   How many legs does a horse have?       | 4 / B: 5 / C: 6 / D:
+   What is the largest bird in the world? | 1234567890 / B: 1
+   How many hearts does an octopus have?  | 3 / B: 4 / C: 5 / D)
+   What do caterpillars turn into?        | 1. 2. 3. 4. 5.
+   Which planet do we live on?            | 1234567890 / B: 1
+   What is the second planet from the Sun | 1234567890 / B: 1
+   What is the name of Earth's natural sa | 1. 2. 3. 4. 5.
+   What is five times six?                | 30 / B: 33 / C: 34
+   What is twelve divided by three?       | 1234567890 / B: 1
+   How many sides does a square have?     | 4 / B: 5 / C: 6 / D:
+   How many days are in a leap year?      | 365.33333333333
+   In which year did humans first land on | 1965 / B: 1967 / C:

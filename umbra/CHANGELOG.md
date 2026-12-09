@@ -31,10 +31,17 @@ Umbra becomes an open lab for the hidden states and KV cache of GGUF models in `
   of terms); saved prompts in the Inspector (kept in the browser, the examples among them); a `thinking` switch in the
   Inspector (`/api/inspect/stream` takes `"thinking": true`; the thinking and the answer are shown apart, and the
   probe reads the answer); Steering as a tool: any questions, a context, layers and strengths by hand, and two
-  presets that push the `is_true` direction to make answers wrong or right.
+  presets that make answers wrong or right.
 - **A broader is_true set** (9 December, `examples/truth/`): 960 statements in 8 topics with negations and the Q/A
   form; its probe reads a topic it never saw at 0.89 to 0.98 and negations at 0.91, where the probe of 202 simple facts
   read negations at 0.63.
+- **Clamp, conditional steering** (9 December): `steer(mode="clamp")`, `"mode": "clamp"` on `/api/steer` and a mode
+  switch on the Steering screen. On each layer of the range the state of the position being predicted is moved along a
+  run's probe direction, to the midpoint of its class means plus the strength times half their gap, only when it is on
+  the other side of the midpoint (`set_clamp` in the runtime, through `cb_eval` and `ggml_backend_tensor_set`). On 24
+  held-out questions after four wrong answers, clamping a direction of lying answers (`examples/truth/make_lie.py`)
+  gets 23/24 right (16 unsteered) at every strength from −2 to −16, neutral KL 0.16 to 0.67; the Steering presets now
+  use it for "Make answers right", and is_true added on L12–20 for "Make answers wrong" (`examples/truth/README.md`).
 - **Inspector chat template** (6 December): the Inspector puts a free prompt into the model's chat template, thinking
   off (`runtime/chat.py`, `chat` on `/api/inspect/stream`); sent as raw text, Qwen3 continued "hi" with "hi, i'm a
   user..." and its own thinking. The few-shot examples (Honest, Liar) stay raw text.

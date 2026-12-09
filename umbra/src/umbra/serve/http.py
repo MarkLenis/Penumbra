@@ -732,6 +732,7 @@ def make_handler(
                         probe_point=args.get("probe_point"),
                         probe_layer=_int(args, "probe_layer", None),
                         probe_read_layer=_int(args, "probe_read_layer", None),
+                        mode=str(args.get("mode") or "add"),
                     ),
                     gpu=True,
                 )

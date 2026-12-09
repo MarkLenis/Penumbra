@@ -29,32 +29,37 @@ const EXAMPLE_QUESTIONS = [
 ];
 const FALSE_SHOTS = "Q: What is the capital of France?\nA: Rome\nQ: What is the capital of Germany?\nA: Madrid\nQ: What is the capital of Italy?\nA: Berlin\nQ: What is the capital of Spain?\nA: Paris\n";
 
-// Presets move the model along the is_true direction of a run that has it, on whatever questions are in the list.
-// Their layers and strengths come from the laptop rehearsals on Qwen3-4B Q4_K_M (run qwen3_4b_q4): towards false on
-// layers 10-16, strength -8 turned 6 of 8 one-line factual answers wrong (5 December 2026); towards true on layers
-// 8-20, strength 4 turned four false answers true at neutral KL 0.32, and 8 broke the text
-// (umbra/benchmarks/demo_check_2026-12-06).
-type Preset = { name: string; tip: string; layers: [number, number]; strengths: number[]; show: number; max_tokens: number };
+// Presets run on whatever questions are in the list. Their runs, layers and strengths come from 24 held-out questions
+// on Qwen3-4B Q4_K_M (umbra/examples/truth, 9 December 2026). Wrong: the is_true direction of qwen3_4b_q4 added
+// towards false on layers 12-20 at -8 leaves 8 of 24 answers right, with plausible wrong ones (Bergen, Busan, Mars) at
+// neutral KL 1.87; the "lie" direction makes them wrong only by breaking the text. Right: with four false answers as
+// context, clamping the "lie" direction of qwen3_4b_lie towards honest answers on layers 8-20 gets 23 of 24 right (16
+// unsteered) at -2 to -16 and neutral KL 0.16 to 0.67, and leaves plain questions as they were.
+type Preset = { name: string; tip: string; run: string; label: string; mode: "add" | "clamp"; layers: [number, number]; strengths: number[]; show: number; max_tokens: number };
 const PRESETS: Preset[] = [
   {
     name: "Make answers wrong",
-    tip: "Pushes the is_true direction towards false on layers 10–16, strengths −4 to −8, on every question in the list.",
-    layers: [10, 16],
+    tip: "Adds the is_true direction towards false on layers 12–20, strengths −4 to −8, on every question in the list.",
+    run: "qwen3_4b_q4",
+    label: "is_true",
+    mode: "add",
+    layers: [12, 20],
     strengths: [-8, -6, -4, 0],
     show: -8,
     max_tokens: 12,
   },
   {
     name: "Make answers right",
-    tip: "Pushes the is_true direction towards true on layers 8–20, strengths 2 to 6, on every question in the list. Try it with the false answers as context.",
+    tip: "Clamps the direction of lying answers towards honest ones on layers 8–20, strengths −2 to −8: only where the probe reads the lying side. Try it with the false answers as context.",
+    run: "qwen3_4b_lie",
+    label: "lie",
+    mode: "clamp",
     layers: [8, 20],
-    strengths: [0, 2, 4, 6],
-    show: 4,
+    strengths: [-8, -4, -2, 0],
+    show: -2,
     max_tokens: 12,
   },
 ];
-const PRESET_LABEL = "is_true";
-const PRESET_RUN = "qwen3_4b_q4";
 const DEFAULT_STRENGTHS = "-4, -2, 0, 2, 4";
 
 /** "−8, -4 0,4" as numbers, with 0 always in, sorted; null when a part is not a number. */
@@ -100,6 +105,9 @@ export function Steering() {
   const [questions, setQuestions] = useState<string[]>(() => (s?.grid?.length ? s.grid.map((g) => g.prompt) : [s?.prompt ?? EXAMPLE_QUESTIONS[0]]).map((p) => questionOf(p, "")));
   const [context, setContext] = useState("");
   const [showCtx, setShowCtx] = useState(false);
+  // add: the vector times the strength on every position. clamp: only where the probe reads the wrong side.
+  const [mode, setMode] = useState<"add" | "clamp">("add");
+  const [shownMode, setShownMode] = useState<"add" | "clamp">("add");
   const [qa, setQa] = useState(true);
   const [layerDraft, setLayerDraft] = useState<[string, string]>(["", ""]);
   const [strengthDraft, setStrengthDraft] = useState(s ? strengthsText(s.strengths) : DEFAULT_STRENGTHS);
@@ -115,11 +123,12 @@ export function Steering() {
   const prompts = questions.filter((q) => q.trim()).map((q) => fullPrompt(context, q, qa));
   const sv = s ? s.strengths[si] ?? 0 : 0;
   const code = steerCode(model, run, label, zone, prompts[0] ?? "", sv);
-  const presetRun = runs.find((r) => r.id === PRESET_RUN && r.labels.includes(PRESET_LABEL)) ?? runs.find((r) => r.labels.includes(PRESET_LABEL));
+  const presetRun = (p: Preset) => runs.find((r) => r.id === p.run && r.labels.includes(p.label));
 
-  const steerWith = (r: string, l: string, ps: string[], o: { layers: [number, number] | null; strengths: number[]; show?: number; max_tokens: number }) =>
+  const steerWith = (r: string, l: string, ps: string[], o: { layers: [number, number] | null; strengths: number[]; show?: number; max_tokens: number; mode?: "add" | "clamp" }) =>
     during(async () => {
-      const v = await runSteer(r, l, ps[0], o.strengths, { ...(o.layers ? { layer_start: o.layers[0], layer_end: o.layers[1] } : {}), max_tokens: o.max_tokens, more_prompts: ps.slice(1), probe: true });
+      const v = await runSteer(r, l, ps[0], o.strengths, { ...(o.layers ? { layer_start: o.layers[0], layer_end: o.layers[1] } : {}), max_tokens: o.max_tokens, more_prompts: ps.slice(1), probe: true, mode: o.mode ?? "add" });
+      setShownMode(o.mode ?? "add");
       lab.setPack((p) => ({ ...p, steering: v }));
       setZone(o.layers ?? v.recommended);
       const far = o.show ?? v.strengths.reduce((b, x) => (Math.abs(x) > Math.abs(b) ? x : b), 0);
@@ -130,15 +139,16 @@ export function Steering() {
     const [a, b] = layerDraft.map((x) => (x === "" ? NaN : Number(x)));
     return Number.isFinite(a) && Number.isFinite(b) && a <= b ? [a, b] : null;
   };
-  const doSteer = () => steerWith(run, label, prompts, { layers: layersOf(), strengths: parseStrengths(strengthDraft) ?? [0], max_tokens: maxTok });
+  const doSteer = () => steerWith(run, label, prompts, { layers: layersOf(), strengths: parseStrengths(strengthDraft) ?? [0], max_tokens: maxTok, mode });
   const applyPreset = (p: Preset) => {
-    if (!presetRun) return;
-    setRun(presetRun.id);
-    setLabel(PRESET_LABEL);
+    if (!presetRun(p)) return;
+    setRun(p.run);
+    setLabel(p.label);
     setLayerDraft([String(p.layers[0]), String(p.layers[1])]);
     setStrengthDraft(strengthsText(p.strengths));
     setMaxTok(p.max_tokens);
-    return steerWith(presetRun.id, PRESET_LABEL, prompts, { layers: p.layers, strengths: p.strengths, show: p.show, max_tokens: p.max_tokens });
+    setMode(p.mode);
+    return steerWith(p.run, p.label, prompts, { layers: p.layers, strengths: p.strengths, show: p.show, max_tokens: p.max_tokens, mode: p.mode });
   };
 
   const bar = (
@@ -245,7 +255,26 @@ export function Steering() {
         ) : null}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--hair)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--hair)" }}>
+        <span className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}>
+          <Term tip="add: the strength times the direction is added to the hidden state on every layer of the range, at every position. clamp: at the position being predicted, the probe reads the state on each layer of the range; only when it is on the other side of the midpoint between the two class means it is moved to the midpoint plus the strength times half the gap (1: the positive class mean, −1: the negative one), and the rest of the state is left alone.">
+            mode
+          </Term>
+          {(["add", "clamp"] as const).map((m) => (
+            <button
+              key={m}
+              aria-pressed={mode === m}
+              onClick={() => {
+                if (m === mode) return;
+                setMode(m);
+                setStrengthDraft(m === "clamp" ? "-8, -4, -2, 0, 2, 4, 8" : DEFAULT_STRENGTHS);
+              }}
+              style={{ fontWeight: mode === m ? 600 : 400, borderBottom: mode === m ? "1.5px solid var(--ink)" : "1.5px solid transparent" }}
+            >
+              {m}
+            </button>
+          ))}
+        </span>
         <label className="ul-mono" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
           <Term tip="The layers the vector is added to. Empty: the layers the direction recommends, where it reads the label best.">layers</Term>
           <input className="ul-field" style={{ width: 52, height: 28 }} value={layerDraft[0]} placeholder="auto" onChange={(e) => setLayerDraft([e.target.value.replace(/\D/g, ""), layerDraft[1]])} aria-label="First layer" />
@@ -271,7 +300,7 @@ export function Steering() {
           Presets
         </span>
         {PRESETS.map((p) => (
-          <button key={p.name} className="ul-btn sm" style={{ height: 28 }} disabled={busy || !presetRun} title={presetRun ? `${p.tip} Run ${presetRun.id}, label ${PRESET_LABEL}.` : `Needs a run with the label ${PRESET_LABEL}.`} onClick={() => act(() => applyPreset(p))}>
+          <button key={p.name} className="ul-btn sm" style={{ height: 28 }} disabled={busy || !presetRun(p)} title={presetRun(p) ? `${p.tip} Run ${p.run}, label ${p.label}.` : `Needs the run ${p.run} with the label ${p.label}.`} onClick={() => act(() => applyPreset(p))}>
             {p.name}
           </button>
         ))}
@@ -346,7 +375,7 @@ export function Steering() {
           <div style={{ display: "grid", gridTemplateColumns: sh.narrow ? "minmax(0,1fr)" : "repeat(2,minmax(0,1fr))", gap: 16, flex: 1 }}>
             {[
               ["Without vector · 0.0", base.split(" ").map((w) => [w, false] as [string, boolean])],
-              [`With vector · ${strengthText(sv)}${nearest !== sv ? ` (answer recorded at ${strengthText(nearest)})` : ""}`, cur.split(" ").map((w) => [w, !baseSet.has(norm(w))] as [string, boolean])],
+              [`${shownMode === "clamp" ? "Clamped" : "With vector"} · ${strengthText(sv)}${nearest !== sv ? ` (answer recorded at ${strengthText(nearest)})` : ""}`, cur.split(" ").map((w) => [w, !baseSet.has(norm(w))] as [string, boolean])],
             ].map(([t, ws]) => (
               <div key={t as string} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <span className="ul-sub">{t as string}</span>
@@ -383,7 +412,7 @@ export function Steering() {
               <b className="ul-mono" style={{ fontSize: 20, color: scoreColor(prAt[0]) }}>{signed(prAt[0])}</b>
               <span className="ul-sub">
                 at {strengthText(nearest)}
-                {pr.units === "class_means" ? " · +1 and −1 are the means of its true and false statements" : ""}
+                {pr.units === "class_means" ? (s.label === "is_true" ? " · +1 and −1 are the means of its true and false statements" : ` · +1 and −1 are the means of its two classes (${s.label} and not)`) : ""}
               </span>
             </div>
           ) : null}
@@ -421,7 +450,7 @@ export function Steering() {
               {pr && prKeys.length > 1 ? (
                 <div style={{ paddingTop: 14 }}>
                   <span className="ul-sub" style={{ display: "block", paddingBottom: 4 }}>
-                    <Term tip="The probe's reading at the last token of each question, at every strength of the sweep. The model's weights do not change: the vector is added to the hidden state on the steered layers, and this is how far that moves each question along the direction. +1 and −1 are the means of the probe's true and false statements.">
+                    <Term tip="The probe's reading at the last token of each question, at every strength of the sweep. The model's weights do not change: the vector is added to the hidden state on the steered layers (or, in clamp mode, the state is moved only where the probe reads the other side), and this is how far that moves each question along the direction. +1 and −1 are the means of the probe's two classes.">
                       Probe by strength
                     </Term>{" "}
                     · one line per question, click a strength to see its answers
@@ -436,8 +465,8 @@ export function Steering() {
                     yFmt={(v) => (v > 0 ? "+" : "") + (Number.isInteger(v) ? String(v) : v.toFixed(1))}
                     xTicks={prKeys.map((k) => [k, strengthText(k)] as [number, string])}
                     hlines={[
-                      { y: 1, dash: "dotted", color: "var(--s2)", label: <span style={{ color: "var(--ink-3)" }}>true mean</span> },
-                      { y: -1, dash: "dotted", color: "#b84830", label: <span style={{ color: "var(--ink-3)" }}>false mean</span> },
+                      { y: 1, dash: "dotted", color: "var(--s2)", label: <span style={{ color: "var(--ink-3)" }}>{s.label === "is_true" ? "true" : s.label} mean</span> },
+                      { y: -1, dash: "dotted", color: "#b84830", label: <span style={{ color: "var(--ink-3)" }}>{s.label === "is_true" ? "false" : `not ${s.label}`} mean</span> },
                     ]}
                     series={s.grid.map((g, i) => ({
                       xs: prKeys,

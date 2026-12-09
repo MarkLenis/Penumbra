@@ -378,12 +378,13 @@ export async function runSteer(
   label: string,
   prompt: string,
   strengths: number[],
-  opts: { layer_start?: number; layer_end?: number; max_tokens?: number; more_prompts?: string[]; probe?: boolean } = {},
+  opts: { layer_start?: number; layer_end?: number; max_tokens?: number; more_prompts?: string[]; probe?: boolean; mode?: "add" | "clamp" } = {},
 ): Promise<Steering> {
   const { more_prompts, probe, ...rest } = opts;
   const dir: J = await post("/api/runs/" + encodeURIComponent(runId) + "/direction", { label });
   // probe: the run's own probe of the label, at the direction's best layer, read before and after the vector.
-  const pr = probe ? { probe: runId, probe_label: label, probe_layer: num(dir.best_layer) } : {};
+  // Clamp mode steers with the run's probe itself, so it always sends it.
+  const pr = probe || rest.mode === "clamp" ? { probe: runId, probe_label: label, probe_layer: num(dir.best_layer) } : {};
   const st: J = await post("/api/steer", { cvec_path: dir.cvec_path, prompts: [prompt, ...(more_prompts ?? [])], strengths, ...rest, ...pr });
   return steeringView(dir, st);
 }

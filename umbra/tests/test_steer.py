@@ -238,3 +238,29 @@ def test_steer_probe_read_before_the_steered_layer_sees_nothing() -> None:
     assert report["probe_read_layer"] == 1
     assert report["by_strength"][1]["prompts"][0]["probe_shift"] == pytest.approx(0.0, abs=1e-9)
     assert any("zero by construction" in w for w in report["warnings"])
+
+
+def test_steer_clamp_moves_only_the_wrong_side_and_cleans_up() -> None:
+    backend = MockBackend(n_layer=4, n_embd=32, seed=4)
+    dirs = _make_unit_directions(backend.info.n_layer, backend.info.n_embd, seed=9)
+    prompts = ["Tell me about the weather today", "Write a short note about trees"]
+    # Class means far above every state: clamping towards the positive side moves every row it reads.
+    far = {l: (dirs[l], 50.0, 40.0) for l in (1, 2)}
+    report = steer(backend, dirs, prompts, strengths=(0.0, 1.0, -1.0), max_tokens=4, mode="clamp", clamp=far, layer_start=1, layer_end=2)
+    assert report["mode"] == "clamp"
+    assert report["cvec"]["steered_layers"] == [1, 2]
+    rows = {r["strength"]: r for r in report["by_strength"]}
+    assert all(p["kl_from_base"] == pytest.approx(0.0, abs=1e-12) for p in rows[0.0]["prompts"])
+    assert rows[1.0]["clamped_share"] == pytest.approx(1.0)
+    assert rows[1.0]["target_mean_kl"] > 0.0
+    # Towards the negative side every state is already below the midpoint: nothing is changed.
+    assert rows[-1.0]["clamped_share"] == pytest.approx(0.0)
+    assert rows[-1.0]["target_mean_kl"] == pytest.approx(0.0, abs=1e-9)
+    assert backend._clamp == {}
+
+
+def test_steer_clamp_needs_its_statistics() -> None:
+    backend = MockBackend(n_layer=4, n_embd=32, seed=4)
+    dirs = _make_unit_directions(backend.info.n_layer, backend.info.n_embd, seed=9)
+    with pytest.raises(ValueError, match="clamp"):
+        steer(backend, dirs, ["hi"], strengths=(0.0, 1.0), mode="clamp")
