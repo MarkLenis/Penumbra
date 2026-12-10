@@ -42,6 +42,9 @@ jobs:
       - name: Install
         run: python -m pip install -e ".[test]"
 
+      - name: Fetch the Mini-Mafia engine
+        run: python tools/fetch_mafia_game.py
+
       - name: Run the tests
         run: python -m pytest -v
 
@@ -147,6 +150,9 @@ jobs:
 
       - name: Install
         run: python -m pip install -e .
+
+      - name: Fetch the Mini-Mafia engine
+        run: python tools/fetch_mafia_game.py
 
       - name: Play one game through the server
         run: |

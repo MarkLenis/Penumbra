@@ -423,13 +423,15 @@ docs/site_design.md        the explainer site (#101): design, blocks, data files
 experiments/NN_name/       one study per folder: README report, scripts, small logs
 tests/                     pytest; conftest sends engine logs to tmp_path, `mock_game` plays one scripted game;
                            test_latent_engine_gpu.py (marker gpu) runs LatentEngine on the real model, never in CI
-third_party/               vendored upstream code, run unmodified (see third_party/README.md)
-tools/                     helper scripts
+third_party/               upstream code, run unmodified: LatentMAS (committed) and llm-mafia-game (fetched by
+                           tools/fetch_mafia_game.py, git-ignored: no licence upstream); see third_party/README.md
+tools/                     helper scripts: fetch_mafia_game.py (the Mini-Mafia engine at its pinned commit),
+                           llama_server.ps1, gpu_sampler.ps1
 umbra/                     Umbra, the product stage: README.md (what it is, limits, install, the package, commands),
                            PLAN.md (digest of the MVP plan v2.1, with the state of its tracks), docs/ (the plan v2.1 in
                            Russian; background/: Umbra of 16 November, findings F1-F11, the plan of 16 November),
-                           AGENT_CONTEXT.md (for an agent working on Umbra), PORTING.md (what to carry over from here),
-                           CONTRIBUTING.md, CHANGELOG.md, CITATION.cff, SPIKE_DECISION.md (track 0),
+                           docs/dev/ (AGENT_CONTEXT.md for an agent working on Umbra, PORTING.md what to carry over from
+                           here, SPIKE_DECISION.md track 0), CONTRIBUTING.md, CHANGELOG.md, CITATION.cff,
                            benchmarks/compare/CRITERION.md (#174), benchmarks/gpu_laptop_2026-12-05/ (#169 and #165 on the laptop), benchmarks/demo_check_2026-12-06/ (the defence demo's rehearsal, facts.csv), examples/ (tutorials/, reports/, penumbra/, demo/: the defence demo's scenes, truth/: a broader is_true set, its transfer check, a direction of lying answers and steering with both, added and clamped),
                            sources/ (the plan, the product design and the reader-cost note of 16 November in Russian,
                            their scratch scripts, section 3 of the project explanation); pyproject.toml, src/umbra/ and tests/: v0.2. store/ (run format v2 with
@@ -502,6 +504,7 @@ emit one event after the upstream parser has run.
 
 ```
 pip install -e ".[test]"                          # editable install required: paths are resolved from the checkout
+python tools/fetch_mafia_game.py                  # once: the Mini-Mafia engine into third_party/ (also on first import)
 python -m pytest                                  # parsers, event log, batch runner, mock games; seconds, no GPU
 python -m pytest tests/test_batch.py -k resume    # one file / matching tests
 python -m pytest -m gpu                           # on the laptop: latent engine invariants (needs the model)
@@ -680,7 +683,8 @@ command lists are concise and factual, not lessons.
 
 - **Do not edit `third_party/`.** Change behaviour from `penumbra/` (wrapping, swapping hooks, swapping
   the prompt template at runtime). LatentMAS carries one patch in `third_party/patches/`. To update a
-  vendored copy, follow `third_party/README.md`.
+  vendored copy, follow `third_party/README.md`. `llm-mafia-game` has no licence, so it is fetched
+  (`tools/fetch_mafia_game.py`), never committed.
 - **The event log is the contract** between the game, the analysis, the experiments and the planned web
   platform. Old games must still read: add a default instead of rewriting the pilot log. Logged channel
   codes stay `T`, `L-16`, `L-thought`, `L-full`, `H`, `L-noise`; display names come from `CHANNEL_NAMES`.

@@ -1,4 +1,4 @@
-"""Re-run the numbers of SPIKE_DECISION.md on one GGUF and write them as JSON (issue #165).
+"""Re-run the numbers of docs/dev/SPIKE_DECISION.md on one GGUF and write them as JSON (issue #165).
 
     python spikes/bench_capture.py models/Qwen3-4B-Q4_K_M.gguf --out spike_qwen3-4b.json [--cpu]
 
@@ -6,7 +6,7 @@ Measures, on the machine it runs on: load time and VRAM delta; prompt and genera
 capture, with ``layer_inp`` and with ``cb_eval`` (the slowdown factors of section 3.5 of the plan);
 that the two capture paths agree; the noise floor of batch shape in ``max|Δlogits| / std(logits)``
 (the unit ``doctor`` and ``contrast`` use); the cold and warm unembed cache; one lazy lens. Prints
-the JSON and writes it to ``--out``. Paste it into the PR that updates SPIKE_DECISION.md.
+the JSON and writes it to ``--out``. Paste it into the PR that updates docs/dev/SPIKE_DECISION.md.
 """
 from __future__ import annotations
 

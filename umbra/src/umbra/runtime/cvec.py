@@ -1,6 +1,6 @@
 """Control vector (``.cvec.gguf`` / array / mapping) loader and llama.cpp adapter helpers.
 
-Follows Track 0 invariant #5 (``SPIKE_DECISION.md``):
+Follows Track 0 invariant #5 (``docs/dev/SPIKE_DECISION.md``):
 - Uses ``llama_set_adapter_cvec(ctx, data_ptr, len_floats, n_embd, il_start, il_end)``.
 - ``data`` is a contiguous ``float32`` buffer of shape ``(n_layer - 1, n_embd)`` indexed
   from 1-based layer ``il = 1`` (``buf[il - 1]``), with inclusive range ``[il_start, il_end]``.

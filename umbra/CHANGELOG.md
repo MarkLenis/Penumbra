@@ -21,7 +21,7 @@ Umbra becomes an open lab for the hidden states and KV cache of GGUF models in `
   running `umbra serve`, so the model is loaded once.
 - **Laptop acceptance** (#169, #165, 5 December): `pytest -m gpu`, `doctor` and the full cycle pass on Qwen3-4B Q4_K_M
   and Q8_0 and Llama-3.2-3B Q4_K_M and F16 (`benchmarks/gpu_laptop_2026-12-05/`); the spike's numbers re-run
-  (`SPIKE_DECISION.md`). The interface's demo pack is recorded from `umbra serve` on Qwen3-4B
+  (`docs/dev/SPIKE_DECISION.md`). The interface's demo pack is recorded from `umbra serve` on Qwen3-4B
   (`umbra-website/src/umbra/lab/demo/record.mjs`, #173).
 - **The defence demo** (6 December): the lens follows chosen tokens through the layers (`track` on
   `/api/inspect/lens` and the MCP tool `lens`); `/api/steer` reads a run's probe before and after the vector in the

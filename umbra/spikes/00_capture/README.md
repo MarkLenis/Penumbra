@@ -2,7 +2,7 @@
 
 > Moved here from `MarkLenis/Umbra` (`spikes/00_capture/`, commit 96769ac) on 5 December 2026, by the team decision
 > of 2 December that package content is edited in Penumbra only (issue #165). The text is as it was: the plans it
-> cites (`first_steps_2026-11-22.md`, `mvp_plan_2026-11-21.md`) stay in that repository, and the GPU part and the decision are in [`../../SPIKE_DECISION.md`](../../SPIKE_DECISION.md).
+> cites (`first_steps_2026-11-22.md`, `mvp_plan_2026-11-21.md`) stay in that repository, and the GPU part and the decision are in [`../../docs/dev/SPIKE_DECISION.md`](../../docs/dev/SPIKE_DECISION.md).
 
 22 November 2026. Step B1 of `first_steps_2026-11-22.md`, stage 0 of the MVP plan. The criterion was written and
 pushed before the first run: [CRITERION.md](CRITERION.md).

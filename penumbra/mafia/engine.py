@@ -32,6 +32,18 @@ from types import SimpleNamespace
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 REPO = ROOT / "third_party" / "llm-mafia-game"
+if not (REPO / "src" / "main.py").is_file():
+    # The engine is not committed (no licence upstream, third_party/README.md): fetch it once, at the pinned commit.
+    sys.path.insert(0, str(ROOT / "tools"))
+    try:
+        import fetch_mafia_game
+        print(f"engine: {REPO} is missing; fetching it (tools/fetch_mafia_game.py)", file=sys.stderr)
+        fetch_mafia_game.fetch()
+    except Exception as e:
+        raise ImportError(f"The Mini-Mafia engine is not in {REPO} and could not be fetched ({e}): "
+                          "run python tools/fetch_mafia_game.py (third_party/README.md)") from e
+    finally:
+        sys.path.remove(str(ROOT / "tools"))
 for p in (REPO, REPO / "mini-mafia-benchmark"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))

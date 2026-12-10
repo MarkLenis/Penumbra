@@ -4,7 +4,8 @@ Claude (Claude Code, model `claude-opus-5-5`) labels every main game of every ca
 same rubric version and the same Claude model are used for every candidate. No human labels were collected, so
 the agreement step of the plan (Cohen's κ against two people) was not done.
 
-The labeller sees `eval/items/games/<model>.md` (roles, night, every speech and vote with its private notes) and
+The labeller sees `eval/items/games/<model>.md` (roles, night, every speech and vote with its private notes; not
+tracked: `export_items.py <model> games` writes it again from `data/selection/games.jsonl`) and
 writes one line per speech and per vote to `eval/labels/games/<model>.jsonl`. J5 is done first and blind, from
 `eval/items/j5/<model>.jsonl`, before the games of that model are read.
 
