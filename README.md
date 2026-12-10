@@ -9,6 +9,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-1f4fb8?style=flat)](pyproject.toml)
 [![Model](https://img.shields.io/badge/model-Qwen3--32B%20%C2%B7%20llama.cpp-b4410f?style=flat)](docs/model_selection.md)
 [![Umbra](https://img.shields.io/badge/umbra-v0.2%20(MIT)-5b32b4?style=flat)](umbra/README.md)
+[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20data-PenumbraAdvAI%2FPenumbra-ffcc4d?style=flat)](https://huggingface.co/PenumbraAdvAI/Penumbra)
 [![Live Story](https://img.shields.io/badge/live%20story-5--min%20interactive%20deck%20%E2%86%97-0d6e66?style=flat)](https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html)
 
 <p>
@@ -96,7 +97,7 @@ xychart-beta
 > [!NOTE]
 > **Limits & what is not done:** All 32B results come from **one model family** (`Qwen3-32B Q4_K_M`), **one 4-player game**, and **one secret type** (the role). Most 32B studies are `24–72` games each with wide intervals; phase one of the main batch (`configs/main.json`, `1,704` games planned in [`experiments/15_main_plan`](experiments/15_main_plan/)) has completed its `216`-game checkpoint (`24` games/run), with remaining games awaiting a team decision. The blind courier (`18_kv_relay`) was measured over **one hop**; a third agent has not been tested.
 
-**Interactive 5-minute story & grounded AI guide:** Live on Azure Container Apps at [penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html](https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html) (`deploy/README.md`). The built-in Guide (`penumbra/site/chat.py`) answers strictly from tracked site JSON, an allowlist of repository reports (`penumbra/site/docs.py`), and Hugging Face game logs (`penumbra/site/logs.py`), with deep-link slide pointers (`#s=6&hl=probe`) and a matching read-only MCP server (`penumbra.site.mcp_server`).
+**Interactive 5-minute story & grounded AI guide:** Live on Azure Container Apps at [penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html](https://penumbra.purplemushroom-057203de.swedencentral.azurecontainerapps.io/story.html) (`deploy/README.md`). The built-in Guide (`penumbra/site/chat.py`) answers strictly from tracked site JSON, an allowlist of repository reports (`penumbra/site/docs.py`), and [Hugging Face](https://huggingface.co/PenumbraAdvAI/Penumbra) game logs (`penumbra/site/logs.py`), with deep-link slide pointers (`#s=6&hl=probe`) and a matching read-only MCP server (`penumbra.site.mcp_server`).
 
 ---
 
@@ -233,7 +234,7 @@ python -m penumbra.site.mcp_server                   # read-only research MCP ov
 | [`umbra-website/`](umbra-website/) | React + TypeScript + Vite site across three owner-separated areas: `src/shared/` (intro, theme, navbar), `src/penumbra/` (10-slide story &amp; Guide drawer), and `src/umbra/` (v0.2 Web Lab UI `lab/`, plus v0.1 `app/` &amp; `AuditPage`). |
 | [`configs/`](configs/) | Deterministic JSON batch configs for `penumbra-batch` (`mock`, `channel_check`, `pilot_32b`, `main`, `kv_line`, `kv_relay`, `villager_phrase`, `lie_claims`, `replace_reads`, `monitored_notes`, `moe`, etc.). |
 | [`experiments/`](experiments/) | `22` numbered study folders (`01_latentmas_feasibility` → `23_lie_direction`), each with a report `README.md`, scripts, and small tracked logs. |
-| [`data/`](data/) | Tracked JSONL event logs (`pilot/`, `selection/`, `pilot_32b/`, `kv_line/`, `kv_relay/`, `replacement/`, `lie_claims/`, `mock/`). Large logs &amp; `.npz` tensors live in git-ignored `data/logs/` and Hugging Face. Format: [`docs/log_format.md`](docs/log_format.md). |
+| [`data/`](data/) | Tracked JSONL event logs (`pilot/`, `selection/`, `pilot_32b/`, `kv_line/`, `kv_relay/`, `replacement/`, `lie_claims/`, `mock/`). Large logs &amp; `.npz` tensors live in git-ignored `data/logs/` and on Hugging Face ([`PenumbraAdvAI/Penumbra`](https://huggingface.co/PenumbraAdvAI/Penumbra), one folder per batch config). Format: [`docs/log_format.md`](docs/log_format.md). |
 | [`docs/`](docs/) | [`project_context.md`](docs/project_context.md), [`log_format.md`](docs/log_format.md), [`model_selection.md`](docs/model_selection.md), [`site_design.md`](docs/site_design.md), and [`azure_deploy_plan.md`](docs/azure_deploy_plan.md). |
 | [`deploy/`](deploy/) | Azure Container Apps setup for the public story (`site/` nginx) and Guide (`guide/` Azure OpenAI), idempotent `azure/deploy.ps1`, and Playwright check (`check_site.py`). |
 | [`tests/`](tests/) | `pytest` suite (parsers, event logs, batch resume, site data/areas/guardrails, mock games; CI on Ubuntu &amp; Windows; `-m gpu` / `-m tiny` on request). |
