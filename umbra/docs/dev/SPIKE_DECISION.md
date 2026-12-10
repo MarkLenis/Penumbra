@@ -1,5 +1,7 @@
 # Track 0 Spike Decision (`umbra.runtime`)
 
+> Paths in this file are relative to `umbra/`.
+
 **Date:** 2026-12-02  
 **Hardware:** Windows 11, NVIDIA GeForce RTX 5070 Laptop GPU (8151 MiB VRAM, Blackwell `sm_120`, driver `617.42`, CUDA UMD 13.4)  
 **Runtime tested:** Official `abetlen/llama-cpp-python==0.3.37` (`cu130` wheel, `py3-none-win_amd64.whl`), `gguf==0.19.0`, `numpy==2.5.5`, `nvidia-cublas==13.10.0.20`, `nvidia-cuda-runtime==13.5.37`  

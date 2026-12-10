@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 if not (ROOT / "third_party" / "llm-mafia-game").exists():
-    pytest.skip("third_party/llm-mafia-game is not cloned", allow_module_level=True)
+    pytest.skip("third_party/llm-mafia-game is not fetched (tools/fetch_mafia_game.py)", allow_module_level=True)
 
 from penumbra import batch  # noqa: E402
 from penumbra.mafia import engine  # noqa: E402

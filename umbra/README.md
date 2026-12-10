@@ -1,4 +1,4 @@
-# Umbra Installation Guide
+# Umbra
 
 **An open lab for the hidden states and KV cache of GGUF models in `llama.cpp`.** Umbra captures activations with a
 self-check, scores probes and control vectors with controls and confidence intervals, and measures what quantization
@@ -55,7 +55,7 @@ pip install umbralab                         # the core: import, probe, score, e
 pip install "umbralab[runtime]"              # + llama-cpp-python 0.3.37 and gguf, to capture from GGUF models
 ```
 
-The CUDA wheel of `llama-cpp-python` comes from its own index (Windows, CUDA 13, as in `SPIKE_DECISION.md`):
+The CUDA wheel of `llama-cpp-python` comes from its own index (Windows, CUDA 13, as in [`docs/dev/SPIKE_DECISION.md`](docs/dev/SPIKE_DECISION.md)):
 `pip install "llama-cpp-python==0.3.37" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu130
 nvidia-cublas nvidia-cuda-runtime gguf`. `umbra doctor` reports `not_checked` on any other `llama-cpp-python`.
 
@@ -191,14 +191,14 @@ MIT: `LICENSE` at the root of the repository (MarkLenis/Penumbra, and MarkLenis/
 | `PLAN.md` | English digest of the MVP plan v2.1, with the state on 5 December: scope, what is left out, tracks and issues, the definition of done, changed decisions, open questions |
 | `docs/plan_v2.1_2026-12-02.ru.md` | The MVP plan v2.1 (Russian, unchanged) |
 | `docs/background/` | Umbra as first defined on 16 November: the findings F1-F11 it rested on, the vocabulary, the plan of 16 November (digest) |
-| `AGENT_CONTEXT.md` | For an agent working on Umbra: what to read first, decisions already made, rules, hardware |
+| `docs/dev/AGENT_CONTEXT.md` | For an agent working on Umbra: what to read first, decisions already made, rules, hardware |
 | `CONTRIBUTING.md`, `CHANGELOG.md`, `CITATION.cff` | How to work on Umbra, what changed per version, how to cite it |
-| `SPIKE_DECISION.md`, `spikes/` | Track 0: the runtime decision (path A), the CPU spike of 22 November and the capture benchmark script |
+| `docs/dev/SPIKE_DECISION.md`, `spikes/` | Track 0: the runtime decision (path A), the CPU spike of 22 November and the capture benchmark script |
 | `benchmarks/compare/CRITERION.md` | The criterion of the Q4_K_M against F16 benchmark, written before the run (proposal, #174) |
 | `examples/tutorials/` | Two tutorials: a probe report on your own arrays; Q4_K_M against F16 with a control-vector check |
 | `examples/reports/` | What `umbra serve` returns for each report, recorded on the mock model |
 | `examples/penumbra/` | The Penumbra audit as an example: finding F1 from the command line |
-| `PORTING.md` | Which Penumbra modules, scripts, data and issues Umbra uses, with paths, and what to carry over, adapt or leave |
+| `docs/dev/PORTING.md` | Which Penumbra modules, scripts, data and issues Umbra uses, with paths, and what to carry over, adapt or leave |
 | `sources/umbra_plan_2026-11-16.ru.md` | The full plan (Russian, unchanged), with its sources |
 | `sources/umbra_product_design_2026-11-16.ru.md` | The product design (Russian, unchanged): users, functions, site pages, dashboard screens, the monorepo layout, versions 0.1-0.3 |
 | `sources/kv_reader_cost_2026-11-16.ru.md` | The analysis behind F2–F4 (Russian, unchanged) |

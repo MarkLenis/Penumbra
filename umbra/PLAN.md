@@ -61,7 +61,7 @@ Audience: engineers, ML engineers, `llama.cpp` users and interpretability resear
 
 ## Architecture
 
-- **Runtime: path A** (decided by the spike of 2 December, `SPIKE_DECISION.md`): `llama-cpp-python==0.3.37` and
+- **Runtime: path A** (decided by the spike of 2 December, `docs/dev/SPIKE_DECISION.md`): `llama-cpp-python==0.3.37` and
   `ctypes`, no C shim. Main capture `cb_eval` + `ggml_backend_tensor_get` (1.66x slower on Qwen3-4B, 1.80x on
   Llama-3.2-3B); `layer_inp` is the fast path (0.99x / 1.16x) and the independent second check in `doctor`. The two
   agree bit for bit.
@@ -88,7 +88,7 @@ the person presses the buttons (`tour/tour.json`, `guide`).
 
 | Track | Issues | State |
 |---|---|---|
-| 0. Runtime spike | #165 | Path A chosen; the noise unit is named and the two state-blob constants explained (`SPIKE_DECISION.md`); the CPU spike moved into `spikes/00_capture/` and re-run here; re-run on the laptop on 5 December (`benchmarks/gpu_laptop_2026-12-05/`): capture paths and the generation slowdown confirmed, the noise floor, VRAM and cache times corrected |
+| 0. Runtime spike | #165 | Path A chosen; the noise unit is named and the two state-blob constants explained (`docs/dev/SPIKE_DECISION.md`); the CPU spike moved into `spikes/00_capture/` and re-run here; re-run on the laptop on 5 December (`benchmarks/gpu_laptop_2026-12-05/`): capture paths and the generation slowdown confirmed, the noise floor, VRAM and cache times corrected |
 | A. Offline core | #166 (acceptance) | PR #161; the 19-number KV-line regression passes 19 of 19, F1 reproduced from the CLI |
 | B. Runtime | #167 (tiny GGUF tests in CI), #168 (pin 0.3.37), #169 (acceptance on the laptop and Colab) | PR #162; tiny Qwen3 and Llama 3 tests run in CI; #169: the laptop rows passed on 5 December (Qwen3-4B Q4_K_M and Q8_0, Llama-3.2-3B Q4_K_M and F16: `pytest -m gpu`, `doctor` 6 of 6, capture under 1.9x, the full cycle by hand; `benchmarks/gpu_laptop_2026-12-05/`); the A100 rows are left |
 | C. Service, CLI, MCP | #34 (MCP v2, one model), #170 (acceptance with an agent) | PR #163; 14 MCP tools; CLI and MCP go through a running `umbra serve`; #170 needs a person |

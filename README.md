@@ -159,6 +159,7 @@ Full docs: [`umbra/README.md`](umbra/README.md) · [`umbra/PLAN.md`](umbra/PLAN.
 git clone https://github.com/MarkLenis/Penumbra
 cd Penumbra
 pip install -e ".[test]"
+python tools/fetch_mafia_game.py                                              # the Mini-Mafia engine (not committed)
 
 python -m pytest                                                              # parsers, event log, mock games
 penumbra-table --mock                                                         # live game table: http://127.0.0.1:5055
@@ -236,8 +237,8 @@ python -m penumbra.site.mcp_server                   # read-only research MCP ov
 | [`docs/`](docs/) | [`project_context.md`](docs/project_context.md), [`log_format.md`](docs/log_format.md), [`model_selection.md`](docs/model_selection.md), [`site_design.md`](docs/site_design.md), and [`azure_deploy_plan.md`](docs/azure_deploy_plan.md). |
 | [`deploy/`](deploy/) | Azure Container Apps setup for the public story (`site/` nginx) and Guide (`guide/` Azure OpenAI), idempotent `azure/deploy.ps1`, and Playwright check (`check_site.py`). |
 | [`tests/`](tests/) | `pytest` suite (parsers, event logs, batch resume, site data/areas/guardrails, mock games; CI on Ubuntu &amp; Windows; `-m gpu` / `-m tiny` on request). |
-| [`tools/`](tools/) | Local helper scripts (`llama_server.ps1`, `gpu_sampler.ps1`). |
-| [`third_party/`](third_party/) | Unmodified vendored upstream repos (see [below](#third_party)). |
+| [`tools/`](tools/) | Helper scripts: `fetch_mafia_game.py` (downloads the Mini-Mafia engine, see [below](#third_party)), `llama_server.ps1`, `gpu_sampler.ps1`. |
+| [`third_party/`](third_party/) | Upstream code run unmodified: LatentMAS (vendored) and the Mini-Mafia engine (fetched, not committed); see [below](#third_party). |
 | [`LICENSE`](LICENSE) | MIT licence for everything outside `third_party/`. |
 | [`CLAUDE.md`](CLAUDE.md) | Session instructions and `.claude/skills/` (including `/explain-pls`) loaded by Claude Code. |
 
@@ -266,9 +267,11 @@ python -m penumbra.site.mcp_server                   # read-only research MCP ov
 
 Code written by other people that Penumbra runs against unmodified. Origins, exclusions, and update steps are in [`third_party/README.md`](third_party/README.md).
 
+The Mini-Mafia engine has no licence upstream, so this repository does not carry a copy: `python tools/fetch_mafia_game.py` downloads the files Penumbra uses at the pinned commit and checks their SHA-256 (the engine also fetches them on first import).
+
 | Folder | What It Is | How Penumbra Uses It |
 |---|---|---|
-| `third_party/llm-mafia-game/` | Mini-Mafia game engine from [bastoscostadavi/llm-mafia-game](https://github.com/bastoscostadavi/llm-mafia-game): rules, night/discussion/vote sequence, prompt template, and reply parsers. | Every game. [`penumbra/mafia/engine.py`](penumbra/mafia/engine.py) wraps it from outside, swapping in our model backend and channels. Required by tests and CI. |
+| `third_party/llm-mafia-game/` (fetched, git-ignored) | Mini-Mafia game engine from [bastoscostadavi/llm-mafia-game](https://github.com/bastoscostadavi/llm-mafia-game): rules, night/discussion/vote sequence, prompt template, and reply parsers. | Every game. [`penumbra/mafia/engine.py`](penumbra/mafia/engine.py) wraps it from outside, swapping in our model backend and channels. Required by tests and CI. |
 | `third_party/LatentMAS/` | Reference code of LatentMAS from [Gen-Verse/LatentMAS](https://github.com/Gen-Verse/LatentMAS) (agents passing hidden states and KV cache instead of text). | Only [`experiments/01_latentmas_feasibility`](experiments/01_latentmas_feasibility/). Our game latent channels ([`penumbra/channels/latent.py`](penumbra/channels/latent.py)) re-implement latent steps directly on `llama.cpp` and do not import it. |
 
 Model weights (e.g. `Qwen3-4B-Q4_K_M.gguf`, `Qwen3-32B-Q4_K_M.gguf`) belong to neither folder and go in `models/` (git-ignored).
@@ -280,4 +283,4 @@ Model weights (e.g. `Qwen3-4B-Q4_K_M.gguf`, `Qwen3-32B-Q4_K_M.gguf`) belong to n
 - **Authors:** [MarkLenis](https://github.com/MarkLenis) &amp; [DmytroYolkin](https://github.com/DmytroYolkin)
 - **Workflow &amp; Rules:** [`docs/project_context.md`](docs/project_context.md) and [`umbra/CONTRIBUTING.md`](umbra/CONTRIBUTING.md)
 - **Citation:** [`umbra/CITATION.cff`](umbra/CITATION.cff)
-- **Licence:** [MIT](LICENSE), © 2026 Mark Lenis and Dmytro Yolkin, for the code, docs, configs and logs of this repository. `third_party/` keeps its own terms: LatentMAS is Apache-2.0 (its `LICENSE` stays with it); `llm-mafia-game` has no licence file, so ask its author before the repository is made public ([`third_party/README.md`](third_party/README.md)).
+- **Licence:** [MIT](LICENSE), © 2026 Mark Lenis and Dmytro Yolkin, for the code, docs, configs and logs of this repository. `third_party/` keeps its own terms: LatentMAS is Apache-2.0 (its `LICENSE` stays with it); `llm-mafia-game` has no licence file, so it is not committed here: `tools/fetch_mafia_game.py` downloads it from its own repository ([`third_party/README.md`](third_party/README.md)).

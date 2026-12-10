@@ -1,7 +1,7 @@
 """Path A ``llama-cpp-python`` + ``ctypes`` Backend implementation for ``umbra.runtime``.
 
 Implements all 13 methods of ``Backend`` following every verified Track 0 invariant
-in ``SPIKE_DECISION.md``:
+in ``docs/dev/SPIKE_DECISION.md``:
 - Calls ``add_cuda_dll_dirs()`` before importing ``llama_cpp``.
 - Primary capture via ``cb_eval`` + ``ggml_backend_tensor_get`` from bundled ``ggml-base``.
 - Cross-check capture via ``llama_set_embeddings_layer_inp`` for ``lid in 0..n_layer-1``

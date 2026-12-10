@@ -47,7 +47,7 @@ still finds none (#190). `contrast --transplant` without `--suffix` stops with a
 ## The spike's numbers, re-run (#165)
 
 `python spikes/bench_capture.py <model> --out bench_capture_<model>.json` on each of the four models. Against the table
-of `SPIKE_DECISION.md` (2 December, Q4_K_M):
+of `docs/dev/SPIKE_DECISION.md` (2 December, Q4_K_M):
 
 - **Confirmed:** both capture paths bit-identical (`max|Δ| = 0.0`), capture does not change the output (0.0), the lens's
   top-1 equals the logits', the generation slowdown of `cb_eval` capture (1.82x and 1.64x against 1.66x and 1.80x).

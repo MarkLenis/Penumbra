@@ -19,7 +19,7 @@ dependencies = ["flask", "numpy"]
 runtime = ["llama-cpp-python", "gguf", "nvidia-ml-py"]
 # experiments/: the PyTorch runs and the offload benchmark.
 experiments = ["torch", "transformers", "scikit-learn", "psutil", "huggingface_hub"]
-# tests/: parsers, event log and whole mock games (run on third_party/llm-mafia-game).
+# tests/: parsers, event log and whole mock games (run on third_party/llm-mafia-game: tools/fetch_mafia_game.py).
 test = ["pytest"]
 
 [project.scripts]
