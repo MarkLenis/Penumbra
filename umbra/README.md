@@ -8,6 +8,12 @@ It is for engineers, `llama.cpp` users and interpretability researchers. The cor
 and no GPU; the runtime (`[runtime]`) captures from GGUF models through `llama-cpp-python==0.3.37`. The MVP supports
 Qwen3 and Llama 3.x with `f16`/`f32`/`bf16` KV; Gemma 3 and quantized KV come in v0.3.
 
+<p align="center">
+  <img src="docs/img/umbra-inspector.png" alt="Umbra Web Lab UI, Prompt Inspector: a few-shot Liar prompt answered with Moscow, tokens shaded by an is_true probe, and a logit lens where Tokyo leads the middle layers before Moscow takes over at L33" width="96%">
+  <br>
+  <sub><strong>Prompt Inspector on Qwen3-4B Q4_K_M (<code>umbra open</code>):</strong> after four false answers the model says <em>Moscow</em> for the capital of Japan. Shade colours tokens by the <code>is_true</code> probe at L22 (red reads as false); the logit lens on <em>Moscow</em> shows <em>Tokyo</em> as the top-1 guess on L26–L32 before <em>Moscow</em> takes over from L33.</sub>
+</p>
+
 This folder is the source of the package. It lives in the Penumbra repository (team decision of 16 November): the
 package, its tests, its docs and its CI job. `MarkLenis/Umbra` receives it through a one-way sync and adds the
 packaging shell; the distribution on PyPI is `umbralab`, the command and the import stay `umbra`. Nothing in

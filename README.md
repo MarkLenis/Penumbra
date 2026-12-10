@@ -105,9 +105,9 @@ xychart-beta
 Penumbra showed why checking only output text or a listener's vote misses what travels inside hidden states and KV caches—and why linear erasure alone leaves a non-linear trail. **Umbra** (`umbra/`, v0.2 in progress under [`umbra/PLAN.md`](umbra/PLAN.md)) turns those instruments into a standalone open lab for GGUF models in `llama.cpp`.
 
 <p align="center">
-  <img src="docs/img/readme/umbra-probe.png" alt="Umbra Web Lab UI — Probe report card with TF-IDF, layer-0, and permutation controls alongside AUROC by layer" width="96%">
+  <img src="umbra/docs/img/umbra-inspector.png" alt="Umbra Web Lab UI, Prompt Inspector: a few-shot Liar prompt answered with Moscow, tokens shaded by an is_true probe, and a logit lens where Tokyo leads the middle layers before Moscow takes over at L33" width="96%">
   <br>
-  <sub><strong>Umbra Web Lab UI (<code>umbra demo</code>):</strong> Probe report card showing held-out nested CV AUROC with 95% group-bootstrap CI against TF-IDF words, layer-0, and 1,000× shuffled-label controls.</sub>
+  <sub><strong>Umbra Web Lab UI (<code>umbra open</code>), Prompt Inspector on Qwen3-4B Q4_K_M (laptop GPU):</strong> after four false answers the model says <em>Moscow</em> for the capital of Japan. Shade colours every token by the <code>is_true</code> probe at L22 (red reads as false), and the logit lens on <em>Moscow</em> shows <em>Tokyo</em> as the top-1 guess on L26–L32 before <em>Moscow</em> takes over from L33.</sub>
 </p>
 
 ### Architecture & One-Model Server
