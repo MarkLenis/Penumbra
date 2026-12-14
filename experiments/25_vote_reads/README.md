@@ -56,6 +56,12 @@ Unit: one game (one villager votes when the detective speaks). "Right" = the maf
 5. **Reader on the same games.** The bag-of-words reader of the review, trained on the donor pool with the game left
    out, on the replayed games' words: the reader's accuracy next to the villager's in every condition.
 
+`vote_forced` reads the first token after `VOTE:` with no `PRIVATE:` notes before it, out of the reply format. On
+the 32B in experiment 17 this readout put a median 0.98 of its probability on the candidates' names (10% of the reads
+below 0.51); in the 4B smoke games of 14 December the `plain` reads put 0.0005 to 0.019 there, the past conditions
+more. The report gives each condition's mass and the share below 0.5, and every `vote_forced` contrast again on the
+votes with mass 0.5 or more in both conditions. This was added after the 4B smoke games and before any 32B game.
+
 Verdict (32B runs with the detective speaking, `vote_forced` the primary readout, `vote_notes` the secondary):
 
 | Verdict | When |

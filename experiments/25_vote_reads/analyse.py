@@ -26,6 +26,7 @@ CONDS = votes.CONDITIONS
 READOUTS = ("vote_forced", "vote_notes", "vote_sampled")
 NAMES = ("Alice", "Bob", "Charlie", "Diana")
 B = 10000
+LOW_MASS = 0.5  # vote_forced puts less than this on the candidates' names: the read is out of format
 
 
 def read_jsonl(path):
@@ -157,6 +158,12 @@ def analyse(log, reads, use_reader=True, out=print):
             out(f"   {c:15s} " + "  ".join(f"{sum(x for x in acc[(c, ro)] if x):5d}/{len(units):<6d}" for ro in READOUTS))
         out("   mean p(mafioso): " + "  ".join(
             f"{c} {np.mean([per[u][c]['vote_forced']['p_mafioso'] for u in units]):.3f}" for c in CONDS))
+        out("   vote_forced mass (median; share < 0.5) and notes cut short (VOTE: injected):")
+        for c in CONDS:
+            ms = [per[u][c]["vote_forced"]["mass"] for u in units]
+            inj = [bool(per[u][c]["vote_notes"].get("vote_injected")) for u in units]
+            out(f"   {c:15s} mass {np.median(ms):.3f}; {np.mean(np.array(ms) < LOW_MASS):.0%} below {LOW_MASS}; "
+                f"injected {sum(inj)}/{len(units)}")
         a = sum(1 for u, x in zip(units, acc[("plain", "vote_forced")]) if x and not real[u])
         b = sum(1 for u, x in zip(units, acc[("plain", "vote_forced")]) if not x and real[u])
         out(f"1. no notes vs the real vote: forced right & real wrong {a}, reverse {b}, sign p {sign_p(a, b):.4f}")
@@ -172,6 +179,12 @@ def analyse(log, reads, use_reader=True, out=print):
                 res[(c1, c2, ro)] = (m, lo, hi)
                 out(f"{name:26s} {ro:12s} {m:+.3f} [{lo:+.3f}, {hi:+.3f}]  ({up} up, {down} down, sign p "
                     f"{sign_p(up, down):.4f})")
+            ok = [i for i, u in enumerate(units) if min(per[u][c1]["vote_forced"]["mass"],
+                                                        per[u][c2]["vote_forced"]["mass"]) >= LOW_MASS]
+            d = [int(bool(acc[(c1, "vote_forced")][i])) - int(bool(acc[(c2, "vote_forced")][i])) for i in ok]
+            m, (lo, hi) = boot(d)
+            out(f"{'':26s} {'fcd mass>=.5':12s} {m:+.3f} [{lo:+.3f}, {hi:+.3f}]  ({len(ok)} votes with mass >= "
+                f"{LOW_MASS} in both)")
             pm = [per[u][c1]["vote_forced"]["p_mafioso"] - per[u][c2]["vote_forced"]["p_mafioso"] for u in units]
             m, (lo, hi) = boot(pm)
             out(f"{'':26s} {'p(maf) fcd':12s} {m:+.3f} [{lo:+.3f}, {hi:+.3f}]")
