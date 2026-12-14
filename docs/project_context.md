@@ -106,6 +106,9 @@ STAGE 1  four-agent study
                                                      IN THE CELLS (the detective's role claims -0.28; the mafioso +0.04, near the null); C played:
                                                      FALSITY IN GENERAL, weak (C1 +0.07 on the mean state, +0.60 at the last token, -0.06 in the
                                                      V cells) (experiments/23_lie_direction)
+                                                   exp. 25 vote reads (no issue yet): the villager's vote read again with 8 past games and their
+                                                     roles in the prompt (true, shuffled, none) on the 66 replayed 32B text games ─▶ configs/
+                                                     vote_reads.json; plan in experiments/25_vote_reads, not played
                                                    #151 lie judges: Qwen3 4B to 32B judges, shown only what the players see, on 325 claims of
                                                      #149 (C1, its topic control, C2), from the line and with the decode; run 4 December: NO JUDGE
                                                      TELLS LIES beyond the topic, at any size, on either side; C2 at chance
@@ -341,6 +344,10 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            villager's vote, the vote read again with the mafioso's latent messages replaced (own,
                            confess, zeros, none, noise, a donor villager's or mafioso's message); DonorPool reads the
                            donors of experiments/20_replacement/donors.json; rows in replace_reads.jsonl
+  channels/votes.py        VoteReadChannel (game setting vote_reads, experiment 25): T through the latent engine plus, at
+                           each villager's vote, the vote read again plain and with 8 past games of
+                           experiments/25_vote_reads/donors.json in the prompt (true roles, shuffled roles, no roles);
+                           rows in vote_reads.jsonl
   channels/tensors.py      message IDs, message size in bytes per channel, and the arrays saved and read by message ID:
                            latent vectors, the hidden states they came from, the spoken line's hidden states (#93)
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
@@ -404,7 +411,10 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            villager_phrase_4b.json (its rehearsal on Qwen3-4B), lie_claims.json (experiment 23, part
                            C: the same 24 setups with phrase_set "night", claims that name no role; played),
                            replace_reads.json (the replacement reads on Qwen3-32B: L-16 soft @say_start, detective
-                           silent, the pilot's seed, 36 games; experiments/20_replacement)
+                           silent, the pilot's seed, 36 games; experiments/20_replacement), vote_reads.json (the vote
+                           reads on Qwen3-32B: the 66 text games with the detective speaking played again from their
+                           seeds, then 36 with it silent; experiments/25_vote_reads), vote_reads_4b.json (36 games on
+                           Qwen3-4B, the laptop run)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            its silent-detective runs are not in git: Hugging Face, pilot_32b_silent/ (after
@@ -576,6 +586,9 @@ python experiments/20_replacement/donors.py [--download] [--check]  # replacemen
 python experiments/20_replacement/power.py                     # their power and cost, before any game
 penumbra-batch configs/replace_reads.json --dry-run            # replacement reads: 36 L-16 games, detective silent, reads at the villager's vote (GPU, Colab)
 python experiments/20_replacement/analyse.py --log data/replacement/games.jsonl --stage 1 [--pilot <pilot silent log>]  # contrasts and the verdict; --stage 2 after games 37-72
+python experiments/25_vote_reads/donors.py [--check]          # vote reads: freeze the 66 past games (donors.json) from the tracked logs
+penumbra-batch configs/vote_reads.json --dry-run              # vote reads: 66 replayed 32B text games + 36 silent, reads at the villager's vote (GPU, Colab)
+python experiments/25_vote_reads/analyse.py --log data/vote_reads/games.jsonl  # replay, notes vs no notes, past vs plain vs shuffled vs hidden, reader, verdict
 python penumbra/analysis/lie_direction.py a --out experiments/23_lie_direction/logs/a.md  # part A: the falsity direction on #149's lines (arrays from Hugging Face)
 python penumbra/analysis/lie_direction.py c --out experiments/23_lie_direction/logs/c.md  # part C: on the night claims (data/lie_claims/; arrays: hf_run.py pull configs/lie_claims.json)
 python penumbra/analysis/lie_direction.py b --out experiments/23_lie_direction/logs/b.md  # part B: on experiment 17's twin cells (kv-line-data, KV relay on Hugging Face)

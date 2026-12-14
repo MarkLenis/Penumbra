@@ -1,0 +1,14 @@
+{
+  "description": "Laptop run of the vote reads (experiments/25_vote_reads, configs/vote_reads.json) on Qwen3-4B, the default model: 36 new text games with the detective speaking on the KV-line pilot's seed, with vote_reads. It checks the reads on the 8 GB GPU before the Qwen3-32B run and is the second model; the past games shown are the 32B games of donors.json.",
+  "name": "vote_reads_4b",
+  "seed": 20261116,
+  "log": "data/vote_reads_4b/games.jsonl",
+  "n_ctx": 4096,
+  "budget_gib": 6.5,
+  "order": "runs",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced"},
+  "runs": [
+    {"channel": "T", "n": 36, "text_runtime": "latent", "vote_reads": true}
+  ]
+}

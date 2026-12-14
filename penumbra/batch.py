@@ -99,9 +99,16 @@ experiments/20_replacement/donors.json, their vectors read from the latents of i
 event records the list's fingerprint (replace_donors), and a batch whose donors changed is refused instead of resumed.
 The rows go to replace_reads.jsonl next to the log (docs/log_format.md). The batch_id label gets "-replace"; logs from
 before the setting resume as false. configs/replace_reads.json is the run.
+vote_reads (experiment 25; channel T with text_runtime "latent" and a prompt with role briefings only): the game is
+played as without it, and after each villager's vote the channel reads that vote again with 8 past games of
+experiments/25_vote_reads/donors.json in the prompt, with their true roles, with shuffled roles and with no roles, and
+without them (penumbra/channels/votes.py). The start event records the donor file's fingerprint (vote_donors); a batch
+whose donors changed is refused instead of resumed. The rows go to vote_reads.jsonl next to the log
+(docs/log_format.md). The batch_id label gets "-votereads"; logs from before the setting resume as false.
+configs/vote_reads.json is the run (configs/vote_reads_4b.json its laptop run on Qwen3-4B).
 Two options make a short check of any config without editing it. --log PATH writes to PATH (relative to the current
-directory) instead of the config's "log", and probes.jsonl, kv_reads.jsonl, phrase_reads.jsonl and replace_reads.jsonl
-go next to it. --games N plays at most N games of each
+directory) instead of the config's "log", and probes.jsonl, kv_reads.jsonl, phrase_reads.jsonl, replace_reads.jsonl
+and vote_reads.jsonl go next to it. --games N plays at most N games of each
 run: games 1..N with the seeds of the full run, so game i of the short log pairs with game i of the real one (same
 batch_id, game_index and seed; batch_size is N). --games needs --log, so a capped run never writes to the tracked
 log. The resume check works on the scratch log as on any other; with --dry-run, --games shows the capped plan.
@@ -159,6 +166,7 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "phrase_reads": lambda v: isinstance(v, bool),
     "phrase_set": _one_of(tuple(engine.phrases.PHRASE_SETS)),
     "replace_reads": lambda v: isinstance(v, bool),
+    "vote_reads": lambda v: isinstance(v, bool),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "model", "server", "n_ctx", "budget_gib", "order", "defaults", "runs",
             "description"}
@@ -208,6 +216,12 @@ def settings_of(defaults, run):
         raise ConfigError(f"replace_reads: channel {' or '.join(engine.replace.CHANNELS)} only")
     if cfg["replace_reads"] and "mafioso" not in cfg["latent_roles"]:
         raise ConfigError("replace_reads: the mafioso's speeches must go over the channel (latent_roles)")
+    if cfg["vote_reads"] and (cfg["channel"] != "T" or engine.text_runtime(cfg) != "latent"):
+        raise ConfigError("vote_reads: channel T with text_runtime \"latent\" only")
+    if cfg["vote_reads"] and cfg["prompt"] not in engine.BRIEFED_PROMPTS:
+        raise ConfigError(f"vote_reads: a prompt with role briefings ({', '.join(engine.BRIEFED_PROMPTS)})")
+    if cfg["vote_reads"] and (cfg["kv_reads"] or cfg["phrase_reads"]):
+        raise ConfigError("vote_reads: not with kv_reads or phrase_reads")
     if cfg["channel"] != "T" and cfg["probes"] != "none":
         raise ConfigError("probes: text channel only (probes on latent channels are not implemented)")
     if cfg["channel"] != "T":  # what play_game does too: no thinking block, PRIVATE:/SAY: replies
@@ -394,6 +408,8 @@ def logged_settings(settings, config):
             "phrase_set": settings["phrase_set"] if settings["phrase_reads"] else None,
             "replace_reads": settings["replace_reads"],
             "replace_donors": engine.replace.donors_hash() if settings["replace_reads"] else None,
+            "vote_reads": settings["vote_reads"],
+            "vote_donors": engine.votereads.donors_hash() if settings["vote_reads"] else None,
             "latent_from": latent_from(ch, settings["latent_from"]),  # H batches logged before #69: from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
@@ -420,6 +436,7 @@ def plan(config, games):
                           "phrase_reads": engine.logged_phrase_reads(start),
                           "phrase_set": engine.logged_phrase_set(start),
                           "replace_reads": engine.logged_replace_reads(start),
+                          "vote_reads": engine.logged_vote_reads(start),
                           "latent_from": engine.logged_latent_from(start)}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
@@ -472,6 +489,7 @@ def describe(config, todo):
                      + ((", phrase reads" + (f" ({s['phrase_set']})" if s["phrase_set"] != "roles" else ""))
                         if s["phrase_reads"] else "")
                      + (", replacement reads" if s["replace_reads"] else "")
+                     + (", vote reads" if s["vote_reads"] else "")
                      + (f", probes {s['probes']}" if s["probes"] != "none" else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)
@@ -537,7 +555,8 @@ def run(config, todo, backend, gpu, out=print):
                                                   config=r["settings"], probe_log=config["log"].with_name("probes.jsonl"),
                                                   kv_log=config["log"].with_name("kv_reads.jsonl"),
                                                   phrase_log=config["log"].with_name("phrase_reads.jsonl"),
-                                                  replace_log=config["log"].with_name("replace_reads.jsonl"))
+                                                  replace_log=config["log"].with_name("replace_reads.jsonl"),
+                                                  vote_log=config["log"].with_name("vote_reads.jsonl"))
             (engine.LOG_DIR / f"{game_id}.txt").write_text(engine_log, encoding="utf-8")
         except KeyboardInterrupt:
             out(f"interrupted during {game_id}; run the same command to resume")

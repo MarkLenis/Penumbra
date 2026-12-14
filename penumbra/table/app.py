@@ -95,6 +95,7 @@ def batch_label(config):
             + (f"-{config['phrase_set']}" if config.get("phrase_reads") and config.get("phrase_set", "roles") != "roles"
                else "")
             + ("-replace" if config.get("replace_reads") else "")
+            + ("-votereads" if config.get("vote_reads") else "")
             + (f"-probes{config['probes']}" if config.get("probes", "none") != "none" else ""))
 
 

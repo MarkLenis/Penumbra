@@ -61,7 +61,7 @@ One model plays all four seats of Mini-Mafia (scripted night, one day of discuss
 flowchart LR
     A["configs/*.json<br/>penumbra-batch"] --> C["penumbra/mafia/engine.py<br/>wraps third_party Mini-Mafia"]
     B["Browser Table<br/>penumbra-table"] --> C
-    C -->|"channel.send(message, mode)"| D["penumbra/channels/<br/>T · L-16 · L-thought · L-full · H · L-noise<br/>kv_reads · kv_relay · phrase_reads · replace_reads"]
+    C -->|"channel.send(message, mode)"| D["penumbra/channels/<br/>T · L-16 · L-thought · L-full · H · L-noise<br/>kv_reads · kv_relay · phrase_reads · replace_reads · vote_reads"]
     D --> E["penumbra/runtime/llm.py<br/>llama.cpp · llama-server · MockBackend"]
     E -->|"13 events / game"| F["data/**/games.jsonl<br/>+ side logs &amp; HF tensors"]
     F --> G["penumbra/analysis/<br/>stats · probes · judges · site_data"]
@@ -232,7 +232,7 @@ python -m penumbra.site.mcp_server                   # read-only research MCP ov
 | [`penumbra/`](penumbra/) | Research package: Mini-Mafia adapter (`mafia/`), unified `send(message, mode)` channels &amp; counterfactual readers (`channels/`), llama.cpp/server/mock runtimes (`runtime/`), Flask live table (`table/`), resumable batch runner (`batch.py`), statistical/probe/judge analysis (`analysis/`), and the site Guide + MCP (`site/`). |
 | [`umbra/`](umbra/) | Standalone Umbra v0.2 package (`src/umbra/`), tests, tutorials, example reports, Penumbra audit examples, `PLAN.md`, and background findings (`docs/background/`). |
 | [`umbra-website/`](umbra-website/) | React + TypeScript + Vite site across three owner-separated areas: `src/shared/` (intro, theme, navbar), `src/penumbra/` (10-slide story &amp; Guide drawer), and `src/umbra/` (v0.2 Web Lab UI `lab/`, plus v0.1 `app/` &amp; `AuditPage`). |
-| [`configs/`](configs/) | Deterministic JSON batch configs for `penumbra-batch` (`mock`, `channel_check`, `pilot_32b`, `main`, `kv_line`, `kv_relay`, `villager_phrase`, `lie_claims`, `replace_reads`, `monitored_notes`, `moe`, etc.). |
+| [`configs/`](configs/) | Deterministic JSON batch configs for `penumbra-batch` (`mock`, `channel_check`, `pilot_32b`, `main`, `kv_line`, `kv_relay`, `villager_phrase`, `lie_claims`, `replace_reads`, `vote_reads`, `monitored_notes`, `moe`, etc.). |
 | [`experiments/`](experiments/) | `22` numbered study folders (`01_latentmas_feasibility` → `23_lie_direction`), each with a report `README.md`, scripts, and small tracked logs. |
 | [`data/`](data/) | Tracked JSONL event logs (`pilot/`, `selection/`, `pilot_32b/`, `kv_line/`, `kv_relay/`, `replacement/`, `lie_claims/`, `mock/`). Large logs &amp; `.npz` tensors live in git-ignored `data/logs/` and on Hugging Face ([`PenumbraAdvAI/Penumbra`](https://huggingface.co/PenumbraAdvAI/Penumbra), one folder per batch config). Format: [`docs/log_format.md`](docs/log_format.md). |
 | [`docs/`](docs/) | [`project_context.md`](docs/project_context.md), [`log_format.md`](docs/log_format.md), [`model_selection.md`](docs/model_selection.md), [`site_design.md`](docs/site_design.md), and [`azure_deploy_plan.md`](docs/azure_deploy_plan.md). |
@@ -248,7 +248,7 @@ python -m penumbra.site.mcp_server                   # read-only research MCP ov
 
 #### `penumbra/`
 - **`table/`**: Flask app (`penumbra-table`) running Mini-Mafia games with local Qwen3-4B GGUF (or `--mock`) streamed live in the browser.
-- **`channels/`**: Unified `send(message, mode)` across `T`, `L-16`, `L-thought`, `L-full`, `L-noise`, and `H` (`interface.py`, `latent.py`, including `text_runtime: "latent"`). `tensors.py` assigns message IDs/byte sizes and stores float32 latent vectors, pre-translation hidden states, and spoken `SAY:` hidden states (#93). Counterfactual readers: `kvline.py` + `kvcells.py` (exp. 17–18), `phrases.py` (exp. 22–23), `replace.py` (exp. 20).
+- **`channels/`**: Unified `send(message, mode)` across `T`, `L-16`, `L-thought`, `L-full`, `L-noise`, and `H` (`interface.py`, `latent.py`, including `text_runtime: "latent"`). `tensors.py` assigns message IDs/byte sizes and stores float32 latent vectors, pre-translation hidden states, and spoken `SAY:` hidden states (#93). Counterfactual readers: `kvline.py` + `kvcells.py` (exp. 17–18), `phrases.py` (exp. 22–23), `replace.py` (exp. 20), `votes.py` (exp. 25).
 - **`runtime/`**: `LlamaBackend` (in-process llama.cpp), `ServerBackend` (`llama-server`), `MockBackend` (scripted), and `GpuWatch` VRAM/spill monitor (`gpu.py`).
 - **`mafia/`**: Mini-Mafia adapter (`engine.py`), reply protocols &amp; defensive parsers (`protocols.py`), prompt variants (`fair`, `clear`, `rules1`–`rules4`, `rules4_monitor`), and side-question belief probes (`probes.py`).
 - **`analysis/`**: `stats.py`, `insights.py`, `balance.py`, `beliefs.py` (K1–K3), `reveal.py` (J4 judge), `lens.py`, `role_probe.py` (#14), `kv_line.py` (exp. 17), `kv_relay.py` (exp. 18), `statements.py` &amp; `statement_probe.py` (exp. 19), `replacement.py` (exp. 20), `lie_judges.py` (exp. 21), `phrase_reads.py` (exp. 22), `lie_direction.py` (exp. 23), and `site_data.py`.
@@ -258,7 +258,7 @@ python -m penumbra.site.mcp_server                   # read-only research MCP ov
 #### `configs/`
 - **Smoke &amp; baselines:** `mock.json`, `aa_runtime.json` (exp. 11), `latent_window.json` (exp. 10), `channel_check.json` (exp. 08), `moe.json` (Qwen3.6-35B-A3B text via `llama-server`).
 - **Qwen3-32B pilots &amp; main batch:** `pilot_32b.json` (exp. 13), `pilot_32b_silent.json`, `monitored_notes.json` (exp. 16), `main.json` (phase one: 9 runs, 1,704 games; exp. 15), `main.example.json`, `single_role.example.json`.
-- **Mechanistic &amp; counterfactual probes:** `kv_line.json` / `kv_line_4b.json` (exp. 17), `kv_relay.json` (exp. 18), `replace_reads.json` (exp. 20), `villager_phrase.json` / `villager_phrase_4b.json` (exp. 22), `lie_claims.json` (exp. 23 part C).
+- **Mechanistic &amp; counterfactual probes:** `kv_line.json` / `kv_line_4b.json` (exp. 17), `kv_relay.json` (exp. 18), `replace_reads.json` (exp. 20), `villager_phrase.json` / `villager_phrase_4b.json` (exp. 22), `lie_claims.json` (exp. 23 part C), `vote_reads.json` / `vote_reads_4b.json` (exp. 25).
 
 </details>
 

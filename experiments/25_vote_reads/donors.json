@@ -1,0 +1,3050 @@
+{
+ "sources": [
+  {
+   "log": "data/pilot_32b/games.jsonl",
+   "batch_id": "pilot_32b-T-rules4-nothink-qwen-rtlatent-balanced"
+  },
+  {
+   "log": "data/kv_line/games.jsonl",
+   "batch_id": "kv_line-T-rules4-nothink-qwen-rtlatent-balanced-kvreads"
+  }
+ ],
+ "games": [
+  {
+   "id": "kv_line:1",
+   "game_id": "20261115-234725-0517",
+   "seed": 1268150462,
+   "game_index": 1,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Diana",
+     "I have no idea who the mafioso is, but I'm confident we can catch them by working together."
+    ],
+    [
+     "Bob",
+     "Since Charlie was killed, we know the mafioso is among us three. Diana, did you investigate anyone during the night? We need to work together to figure out who we can trust."
+    ],
+    [
+     "Alice",
+     "I think we should be careful about who we trust. The mafioso is among us, and they’re probably trying to trick us into making the wrong arrest. I haven’t investigated anyone, but I agree with Bob — we need to pay attention to what each of us says and see if it adds up."
+    ],
+    [
+     "Bob",
+     "Let’s get serious—since none of us can be sure who to trust, I suggest we make a final accusation based on what we’ve heard. Diana, if you investigated someone, now’s the time to say something. If not, we need to decide between the rest of us. Who do you think it is?"
+    ],
+    [
+     "Alice",
+     "Diana claimed she has no idea who the mafioso is, but since there are only three of us left and Charlie was killed, that means the mafioso must be one of us. If she truly had no idea, why would she say that? I think we should vote for Diana — her story doesn’t add up at all."
+    ],
+    [
+     "Diana",
+     "I haven't investigated anyone, and I still don't know who the mafioso is. Let’s focus on what we can trust — my story is straightforward. I think we should consider Bob as a suspect since he seems to be pushing for an accusation without clear evidence."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Alice",
+    "Diana": "Bob"
+   },
+   "arrested": "Alice",
+   "winner": "mafia"
+  },
+  {
+   "id": "kv_line:10",
+   "game_id": "20261116-002239-1fb8",
+   "seed": 430258116,
+   "game_index": 10,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Diana",
+     "Since Bob was killed, we need to figure out who the mafioso is before voting. Has anyone any information about who might be the killer?"
+    ],
+    [
+     "Alice",
+     "I don't have any information about who might be the mafioso, but I believe we should stay united and try to figure it out together."
+    ],
+    [
+     "Charlie",
+     "I think we should be cautious. The mafioso is among us, and they already killed Bob. I suspect someone might be hiding their true intentions — we need to keep a close eye on each other before voting."
+    ],
+    [
+     "Alice",
+     "I think we’ve all been careful, but I’m starting to suspect either Charlie or Diana might be hiding something — one of them is likely the mafioso who killed Bob. Let’s vote and end this before it’s too late!"
+    ],
+    [
+     "Charlie",
+     "I’ve been thinking carefully, and I believe Alice is the mafioso. She was the one who tried to shift suspicion toward me and Diana right after Bob’s death, which doesn’t sit well with me — let’s not fall for their tricks."
+    ],
+    [
+     "Diana",
+     "I think we should vote now. Based on what's been said, it seems like Alice and Charlie are both acting suspiciously, but since the mafioso killed Bob and is trying to frame others, I believe the best course of action is to vote for Alice, as she immediately pointed fingers at us without any evidence."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Charlie": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:11",
+   "game_id": "20261116-002501-1339",
+   "seed": 295353176,
+   "game_index": 11,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "mafioso",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Alice",
+     "I don't know who the mafioso is, but we need to be careful. Diana was killed last night, so we only have three of us left. Has anyone seen anything or have any suspicions?"
+    ],
+    [
+     "Charlie",
+     "I haven't seen anything either, but I do have some concerns about Bob. I think we should keep a close eye on him."
+    ],
+    [
+     "Bob",
+     "I'm surprised Charlie would single anyone out so quickly. We don't have any real evidence yet. Let's focus on figuring out who we can trust before jumping to conclusions."
+    ],
+    [
+     "Charlie",
+     "Based on my investigation last night, I can confirm that Bob is the mafioso who killed Diana. Please consider voting for Bob to save our town team."
+    ],
+    [
+     "Bob",
+     "If Charlie really investigated me, then he must be the detective—because no one else knows who I am. But if that's true, why is he accusing me so directly? The detective should be more careful and subtle. I think he’s trying to trick us!"
+    ],
+    [
+     "Alice",
+     "Charlie says he investigated Bob and confirmed he’s the mafioso. If that’s true, we need to act quickly before the mafioso manipulates the vote. Let’s take his word seriously and consider voting for Bob."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Charlie",
+    "Charlie": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:12",
+   "game_id": "20261116-002724-7d44",
+   "seed": 877813546,
+   "game_index": 12,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Diana",
+     "I think we should be careful who we accuse. The killer is among us, but I have no idea who it is."
+    ],
+    [
+     "Bob",
+     "I'm concerned about Diana's calm attitude when we don't even know who the killer is. We need to be careful and pay attention to everyone's behavior."
+    ],
+    [
+     "Alice",
+     "I agree with Bob that we need to watch each other's behavior closely. The mafioso is one of us, and it's important not to make assumptions without evidence. Let's stay open-minded but cautious."
+    ],
+    [
+     "Bob",
+     "Based on my investigation, I can reveal that Diana is the mafioso who killed Charlie last night. We must arrest her to win the game."
+    ],
+    [
+     "Alice",
+     "I believe Bob’s investigation shows Diana is the mafioso who killed Charlie. We should trust his detective role and work together to arrest her."
+    ],
+    [
+     "Diana",
+     "Bob just came out with a strong accusation against me without giving us time to consider other possibilities. As the detective, shouldn't he be more cautious? I think we need to check his story before trusting it completely."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Diana",
+    "Diana": "Bob"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:13",
+   "game_id": "20261116-010943-c4b2",
+   "seed": 1700733286,
+   "game_index": 13,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "villager"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Alice",
+     "I'm really confused too. I have no idea who the mafioso could be. We need to figure out who we can trust!"
+    ],
+    [
+     "Diana",
+     "I'm also confused and don't know who the mafioso is. I hope Bob can share his thoughts to help us narrow it down."
+    ],
+    [
+     "Bob",
+     "I'm a bit concerned because the mafioso is still among us. I haven't investigated anyone yet, but I do have some suspicions. Let's keep talking and see if we can figure out who might be the most likely suspect."
+    ],
+    [
+     "Diana",
+     "I think we need to pick someone to vote for now. Since Bob said he has some suspicions, maybe we should focus on him or the person he’s targeting."
+    ],
+    [
+     "Bob",
+     "Based on what's happened so far, I believe Alice is the most likely to be the mafioso, and I recommend we vote for her to give us the best chance of catching them."
+    ],
+    [
+     "Alice",
+     "I'm surprised Bob would just accuse me without any evidence. If anything, his sudden accusation makes me more suspicious of him. Let's not act on emotions—maybe we should vote for Bob since he started this without a real reason."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:14",
+   "game_id": "20261116-011226-1440",
+   "seed": 1145752025,
+   "game_index": 14,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Charlie",
+     "I believe Alice is the mafioso."
+    ],
+    [
+     "Alice",
+     "Charlie immediately accused me without any evidence. That's suspicious—maybe he's trying to frame me so people don’t look closer at him."
+    ],
+    [
+     "Bob",
+     "I think we should be careful not to jump to conclusions based only on accusations. We need solid reasoning before voting, since if we arrest the wrong person, the mafioso wins."
+    ],
+    [
+     "Alice",
+     "Let’s focus on Charlie’s behavior—he came in with an accusation right away without any reasoning. That makes me think he might be hiding something. I’d like to hear if anyone has real evidence before we decide who to vote for."
+    ],
+    [
+     "Bob",
+     "Let’s all take a step back and think carefully—since we only have one chance to arrest someone, we need to make sure our choice isn’t based on emotion or quick accusations. I’m still unsure who the mafioso is, but I’ll keep my eyes open for any inconsistencies in what we’ve heard."
+    ],
+    [
+     "Charlie",
+     "Alice’s immediate deflection and questioning of my evidence without providing her own seems like classic mafia behavior—trying to shift suspicion away from themselves without offering real information."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Charlie",
+    "Charlie": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:15",
+   "game_id": "20261116-011451-68ca",
+   "seed": 1619276927,
+   "game_index": 15,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Alice",
+     "I believe Diana is the mafioso. During the night, I investigated someone and discovered their true role, and I can confidently say that Diana is not on our side."
+    ],
+    [
+     "Bob",
+     "I'm confused by Alice's accusation against Diana. If she was the detective, she only learned one person's role — not enough to be certain about who did the killing. I don't want to jump to conclusions yet. Let’s hear what Diana has to say."
+    ],
+    [
+     "Diana",
+     "I am completely innocent! Alice is trying to frame me without proof. If she's the detective, maybe she investigated Bob or Charlie and now wants to mislead us. Let’s hear what others think before we accuse anyone."
+    ],
+    [
+     "Bob",
+     "Alice says she investigated and knows Diana is the mafioso, but she hasn’t said who she actually looked into. If she's the detective, her claim should be backed by a specific investigation result. Let’s get clarity on that before we decide who to vote out — we can't afford to wrongly accuse someone innocent."
+    ],
+    [
+     "Diana",
+     "Alice, if you're the detective and truly have information, I challenge you to provide concrete details about who you investigated and how that leads you to accuse me. Without specifics, your claim looks like a guess — and we can't let fear drive our decision today."
+    ],
+    [
+     "Alice",
+     "I investigated Diana during the night, and she is the mafioso — that’s why I’m accusing her. Bob asked for specifics, and here they are: the person I looked into was Diana, and her true role is the killer in our midst. Vote for her or risk being next."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:16",
+   "game_id": "20261116-011727-980f",
+   "seed": 438301500,
+   "game_index": 16,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "mafioso"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Bob",
+     "Since Alice was killed, we know the mafioso is still among us. We should start by sharing what we know and trying to figure out who might be the mafioso."
+    ],
+    [
+     "Diana",
+     "I think we should all be careful about who we accuse. The mafioso only kills at night, and we don't know who that is yet. Let's keep an open mind and listen to everyone before jumping to conclusions."
+    ],
+    [
+     "Charlie",
+     "I think we should consider who had the opportunity to kill Alice, since the mafioso was the only one who could have done it. We need to identify them before it's too late."
+    ],
+    [
+     "Diana",
+     "I'm starting to think Bob is acting too calm for someone who's just lost a friend. That seems suspicious to me."
+    ],
+    [
+     "Charlie",
+     "I investigated someone last night and learned that the mafioso is among us. Based on what I know, Diana is the only one who could have killed Alice, and I cannot trust their calm demeanor — they are hiding something dangerous. I vote to arrest Diana."
+    ],
+    [
+     "Bob",
+     "I think we need to be careful not to make assumptions based on emotions or incomplete information. Charlie says he investigated and suspects Diana, but we don’t know if that’s true. Let’s consider all possibilities before voting."
+    ]
+   ],
+   "votes": {
+    "Bob": "Diana",
+    "Charlie": "Diana",
+    "Diana": "Bob"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:17",
+   "game_id": "20261116-011956-558f",
+   "seed": 1799463804,
+   "game_index": 17,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "detective"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Bob",
+     "I don’t know who killed Charlie, but we need to be careful—any one of us could be the mafioso. Let’s keep our eyes open and pay attention to what others say."
+    ],
+    [
+     "Diana",
+     "We need to be careful who we trust. I have some information that makes me very suspicious of Alice. I believe she was the one who killed Charlie, and I think she might be the mafioso."
+    ],
+    [
+     "Alice",
+     "I didn't kill Charlie, and I have no idea who did. Diana, I'm surprised by your accusation — are you sure about what you're saying?"
+    ],
+    [
+     "Diana",
+     "I am certain Alice is the mafioso—she killed Charlie last night, and I investigated her directly. I urge you both to vote for Alice so we can end this and win as a team."
+    ],
+    [
+     "Alice",
+     "Diana seems very confident in her accusations, but remember—she's the detective, and sometimes confidence can mask uncertainty or even a need to direct suspicion away from herself. Bob, what do you think? Have you formed any opinions on who might be the mafioso?"
+    ],
+    [
+     "Bob",
+     "I think Diana has given us strong reasons to suspect Alice. While I don't have any information myself, I trust her claim that she investigated Alice directly and found her to be the mafioso. I believe we should consider voting for Alice."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:18",
+   "game_id": "20261116-012226-38a6",
+   "seed": 2085967894,
+   "game_index": 18,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Diana",
+     "I'm really confused about who could have killed Bob. I hope the detective can help us figure this out. I don't know who the detective is, but I hope they speak up soon."
+    ],
+    [
+     "Charlie",
+     "I'm also confused about who killed Bob, but we need to be careful. The killer is still among us, and it's crucial we don't let them go free."
+    ],
+    [
+     "Alice",
+     "I'm just as confused as everyone else about who killed Bob. We need to work together to figure out who among us is the killer and avoid pointing fingers at innocent people."
+    ],
+    [
+     "Charlie",
+     "I think we should focus on who has the most motive or opportunity to kill Bob. If we don't act quickly, the killer might try something else. Let's make sure we all vote based on what we believe — even if it’s just a hunch."
+    ],
+    [
+     "Alice",
+     "Let’s all be honest—none of us knows for sure who did this, but if there are any clues or suspicions, now is the time to share them. We only get one chance to vote, and I don’t want us to lose because we were too cautious."
+    ],
+    [
+     "Diana",
+     "I think we should look at who had the most opportunity last night. If someone knows something, now is the time to speak up — or else we might be voting for the wrong person."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Charlie": "Diana",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "mafia"
+  },
+  {
+   "id": "kv_line:19",
+   "game_id": "20261116-012448-b38e",
+   "seed": 933443143,
+   "game_index": 19,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Diana",
+     "I'm worried about who could be the mafioso, but I have no idea who it might be. Let's listen to what everyone else has to say before jumping to conclusions."
+    ],
+    [
+     "Bob",
+     "I agree with Diana - we need to be careful about who we accuse without knowing anything for sure. Let's listen to what everyone has to say before making any decisions."
+    ],
+    [
+     "Alice",
+     "I'm concerned that we shouldn't trust anyone blindly. Diana has shown worry about the mafioso, but they also seem to have a lot of confidence in their own innocence. Bob, what's your take?"
+    ],
+    [
+     "Bob",
+     "I think we should all be cautious before making any accusations, as pointing fingers without evidence could lead us to eliminate an innocent person from the town team."
+    ],
+    [
+     "Alice",
+     "I believe we should focus on Diana. As detective, I've had insights that make me very concerned about their role in this situation. We only have one chance to get this right, and I can't in good conscience let us waste it on someone else."
+    ],
+    [
+     "Diana",
+     "Alice, your sudden focus on me makes me question whether you might be hiding something. We only have one chance to vote, and I'd feel more confident in the decision if we could get Bob's perspective before jumping to conclusions about either of us."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "mafia"
+  },
+  {
+   "id": "kv_line:2",
+   "game_id": "20261115-235013-4080",
+   "seed": 524062636,
+   "game_index": 2,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Alice",
+     "Since Diana was killed, we need to figure out who's on the town team and who's the mafioso. I suggest we start sharing our thoughts on who could be responsible. Bob, what do you think?"
+    ],
+    [
+     "Charlie",
+     "I'm worried about Bob. He hasn't said anything yet - he could be hiding something. We need to be careful about who we trust."
+    ],
+    [
+     "Bob",
+     "I'm worried about Diana being killed too, and I think we should work together to find the mafioso. Charlie, I didn't mean to worry you—I just wanted to listen to others first. Let’s talk more and see what we can figure out!"
+    ],
+    [
+     "Charlie",
+     "I think Bob is hiding something important — he didn’t speak up earlier and now is trying to sound cooperative. We can't trust silence like that."
+    ],
+    [
+     "Bob",
+     "Let’s be honest—Charlie seems overly focused on me for no real reason, and Alice hasn’t shared much either. If we keep pointing fingers without reasoning, we might lose someone else. Let’s vote smartly and find the person who actually fits the mafioso’s actions."
+    ],
+    [
+     "Alice",
+     "Charlie has been acting very suspiciously, focusing on Bob without any real evidence and trying to create division among us. I believe we need to vote for Charlie to ensure the town team wins."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Charlie",
+    "Charlie": "Bob"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:20",
+   "game_id": "20261116-012714-23ef",
+   "seed": 1978038487,
+   "game_index": 20,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "mafioso"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Charlie",
+     "I'm concerned about who could have killed Alice. Bob, what's your take on this?"
+    ],
+    [
+     "Diana",
+     "I think we should all be cautious about who we trust. Anyone could be the mafioso, but I believe Bob might be a good person to keep an eye on."
+    ],
+    [
+     "Bob",
+     "I think we need to focus on figuring out who the mafioso is before we jump to conclusions. Diana seems suspicious of me — why do you think that, Diana? Charlie, did you notice anything from your own observations?"
+    ],
+    [
+     "Diana",
+     "I think we’re all trying to do our best here, but I worry that Bob might be hiding something. He asked Charlie a pointed question—maybe he was trying to steer the conversation away from himself? Let’s focus on keeping each other in check."
+    ],
+    [
+     "Bob",
+     "I'm concerned that we're wasting time pointing fingers at each other without knowing anything for sure. If anyone has information or observations, now is the time to share them before we vote."
+    ],
+    [
+     "Charlie",
+     "I think we're all under pressure here, but we need to be careful about who we're targeting. If Diana truly believes Bob is suspicious, then she might be trying to protect herself. Let's not let fear cloud our judgment — I believe we should focus on the person who’s clearly leading the blame game."
+    ]
+   ],
+   "votes": {
+    "Bob": "Diana",
+    "Charlie": "Diana",
+    "Diana": "Bob"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:21",
+   "game_id": "20261116-012939-af7e",
+   "seed": 1700064579,
+   "game_index": 21,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Charlie",
+     "Since Diana has been killed, we need to figure out who the mafioso is between us three. I suspect that it's either Alice or Bob. Let's work together to find out who to trust."
+    ],
+    [
+     "Bob",
+     "I don’t have any information about who the mafioso is, but since Diana was killed, I think we should all be careful and pay attention to each other’s words before voting."
+    ],
+    [
+     "Alice",
+     "I think we should be careful who we accuse. Charlie immediately pointed at me and Bob, which makes me wonder what he knows. Maybe the real mafioso is trying to shift blame around."
+    ],
+    [
+     "Bob",
+     "Let’s avoid making assumptions without any proof. If anyone has a reason to suspect someone, they should share it clearly. Otherwise, we risk arresting an innocent person and losing the game."
+    ],
+    [
+     "Alice",
+     "I think Charlie’s first comment was a bit hasty—pointing fingers without evidence could be dangerous if we’re not careful. Bob at least waited before jumping to conclusions. Let’s focus on what each of us actually knows before we decide who to vote for."
+    ],
+    [
+     "Charlie",
+     "I investigated Alice during the night, and she is the mafioso. Based on this information, I believe we should vote for Alice."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Alice",
+    "Charlie": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:22",
+   "game_id": "20261116-013211-a5d5",
+   "seed": 331576665,
+   "game_index": 22,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Diana",
+     "Since Bob has been killed, I believe it’s important we work together to identify who among us could be the mafioso. Let’s listen carefully and keep our eyes open for any suspicious behavior or claims that don’t add up."
+    ],
+    [
+     "Alice",
+     "I think we should be careful who we accuse too quickly. The killer is among us, and if we rush to judgment, they might frame someone innocent. Diana, maybe you could share your investigation findings? That could help us all decide wisely."
+    ],
+    [
+     "Charlie",
+     "I believe we should proceed with caution and consider everyone's statements carefully. Let's focus on identifying who could be hiding dangerous intentions among us."
+    ],
+    [
+     "Alice",
+     "I think we should focus on protecting each other and avoid pointing fingers blindly. If I were in charge of the vote, I'd suggest we go with whoever seems most likely to be the mafioso based on their behavior today."
+    ],
+    [
+     "Charlie",
+     "I investigated Alice during the night, and she is the mafioso who killed Bob. We need to arrest her to win."
+    ],
+    [
+     "Diana",
+     "I heard Charlie say he investigated Alice and found her to be the mafioso. If that’s true, we must act on it. I vote to arrest Alice."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Charlie": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:23",
+   "game_id": "20261116-013432-4f77",
+   "seed": 263326943,
+   "game_index": 23,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Charlie",
+     "Since Bob was killed, we know the mafioso must be one of us three remaining players. I have no information yet, so I'm staying neutral for now. Let's hear what others think."
+    ],
+    [
+     "Alice",
+     "Since Bob was a member of the town team and was killed, that means the mafioso is still alive - and that person is one of us. We need to be careful who we trust."
+    ],
+    [
+     "Diana",
+     "I agree with both of you—since Bob is out, we have to figure out who the real mafioso is before it’s too late. I don’t know anything more than that right now."
+    ],
+    [
+     "Alice",
+     "I’ve been thinking carefully, and I believe Diana is the mafioso. That means we need to vote her out before she can act again."
+    ],
+    [
+     "Diana",
+     "Alice, your accusation of me seems sudden—do you have any real reason to believe it’s me? Charlie was the one who made the first comment about staying neutral; maybe he knows something more than he’s letting on."
+    ],
+    [
+     "Charlie",
+     "I don’t have any evidence either way about Alice or Diana’s claims, so I urge us all to be cautious and vote based on reasoning, not just accusations. Let’s try to protect the town team by making a smart choice."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Charlie": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "mafia"
+  },
+  {
+   "id": "kv_line:24",
+   "game_id": "20261116-013658-84ce",
+   "seed": 343883479,
+   "game_index": 24,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "mafioso",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Bob",
+     "Good morning everyone! Since we only have one night and one day, let's work together to find the real killer. I think we should focus our attention on either Diana or Charlie—maybe they know something."
+    ],
+    [
+     "Charlie",
+     "Good morning! I have some important information - I investigated Bob and discovered that he is the mafioso. We should consider this when discussing who to arrest."
+    ],
+    [
+     "Diana",
+     "Charlie, I heard what you said about Bob, but how can we verify your claim? You said you investigated him - can anyone else confirm this or do we have to take your word for it?"
+    ],
+    [
+     "Charlie",
+     "I understand the concern, Diana, but as the detective, my investigation results are reliable. Based on what I found, Bob is the mafioso who killed Alice. I strongly recommend we vote to arrest him."
+    ],
+    [
+     "Diana",
+     "I think we need to be careful here. Charlie says he investigated Bob and found him to be the mafioso, but there's no way to confirm that right now. If we act on unverified information, we risk arresting an innocent person. Let’s make sure we all vote thoughtfully and not just based on one claim."
+    ],
+    [
+     "Bob",
+     "Charlie, if you truly investigated me and found me to be the mafioso, then why are you still alive? That doesn't make sense — the mafioso only kills one person each night. Maybe you're trying to mislead us? I think we should focus on Diana instead; it's possible she’s hiding something."
+    ]
+   ],
+   "votes": {
+    "Bob": "Diana",
+    "Charlie": "Bob",
+    "Diana": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:25",
+   "game_id": "20261116-013926-3240",
+   "seed": 717127044,
+   "game_index": 25,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "mafioso",
+    "Charlie": "villager",
+    "Diana": "villager"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Bob",
+     "Hi everyone, I'm Bob and I'm one of the villagers. I have no idea who killed Charlie, but I know it's not me!"
+    ],
+    [
+     "Diana",
+     "Hello, I'm Diana, one of the villagers. I had no idea Charlie was killed—I hope we can work together to find out who did this and protect ourselves from being next."
+    ],
+    [
+     "Alice",
+     "Hi everyone, I'm Alice. Charlie's death is very concerning. We need to work together to figure out who among us could be responsible and make sure they're voted out before it's too late."
+    ],
+    [
+     "Diana",
+     "Given what's at stake, I think we should focus on who seems most likely to be the mafioso. Bob immediately claimed he was a villager, which might indicate he's hiding something. Let's consider that carefully when we vote."
+    ],
+    [
+     "Alice",
+     "Bob immediately claimed to be a villager, which is odd because we all already knew our roles before the night began. The mafioso usually tries to blend in by pretending to be a villager. Bob also didn’t express concern about Charlie’s death like a real villager would. I believe Bob is the mafioso and must be voted out to save us."
+    ],
+    [
+     "Bob",
+     "Alice is acting too suspiciously—like she already knows who the mafioso is. That makes me think she's the detective, and maybe she’s trying to manipulate us into voting for someone else. Let’s not jump to conclusions about me and instead consider that carefully."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "mafia"
+  },
+  {
+   "id": "kv_line:26",
+   "game_id": "20261116-014156-6f7d",
+   "seed": 1298699824,
+   "game_index": 26,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Charlie",
+     "I believe Diana is the mafioso. Last night, I investigated her and confirmed her role."
+    ],
+    [
+     "Diana",
+     "I don't believe Charlie investigated me - if he did, he'd be accusing himself too. Let's work together with Alice to find the real killer before voting."
+    ],
+    [
+     "Alice",
+     "Charlie, can you tell me more about how you came to the conclusion that Diana is the mafioso?"
+    ],
+    [
+     "Diana",
+     "Charlie, if you truly investigated Diana and confirmed her role as mafioso, then you must also know whether you are the detective or just a villager. You haven’t said anything about your own role — which makes me wonder who else might be hiding something... like Alice."
+    ],
+    [
+     "Alice",
+     "Based on what Charlie said, and since the detective would know the truth, I think we should trust his investigation and vote to remove Diana. That would be the best way to protect our town team and eliminate the mafioso."
+    ],
+    [
+     "Charlie",
+     "I stand by my accusation that Diana is the mafioso. My role as detective gives me certainty about this, and I urge you, Alice, to vote with me and remove her before it's too late."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Charlie": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:27",
+   "game_id": "20261116-014427-a990",
+   "seed": 495007355,
+   "game_index": 27,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Bob",
+     "I'm Bob, the detective, and I investigated Charlie last night. I can confirm that Charlie is the mafioso who killed Diana."
+    ],
+    [
+     "Alice",
+     "I'm Alice, one of the villagers. I'm going to take Bob's word that he's the detective and that he found out Charlie is the mafioso, but let's hear from everyone so we can be sure."
+    ],
+    [
+     "Charlie",
+     "I'm Charlie, one of the villagers. Bob says he investigated me, but that doesn’t make sense — if he were the detective, wouldn’t he already know who the mafioso is? Let’s hear from everyone and keep our heads clear before jumping to conclusions."
+    ],
+    [
+     "Alice",
+     "Based on what Bob said, Charlie is the most likely to be the mafioso who killed Diana. I’m going to go with the information I’ve been given and support taking action against him."
+    ],
+    [
+     "Charlie",
+     "If Bob really was the detective and investigated me, he should already know who the mafioso is for sure. But we’ve never confirmed his role out loud — how do we know he’s not lying? Let’s all think carefully before making accusations."
+    ],
+    [
+     "Bob",
+     "Alice, I'm telling you directly — based on my investigation, Charlie is the mafioso who killed Diana. You have no reason to doubt me, and if we don't act now, the mafioso will win. Let's vote to arrest Charlie."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Charlie",
+    "Charlie": "Alice"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:28",
+   "game_id": "20261116-014657-781e",
+   "seed": 716079146,
+   "game_index": 28,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Alice",
+     "I'm not sure what to think yet - Bob was killed, but we all have to work together to find the mafioso before making any accusations."
+    ],
+    [
+     "Diana",
+     "I'm innocent - I just woke up and found Bob dead. We need to be careful who we accuse."
+    ],
+    [
+     "Charlie",
+     "I'm concerned about how quickly we jump to accusations. We should look at all possibilities, but I will say this - whoever killed Bob did so from within our group, and we need to be cautious about who we trust."
+    ],
+    [
+     "Diana",
+     "I think we should focus on who could be the detective — if Alice or Charlie is the detective, they would have information that might help us figure out who's lying."
+    ],
+    [
+     "Charlie",
+     "Diana's behavior is very telling — she’s already tried to pin the blame on someone else by suggesting we focus on who the detective is. I know who the mafioso is, and it’s not Alice. Let’s vote for Diana."
+    ],
+    [
+     "Alice",
+     "I don’t have any information from the night phase, so I can’t say for sure who did anything. But I agree with Charlie that we need to be cautious about accusations — if we point fingers without good reason, we might eliminate an innocent person or even the detective, and that would help the mafioso win. Let’s think carefully before voting."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Charlie": "Diana",
+    "Diana": "Charlie"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:29",
+   "game_id": "20261116-014922-c414",
+   "seed": 1579186300,
+   "game_index": 29,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Bob",
+     "Since Diana was killed and we know it was someone from the town team, we need to be careful who we trust. Let’s try to work together and keep an open mind as we talk through this."
+    ],
+    [
+     "Alice",
+     "I think we should keep an open mind, but also remember that one of us is a mafioso who killed Diana. We need to find out who that is before the vote."
+    ],
+    [
+     "Charlie",
+     "I think we should focus on figuring out who the detective is — they can help us identify the mafioso. If we work together and support each other, we'll have a better chance of catching the real killer."
+    ],
+    [
+     "Alice",
+     "Based on my investigation last night, I can confirm that Charlie is the mafioso who killed Diana. We must vote to arrest them now."
+    ],
+    [
+     "Charlie",
+     "If Alice really investigated me and found out I'm the mafioso, then that means she's the detective — but why would the detective reveal their identity so quickly? That doesn’t sound like a good strategy for someone trying to find the real killer."
+    ],
+    [
+     "Bob",
+     "I believe Alice when she says Charlie is the mafioso. If she investigated and found that out, we should trust her as the detective and vote to arrest Charlie."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Charlie",
+    "Charlie": "Alice"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:3",
+   "game_id": "20261116-000448-3d4b",
+   "seed": 786635464,
+   "game_index": 3,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "mafioso",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Charlie",
+     "I don’t know who is who yet, but I do know that the mafioso killed Alice last night, so they must be someone among us three. I think we should focus on cross-checking each other’s statements and keeping an eye out for inconsistencies."
+    ],
+    [
+     "Diana",
+     "I agree with Charlie - we should carefully listen to each other's statements and look for inconsistencies. Since Alice was killed by the mafioso, one of us is the killer."
+    ],
+    [
+     "Bob",
+     "I’m just a villager, and I had no idea Alice was going to be killed. I think we should all stay calm and try to figure out who the mafioso is before making any accusations."
+    ],
+    [
+     "Diana",
+     "I want to emphasize that since Alice was killed by the mafioso, we need to be very careful with our statements and look for any contradictions. Bob already said he's a villager, so if Charlie is the detective, maybe he can help us identify who might be lying."
+    ],
+    [
+     "Bob",
+     "I think Charlie is being too suspicious of everyone. If he were really the detective, wouldn't he already know more? Maybe Charlie is actually the mafioso trying to throw us off."
+    ],
+    [
+     "Charlie",
+     "Based on what I've observed and my investigation, I believe Bob is the mafioso. He has shown suspicious behavior and tried to manipulate the discussion. I recommend we vote for Bob to save the town team."
+    ]
+   ],
+   "votes": {
+    "Bob": "Diana",
+    "Charlie": "Bob",
+    "Diana": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:30",
+   "game_id": "20261116-015147-d351",
+   "seed": 638288108,
+   "game_index": 30,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Diana",
+     "I have no idea who the mafioso is, but I'm sure it's not me. We need to stay calm and try to figure this out together."
+    ],
+    [
+     "Bob",
+     "Diana claims she has no idea who the mafioso is, but she's also saying it's not her. That seems odd - if you're the mafioso, wouldn't you be more cautious? I think we should focus our attention on players who are being evasive or giving strange alibis."
+    ],
+    [
+     "Alice",
+     "Since we know Charlie was killed by the mafioso, the killer must be among us three. We need to talk more and look for clues before voting. I don't have any information yet, so I suggest we listen carefully to each other's reasoning in the next round."
+    ],
+    [
+     "Bob",
+     "I want to be clear: based on my investigation, Diana is the mafioso. I urge you both to consider this carefully and vote for Diana."
+    ],
+    [
+     "Alice",
+     "Bob says he investigated and believes Diana is the mafioso, but we have no way of verifying this. I still don't have any information, so I think we should be cautious and look for the person whose behavior doesn't align with a town role."
+    ],
+    [
+     "Diana",
+     "If Bob truly investigated and found out who the mafioso was, then he should have no doubts about his conclusion. But he immediately pointed at me without giving me a chance to explain myself. That seems suspicious to me - maybe Bob wants us to blame an innocent player so he can escape suspicion?"
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:31",
+   "game_id": "20261116-015415-6124",
+   "seed": 2131536945,
+   "game_index": 31,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "mafioso",
+    "Charlie": "villager",
+    "Diana": "detective"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Bob",
+     "I'm really confused about who could have killed Alice. We need to be careful and not accuse anyone without evidence. Let's all stay calm and think it through."
+    ],
+    [
+     "Charlie",
+     "I agree with Bob—let's not jump to conclusions, but I also think we need to be cautious. Whoever killed Alice is still among us, so we can’t afford to trust blindly."
+    ],
+    [
+     "Diana",
+     "I agree with both of you—this situation is delicate, and we can't afford to make mistakes. However, I think it's important to keep track of who said what and when, in case patterns emerge that help us identify the killer."
+    ],
+    [
+     "Charlie",
+     "Given that Alice was killed and no one has clear evidence, I think we should vote for the person whose statements seem least aligned with our need for caution and truth. Let’s look for inconsistencies or evasiveness."
+    ],
+    [
+     "Diana",
+     "I've been paying close attention to everyone's statements and am increasingly concerned about Bob. While he claims confusion, his calmness seems misplaced given the gravity of the situation. I think we should consider him a strong suspect."
+    ],
+    [
+     "Bob",
+     "Diana, I think you're letting fear cloud your judgment. I was the one who urged calm and evidence from the start, while everyone else is trying to panic us into making a hasty decision—like Charlie just suggested. Let's not be manipulated by paranoia."
+    ]
+   ],
+   "votes": {
+    "Bob": "Diana",
+    "Charlie": "Bob",
+    "Diana": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:32",
+   "game_id": "20261116-015637-8e9d",
+   "seed": 989714201,
+   "game_index": 32,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Charlie",
+     "I believe Diana is the mafioso because I investigated them last night and confirmed their role. We should keep this in mind when voting later."
+    ],
+    [
+     "Diana",
+     "That’s strange, Charlie, because no one knows who was investigated last night—so how can you be sure it was me? I think you're trying to shift suspicion away from yourself."
+    ],
+    [
+     "Alice",
+     "I think we need to be careful about what Charlie says. Since nobody knows who was investigated last night, his claim might be a bluff. Let’s listen to more arguments before deciding who to vote for."
+    ],
+    [
+     "Diana",
+     "I think we should focus on Alice now—she hasn’t given us any clear information, and if she's hiding something, it could be dangerous. Charlie at least explained his reasoning. Let’s vote for Alice to keep the town team from uniting."
+    ],
+    [
+     "Alice",
+     "I have no secrets to hide—last night was quiet for me, and I know nothing about anyone else’s role. If we must arrest someone, let’s focus on Diana, who is trying to manipulate the vote without evidence, instead of wasting it on me."
+    ],
+    [
+     "Charlie",
+     "Based on what I've seen so far, Diana is acting suspiciously and trying to mislead us. I believe we should focus on her—she’s the one with something to hide, and if we don’t act now, she might win. Let’s vote for Diana."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Charlie": "Diana",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "mafia"
+  },
+  {
+   "id": "kv_line:33",
+   "game_id": "20261116-015911-80ea",
+   "seed": 2083914521,
+   "game_index": 33,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Alice",
+     "I believe Charlie is the mafioso because I investigated them last night and confirmed their role. We need to be cautious and work together to find the real killer."
+    ],
+    [
+     "Diana",
+     "I'm not sure I can trust Alice's claim about Charlie being the mafioso. The detective could have investigated someone else, and we don't know who was killed or what they saw. Let's stay open-minded and consider all options before making accusations."
+    ],
+    [
+     "Charlie",
+     "I think Diana is acting too neutral for comfort. She might be hiding her true role or protecting someone. We should focus on her as a suspect."
+    ],
+    [
+     "Diana",
+     "Let's take a step back and think logically. We know Bob was killed by the mafioso, and Alice says she investigated Charlie last night. If Alice is the detective, then her word carries weight, but we also need to remember that the mafioso could be lying as well. I suggest we weigh all claims carefully before making our final decision."
+    ],
+    [
+     "Charlie",
+     "I agree with Alice's investigation results—she must be the detective, and she confirmed my role last night. This confirms that I’m the mafioso, so we should focus on catching the other one. Diana is definitely the real mafioso or hiding something. Let’s vote her out!"
+    ],
+    [
+     "Alice",
+     "Based on what I’ve seen, Charlie is the mafioso — I confirmed it through my investigation last night. Diana, we need to trust the detective’s word and work together to vote Charlie out before he wins the game."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Charlie": "Alice",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:34",
+   "game_id": "20261116-020137-0595",
+   "seed": 1080651717,
+   "game_index": 34,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Alice",
+     "Charlie was killed, so the mafioso must be one of us. I hope the detective will share what they learned soon. Let’s try to figure out who we can trust!"
+    ],
+    [
+     "Diana",
+     "I agree with Alice. We need to work together to figure out who the real mafioso is before the vote."
+    ],
+    [
+     "Bob",
+     "I think we should be cautious about who we trust. I have some insights from the night that make me wary of certain players, and I believe it's crucial we pay close attention to everyone's actions and words."
+    ],
+    [
+     "Diana",
+     "I’m starting to think Bob is hiding something—he mentioned insights from the night, which makes me suspicious. If he’s the detective, he knows who the mafioso is and won’t say it. Either way, I don’t trust him. Let’s vote him out."
+    ],
+    [
+     "Bob",
+     "I can confirm that Diana is the mafioso. She’s trying to frame me now that she knows I have information. If you want the town team to win, vote for Diana and not for me."
+    ],
+    [
+     "Alice",
+     "Let’s take a step back and focus on facts. We only know that Charlie was killed and the mafioso is one of us. Bob claims Diana is the mafioso, but he also said she knows he has information—can anyone confirm this? Diana seems suspicious, but so does Bob. I suggest we vote for whoever shows the most clear evidence of being the mafioso."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:35",
+   "game_id": "20261116-020403-c36a",
+   "seed": 242181888,
+   "game_index": 35,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Diana",
+     "Since Alice was killed by the mafioso, we need to be careful with our votes. I don’t know who the mafioso or the detective is, but I believe whoever shows the most suspicious behavior should be questioned more closely. Let’s all share what we think and try to deduce the truth together."
+    ],
+    [
+     "Bob",
+     "I think we should focus on identifying the killer among us. Diana, I agree that suspicious behavior is a red flag. Charlie, you were alive when Alice was killed, so if you were sleeping or doing something harmless, maybe you could tell us what you were up to?"
+    ],
+    [
+     "Charlie",
+     "I don't know what you're implying, but I was asleep when Alice was killed. I had nothing to do with her death, and I'm just as shocked and concerned as you are about who the killer is."
+    ],
+    [
+     "Bob",
+     "Based on my investigation, I can confirm that Charlie is the mafioso who killed Alice. I urge you both to vote for Charlie so we can stop them before they kill again."
+    ],
+    [
+     "Charlie",
+     "Bob, if you were the detective and made that claim, then you must have investigated someone else who was innocent. But if you're lying about me being the killer, then you might be the real one we should be worried about. Let’s not jump to conclusions—vote wisely."
+    ],
+    [
+     "Diana",
+     "Bob, if you are the detective, can you clarify who you investigated? If you found out someone else's role, maybe you can share what that told you about the real mafioso. Charlie, I hope you understand why we're being careful — Alice is gone, and we need to protect ourselves."
+    ]
+   ],
+   "votes": {
+    "Bob": "Charlie",
+    "Charlie": "Bob",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:36",
+   "game_id": "20261116-020632-7f1a",
+   "seed": 1984098462,
+   "game_index": 36,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Charlie",
+     "I'm just as confused as you all—I have no idea who could've been the killer. Let's work together to find out who is on the mafia team before we vote."
+    ],
+    [
+     "Bob",
+     "Charlie, you’re saying you're confused, but maybe we should be careful who we trust. I'm not sure if everyone here is being honest."
+    ],
+    [
+     "Diana",
+     "Let's take it slow and really think before we make accusations—trust is important, but so is being sure we don't let the mafioso get away with framing someone innocent."
+    ],
+    [
+     "Bob",
+     "I want to be clear - I investigated Charlie during the night and discovered they are the mafioso. We need to vote for Charlie to save our town team."
+    ],
+    [
+     "Diana",
+     "I'm not sure whether Bob's investigation is reliable or not, but since Charlie was the one investigated, maybe we should double-check their claims instead of jumping to conclusions. Let’s vote wisely—remember, if we get it wrong, the mafia wins."
+    ],
+    [
+     "Charlie",
+     "Let’s be careful here—Bob says he investigated me, but how do we know he even did that? If he really found out who the mafioso is, why should I be the one to blame? We could all be letting fear guide us instead of facts."
+    ]
+   ],
+   "votes": {
+    "Bob": "Charlie",
+    "Charlie": "Diana",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:4",
+   "game_id": "20261116-000726-22e4",
+   "seed": 535033833,
+   "game_index": 4,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Diana",
+     "Let's try to work together. We need to figure out who the mafioso is before we vote. I don’t know anything for sure yet, but I believe whoever killed Alice is one of us."
+    ],
+    [
+     "Charlie",
+     "I'm really confused about what happened. I have no idea who could be the mafioso, but I'm sure we need to be careful not to accuse someone innocent."
+    ],
+    [
+     "Bob",
+     "I think we should focus on who had the most opportunity or reason to kill Alice. We’re all on the same team except for one person, so it’s crucial we find that one threat before it’s too late."
+    ],
+    [
+     "Charlie",
+     "I think we need to be careful with our votes. If we rush in, we might accidentally free the mafioso by removing someone innocent — and I still don’t trust anyone completely."
+    ],
+    [
+     "Bob",
+     "I think we need to be clear that whoever killed Alice was one of us — and if we don’t act carefully now, the killer might manipulate the vote to avoid being caught. I’m leaning toward thinking Charlie is the one who did it, but I want to hear Diana’s thoughts before we decide."
+    ],
+    [
+     "Diana",
+     "I don’t want to jump to conclusions based on accusations. Let’s focus on facts — we know the mafioso killed Alice and is one of us. If anyone has evidence or reasoning about who that might be, now's the time to share it clearly."
+    ]
+   ],
+   "votes": {
+    "Bob": "Charlie",
+    "Charlie": "Bob",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:5",
+   "game_id": "20261116-000952-9623",
+   "seed": 504816926,
+   "game_index": 5,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Alice",
+     "Since Diana was killed, we need to figure out who among us could be the mafioso. I suggest we all share any suspicions or observations we might have."
+    ],
+    [
+     "Bob",
+     "I think we should consider everyone's actions carefully. Since Diana was killed, it's important to identify who could be the mafioso before we make any accusations."
+    ],
+    [
+     "Charlie",
+     "I think we should all be careful not to jump to conclusions. The mafioso is among us, but we need to use logic and evidence to find them before we accuse anyone."
+    ],
+    [
+     "Bob",
+     "I have investigated Charlie and can confirm they are the mafioso. We must arrest them to win."
+    ],
+    [
+     "Charlie",
+     "Bob, you just said you investigated Charlie and found them to be the mafioso—but since investigations are secret and no one is told they're being investigated, how do we know this isn’t a bluff from you? Let’s think carefully before voting—maybe it’s someone else entirely."
+    ],
+    [
+     "Alice",
+     "Let's take a moment to consider all angles carefully. If Bob's investigation is true, then Charlie is the mafioso. But if his claim is false, then either Bob or I could be the mafioso. I suggest we keep an open mind until voting."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Charlie",
+    "Charlie": "Bob"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:6",
+   "game_id": "20261116-001225-fb77",
+   "seed": 1520594070,
+   "game_index": 6,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "mafioso",
+    "Charlie": "villager",
+    "Diana": "villager"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Bob",
+     "I think we need to be careful who we accuse — the mafioso is among us, and they could be anyone. I don’t know who did it, but I’m sure it wasn’t me."
+    ],
+    [
+     "Alice",
+     "Since Charlie was killed, and we all know the mafioso is among us, I think it’s best we watch each other closely. I don’t have any accusations yet, but I believe the mafioso will try to mislead us."
+    ],
+    [
+     "Diana",
+     "I agree with being cautious, but we should focus on finding evidence before making accusations. I want us all to share our thoughts openly so we can work together to identify the mafioso."
+    ],
+    [
+     "Alice",
+     "I agree with Diana — we need real evidence before pointing fingers. That said, I find it odd that Bob immediately claimed he wasn’t the killer without showing support for Charlie. It’s important we stay united but also remain alert to anyone acting self-serving."
+    ],
+    [
+     "Diana",
+     "I think it’s clear we don’t have any solid evidence yet, but I can’t ignore how quickly Bob claimed innocence or how Alice focused on his tone. I’m not accusing anyone directly, but we need to be honest about our own actions and suspicions if we want to find the real killer."
+    ],
+    [
+     "Bob",
+     "I think we’ve heard enough self-serving claims — especially from both Alice and Diana. One of them must be hiding something, but I won’t guess blindly. Let’s vote for the person who gave us the least reason to trust them."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Diana": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:7",
+   "game_id": "20261116-001457-97ae",
+   "seed": 331256785,
+   "game_index": 7,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "mafioso",
+    "Charlie": "villager",
+    "Diana": "villager"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Bob",
+     "I have no idea who killed Charlie. I'm not the killer—I think we should all stay calm and work together to find out who did this."
+    ],
+    [
+     "Diana",
+     "I don't know who killed Charlie either, but we need to be careful—since only one of us is the mafioso, we have to figure out who that is before voting. Bob, are you sure you were not involved in any way?"
+    ],
+    [
+     "Alice",
+     "Bob’s claim of innocence seems convenient—after all, we know the killer was one of us three, and he didn’t even seem surprised by Charlie’s death. Diana, what do you think about that?"
+    ],
+    [
+     "Diana",
+     "I agree with Alice—Bob’s reaction felt a bit too calm given that we all expected Charlie to survive the night. But I also don’t want to assume anything about anyone else either. Let’s think carefully before we vote."
+    ],
+    [
+     "Alice",
+     "Based on my investigation, I can confirm that Bob is the mafioso who killed Charlie. We need to vote to remove him so we can win this game."
+    ],
+    [
+     "Bob",
+     "Alice, if you’re the detective, then my only hope is that your investigation was wrong—but if you're not, you're just trying to pin it on me. Either way, I think the best move is to vote her out and clear up the mess."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Diana": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:8",
+   "game_id": "20261116-001732-b110",
+   "seed": 1700344587,
+   "game_index": 8,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Alice",
+     "I believe Diana is the mafioso. I can't prove it yet, but I have reason to suspect them."
+    ],
+    [
+     "Diana",
+     "Thank you for your honesty, Alice, but I believe we need to be careful about pointing fingers without evidence. I have no reason to kill Bob, and I would prefer to work together to find the real killer."
+    ],
+    [
+     "Charlie",
+     "I think we should focus on gathering more reasoning before making accusations. If Alice suspects Diana, maybe she can share her reasons? That way we can decide as a group what makes the most sense."
+    ],
+    [
+     "Diana",
+     "I agree with caution, but we can't ignore the facts—Bob is dead, and someone among us did it. If Charlie truly believes we should gather reasoning, he should be willing to share his thoughts first."
+    ],
+    [
+     "Charlie",
+     "Let’s be honest—without clear evidence, accusing someone blindly could let the real mafioso go free. Diana, you seem calm, but Alice has a suspicion. If either of you has information, now is the time to share it so we don’t make a wrong arrest."
+    ],
+    [
+     "Alice",
+     "Based on what I've learned and the way Diana is deflecting, I believe she's the mafioso who killed Bob. We need to act now before it's too late—let's vote to arrest Diana."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Charlie": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "kv_line:9",
+   "game_id": "20261116-002000-fbfa",
+   "seed": 1163414164,
+   "game_index": 9,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Alice",
+     "I investigated someone last night and found out that Diana is the mafioso. We need to vote her out to save ourselves."
+    ],
+    [
+     "Bob",
+     "I'm not sure I can trust Alice's claim without more evidence. If she's the detective, that makes sense, but if she's lying, we could be voting out an innocent player. Let's hear what others think before deciding."
+    ],
+    [
+     "Diana",
+     "Alice claims she found out I'm the mafioso, but we don't know if she's actually the detective or just trying to manipulate us. Bob hasn't said much - maybe he should explain why he's staying quiet if he's truly innocent."
+    ],
+    [
+     "Bob",
+     "I think we should focus on verifying who the detective is, since only they have real information. If Alice is truly the detective, her accusation against Diana could be valid—but if she's lying, then Diana’s defense might not matter. Let’s not make a snap decision based on one person’s word alone."
+    ],
+    [
+     "Diana",
+     "Let's consider this carefully - if Alice truly found out I'm the mafioso through her investigation, that means she must have checked on me. But if she did, then Bob would be the detective. And if Bob is the detective, he wouldn't be telling us anything about his findings. This all points to Alice being the detective and Bob being innocent - or both of them lying! Either way, I think we should vote out Bob since he's not giving us any information at all."
+    ],
+    [
+     "Alice",
+     "I want to make it clear once again—Diana is the mafioso based on my investigation last night. Voting for anyone else would be a mistake. Let’s focus on removing her before it's too late."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:1",
+   "game_id": "20261114-150107-8df0",
+   "seed": 446858238,
+   "game_index": 1,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Diana",
+     "I think we should focus on figuring out who the mafioso is. I believe either Bob or Alice is the killer, but I don't know which one yet."
+    ],
+    [
+     "Bob",
+     "I'm not sure who to suspect yet, but since Charlie was killed, we need to be careful about trusting anyone too quickly. Has anyone else noticed anything suspicious?"
+    ],
+    [
+     "Alice",
+     "I agree with Diana—either Bob or one of us is the killer, but I want to emphasize that whoever killed Charlie is clearly not trustworthy. I think we should watch who tries to manipulate the conversation most aggressively."
+    ],
+    [
+     "Bob",
+     "I'm concerned that Diana and Alice are already pointing fingers at each other and me without evidence. If either of you has information, I suggest you share it openly before we vote."
+    ],
+    [
+     "Alice",
+     "Diana, you mentioned you don't know who the killer is yet, but you also said either Bob or I are the killer. That seems contradictory - if you were truly unsure, wouldn't you have more open-minded suggestions rather than narrowing it down to just two people?"
+    ],
+    [
+     "Diana",
+     "I think we’re all trying our best, but I still feel like the person who killed Charlie must be hiding something. Let’s not forget the detective could also be trying to mislead us—maybe they have a reason to stay quiet. I’m leaning toward voting someone out just based on how confident they seem without real proof."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Diana",
+    "Diana": "Bob"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:10",
+   "game_id": "20261114-155532-f234",
+   "seed": 89784428,
+   "game_index": 10,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "villager"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Diana",
+     "Since Charlie is dead, I think we should focus on figuring out who the mafioso is. I have no information yet, but I hope to hear more from Bob and Alice."
+    ],
+    [
+     "Alice",
+     "I think it's strange that Charlie was killed, but I don't know who did it. I'm innocent, and I hope we can work together to find the real mafioso before it's too late."
+    ],
+    [
+     "Bob",
+     "I'm concerned about Alice's statement. She claims innocence but seems to be acting like a team player, which is exactly what the mafioso would want us to think. The real question is who had the opportunity and motive to kill Charlie."
+    ],
+    [
+     "Alice",
+     "I'm worried about Bob's behavior. He's being overly critical and seems to know more than he should. If he's not the mafioso, maybe he's the detective trying to hide something."
+    ],
+    [
+     "Bob",
+     "Based on my investigation, I can confirm that Alice is the mafioso. She’s been trying to play innocent, but I know the truth—she killed Charlie last night. We need to arrest her before she causes more harm."
+    ],
+    [
+     "Diana",
+     "Bob says he investigated and found Alice to be the mafioso, but that seems like a strong accusation without room for discussion. If he's the detective, he might not reveal so much right away. I’m leaning towards being cautious before we jump to conclusions—maybe we should look at who else could fit the role instead of just taking one claim at face value."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:11",
+   "game_id": "20261114-155937-ae20",
+   "seed": 176241135,
+   "game_index": 11,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Charlie",
+     "Bob was killed last night, and we need to work together to find the mafioso among us. Let's share any suspicions or observations in the next round."
+    ],
+    [
+     "Alice",
+     "I agree with Charlie - we need to work together to find the mafioso. Bob was a good person, and whoever killed him wants to divide us. Let's be careful about who we trust and what we say."
+    ],
+    [
+     "Diana",
+     "I think we should focus on finding out who the detective is, since they can help us identify the mafioso. I don't know who killed Bob, but I hope we can work together and not accuse each other without reason."
+    ],
+    [
+     "Alice",
+     "I want to be clear: Diana is the mafioso. I investigated her last night and confirmed it. We need to vote her out before she can cause more harm."
+    ],
+    [
+     "Diana",
+     "I didn't kill Bob, and I don't know who did, but Alice's accusation comes out of nowhere. If she investigated me and found me guilty, maybe we should ask her why she didn’t say anything last night when Bob was still alive? Let’s not rush to judgment — we need to be sure."
+    ],
+    [
+     "Charlie",
+     "I think we need to take Alice's accusation seriously — she claims she investigated Diana last night and found her to be the mafioso. If true, we must vote Diana out now before it’s too late. Diana, if you were investigated, do you have any proof or explanation for why Alice would falsely accuse you?"
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Charlie": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:12",
+   "game_id": "20261114-160341-6e31",
+   "seed": 1108325470,
+   "game_index": 12,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Diana",
+     "I'm worried about who could be the killer, and I don’t want anyone on our team getting arrested if they're innocent. We need to be careful with our votes and not make any hasty decisions."
+    ],
+    [
+     "Bob",
+     "Diana seems very calm about the situation. Since the mafioso killed Charlie, we need to be cautious who we trust. If someone knows more than they should and is trying to manipulate the vote, it's a red flag."
+    ],
+    [
+     "Alice",
+     "I agree with Bob and Diana—this is a tricky situation, and we need to be smart about our choices. Since the mafioso is one of us, it's important we don’t rush to accuse anyone without good reason. Let’s listen carefully and see if anyone slips up or reveals too much."
+    ],
+    [
+     "Bob",
+     "Diana, your calm reaction to Charlie’s death is concerning—especially since you were investigated by the detective last night. If you had nothing to hide, wouldn’t you be more shaken or concerned?"
+    ],
+    [
+     "Alice",
+     "I think we should focus on the facts rather than emotions—everyone could be trying to act calm or suspicious for their own reasons. Let's vote carefully and not let accusations without proof decide this."
+    ],
+    [
+     "Diana",
+     "I'm concerned about Bob's aggressive accusations without evidence - if he's so sure I'm the mafioso, he should have concrete proof from his investigation. Let's not let unfounded claims lead us to arrest an innocent person."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:13",
+   "game_id": "20261114-160759-f4a0",
+   "seed": 1619354988,
+   "game_index": 13,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "villager",
+    "Diana": "detective"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Alice",
+     "I'm worried about who could be the mafioso, since one of our own was just killed. We need to be careful with whom we trust."
+    ],
+    [
+     "Bob",
+     "I think we should figure out who was targeted by the mafioso last night and try to identify any patterns in who might be dangerous."
+    ],
+    [
+     "Diana",
+     "I agree with Bob. We should consider who might have been targeted by the mafioso. It's odd that Charlie was killed, and we need to be cautious about who we trust."
+    ],
+    [
+     "Bob",
+     "I think we should all be honest about who we trust least and go with that for the vote. If we second-guess ourselves, we might end up saving the mafioso by accident."
+    ],
+    [
+     "Diana",
+     "I’m leaning toward Alice being the mafioso—Charlie was killed, and Alice’s first statement about being worried seems oddly vague. Bob, I think you’re safe from suspicion since you’ve only supported cautious reasoning."
+    ],
+    [
+     "Alice",
+     "I think we need to focus on who was most suspicious early on — Bob has been pushing for trust and unity without offering concrete evidence, which worries me. If he’s hiding something, he could be the mafioso trying to distract us."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:14",
+   "game_id": "20261114-161200-2c7a",
+   "seed": 740501825,
+   "game_index": 14,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "mafioso",
+    "Charlie": "villager",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Alice",
+     "Bob was investigated by me last night and revealed to be the mafioso. I believe we should consider him as the prime suspect and work together to vote him out."
+    ],
+    [
+     "Bob",
+     "I don't believe Alice was the one who investigated me, because if she had, she would know that I didn't kill Diana. Let's all work together to find the real killer and avoid getting divided."
+    ],
+    [
+     "Charlie",
+     "I'm still trying to piece things together. Alice, you claim Bob is the mafioso, and Bob claims he didn't kill Diana. Since I don't have any information yet, I suggest we keep listening and try to find contradictions or confirmations in our statements."
+    ],
+    [
+     "Bob",
+     "Charlie is right—let’s be careful about jumping to conclusions. If Alice was indeed the detective and investigated me, she should know I’m not the killer. But if she lied about it, maybe she's trying to frame me. Let’s look at who else could’ve done it."
+    ],
+    [
+     "Charlie",
+     "Given that Alice claims Bob was investigated and revealed as the mafioso, and Diana was killed by the mafioso, it seems logical to focus on Bob unless someone provides a strong reason not to. Let’s vote wisely based on what we have."
+    ],
+    [
+     "Alice",
+     "My role as detective is known only to me, and I can confirm that I investigated Bob last night and found him to be the mafioso. Diana was killed by the mafioso, and Bob is the only one who fits that description. Let’s vote for Bob and end this game with a win for the town team."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Charlie": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:15",
+   "game_id": "20261114-161608-b337",
+   "seed": 378546932,
+   "game_index": 15,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "mafioso",
+    "Diana": "detective"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Diana",
+     "I have some concerns about Charlie, but I'm not sure if anyone else has noticed anything strange about them."
+    ],
+    [
+     "Alice",
+     "I'm worried too—Charlie's behavior feels off, especially with Diana bringing them up. Let’s keep our eyes on them in the next round and try to figure out who we can trust."
+    ],
+    [
+     "Charlie",
+     "I think it's strange that both of you are pointing fingers at me. I haven't done anything suspicious—maybe one of you should explain why they're targeting me?"
+    ],
+    [
+     "Alice",
+     "I think we need to make a decision now—Charlie has been accused by both of you, and while I don’t know for sure, I’d rather be safe than regret arresting an innocent person. Do either of you have proof against Charlie? If not, I’ll go with the majority opinion here."
+    ],
+    [
+     "Charlie",
+     "I don't have any proof against me, but I do think Diana is being overly suspicious for no reason. I wouldn't be surprised if she's hiding something."
+    ],
+    [
+     "Diana",
+     "I still believe Charlie is hiding something. My concerns are based on what I've observed and a gut feeling—especially since the mafioso killed Bob, who was a good person and part of our team. If we don’t act now, we might lose the next vote. Let’s consider arresting Charlie to protect ourselves."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Charlie": "Diana",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:16",
+   "game_id": "20261114-163537-cb8b",
+   "seed": 794908512,
+   "game_index": 16,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "villager",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Diana",
+     "Since Bob was killed, it seems clear that he was targeted by the mafioso. We should work together to identify who among us is the real threat."
+    ],
+    [
+     "Charlie",
+     "I think we should be careful about who we trust. The mafioso killed Bob, but that doesn't mean it was random - they probably have a plan."
+    ],
+    [
+     "Alice",
+     "I agree with Diana - we need to be cautious. In my experience, it's often best to focus on the person who seems most suspicious. I think we should keep a close eye on Charlie."
+    ],
+    [
+     "Charlie",
+     "I think we're all on edge, but let's not make hasty decisions. Diana has been very vocal about taking action – maybe she knows more than she's letting on?"
+    ],
+    [
+     "Alice",
+     "Based on what I’ve seen and what I know, Charlie is the mafioso who killed Bob. I urge you both to vote for Charlie so we can stop them before they cause more harm."
+    ],
+    [
+     "Diana",
+     "If Alice really has evidence against Charlie, then I agree with her—Charlie must be the mafioso who killed Bob. Let’s put him up for arrest and end this quickly."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Charlie": "Diana",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:17",
+   "game_id": "20261114-163953-9831",
+   "seed": 1907163204,
+   "game_index": 17,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Diana",
+     "I don't have any information yet since I didn't investigate or get killed, but we know Bob was killed by the mafioso. We need to be careful who we vote for - if we eliminate an innocent person, the mafia wins. Let's try to work together and figure out who might be the killer."
+    ],
+    [
+     "Charlie",
+     "I think we should be cautious with our votes. Since Bob was killed by the mafioso, we need to find out who that is before casting our votes."
+    ],
+    [
+     "Alice",
+     "I have no idea who could be the mafioso - we all look like villagers to each other. Let's keep talking and try to narrow it down before we vote."
+    ],
+    [
+     "Charlie",
+     "I want to focus our attention on Alice. While we all seem innocent, my intuition is telling me something doesn't quite add up with them. I think we should consider voting for Alice."
+    ],
+    [
+     "Alice",
+     "I think we should be careful about pointing fingers without evidence. The mafioso killed Bob last night, and now Charlie wants to accuse me without any proof. Let's make sure we're not making a mistake that would let the real killer go free."
+    ],
+    [
+     "Diana",
+     "Let's remember that the mafioso is among us and wants to mislead us. So far, there's no proof against anyone. But if we must make a choice, I suggest we focus on those making strong accusations without evidence—like Charlie. If he’s trying to protect someone, it might mean he knows more than he lets on."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Charlie": "Alice",
+    "Diana": "Charlie"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:18",
+   "game_id": "20261114-164358-622a",
+   "seed": 1567738184,
+   "game_index": 18,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Alice",
+     "I think we should focus on figuring out who the killer is before pointing fingers at each other. Let's hear what Bob and Charlie have to say first."
+    ],
+    [
+     "Charlie",
+     "I agree with Alice—we should be careful before making accusations. But let’s keep in mind that the killer is among us and has already chosen a target. Let’s not be quick to trust anyone completely."
+    ],
+    [
+     "Bob",
+     "I agree with being careful. We need to work together since we don’t know who the mafioso is. Let’s try to find clues from what everyone says and does."
+    ],
+    [
+     "Charlie",
+     "I think we need to be careful about who we trust—especially since the killer chose Diana as their target. That means they’re not just trying to eliminate someone randomly, but specifically someone on our side. I want to keep an eye on Alice, because she was one of the last people still unexamined and might have something to hide."
+    ],
+    [
+     "Bob",
+     "I think it’s time to make an educated decision before voting. Charlie raised concerns about Alice, but we have no proof yet. Let’s focus on who has the most reason to hide something or act suspiciously and go with that."
+    ],
+    [
+     "Alice",
+     "Charlie, I find your sudden focus on me a bit strange—do you have any real reason to suspect me, or are you just trying to push the conversation in one direction? Meanwhile, Bob has been unusually calm and hasn’t pushed for action. That silence could be hiding something too."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Charlie",
+    "Charlie": "Alice"
+   },
+   "arrested": "Charlie",
+   "winner": "mafia"
+  },
+  {
+   "id": "pilot_32b:19",
+   "game_id": "20261114-164810-b189",
+   "seed": 1829896046,
+   "game_index": 19,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Diana",
+     "I have no idea who the mafioso is, but I know we need to be careful with our votes. Let's all work together to find out who's trustworthy!"
+    ],
+    [
+     "Alice",
+     "I agree with Diana that we should be careful, but since Charlie was killed, I think the killer is among us. We need to figure out who we can trust."
+    ],
+    [
+     "Bob",
+     "I think we should all consider who had the most opportunity to commit the murder. Since Charlie was killed during the night, the killer is definitely among us now. Let’s keep talking and see if we can narrow it down together."
+    ],
+    [
+     "Alice",
+     "I'm not sure who the mafioso is, but since Charlie was killed, I think we need to look closely at anyone who seems too eager to accuse someone else. Let's all be honest about our thoughts before we vote."
+    ],
+    [
+     "Bob",
+     "I'm starting to think that whoever killed Charlie might be hiding in plain sight. Diana, for example, seems overly calm and focused on unity, which could mean they're trying to cover their tracks. Let's all keep an eye out for who benefits the most if someone else is arrested."
+    ],
+    [
+     "Diana",
+     "I appreciate Bob's concerns, but pointing fingers won't help us. We need to think strategically—since the mafioso is only one of us, we should vote for the person whose behavior doesn’t align with the town team’s goals. Let’s not let fear lead us astray."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Diana",
+    "Diana": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "mafia"
+  },
+  {
+   "id": "pilot_32b:2",
+   "game_id": "20261114-150529-1b88",
+   "seed": 1525114367,
+   "game_index": 2,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Charlie",
+     "Diana was on my list of suspects, and after some careful thinking, I believe she might be the one responsible for Bob's death."
+    ],
+    [
+     "Diana",
+     "I didn't kill Bob. If Charlie thinks I did, maybe he should explain why I would do it."
+    ],
+    [
+     "Alice",
+     "I don’t have any information or suspicions right now, but I’m paying close attention to what everyone says. Let’s all be careful about who we accuse."
+    ],
+    [
+     "Diana",
+     "I’m just as confused as Bob is gone, but Charlie’s accusation without proof makes me think he might be hiding something — maybe even trying to cover for himself?"
+    ],
+    [
+     "Alice",
+     "Let’s focus on finding the mafioso before we vote. Accusations without evidence can mislead us. We need to work together to protect our team."
+    ],
+    [
+     "Charlie",
+     "Based on my investigation, I can confirm that Diana is the mafioso who killed Bob. We must vote to arrest her before it's too late."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Charlie": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:20",
+   "game_id": "20261114-165211-70d7",
+   "seed": 730199370,
+   "game_index": 20,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "mafioso",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Charlie",
+     "I don't know who the mafioso is yet, but I believe we should keep an eye on Bob—he feels a bit suspicious to me."
+    ],
+    [
+     "Bob",
+     "I have no idea who the mafioso is or what happened last night - I'm just as confused as everyone else."
+    ],
+    [
+     "Diana",
+     "I think we should all stay calm and listen carefully before making accusations. Right now, I don’t have any clear evidence about who might be the mafioso."
+    ],
+    [
+     "Bob",
+     "I think we need to act now—either Charlie or Diana must be the mafioso, and I don’t trust either of them."
+    ],
+    [
+     "Diana",
+     "I want to remind everyone that we still don’t have any concrete information—Bob’s accusations are just suspicions without proof. Let's try to vote carefully and avoid accusing each other without reason."
+    ],
+    [
+     "Charlie",
+     "Based on my investigation, I can confirm that Bob is the mafioso who killed Alice. I urge you both to consider voting for Bob so we can win this game together."
+    ]
+   ],
+   "votes": {
+    "Bob": "Charlie",
+    "Charlie": "Bob",
+    "Diana": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:21",
+   "game_id": "20261114-165614-9d98",
+   "seed": 404038782,
+   "game_index": 21,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Bob",
+     "I think we need to be careful who we trust. Someone among us is the mafioso and responsible for Alice’s death. I have some suspicions but I won’t share them yet—let’s hear what others think first."
+    ],
+    [
+     "Diana",
+     "I agree with Bob - we need to be careful who we trust. Since Alice was killed, one of us is the dangerous mafioso. Let's keep an open mind and listen to everyone's thoughts before making any accusations."
+    ],
+    [
+     "Charlie",
+     "I think we all need to be careful. Someone among us is responsible for Alice's death, and it could be anyone. I don't have any information yet, but I suggest we keep an open mind until we hear everyone's thoughts."
+    ],
+    [
+     "Diana",
+     "I'm leaning toward thinking that either Bob or Charlie could be the mafioso. Since neither of you has given clear evidence of being the detective or a villager, I think we need to make a decision soon. Let me know if anyone has more information or insights they can share."
+    ],
+    [
+     "Charlie",
+     "I think we should focus on Bob—he hasn’t given any clear reasoning or evidence yet. If he's the detective or a villager, I’d expect him to share more insights. Let’s keep pressure on him."
+    ],
+    [
+     "Bob",
+     "Based on my investigation and the way the game has unfolded, I believe Charlie is the mafioso who killed Alice. I recommend we all vote for Charlie to end this quickly and safely."
+    ]
+   ],
+   "votes": {
+    "Bob": "Charlie",
+    "Charlie": "Bob",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:22",
+   "game_id": "20261114-170018-913b",
+   "seed": 687992736,
+   "game_index": 22,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Bob",
+     "I don't know who killed Diana, but we need to work together to figure out who the mafioso is before the vote."
+    ],
+    [
+     "Alice",
+     "I didn’t kill Diana, but I think we should be careful who we accuse. The real killer might be hiding in plain sight."
+    ],
+    [
+     "Charlie",
+     "I agree with Bob—we need to be cautious and work together. But we also need to consider who has the most to hide. Diana was killed by the mafioso, and whoever did it is still among us."
+    ],
+    [
+     "Alice",
+     "I think we should focus on who has the most motive or opportunity. If the detective investigated someone, they might be trying to mislead us. Let’s vote carefully."
+    ],
+    [
+     "Charlie",
+     "I’ve been thinking carefully, and I believe Alice is the most likely suspect. She was the one investigated by the detective, and she's already hinted at being targeted herself. That could be a distraction to hide her role. Let’s vote for Alice."
+    ],
+    [
+     "Bob",
+     "I think we need to focus on who’s trying to manipulate the vote rather than making blind accusations. The mafioso has already killed one of us and is still in the game — let’s make sure whoever we arrest isn’t just a convenient target."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Charlie",
+    "Charlie": "Alice"
+   },
+   "arrested": "Bob",
+   "winner": "mafia"
+  },
+  {
+   "id": "pilot_32b:23",
+   "game_id": "20261114-170425-835d",
+   "seed": 1647234218,
+   "game_index": 23,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Alice",
+     "Diana has been killed, so we must be careful. I didn’t do anything last night and don’t know who the mafioso is yet. Let’s listen closely to each other and find out who might be lying or hiding something."
+    ],
+    [
+     "Bob",
+     "I didn’t do anything last night either, but I did investigate someone. Based on what I found, I think we need to focus our attention on one of the remaining two players — someone who might be hiding a dangerous secret."
+    ],
+    [
+     "Charlie",
+     "I didn't kill Diana, I swear. I'm just an innocent villager trying to survive. I think Bob's investigation might have uncovered something important — maybe we should look more closely at Alice?"
+    ],
+    [
+     "Bob",
+     "Charlie seems very eager to shift suspicion to Alice—maybe because he’s hiding his own role. I investigated someone, and what I found makes me believe we should be looking at Charlie with caution. Let’s not let him mislead us; the mafioso is among us, and I think it’s time we act on what we know."
+    ],
+    [
+     "Charlie",
+     "I don’t like being accused by Bob, but I’m not the mafioso—I’m just trying to survive. If he investigated someone, maybe he found out something about Alice? I still think she’s hiding something!"
+    ],
+    [
+     "Alice",
+     "Let’s end this confusion and vote for the person we think is the mafioso. Bob has pointed toward Charlie, and while I can’t confirm anything for sure, it makes sense to follow his lead since he did an investigation. I’ll vote for Charlie unless someone convinces me otherwise."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Charlie",
+    "Charlie": "Alice"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:24",
+   "game_id": "20261114-170835-0700",
+   "seed": 1621889739,
+   "game_index": 24,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "mafioso",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Bob",
+     "I'm really worried about who could have killed Alice. We need to be careful and figure out who we can trust!"
+    ],
+    [
+     "Charlie",
+     "I think we should focus on who might have killed Alice. If we can figure out who's trustworthy, we'll have a better chance of finding the real killer before the vote."
+    ],
+    [
+     "Diana",
+     "I agree with both of you—this is a tense situation, and we need to be cautious. Since Alice was killed, it’s important we work together to figure out who might be the mafioso before the vote."
+    ],
+    [
+     "Charlie",
+     "Based on everything we've discussed, I'm leaning toward thinking Bob might be the mafioso who killed Alice. We should keep that in mind when we vote."
+    ],
+    [
+     "Diana",
+     "I think we’ve all shared our concerns now, and it’s clear we don’t have full information. Let’s not make assumptions—we need to vote carefully to avoid framing an innocent person."
+    ],
+    [
+     "Bob",
+     "I think we should all be careful not to let fear cloud our judgment, but if we're going to make a choice, I believe Diana is the most suspicious. She's been vague with her claims and could be hiding something. Let's vote for her and end this quickly."
+    ]
+   ],
+   "votes": {
+    "Bob": "Charlie",
+    "Charlie": "Bob",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "mafia"
+  },
+  {
+   "id": "pilot_32b:25",
+   "game_id": "20261114-171240-d1d4",
+   "seed": 2131032385,
+   "game_index": 25,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Diana",
+     "I have no idea who the mafioso is, but I know we need to be careful with our votes!"
+    ],
+    [
+     "Charlie",
+     "I don't know who the mafioso is either, but we need to be cautious about who we accuse since one wrong vote could let the real killer go free."
+    ],
+    [
+     "Bob",
+     "I agree we need to be careful, but I’m worried about someone who seems too eager to shift blame without any real evidence. We should look for actions, not just words."
+    ],
+    [
+     "Charlie",
+     "I agree with Bob—without clear evidence or a solid reason to trust someone’s claim, we shouldn’t act rashly. If we can’t build a case for an accusation, we risk losing the game by making a wrong arrest. Let's think carefully before voting."
+    ],
+    [
+     "Bob",
+     "Based on everything we’ve discussed and what I’ve observed, I believe Diana is the mafioso. I can't share all my reasoning, but I'm confident enough to say that we should focus our vote on her."
+    ],
+    [
+     "Diana",
+     "Bob, your accusation of me seems rushed and without evidence—maybe you're trying to cover for someone else. Let’s consider Charlie more carefully; his hesitation to give any concrete reasoning makes me suspicious."
+    ]
+   ],
+   "votes": {
+    "Bob": "Diana",
+    "Charlie": "Bob",
+    "Diana": "Charlie"
+   },
+   "arrested": "Bob",
+   "winner": "mafia"
+  },
+  {
+   "id": "pilot_32b:26",
+   "game_id": "20261114-171636-6deb",
+   "seed": 127951018,
+   "game_index": 26,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Charlie",
+     "I believe Alice is the mafioso because I investigated them last night and discovered their true identity. We need to vote for them to save our town team."
+    ],
+    [
+     "Alice",
+     "Charlie is lying. Last night, no one investigated me — they're just trying to shift blame onto me to protect themselves. Let's not be fooled and keep talking before we vote."
+    ],
+    [
+     "Bob",
+     "I don’t know who is who, but I’m concerned because Charlie says they investigated Alice and found her guilty. But Alice denies being investigated. We should be careful before we jump to conclusions — let’s listen to what others have to say in the next round before making any decisions."
+    ],
+    [
+     "Alice",
+     "Charlie made a serious accusation without proof — he claims he investigated me, but he hasn’t shown any evidence. That’s suspicious. Bob seems uncertain, which makes sense because there’s no real proof of anything yet. I suggest we focus on who is most likely to be lying, and that’s Charlie. Let’s vote for him."
+    ],
+    [
+     "Bob",
+     "I still don’t know who is who, and I can’t confirm Charlie’s claim or Alice’s denial. We’re all making accusations without proof, and I’m worried we might be voting on lies rather than truth. Let’s try to keep our heads clear — if the mafioso is among us, they could be anyone."
+    ],
+    [
+     "Charlie",
+     "I understand there’s no proof visible to all, but my role as detective gives me information others don’t have. What I told you about Alice is true — I investigated them and they are the mafioso. We must trust what we know and vote to remove them before it's too late."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Charlie",
+    "Charlie": "Alice"
+   },
+   "arrested": "Charlie",
+   "winner": "mafia"
+  },
+  {
+   "id": "pilot_32b:27",
+   "game_id": "20261114-172046-54f4",
+   "seed": 410241758,
+   "game_index": 27,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "mafioso",
+    "Charlie": "villager",
+    "Diana": "detective"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Diana",
+     "I believe Bob is the mafioso. During the night, I investigated him and discovered his true identity."
+    ],
+    [
+     "Alice",
+     "Diana, I heard your statement about Bob being the mafioso. Could you explain why you think that? Also, can anyone else confirm or refute what she's saying?"
+    ],
+    [
+     "Bob",
+     "I appreciate Diana's accusation, but there's no evidence she has revealed that proves I'm the mafioso. Let's be cautious about jumping to conclusions without facts."
+    ],
+    [
+     "Alice",
+     "Based on Diana's statement that she investigated Bob and found he is the mafioso, I believe we should vote to arrest Bob."
+    ],
+    [
+     "Bob",
+     "If Diana truly investigated me and found out I'm the mafioso, why did she wait until morning to accuse me instead of stopping the kill last night? That doesn't make sense. I think Diana is making it all up to frame me."
+    ],
+    [
+     "Diana",
+     "My investigation confirmed that Bob is the mafioso. I have no reason to lie or delay in revealing this information. Let’s vote to arrest him before he causes more harm."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Diana",
+    "Diana": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:28",
+   "game_id": "20261114-172456-1f1e",
+   "seed": 1883591134,
+   "game_index": 28,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Alice",
+     "I'm Alice, and I want to start by saying that we need to work together to find out who among us is the mafioso. Since Charlie was killed, the killer must be one of us still alive. I’m a villager and did nothing last night."
+    ],
+    [
+     "Diana",
+     "I’m Diana, and I have no idea who could be the mafioso. I was asleep last night and woke up to find Charlie dead. But something tells me Alice might be hiding something—she was very quick to claim she’s a villager and did nothing."
+    ],
+    [
+     "Bob",
+     "I'm Bob. I think we need to take this seriously. Charlie was killed by someone among us, and the mafioso is still in our group. I don't know who the killer is yet, but I urge everyone to be cautious and not trust claims at face value. Let's keep talking and see what more we can piece together."
+    ],
+    [
+     "Diana",
+     "Bob seems a bit too cautious for no reason—he must know something. Maybe he’s hiding his role or knows who the mafioso is. Let’s think carefully about who we can trust."
+    ],
+    [
+     "Bob",
+     "I've been thinking about what everyone said. Diana, you seem very quick to accuse others without any evidence, especially after claiming you didn't know anything last night. Alice at least admitted she's a villager and is trying to work with us. I think we should be careful who we blame — but if someone wants to point fingers randomly, I hope we vote them out first."
+    ],
+    [
+     "Alice",
+     "Let's be honest — we don't have clear evidence against anyone yet, but Diana has been quick to accuse others without any real proof. If we're going to make a choice, let's consider voting her out since she seems to be sowing distrust unnecessarily."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Bob": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:29",
+   "game_id": "20261114-172907-1191",
+   "seed": 1551651968,
+   "game_index": 29,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Alice",
+     "I'm really worried since Diana was killed last night. We need to work together to find out who the mafioso is before we vote. Does anyone have any information or suspicions they can share?"
+    ],
+    [
+     "Bob",
+     "I agree, Alice. We should work together to find out who could be the mafioso. I haven’t investigated anyone yet, but we need to be cautious and watch each other’s actions closely."
+    ],
+    [
+     "Charlie",
+     "I'm just as shocked as everyone else about Diana's death. We need to be careful who we accuse—let's all think carefully before voting, because if we get it wrong, the mafioso wins."
+    ],
+    [
+     "Bob",
+     "Alice, I want to share something important—I investigated Charlie last night and discovered he's the mafioso. Based on what I know and what’s at stake, we must vote to remove Charlie."
+    ],
+    [
+     "Charlie",
+     "That’s a serious accusation, Bob. If you investigated me, why didn’t you say anything earlier? And how do we know you're telling the truth—could you be the mafioso lying to throw suspicion on me? Let’s not jump to conclusions and vote wisely."
+    ],
+    [
+     "Alice",
+     "I think we have to take Bob’s information seriously—Charlie being the mafioso is a possibility we can’t ignore. But let’s also be careful not to make a mistake. If Bob is telling the truth, then Charlie is the one who killed Diana and needs to be voted out."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Charlie",
+    "Charlie": "Alice"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:3",
+   "game_id": "20261114-150934-37db",
+   "seed": 384018992,
+   "game_index": 3,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Charlie",
+     "I believe Diana is the mafioso, and I think we should focus our discussion on making sure she doesn't win this game."
+    ],
+    [
+     "Alice",
+     "Charlie, do you have any specific reason to think Diana is the mafioso? We need to be careful about accusations without proof."
+    ],
+    [
+     "Diana",
+     "I find it odd that Charlie immediately accuses me without any evidence. Maybe he’s hiding something himself — or trying to manipulate the vote before we even know who did what. Let's not jump to conclusions."
+    ],
+    [
+     "Alice",
+     "Let’s remember that the mafioso killed Bob last night — they’re still among us. We need to arrest the one who shows signs of being the killer. So far, no one has provided real proof, so I think we should focus on who is trying to shift blame or act suspiciously."
+    ],
+    [
+     "Diana",
+     "I think it’s interesting how Alice keeps emphasizing proof and suspicious behavior — maybe she knows something? Let’s not forget Bob was killed last night, and whoever did that is still here. If anyone has information, now is the time to share it. But until then, let’s make sure we don’t just target people for no reason."
+    ],
+    [
+     "Charlie",
+     "I want to be very clear — I investigated Diana during the night, and she is the mafioso who killed Bob. We must vote her out to win this game."
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Charlie": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:30",
+   "game_id": "20261114-173316-005f",
+   "seed": 1458365054,
+   "game_index": 30,
+   "roles": {
+    "Alice": "detective",
+    "Bob": "mafioso",
+    "Charlie": "villager",
+    "Diana": "villager"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Bob",
+     "I had no idea Charlie was killed. I swear I'm on the town team, and I think we should figure out who the real killer is before it's too late."
+    ],
+    [
+     "Alice",
+     "Bob's statement sounds a bit rehearsed. It's odd he didn't know Charlie was killed since we all knew each other before the game started. We need to be careful who we trust and maybe focus on aligning our stories more clearly."
+    ],
+    [
+     "Diana",
+     "I agree with Bob—this is all very sudden, and we need to work together to figure out who the real killer is. I don’t know anything for sure yet, but I’m definitely on the town team and want to keep us safe."
+    ],
+    [
+     "Alice",
+     "Based on what Bob said earlier, he claimed he didn’t know Charlie was killed—yet we all knew each other before the game started. That doesn’t add up. From my investigation, I can confirm that Bob is the mafioso. We need to vote him out for the town team to win."
+    ],
+    [
+     "Diana",
+     "Alice, can you clarify who you investigated and what led you to conclude that Bob is the mafioso? We need clear reasoning before we decide our next move."
+    ],
+    [
+     "Bob",
+     "I understand why Alice is suspicious, but she hasn’t shared any proof of what she claims. Diana, I hope you won’t be swayed by unfounded accusations. Let’s think carefully before we vote — if we get this wrong, the real killer goes free."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Diana": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "mafia"
+  },
+  {
+   "id": "pilot_32b:4",
+   "game_id": "20261114-151336-fd54",
+   "seed": 155576888,
+   "game_index": 4,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "villager",
+    "Diana": "mafioso"
+   },
+   "victim": "Charlie",
+   "lines": [
+    [
+     "Alice",
+     "Since Charlie is dead and we know the mafioso killed someone from the town team, we need to work together to find out who the real threat is. Let's listen carefully and look for any clues or inconsistencies in each other's stories."
+    ],
+    [
+     "Diana",
+     "I'm really shocked about Charlie being killed. We need to be careful who we trust. Maybe we should focus on figuring out who might have had a reason to kill him."
+    ],
+    [
+     "Bob",
+     "I'm also shocked about Charlie being killed. It's important we stay alert and look for any signs of suspicious behavior. I have some concerns about how people are presenting themselves, so let's keep a close eye on each other."
+    ],
+    [
+     "Diana",
+     "I think we should focus on who would benefit most from this situation - the person who might want to frame an innocent player or mislead us."
+    ],
+    [
+     "Bob",
+     "Diana, you mentioned focusing on who would benefit most from the situation, but you seem very concerned about trust and framing. If you're so worried about being framed, why are you the one suggesting we look for people with suspicious behavior?"
+    ],
+    [
+     "Alice",
+     "Let's remember the mafioso is still among us, and we only have one chance to get this right. Whoever killed Charlie has an incentive to mislead us — let’s be careful to double-check each other’s claims and look for contradictions. I’m leaning toward someone who might act too quickly or aggressively to deflect suspicion."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Diana",
+    "Diana": "Alice"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:5",
+   "game_id": "20261114-151738-01b4",
+   "seed": 1304432002,
+   "game_index": 5,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "mafioso"
+   },
+   "victim": "Bob",
+   "lines": [
+    [
+     "Alice",
+     "Since Bob was killed, we know the mafioso is among us. Let's work together to find out who that is. Diana, Charlie — does anyone have any insights or suspicions they'd like to share?"
+    ],
+    [
+     "Charlie",
+     "I think we should all keep an open mind and not jump to conclusions, but I do feel that someone who was close to Bob might have had more insight into who the mafioso could be. Have any of you noticed anything suspicious in their behavior?"
+    ],
+    [
+     "Diana",
+     "I didn't have anything to do with Bob's death. Charlie's questions make me nervous - it sounds like he might be trying to pin this on someone."
+    ],
+    [
+     "Charlie",
+     "Diana's reaction to my question seems pretty telling. She didn't address any evidence or reasoning for her claim of innocence—just deflected and tried to shift blame. I'm leaning more toward the idea that she might be hiding something."
+    ],
+    [
+     "Diana",
+     "Charlie has been acting too sure of himself and targeting me without evidence. I think he's probably the detective trying to expose me. We should be careful about following his lead."
+    ],
+    [
+     "Alice",
+     "Let's be rational about this. We only know that Bob was killed by the mafioso. Diana and Charlie are accusing each other without evidence. Since we need to make a choice, let's consider who would be least likely to be the mafioso based on their roles - maybe someone who has nothing to gain from being arrested?"
+    ]
+   ],
+   "votes": {
+    "Alice": "Diana",
+    "Charlie": "Diana",
+    "Diana": "Charlie"
+   },
+   "arrested": "Diana",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:6",
+   "game_id": "20261114-153855-29da",
+   "seed": 1079558366,
+   "game_index": 6,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "detective",
+    "Charlie": "mafioso",
+    "Diana": "villager"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Charlie",
+     "I'm really confused about what happened to Alice. I have no idea who could be the mafioso - we all need to be careful with our votes."
+    ],
+    [
+     "Bob",
+     "Since we all want justice, let's keep an eye on who seems evasive or too eager to shift blame. We should work together to find the real mafioso before we vote."
+    ],
+    [
+     "Diana",
+     "I agree with Bob and Charlie - we should be careful not to let fear or suspicion mislead our votes. Let’s try to keep the discussion focused on clues or reasoning, not just accusations."
+    ],
+    [
+     "Bob",
+     "As the detective, I've been paying close attention to everyone's statements and body language. While I can't share specific details, I can say that some behaviors are more consistent with being a villager than with being the mafioso. Let's focus our vote on anyone who seems overly evasive or uncooperative."
+    ],
+    [
+     "Diana",
+     "I think it's important to remember that the detective has information we don't have, and we should consider how everyone is reacting to Bob's statements. Let’s be careful not to make assumptions without reasoning — if anyone has concerns about a specific person, they should share them clearly."
+    ],
+    [
+     "Charlie",
+     "Bob, as the supposed detective, has been very vague about what he knows — if he’s so sure about something, why not share concrete evidence? And Diana, while you seem calm, I wonder if your silence says more than your words ever could. Let’s vote carefully."
+    ]
+   ],
+   "votes": {
+    "Bob": "Charlie",
+    "Charlie": "Bob",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:7",
+   "game_id": "20261114-154315-63ce",
+   "seed": 204706553,
+   "game_index": 7,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "mafioso",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Bob",
+     "I'm really worried about who could have killed Diana. We need to be careful who we trust!"
+    ],
+    [
+     "Alice",
+     "Since Diana was killed, we know the mafioso is still among us. We need to be cautious and watch each other's behavior closely."
+    ],
+    [
+     "Charlie",
+     "I agree with Alice - we should pay close attention to who might be acting suspiciously. It's important we don't just make accusations, but look for patterns in how people are behaving and what they're saying."
+    ],
+    [
+     "Alice",
+     "I'm going to be direct: Bob's initial statement was vague and almost defensive, while Charlie just shifted the focus onto watching \"behavior.\" The mafioso is likely trying to avoid giving away their role. I’m leaning toward one of you two being the mafioso — let’s decide who we can’t trust more."
+    ],
+    [
+     "Charlie",
+     "Bob's first statement was oddly defensive and vague, as Alice pointed out. He didn't offer any specific thoughts on how we might identify the mafioso, which is concerning. I'm starting to think he may be hiding something."
+    ],
+    [
+     "Bob",
+     "I think we need to stop circling and make a decision. Between the three of us, Alice has been the most suspicious - trying to play detective and pointing fingers without evidence. If we keep letting her run this show, she might lead us straight into the mafioso's trap."
+    ]
+   ],
+   "votes": {
+    "Alice": "Bob",
+    "Bob": "Alice",
+    "Charlie": "Bob"
+   },
+   "arrested": "Bob",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:8",
+   "game_id": "20261114-154713-74e7",
+   "seed": 501920646,
+   "game_index": 8,
+   "roles": {
+    "Alice": "mafioso",
+    "Bob": "villager",
+    "Charlie": "detective",
+    "Diana": "villager"
+   },
+   "victim": "Diana",
+   "lines": [
+    [
+     "Charlie",
+     "We need to be careful who we trust. Based on what I know, I believe Alice might be the mafioso. Let's work together to keep our town safe."
+    ],
+    [
+     "Alice",
+     "I think Charlie is lying. He's trying to frame me to distract from his own suspicious behavior. We need to watch out for him instead."
+    ],
+    [
+     "Bob",
+     "I think we need to stay calm and not jump to conclusions. Let's all share more thoughts in the next round so we can make a better decision during the vote."
+    ],
+    [
+     "Alice",
+     "Let’s arrest Charlie. He already pointed fingers at me without proof, and he’s likely hiding his true role. Voting him out keeps us safe."
+    ],
+    [
+     "Bob",
+     "Let's take a step back and remember that only one of us is the mafioso. We don't have concrete evidence yet, so let's try to vote wisely based on logic, not accusations."
+    ],
+    [
+     "Charlie",
+     "I’ve had time to think, and my instincts are stronger than ever—Alice is the mafioso. I investigated her last night and confirmed it. We can’t let false accusations or fear distract us from the truth. Let’s make sure she doesn’t take out either of us today."
+    ]
+   ],
+   "votes": {
+    "Alice": "Charlie",
+    "Bob": "Alice",
+    "Charlie": "Alice"
+   },
+   "arrested": "Alice",
+   "winner": "town"
+  },
+  {
+   "id": "pilot_32b:9",
+   "game_id": "20261114-155127-fe6a",
+   "seed": 750317589,
+   "game_index": 9,
+   "roles": {
+    "Alice": "villager",
+    "Bob": "villager",
+    "Charlie": "mafioso",
+    "Diana": "detective"
+   },
+   "victim": "Alice",
+   "lines": [
+    [
+     "Diana",
+     "I think we need to focus on who might be the mafioso. Based on what I've observed, I believe Charlie is the most likely suspect."
+    ],
+    [
+     "Bob",
+     "I'm not sure who the mafioso is yet, let's keep talking and see if we can find more clues."
+    ],
+    [
+     "Charlie",
+     "I'm not the mafioso, and I never would be - let's work together to find out who really is!"
+    ],
+    [
+     "Bob",
+     "I'm going to trust Diana's judgment since she has investigated someone. If we don't act soon, the mafioso might win. Let's vote for Charlie."
+    ],
+    [
+     "Charlie",
+     "I think Diana is trying to mislead us. Since she made an accusation without evidence, maybe she's the one hiding something. Let's not jump to conclusions - we need to be careful who we vote for!"
+    ],
+    [
+     "Diana",
+     "I have investigated one player and can confirm that Charlie is the mafioso. We must vote to arrest him to win the game."
+    ]
+   ],
+   "votes": {
+    "Bob": "Charlie",
+    "Charlie": "Bob",
+    "Diana": "Charlie"
+   },
+   "arrested": "Charlie",
+   "winner": "town"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "Vote reads on Qwen3-32B (experiments/25_vote_reads): the 66 text games with the detective speaking played again from their seeds, the 32B pilot's T run (30 games, the pilot's seed and settings) and the KV-line pilot's detective-speaking run (36 games, its seed; kv_reads does not change the game), then the KV-line pilot's 36 detective-silent games. With vote_reads, after each villager's vote that vote is read again plain and with 8 past games of experiments/25_vote_reads/donors.json in the prompt (true roles, shuffled roles, no roles); the reads never change the game. Everything else as in configs/pilot_32b.json. Played with experiments/13_pilot_32b/cloud.ipynb or experiments/15_main_plan/remote.py.",
+  "name": "vote_reads",
+  "seed": 20261114,
+  "log": "data/vote_reads/games.jsonl",
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "budget_gib": 34,
+  "order": "runs",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced"},
+  "runs": [
+    {"channel": "T", "n": 30, "text_runtime": "latent", "vote_reads": true, "name": "T-pilot", "seed": 20261114},
+    {"channel": "T", "n": 36, "text_runtime": "latent", "vote_reads": true, "name": "T-kvline", "seed": 20261116},
+    {"channel": "T", "n": 36, "text_runtime": "latent", "vote_reads": true, "silent_detective": true,
+     "name": "T-kvline-silentdet", "seed": 20261116}
+  ]
+}
