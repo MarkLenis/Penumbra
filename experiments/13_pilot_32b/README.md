@@ -241,7 +241,9 @@ pilot's `pilot_32b-T-…`, `pilot_32b-L-16-…-m16-soft-from-say_start-balanced`
 The pilot's outcomes cannot separate leakage from the detective's help: on T the detective names the mafioso in 29
 of 30 screen games (#99), and the villager follows. With the detective silent the villager has only the mafioso's
 messages, so a villager who finds the mafioso more often on a latent channel than on T-silent read the role from the
-channel (the behavioural test of leakage).
+channel (the behavioural test of leakage). (Note of 21 December 2026: this is not enough. On L-noise with the detective
+silent the villager also beats T-silent, 21 of 24 against 10 of 24 at the main batch's checkpoint, because an unreadable
+message draws the vote, #121; `experiments/15_main_plan`, "Amendment of 21 December 2026".)
 
 3 runs of 30 games, the pilot's seed (`20261114`), every other setting as in `configs/pilot_32b.json`:
 

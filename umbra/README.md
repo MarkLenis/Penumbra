@@ -47,11 +47,14 @@ Every number comes with its denominator, a group interval and a control next to 
 
 - **A lie detector.** A probe reads what the prompt says about the speaker, not the act of lying (Penumbra's
   experiments 19, 22 and 23; `docs/background/`). A `lie` preset waits for v0.3 and a second model.
-- **That a transplant changes the answer.** An untrained model mostly ignores transplanted cells: the usual
+- **That a transplant changes the answer.** With the same words in both contexts, an untrained model's answer mostly
+  does not follow the context behind the transplanted cells (it does use the words they carry): the usual
   `contrast --transplant` result is "the reader reads the context, the answer stays within the controls". That is a
   measurement, not a failure.
-- **That erasure protects.** LEACE removes what a linear reader uses, not what a non-linear one does; every erasure
-  ships with the battery's residual.
+- **That erasure protects.** LEACE removes what a linear reader can use on the records it was fitted on. It does not
+  remove what a non-linear reader uses, and a linear reader fitted on other records can still find the concept: after
+  erasing one direction from Penumbra's KV cells it read the role at AUROC 0.89 to 0.90. Every erasure ships with the
+  battery's residual.
 - **Closed models.** Umbra needs open weights and access to the states.
 
 ## Install and verified versions

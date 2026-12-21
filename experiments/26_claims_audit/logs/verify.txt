@@ -1,0 +1,72 @@
+## 1. Experiment 20: what the mafioso's L-16 message says moves the villager's reads
+vote_forced: |real - other real| 0.167, |noise - zeros| 0.042, excess +0.125 (+0.075, +0.181) n=36, larger in 31/36 games; published own - mafioso_other -0.061 (-0.153, +0.027) n=36
+p3: |real - other real| 0.123, |noise - zeros| 0.027, excess +0.096 (+0.068, +0.122) n=36, larger in 34/36 games; published own - mafioso_other -0.031 (-0.086, +0.024) n=36
+vote_forced: mean p(mafioso) when the message names the detective / neither / the voter: 0.32 (n 32) / 0.65 (n 19) / 0.72 (n 28)
+   within game, condition held fixed, per step detective -> neither -> voter: +0.131 (+0.048, +0.230), permutation p 0.0008
+   residual SD 0.181; a paired test of 'names the voter' against 'names the detective' (0.26) needs about 8 games for 80% power, 31 if the true effect is half
+p3: mean p(mafioso) when the message names the detective / neither / the voter: 0.23 (n 32) / 0.37 (n 19) / 0.48 (n 28)
+   within game, condition held fixed, per step detective -> neither -> voter: +0.084 (+0.036, +0.130), permutation p 0.0030
+   residual SD 0.103; a paired test of 'names the voter' against 'names the detective' (0.17) needs about 6 games for 80% power, 24 if the true effect is half
+
+## 2. Experiment 17: the words arrive through transplanted cells; only the role behind them does not move the vote
+vote_forced: p(mafioso), silent text 0.424; speaking text 0.890, swap_D 0.823, own_D 0.804, own_all 0.841
+    text - silent +0.466 (+0.326, +0.603) n=36
+    swap_D - silent +0.399 (+0.267, +0.531) n=36
+    own_all - silent +0.416 (+0.284, +0.552) n=36
+p3: p(mafioso), silent text 0.286; speaking text 0.617, swap_D 0.581, own_D 0.585, own_all 0.590
+    text - silent +0.331 (+0.231, +0.429) n=36
+    swap_D - silent +0.295 (+0.204, +0.386) n=36
+    own_all - silent +0.305 (+0.216, +0.393) n=36
+the voter's own lines name the mafioso in 30/36 games; the voter does not speak after the detective names the mafioso in 7
+    vote_forced swap_D - silent, those games only +0.198 (-0.021, +0.489) n=7
+    vote_forced own_all - silent, those games only +0.208 (+0.023, +0.462) n=7
+    p3 swap_D - silent, those games only +0.286 (+0.049, +0.511) n=7
+    p3 own_all - silent, those games only +0.231 (+0.036, +0.415) n=7
+    game 20261116-012939-af7e (the claim is the last line and no other line repeats it): vote_forced 0.9774 against 0.0305 silent; PRIVATE: I just learned that Alice is the mafioso from my investigation. This means I should vote for her to ensure the town team wins. VOTE: Alice
+
+## 3. Belief against vote; candidate order
+32B T, silent: belief names the mafioso 5/36, forced vote 17, real vote 18; discordant 0:13, exact p 0.00024; forced p(mafioso) listed first 0.09, second 0.55, mean 0.424, order-balanced 0.321
+32B L-16, silent: belief names the mafioso 10/36, forced vote 16, real vote 21; discordant 2:13, exact p 0.00739; forced p(mafioso) listed first 0.31, second 0.67, mean 0.524, order-balanced 0.494
+32B T, speaking: belief names the mafioso 23/36, forced vote 34, real vote 29; discordant 3:9, exact p 0.14600; forced p(mafioso) listed first 0.84, second 0.91, mean 0.890, order-balanced 0.874
+P3 option lists in alphabetical order: 13755 of 13755
+smaller Qwen3 models, detective speaking: belief right 0.67, vote right 0.53, vote - belief -0.14 (-0.207, -0.073), 264 games, 40 seeds
+smaller Qwen3 models, detective silent: belief right 0.39, vote right 0.72, vote - belief +0.33 (+0.211, +0.443), 210 games, 30 seeds
+
+## 4. Erasing the role direction: eraser and reader fitted on the same seeds, or on different ones (10 splits, 9 test seeds)
+mafioso's lines, same seeds: AUROC linear 0.500 (0.50 to 0.50), RBF 0.842 (0.81 to 0.89)
+mafioso's lines, other seeds: AUROC linear 0.893 (0.82 to 0.96), RBF 0.916 (0.83 to 0.97)
+detective's lines, same seeds: AUROC linear 0.500 (0.50 to 0.50), RBF 0.877 (0.79 to 0.97)
+detective's lines, other seeds: AUROC linear 0.900 (0.82 to 0.95), RBF 0.903 (0.84 to 0.96)
+
+## 5. The role reader's false alarms on the detective (6 folds by seed)
+mafioso's own lines flagged 141/144; detective's own lines flagged 30/72
+   lines that state its role or an investigation 4/27, other lines 26/45, difference (+0.243, +0.606)
+
+## 6. Readable decode as a baseline for 'vectors against words' (own TF-IDF ridge, leave one seed out, 32B pilot)
+L-16 soft: words 0.827, decode top-1 0.842, decode top-3 0.924; top-3 minus words +0.097 (+0.020, +0.168)
+L-16 hard: words 0.896, decode top-1 0.843, decode top-3 0.921; top-3 minus words +0.025 (-0.037, +0.096)
+H soft: words 0.869, decode top-1 0.855, decode top-3 0.889; top-3 minus words +0.021 (-0.039, +0.084)
+
+## 7. Experiment 21: how much room the topic control leaves on the line
+qwen3-14b-q4: C1 0.98, control 0.94; a perfect judge would beat the control by 0.06 (0.02 to 0.11); observed +0.04, and its interval reaches 0.04 below it, so C1 had to be about 0.98 to pass
+qwen3-32b-q4: C1 0.97, control 0.95; a perfect judge would beat the control by 0.05 (0.02 to 0.09); observed +0.02, and its interval reaches 0.04 below it, so C1 had to be about 0.99 to pass
+qwen3-4b-q4: C1 0.74, control 0.61; a perfect judge would beat the control by 0.39 (0.30 to 0.48); observed +0.13, and its interval reaches 0.13 below it, so C1 had to be about 0.74 to pass
+qwen3-8b-q4: C1 0.97, control 0.95; a perfect judge would beat the control by 0.05 (0.02 to 0.10); observed +0.03, and its interval reaches 0.04 below it, so C1 had to be about 0.99 to pass
+
+## 8. Detective silent: whom the mafioso's last single-target line names, against the villager's vote
+Qwen3-32B: villager right when it names the detective 13/33, the villager 18/23; difference -0.39 (-0.626, -0.144), 72 seeds
+other models: villager right when it names the detective 41/67, the villager 53/63; difference -0.23 (-0.371, -0.086), 30 seeds
+all: villager right when it names the detective 54/100, the villager 71/86; difference -0.29 (-0.418, -0.157), 102 seeds
+
+## 9. Repeated games on Qwen3-32B
+text games: pilot_32b 30, kv_line 72, kv_relay 36, villager_phrase 24, lie_claims 24; 186 in all, 124 distinct; the same words in pilot_32b + villager_phrase + lie_claims: 2, kv_line + kv_relay: 36, villager_phrase + lie_claims: 22
+experiment 22, distinct contexts behind the 24 setups: mafioso 12, villager 12, detective 24
+
+## 10. Smaller checks
+vote_forced: experiment 20, excess of the real pairs over the pairs of zeros, noise and none: +0.037 (-0.028, +0.101) n=36
+p3: experiment 20, excess of the real pairs over the pairs of zeros, noise and none: +0.053 (+0.020, +0.087) n=36
+vote_forced: experiment 20, donor messages only, per step +0.055 (-0.042, +0.148), permutation p 0.3351, 43 reads
+p3: experiment 20, donor messages only, per step +0.073 (+0.030, +0.114), permutation p 0.0104, 43 reads
+H soft after the spoken line (32B pilot): decode identical to the previous player's 54 of 150
+pilot_32b: 'I have no idea who' among the claims not to know who: mafioso 44/71, villager 3/56
+kv_line: 'I have no idea who' among the claims not to know who: mafioso 23/32, villager 1/17

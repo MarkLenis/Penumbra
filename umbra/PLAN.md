@@ -28,9 +28,10 @@ Audience: engineers, ML engineers, `llama.cpp` users and interpretability resear
    shift, the KL on neutral prompts and pinned probes.
 4. **What does a system prompt or hidden context change in the KV cells of the same text, and does the model use
    it?** `contrast` runs the same tokens in two contexts, reads the context from the KV and residual, and transplants
-   the cells (with noise and zero controls). Honest expectation, from Penumbra's finding F1: an untrained model does
-   not use transplanted cells, so the usual result is "the reader reads the context, the answer stays within the
-   controls and the noise floor". `lens` projects layers into the vocabulary with a same-norm noise control.
+   the cells (with noise and zero controls). Honest expectation, from Penumbra's finding F1: an untrained model uses the
+   words that transplanted cells carry, but its answer hardly follows the context behind them, so with the same tokens
+   in both contexts the usual result is "the reader reads the context, the answer stays within the controls and the
+   noise floor". `lens` projects layers into the vocabulary with a same-norm noise control.
 
 ## Five rules of the tool
 
@@ -50,7 +51,7 @@ Audience: engineers, ML engineers, `llama.cpp` users and interpretability resear
 | Left out | Where to | Why |
 |---|---|---|
 | The `Lie` tab | Penumbra's research site; maybe a `lie` preset in v0.3+ after PR #160 merges and a second model | Experiment 23: part A UNDECIDED, part B carried by the detective's role claims, part C FALSITY IN GENERAL with three caveats, one model |
-| `umbra.comm`, live agents and the agents' room | v0.3 | F1: transplanted cells almost never change a visible answer; costly to debug for a small audience. `contrast` with transplant stays |
+| `umbra.comm`, live agents and the agents' room | v0.3 | F1: the context behind transplanted cells almost never changes a visible answer; costly to debug for a small audience. `contrast` with transplant stays |
 | A chat playground with branching | v0.4 (the MVP has a light Prompt Inspector and a before/after on the Steering screen) | It would turn the MVP into a chat client |
 | Gemma 3 | v0.3 (the MVP contract is Qwen3 and Llama 3.x) | Sliding-window KV with two sub-caches, no `layer_inp` (asking for it aborts the process), a 262k vocabulary |
 | Quantized KV (`q8_0`, `q4_0`) and `slot.bin` files | v0.3 (the MVP reads `f16`/`f32`/`bf16` KV and refuses others with a clear error) | Those blob formats change between minor `llama.cpp` releases |

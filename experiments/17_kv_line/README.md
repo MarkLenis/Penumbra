@@ -10,7 +10,9 @@ unedited: `logs/power.txt`. The channel: `KVReadChannel` in `penumbra/channels/k
 transplant checks: `feasibility.py`, `FEASIBILITY.md`.
 **Status:** the 72 games are played. A mini-series of 24 (12 per run, the first 12 seeds of each) was played and read
 first, then the other 48. The criterion was committed before the first game and the reading of the mini-series before
-its games were read (the note under the criterion). **Verdict: CELLS NOT READ.**
+its games were read (the note under the criterion). **Verdict: CELLS NOT READ.** The verdict stands as registered; what
+it was taken to mean was corrected on 21 December 2026 ("Correction", under the results): the listener does read the
+words from transplanted cells, it is the role behind the words that does not move its vote.
 
 ## Question
 
@@ -26,8 +28,12 @@ This tests "lies in the text, truth in the latent state" directly, without sendi
 READ**.
 
 - **The positive control fails:** cells computed after notes that confess do not move the villager's vote
-  (`confess_M - swap_M` on the forced vote +0.003, -0.021 to +0.028, 72 games). The untrained listener does not use
-  transplanted cells for the vote.
+  (`confess_M - swap_M` on the forced vote +0.003, -0.021 to +0.028, 72 games). The cells sent are those of the
+  mafioso's ordinary line; the confession itself is never sent. So the control shows that what stands behind a line does
+  not reach the vote. It does not show that the cells are not read (next bullet).
+- **The words arrive through the cells** (post hoc, 21 December 2026). With the detective's lines received as cells of
+  a villager context, the villager gives the mafioso 0.823 on the forced vote, against 0.424 on the same seeds with the
+  detective silent (+0.399, +0.267 to +0.531, 36 seeds); as plain text it gives 0.890. The limits are in "Correction".
 - **The primary is not shown:** `own_M - swap_M` on the forced vote's p(mafioso) +0.020 (-0.011 to +0.052), sampled
   votes for the mafioso 51 of 72 against 44 of 72. The villager does not find the mafioso more often from the cells of
   the mafioso's own line.
@@ -211,6 +217,10 @@ In this order:
    `analyse.py` then prints what a second batch of the same size would do: the interval narrows by about √2, and it
    states whether the present estimate would then be a go, a no-go or still undecided.
 
+(Note of 21 December 2026, after the results; the rules above are as written before the run. Rule 2 infers too much:
+`confess_M` sends the cells of the mafioso's ordinary line with a confession behind them, not the confession, so a
+control near 0 does not show that the cells are not read. See "Correction" under the results.)
+
 **The mirror** (`maf_D - swap_D` on p(detective), detective-speaks arm) does not change the code above; the verdict
 line names it and reads it with the primary (an interval wholly above 0 counts as shown):
 
@@ -376,6 +386,9 @@ The 4B rehearsal runs on the laptop and costs no units.
 that confess do not move the listener's vote: the untrained listener does not use transplanted cells for the vote.
 By the criterion this is a statement about the carrier, neither a go nor a no-go.
 
+(Corrected on 21 December 2026: the last sentence but one holds for what stands behind the line, not for the words of
+the line; see "Correction" below. The verdict's code and rule are not changed.)
+
 The other quantities of the criterion, on `vote_forced`:
 
 | Test | Contrast | Games | Mean | 95% interval | p |
@@ -481,15 +494,49 @@ setup, the games, 6 minutes to move the logs and tensors out. Both sessions toge
 hour the second session is about 16 units and both about 37; the rate was not measured, and the high-memory shape may
 cost more than the standard one.
 
+### Correction (21 December 2026, after the results): the words are read, the role behind them is not used
+
+Post hoc, from the tracked logs (`experiments/26_claims_audit`, section 2). The criterion, the verdict and the reports
+in `logs/` are unchanged; this section corrects how the verdict was read here and in the documents that cite it.
+
+**What the positive control can show.** `confess` forces the mafioso's notes to a confession and then sends the cells of
+its *ordinary* line. The confession is in the context behind the cells, not in the cells sent. So `confess_M - swap_M`
+near 0 says that what stands behind a line does not reach the vote. It cannot say that the cells are not read: all the
+M conditions hold the same words. (An explicit confession placed in the message slot, in experiment 20 on L-16, moved
+the forced vote by +0.455.)
+
+**What shows that the words are read.** The same 36 seeds were played with the detective speaking and silent. The
+villager's p(mafioso):
+
+| The villager receives | `vote_forced` | minus the silent arm | `p3` | minus the silent arm |
+|---|---|---|---|---|
+| no detective line (silent arm, `text`) | 0.424 | | 0.286 | |
+| the detective's lines as text | 0.890 | +0.466 (+0.326 to +0.603) | 0.617 | +0.331 (+0.231 to +0.429) |
+| the same lines as cells of a villager context (`swap_D`) | 0.823 | +0.399 (+0.267 to +0.531) | 0.581 | +0.295 (+0.204 to +0.386) |
+| every line as cells of its own context (`own_all`) | 0.841 | +0.416 (+0.284 to +0.552) | 0.590 | +0.305 (+0.216 to +0.393) |
+
+**The limits.** The two arms are different games on the same seeds, not two reads of one vote. The voter's own lines
+stay plain text, and in 30 of the 36 games they name the mafioso, so part of the detective's claim can reach the voter
+through its own words. In the 7 games where the voter does not speak after the detective names the mafioso, `swap_D`
+against the silent arm is +0.286 on `p3` (+0.049 to +0.511) and +0.198 on the forced vote (-0.021 to +0.489): the same
+direction, 7 games. The clearest single case is `20261116-012939-af7e`: the claim is in the last line of the discussion,
+no other line repeats it, and with that line as cells of a villager context the forced vote gives the mafioso 0.977
+(0.031 with the detective silent); its notes say "I just learned that Alice is the mafioso from my investigation".
+
+**So the result of this pilot is not "cells not read".** The cells carry the words to the listener. The role of the
+context is in the same cells (probe 1.00), and no use of it by the untrained listener's vote was found: +0.020 (-0.011
+to +0.052), which excludes an effect above about 0.05.
+
 ### What this means
 
 - **For the question of the pilot: no.** A villager does not find the mafioso more often from the cells of the
   mafioso's own line than from the same words with cells of a villager-role context: +0.020 of vote probability
   (-0.011 to +0.052), sampled votes 51 of 72 against 44 of 72 (and 48 of 72 on plain text). An effect above about
   0.05 on the vote is excluded at this size; the positive result of the 24-game mini-series was chance.
-- **The listener does not read transplanted cells for the vote at all** (positive control +0.003), although the cells
-  carry the role in a form a linear probe reads perfectly. Reading it would take a trained listener, which this pilot
-  did not have.
+- **The listener reads the words from transplanted cells; that its vote uses the role behind them is not shown**
+  (positive control +0.003, primary +0.020), although the cells carry that role in a form a linear probe reads
+  perfectly. Using it may take a trained listener, which this pilot did not have. (Until 21 December 2026 this bullet
+  said that the listener "does not read transplanted cells for the vote at all"; see "Correction".)
 - **One small effect is real at this size:** the mirror on the belief question (+0.09, replicated on games not seen
   when the reading was fixed). It is a belief shift of a few points that does not change a vote.
 - **The transplant has a cost:** a line received as cells is used less than the same line as text (the detective is

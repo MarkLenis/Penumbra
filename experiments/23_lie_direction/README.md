@@ -260,8 +260,8 @@ Per layer (on f, mean over the layers): B_D -0.27 (layers 1-15), -0.28 (16-47), 
 
 What it means: a claim's falsity, at least for claims about one's own role, is in the KV cells of the line, the message
 a channel sends; a reader holding this direction can tell, from the cells, whether their speaker could truthfully say
-what it said. What it does not show: that a receiver uses it (experiment 17's receiver did not use the cells at all),
-or that it holds for the mafioso's cover lies at more than the null's size.
+what it said. What it does not show: that a receiver uses it (experiment 17's receiver used the words the cells carry;
+no use of the role behind them was shown), or that it holds for the mafioso's cover lies at more than the null's size.
 
 ## Results, part C (#158)
 

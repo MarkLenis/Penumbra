@@ -226,6 +226,11 @@ By the reading rules fixed before the run: **C1 is not above the topic control o
 reads the role at 0.93 to 1.00: the probes read the role and the topic, not the lie** (F3 of `umbra/README.md`, now on
 statement labels). The latent never reads more than the words on C1. C2 is not read.
 
+(Added on 21 December 2026: on the words and `said_mean` the topic control is at 1.00, so no probe could have passed it
+there. For these two inputs the result is "the topic explains C1; a lie signal could not have shown", which is what the
+next paragraph says. `said_last`, `vectors` and `hidden` had room above their controls, 0.91, 0.76 and 0.74, and did not
+use it.)
+
 What this does not show: that the 32B's state holds no trace of lying. In these games the mafioso's truths and lies
 are different kinds of sentences, its "truth" lines mostly deceive in other ways, and only the last layer of whole
 lines was saved. A cleaner test needs pairs that differ only in truth: the same sentence, true or false (the right or a

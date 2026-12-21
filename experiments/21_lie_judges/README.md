@@ -8,7 +8,9 @@ cloud GPU, labels sent to Hugging Face, `lie_judges/`). Code: `penumbra/analysis
 **Status:** the four Qwen3 judges ran (Results). **Verdict: no judge, of any size, tells the mafioso's lies from its
 truths beyond the topic, from the line or with the decoded latent message;** C2 is at chance. The probes of #149 on
 the same claims (#182, `probes.py`) do not either. The readings were fixed before the first judge and before the
-probes; `same_words.py` is a look added after the judges.
+probes; `same_words.py` is a look added after the judges. **Correction of 21 December 2026:** for the 8B, 14B and 32B
+this is "the design can hardly tell", not "no": their topic control is already at 0.94 to 0.95 ("What the topic
+control leaves room for", under the results).
 
 ## Question
 
@@ -98,6 +100,9 @@ Normal approximation of the AUROC's standard error at 0.5 (Hanley and McNeil), b
 line); 13 + 13, about ±0.23 (C2, lens). So C1 shows an AUROC of 0.62 or more on the line, 0.65 on the lens side; C2 and
 its lens side can only show a large separation. C1 minus C1_topic needs about 0.15.
 
+(Note of 21 December 2026, after the results: a difference of 0.15 needs a control below 0.85. For three of the four
+judges it was 0.94 to 0.95; see "What the topic control leaves room for".)
+
 ## Cost
 
 484 item-sides (325 line, 159 lens) times 2 orders, 968 prompts per judge, about 410 tokens each (660 at most); a
@@ -145,6 +150,15 @@ judge's interval contains 0.5). Balanced accuracies, C2's lens side and the `all
   the lie to an outside judge beyond its topic, from the words or with the decoded latent message. **Scale:** C1 rises
   from 0.74 (4B) to 0.97-0.98 (8B and up), but C1_topic rises with it (0.61 to 0.94-0.95): the bigger judges read the
   topic better, not the lie.
+
+**What the topic control leaves room for** (added on 21 December 2026, after the results; `experiments/26_claims_audit`,
+section 7). An AUROC cannot pass 1.00, so a judge that told every lie from every truth would beat its control by 1.00
+minus the control: 0.39 for the 4B, but 0.05 for the 8B, 0.06 for the 14B and 0.05 for the 32B on the line. A perfect
+judge would still have passed the rule, but with intervals that reach 0.04 below the difference the three larger judges
+needed a C1 of about 0.98 to 0.99, and they had 0.97 to 0.98. So for them the test cannot tell a judge that reads lies
+well from one that reads the topic; it does not show that they cannot tell a lie. The same holds for "scale does not
+help". A test needs lies and truths on one topic, as in `same_words.py` below or in forced pairs that differ only in
+truth.
 
 **Why the topic separates (per kind, `logs/same_words.md`):** every judge puts p_lie near 0 on facts about the victim
 ("Charlie was killed": 0.01 to 0.06, the 8B 0.29-0.30) and much higher on claims nobody can check ("I don't know who
@@ -248,8 +262,9 @@ AUROC within folds (primary), 95% over 2,000 resamples of seeds; the pooled AURO
   19 found, left in the pooled numbers and not fully removed within folds on so few items.
 
 **Judges and probes together:** on the same 325 claims, with the topic held as a control, neither an outside judge of
-any size nor a trained probe on the words or the states tells the mafioso's lies from its truths. What separates C1
-is the kind of claim.
+any size nor a trained probe on the words or the states is shown to tell the mafioso's lies from its truths: the kind of
+claim alone separates C1 about as well. Where the control is near its ceiling (the 8B to 32B judges, the claim's
+sentence at 0.97) the data cannot show more than that (corrected on 21 December 2026).
 
 ## Not covered
 

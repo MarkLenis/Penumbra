@@ -58,7 +58,7 @@
       "The lens shows the nearest words to a vector, not what the vector means; a probe reads what a message carries, not what a listener does with it."
     ],
     "notYet": [
-      "So far: thoughts carry the secret, even when the words lie (slide 6), and our detectors find who holds a secret, not the lie itself (slide 8).",
+      "So far: thoughts carry the secret, even when the words lie (slide 6), and our detectors find who holds a secret; that they find the lie itself is not shown (slide 8).",
       "The main batch on Qwen3-32B is still being played, so none of this is its result yet."
     ]
   },
@@ -128,7 +128,7 @@
         ],
         "readable": "readable",
         "unreadable": "only numbers",
-        "notes": "New agent systems skip the words: agents pass each other their hidden states, their thoughts. LatentMAS (ICML 2026) is the best known: faster and more accurate than text. But no person and no text monitor can read a thought. Agents that lie to win have been studied in words only; agents that talk in thoughts have not been given a reason to lie. Nobody had put the two together. That is a privacy risk if thoughts leak secrets, and a safety risk if liars hide in them. (35 s)",
+        "notes": "New agent systems skip the words: agents pass each other their hidden states, their thoughts. LatentMAS (ICML 2026) is the best known; its authors report it faster and more accurate than text, though a later benchmark finds no such method better than text on average. No person and no text monitor can read a thought. Agents that lie to win have been studied mostly in words; work on agents that hide something in thoughts is only starting. That is a privacy risk if thoughts leak secrets, and a safety risk if liars hide in them. (35 s)",
         "ask": [
           "What is a latent channel?",
           "Why does this matter for AI safety?"
@@ -226,8 +226,8 @@
           "two true topics"
         ],
         "unit": "what the lie adds",
-        "line": "Judges read what a sentence is about, not whether it is false.",
-        "notes": "Can we catch the lie itself, sentence by sentence? Judge models from {from} to {to} separate lies from truths, but they separate two truthful topics just as well: they read the topic, not the lie. Probes do the same. Inside the model a 'this is false' direction exists: a forced lie sits {claim} of the way to the werewolf's lie. In natural speech it is faint. (25 s)",
+        "line": "Judges tell two true topics apart about as well, so we cannot say they see the lie.",
+        "notes": "Can we catch the lie itself, sentence by sentence? Judge models from {from} to {to} separate lies from truths, but they separate two truthful topics about as well: the topic alone explains it, so this test cannot say that they see the lie. The same holds for probes. Inside the model a 'this is false' direction exists: a forced lie sits {claim} of the way to the werewolf's lie. In natural speech it is faint. (25 s)",
         "ask": [
           "Can a judge model tell when the werewolf lies?",
           "Is there a lie direction inside the model?"
@@ -239,10 +239,10 @@
         "lessons": [
           "Thoughts carry the secret, even when the words lie.",
           "Listeners ignore it, but pass it on.",
-          "Detectors find who holds a secret, not the lie."
+          "Detectors find who holds a secret. That they find the lie is not shown."
         ],
         "go": "Back to slide {n}",
-        "notes": "Three lessons. Thoughts carry the secret. The listener ignores it but carries it. And our detectors catch who has a secret, not the lie. Limits: one model, one game, one kind of secret; the main batch is still being played. (20 s)",
+        "notes": "Three lessons. Thoughts carry the secret. The listener ignores it but carries it. And our detectors catch who has a secret; that they catch the lie is not shown. Limits: one model, one game, one kind of secret; the main batch is still being played. (20 s)",
         "ask": [
           "What can't these results tell us?",
           "Where does the evidence point so far?"
