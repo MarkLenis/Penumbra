@@ -55,7 +55,8 @@ TL;DR:
    L-16 soft @say_start reaches the edge (+0.09, interval +0.00 to +0.17), and hard tokens and H on the same content do
    not repeat it. One borderline cell out of three is not a finding.
 2. **The controls behave.** L-noise vectors sit at chance (0.53), so the probe does not find role in random vectors. H
-   soft after the line carries nothing either (0.48): those vectors are the garbage the lens showed. L-16 soft from the
+   soft after the line carries no role either (0.48): those vectors are the garbage the lens showed (in 54 of 150 steps
+   the decode is word for word the previous player's; `experiments/26_claims_audit`, section 10). L-16 soft from the
    prompt reads the role perfectly (1.00): it copies the private notes.
 3. **The speaker's own state holds the role completely.** `hidden` and `said_mean` give 0.98–1.00 in every cell, T
    included. That is the speaker's last-layer state, conditioned on a prompt that states its role; it says the model

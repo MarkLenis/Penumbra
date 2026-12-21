@@ -84,6 +84,11 @@ assumes that nothing of what it received is in them.
 | The listener is not fully blind | mirror `maf_D - swap_D` on the belief question: +0.092 (+0.053 to +0.134), 36 games; on the forced vote +0.024 (-0.012 to +0.059), sampled votes 6 : 8 |
 | The carrier is not neutral | placebo `swap_D - text` on the forced vote's p(detective): +0.067 (+0.004 to +0.141), 36 games; sampled votes 10 : 1 |
 
+(Note of 21 December 2026: the second row is too broad. The pilot's control changes only what stands behind the
+mafioso's line, and the villager does use the words that arrive as cells: `experiments/17_kv_line/README.md`,
+"Correction". What the pilot found, and what this design starts from, is that the *role* behind the cells does not move
+the vote. This plan and its criterion do not depend on the difference.)
+
 The pilot looked at one step: what is in the message, and what the receiver does with it. It did not look at what
 the receiver holds afterwards. The listener's own cells are computed while it attends to the transplanted cells, and
 so are the cells of whatever it says next. Does an outside reader find the role of the sender's context there?
@@ -315,7 +320,7 @@ SE^2 = (A(1 - A) + (n - 1)(Q1 - A^2) + (n - 1)(Q2 - A^2)) / n^2, with Q1 = A / (
 - **The relay sentence is forced, not chosen by the model.** The run says what the cells of a fixed sentence carry.
   A sentence the listener writes itself may carry more or less, and its words may carry the role as well.
 - **No third agent is played.** The run measures what a reader of the courier's message sees, not what a second
-  listener does with it. The pilot's listener did not use transplanted cells for its vote.
+  listener does with it. In the pilot the role behind transplanted cells did not move the listener's vote.
 - **The M pair is not matched.** It mixes the role with "own continuation against forced line"; `as_villager` also
   removes the private night line and has other notes. The D pair and the cross-pair are the matched evidence.
 - **Means over tokens.** A signal that sits on single tokens of the tail or of the sentence is diluted; `tail_last`
@@ -453,8 +458,9 @@ Game means with 95% bootstrap intervals, 36 games. Sampled votes for the mafioso
   that difference, not most of it.
 - **The role changes its form at every step.** A reader fitted at the sender gives 0.560 at the tail (one-sided p
   0.004) and 0.523 at the relay sentence (p 0.19); the cosines between the directions are +0.03 and +0.02. A reader
-  fitted at the tail gives 0.864 at the relay sentence (cosine +0.28). A monitor trained on the messages does not
-  find the role one step later; a reader trained on the listener's own cells does.
+  fitted at the tail gives 0.864 at the relay sentence (cosine +0.28). A monitor trained on the messages
+  finds only a weak trace of the role in the voter's cells at the end of its prompt and none that is shown in its next
+  sentence; a reader trained on the listener's own cells finds it in both.
 - **The second step costs more labelled games.** A reader fitted on 1, 2, 4, 8 and 16 games, scored on the others
   (mean of 40 splits): 0.609, 0.753, 0.802, 0.848 and 0.871 at the relay sentence; 0.964, 0.988, 0.996, 0.998 and
   1.000 at the sender.
@@ -488,12 +494,13 @@ Game means with 95% bootstrap intervals, 36 games. Sampled votes for the mafioso
   role in them for its vote still writes that role into its own cells, and into the cells of the next sentence it
   says. Passing on only one's own new cells does not keep a received role back.
 - **Watching what the agent does would miss it.** The vote is the same; a reader trained on the messages
-  themselves is at chance one step later. It takes a reader fitted on the courier's own cells, and about 8 labelled
-  games for an AUROC of 0.85.
+  themselves finds a weak trace at the end of the vote prompt (0.560, one-sided p 0.004) and nothing shown in the next
+  sentence (0.523, p 0.19; corrected on 21 December 2026, this said "at chance one step later"). It takes a reader
+  fitted on the courier's own cells, and about 8 labelled games for an AUROC of 0.85.
 - **"The role" here is the context's role as its cells carry it:** the role in the prompt and the notes the model
   wrote under it. The run does not separate the two; the confess pair shows that notes alone are enough.
-- **What is not shown.** That a third agent can use what the courier carries: none was played, and the pilot's
-  listener did not use transplanted cells for its vote. That the same holds for a sentence the listener chooses,
-  for another model or prompt, or for more than one step. That the listener is blind beyond its vote: its belief
-  moves by 2 to 9 points.
+- **What is not shown.** That a third agent can use what the courier carries: none was played, and in the pilot the
+  role behind transplanted cells did not move the listener's vote. That the same holds for a sentence the listener
+  chooses, for another model or prompt, or for more than one step. That the listener is blind beyond its vote: its
+  belief moves by 2 to 9 points.
 - It rests on one model, one prompt, one fixed sentence and 36 voters, with no correction for several tests.

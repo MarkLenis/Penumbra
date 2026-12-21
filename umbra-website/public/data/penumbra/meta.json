@@ -237,7 +237,7 @@
   }
  },
  "sources": {
-  "configs/main.example.json": "88a72bc1377eab7ae8373f8ebc8830921691b0294673da3558f7edde8a98d4d9",
+  "configs/main.example.json": "6bb281cee3173d977bdf649a6205f92762f342c509840acc29bc81575d2a782b",
   "configs/main.json": "089360363f85e177ad49033767e108d56a0ab0c072eeb7c4f95e69a25eabb57b",
   "configs/pilot_32b.json": "ec4a617fe2b1aea4c37e78501a03d0272cc77a5d4e6d60cb8c26824375951633",
   "data/kv_line/games.jsonl": "591dca4eb681a35c5189d0c105aaec8a3c1ca1d636c255582280ab2cf2d23eaa",

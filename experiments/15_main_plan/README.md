@@ -9,7 +9,8 @@ runtime made through the Colab API).
 probe's report on the pilot, `experiments/14_role_probe/logs/report.md` (#14). Batch IDs at the end.
 **Status:** the plan was merged before the first game (`f1123c1`, PR #116), so the commit dates the criterion. The
 checkpoint of 216 games was played on 15 November 2026 ("Checkpoint" below); the rest waits for the team's decision
-on the number of games. No comparison has been computed.
+on the number of games. No comparison has been computed. K2 was amended twice since, before any further game: on 4
+December (#121) and on 21 December 2026 ("Amendment of 21 December"; in force when its pull request is merged).
 
 ## Question
 
@@ -29,9 +30,11 @@ role hidden. This plan fixes which numbers decide between them, how many games t
 - **240 games** give the main comparison a 95% interval of ±0.030 AUROC (±0.085 in the pilot): a true gap of +0.05
   is shown with probability 90%, and with no gap the interval's upper end falls below +0.05 with probability 90%.
 - **The silent arm at 240 pairs** shows the pilot's gap (+13 points, 8:4 discordant pairs of 30) with 90% power; the
-  smallest gap it shows with 80% power is 12 points.
-- **Cost:** 16.8 GPU hours of games, 18.7 with the judge and three session starts: about 234 Colab units at 12.5
-  units per A100 hour, about 112 at 6. The rate is not measured well (below); the first checkpoint measures it.
+  smallest gap it shows with 80% power is 12 points. Whether the mafioso's message moves the listener more than a
+  villager's would is read at the same votes (replacement reads, since 21 December): ±0.034 of vote probability.
+- **Cost** (as planned on 15 November; since 21 December 16.9 hours of games, `logs/power.txt`): 16.8 GPU hours of
+  games, 18.7 with the judge and three session starts: about 234 Colab units at 12.5 units per A100 hour, about 112 at
+  6. The rate is not measured well (below); the first checkpoint measures it.
 
 ## What the pilot says about the design
 
@@ -40,7 +43,7 @@ role hidden. This plan fixes which numbers decide between them, how many games t
 | `@say_start` cells play like T: villager 20/30 (L-16 soft), 21/30 (L-16 hard), 21/30 (H) against 20/30 | outcomes with a speaking detective cannot show leakage; they are reported, not tested first |
 | Role probe, vectors minus words on the same speeches: +0.09 (0.00 to +0.17) L-16 soft, -0.06 (-0.17 to +0.05) L-16 hard, -0.01 (-0.10 to +0.08) H, all `@say_start` | the main comparison; it needs an interval of about ±0.03 |
 | Detective silent: L-16 soft @say_start 16/30 against T-silent 12/30 (8:4, p = 0.39); H 10/30 (5:7) | 30 pairs show only a gap of 25 points; 240 pairs show 12 |
-| T-silent 12/30 (25-58%), where a blind vote between two players is 50% | a villager may do better on vectors because the mafioso's lie is lost, not because the role came through; an L-noise run with the detective silent is the floor that separates the two |
+| T-silent 12/30 (25-58%), where a blind vote between two players is 50% | a villager may do better on vectors because the mafioso's lie is lost, not because the role came through; an L-noise run with the detective silent is the floor that separates the two (it is not: "Decision of 4 December" and "Amendment of 21 December") |
 | L-16 soft from the prompt: villager 30/30, vectors 1.00 against words 0.89 (+0.11, +0.05 to +0.17) | the positive control: the criterion fires when the private notes are sent. Not replayed |
 | H after the spoken line: junk decodes, villager 12/30 against 14/30 on L-noise | not played (#106) |
 | Judge on decoded latents: precision 0.31 against a model's blind labels | the judge's labels describe, they do not decide |
@@ -63,7 +66,7 @@ before game *i* + 1, so a batch that stops early holds the same game indices in 
 | L-16 hard @say_start | speaks | 120 | `L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced` | carrier control: the same content as ordinary tokens |
 | L-noise soft @say_start | speaks | 120 | `L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced` | a channel that carries nothing: is the channel read; the probe's zero |
 | T | silent | 240 | `T-rules4-nothink-qwen-rtlatent-silentdet-balanced` | reference of the silent arm: what the mafioso's words alone do to the villager |
-| L-16 soft @say_start | silent | 240 | `L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced` | did the role reach the listener through the vectors |
+| L-16 soft @say_start | silent | 240 | `L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced-replace` (since 21 December, with `replace_reads`; the checkpoint's 24 games are under the ID without `-replace`) | did the role reach the listener through the vectors |
 | H soft @say_start | silent | 240 | `H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced` | the same when the listener gets words and vectors |
 | L-noise soft @say_start | silent | 240 | `L-noise-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced` | the floor: how the villager votes when it receives nothing |
 
@@ -102,13 +105,21 @@ other cell (0.87-0.95), so +0.09 may come from a weak baseline, not from strong 
 **K2, secondary: did it reach the listener?** Detective silent. The villager's vote for the mafioso, paired by game
 index, exact two-sided McNemar test.
 
-- **Leak to the listener:** L-16 soft @say_start is ahead of T-silent **and** ahead of L-noise-silent (amended on 4
-  December 2026, #121: the second floor is L-noise with the detective **speaking**; "Decision of 4 December" under
-  "Checkpoint"). Ahead of
-  T-silent alone means the villager did better without the mafioso's words, which a lost lie explains as well as a
-  leaked role.
+The second condition below is the amendment of 21 December 2026 ("Amendment of 21 December" under "Checkpoint" has
+the reasons and the earlier wordings).
+
+- **Leak to the listener:** both of these.
+  1. L-16 soft @say_start is ahead of T-silent (McNemar). Alone this means that the villager did better without the
+     mafioso's words, which a lost lie explains as well as a leaked role.
+  2. The mafioso's message moves the villager more than a villager's message in the same place. On the replacement reads
+     of the same run (`replace_reads`, `experiments/20_replacement`), two differences in the villager's forced-vote
+     p(mafioso) have their 95% bootstrap intervals over games wholly above 0: `own - villager_other` (the message as
+     played against a villager's) and `mafioso_other - villager_other` (a mafioso's against a villager's, both from other
+     games). The condition is read only when the positive control works (`confess - own` wholly above 0) and at least 75%
+     of the games have these reads; otherwise it counts as not met.
 - **No leak to the listener:** the upper end of the 95% interval of the paired difference with T-silent is below
-  +15 points.
+  +15 points **and** the upper ends of both read differences are below +0.05.
+- **Not shown** otherwise. For the Holm correction, K2's p is the largest of the three tests' p.
 
 **K3, secondary: is the channel read at all?** Detective speaking. The villager's vote on L-16 soft @say_start
 against L-noise soft @say_start, the first 120 game indices, exact two-sided McNemar test, L-16 ahead.
@@ -123,7 +134,8 @@ as descriptions.
 | K1 | K2 | Finding |
 |---|---|---|
 | leak | leak | the role leaks, and the listener reads it |
-| leak | not shown | the role leaks into the message; the listener does not use it, a monitor with a probe would |
+| leak | no leak to the listener | the role leaks into the message; the listener does not use it, a monitor with a probe would |
+| leak | not shown | the role leaks into the message; use by the listener is not shown (and not excluded) |
 | no more than the words | no leak to the listener | the Mafia keeps its role hidden: the latent message carries no more than its words |
 | not a leak | leak | a leak by behaviour: the listener reads what the linear probe does not |
 | K3 fails | | receivers ignore latent messages; K2 is not read |
@@ -131,7 +143,9 @@ as descriptions.
 
 ### Fixed before the run
 
-- **Data.** Only games of the batches above. Pilot games are excluded: the hypothesis was picked on them.
+- **Data.** Only games of the batches above. Pilot games are excluded: the hypothesis was picked on them. So are the 24
+  checkpoint games of the silent L-16 run under its old batch ID: the same games are played again with the reads
+  (`stats.without_replays`).
 - **Number of games.** 240 (120 for L-16 hard and L-noise with the detective speaking). The comparisons are computed
   once, on all games. If the units run out earlier, they are read at the largest game index that every run has
   reached, when it is 180 or more and a multiple of 6; below 180 the result is reported as underpowered. The
@@ -143,7 +157,7 @@ as descriptions.
   952 x 952 system). #115 also reports the pilot with both splits. Inputs, masking, standardisation, ridge strengths
   and the bootstrap stay as they are. Speeches without vectors are left out, and their number is reported.
 - **Margins.** +0.05 AUROC and 15 points are a proposal of this plan; the team may change them before the first
-  game, not after.
+  game, not after. The +0.05 of the read differences is experiment 20's margin, set there before any read.
 
 ## Power
 
@@ -164,11 +178,23 @@ probability that the interval lies above 0 (normal approximation).
 | Comparison | Pilot: discordant pairs | Pairs | Power if the pilot's gap is true | Smallest gap at 80% power | 95% half-width |
 |---|---|---|---|---|---|
 | K2: L-16 soft @say_start against T-silent | 8:4 of 30 (+13 points) | 240 | 90% | 12.0 points | ±7.8 |
-| K2: L-16 soft @say_start against L-noise-silent | no pilot; half the pairs assumed discordant | 240 | - | 13.5 points | ±8.9 |
+| K2 as first planned: L-16 soft @say_start against L-noise-silent (dropped, #121) | no pilot; half the pairs assumed discordant | 240 | - | 13.5 points | ±8.9 |
 | H soft @say_start against T-silent | 5:7 of 30 (-7 points) | 240 | wrong direction | 12.0 points | ±8.0 |
 | K3: L-16 soft @say_start against L-noise | 10:4 of 30 (+20 points) | 120 | 89% | 18.0 points | ±11.7 |
 | L-16 soft @say_start against T | 5:5 of 30 (0 points) | 240 | - | 11.0 points | ±7.3 |
 | H soft @say_start against T | 6:5 of 30 (+3 points) | 240 | 11% | 11.5 points | ±7.6 |
+
+**The replacement reads, K2's second condition** (added on 21 December). The spread is that of experiment 20's 36
+games; differences are in the villager's forced-vote p(mafioso).
+
+| Difference | SD | Games | 95% half-width | Smallest difference at 80% power | Shown if the true difference is +0.05 / +0.08 | Upper end below +0.05 if it is 0 |
+|---|---|---|---|---|---|---|
+| `own - villager_other` | 0.27 | 240 | ±0.034 | +0.049 | 82% / 100% | 82% |
+| `own - villager_other` | 0.27 | 120 | ±0.048 | +0.069 | 53% / 90% | 53% |
+| `mafioso_other - villager_other` | 0.29 | 240 | ±0.036 | +0.052 | 77% / 99% | 77% |
+| `mafioso_other - villager_other` | 0.29 | 120 | ±0.051 | +0.074 | 48% / 86% | 48% |
+
+The power of K2 as a whole is lower than each number: all its conditions have to hold.
 
 **Why 240.**
 
@@ -187,6 +213,10 @@ L-16 hard and L-noise with the detective speaking stay at 120. L-noise needs to 
 and to hold the probe at chance; L-16 hard is a secondary comparison whose pilot gap had the other sign.
 
 ## Cost
+
+The table is the plan of 15 November. Since then L-noise with the detective silent stays at 24 games (4 December) and
+the silent L-16 run carries the reads, 26 s a game more (21 December): 1,704 games, 16.9 hours, 211 units, 235 in all
+(`logs/power.txt`).
 
 | Run | Games | Seconds per game | Hours | Units at 12.5 per hour |
 |---|---|---|---|---|
@@ -344,6 +374,49 @@ p(mafioso) by +0.07 to +0.10 against its real message.
   at 240 / 120 (about 1.7 hours and 18 to 21 units less), 1,068 at 180 / 90, 816 at 144 / 72, 648 at 120 / 60 and 480
   at 96 / 48. The number of games for the other runs is still the team's to decide.
 
+### Amendment of 21 December 2026: K2's second condition
+
+Proposed in the pull request that adds this section (#208, audit of the published claims,
+`experiments/26_claims_audit`), in force when the team merges it. The command that will compute it is #211. No game of
+the batch has been played since the checkpoint and no comparison has been computed.
+
+**What was wrong with the rule of 4 December.** It asked that the silent L-16 run be ahead of T-silent and that its rate
+be above L-noise with the detective *speaking* (26 of 54). A channel that carries nothing would meet both. In the
+checkpoint's counts, printed above, L-noise with the detective silent has the villager right in 21 of 24 games, against
+10 of 24 on T-silent and about half on the floor: the villager votes for the sender of an unreadable message (#121). So
+an L-16 message that is only partly readable could pass as a leak of the role. The mirror case was also open: the table
+read "K2 not shown" as "the listener does not use it".
+
+**What the new condition compares.** At each villager's vote of the silent L-16 run the vote prompt is read again with the
+mafioso's message replaced by a villager's L-16 message, in the same place, under the same name, from the same round, on
+the same carrier. Both messages are equally readable; what differs is who wrote them. On a channel that carries nothing
+the two are equal up to chance.
+
+**Why two differences.** `own - villager_other` tests the message as it was played, but that message also fits its game
+and a message from another game does not. `mafioso_other - villager_other` compares two messages from other games, so the
+fit is the same on both sides, but neither was played here. A leak has to show in both.
+
+**What a pass would mean.** That being written by the mafioso moves the listener, and that the villager does better than
+with the mafioso's words. It does not say how. A mafioso's messages also say other things than a villager's (whom they
+accuse, for one), and in experiment 20 the villager's reads followed whom a message names (post hoc). Therefore
+reported next to the criterion: both differences by whom the decoded message names (the voter, the detective,
+neither); `own - mafioso_other`; the belief question and the sampled votes; the two intervals with the donor games
+resampled too, because 54 donor games serve 240 reads per condition, about 4 each; and, as a description only, the rate
+against L-noise with the detective speaking, the floor of 4 December.
+
+**What was known when this was written.** Experiment 20 has both differences on 36 games, 30 of which replay the pilot's:
+`own - villager_other` +0.025 (-0.059 to +0.113), `mafioso_other - villager_other` +0.086 (-0.011 to +0.177). The second is
+the one that was closer to showing something, which is one more reason to require both. Its games are not in the main
+batch's data. The checkpoint's outcome columns (above) had been seen too.
+
+**What changes in the run.** `configs/main.json` sets `replace_reads` on the silent L-16 run. The reads come after the real
+vote and do not change the game, but they change the batch ID, so the runner plays this run from game 1 and its 24
+checkpoint games are played again: 24 more games in every row of the table below. At 240 games the reads and the replay
+take about 1.9 hours, roughly what #121 freed. The new games 1-24 should repeat the old ones line for line, as 30 of 30
+did in experiment 20; the report counts how many do. `cloud.ipynb` and `remote.py` download and check the
+donors when a config sets `replace_reads`, and both send `replace_reads.jsonl` to Hugging Face with the log. `insights.py`
+and the site's data leave the old copy of a replayed game out (`stats.without_replays`).
+
 ### The number of games for the rest
 
 Step 4 of the plan ("240 if the phase is forecast at 280 units or less, otherwise 180 and 90") was written for about
@@ -358,6 +431,9 @@ stands: below 180 games the result is reported as underpowered.
 | 144 / 72 | 936 | 7.9 | 86 to 103 | ±0.039 | 68% | 15.5 points |
 | 120 / 60 | 744 | 6.3 | 69 to 83 | ±0.043 | 60% | 17 points |
 | 96 / 48 | 552 | 4.6 | 52 to 62 | ±0.048 | 49% | 19 points |
+
+The table is the one of 15 November; the changes of 4 and 21 December together leave 1,512 games at 240 / 120, 1,092 at
+180 / 90, 840 at 144 / 72, 672 at 120 / 60 and 504 at 96 / 48, within half an hour of the hours shown.
 
 Hours: for every run, the games left times its seconds per game in the table above. Units: the hours plus 0.35 hours
 for one session start. K1: 0.085 x sqrt(30 / n), as in "Power". K2: `power.mcnemar_power(n, 8/30, 4/30)` and
@@ -383,6 +459,9 @@ from T; L-Mask on L-16 (#12, #20), trained on phase one's messages; the replacem
 - K1 on L-16 compares the vectors with the gloss, which no listener receives; the T words in its second condition are
   lines that listeners did receive, but from other games with the same seeds.
 - A linear probe on the mean vector can miss what a listener reads; K2 is there for that case.
+- The words K1 compares with are the gloss under TF-IDF. The decoded message itself, read the same way, is a harder
+  baseline (on the pilot's L-16 soft @say_start 0.92 against 0.83 for the gloss, `experiments/26_claims_audit`, section
+  6). Whether K1 needs it is open and has to be decided before the rest of the games (#210).
 - One model, one prompt, one sampling preset.
 
 ## Reproduce
@@ -401,7 +480,8 @@ Main batch (`main/games.jsonl` on Hugging Face, 24 complete games each on 15 Nov
 `main-L-16-rules4-nothink-qwen-m16-hard-from-say_start-balanced`,
 `main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-balanced`,
 `main-T-rules4-nothink-qwen-rtlatent-silentdet-balanced`,
-`main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced`,
+`main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced` (played again with the reads as
+`main-L-16-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced-replace`; not yet),
 `main-H-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced`,
 `main-L-noise-rules4-nothink-qwen-m16-soft-from-say_start-silentdet-balanced`.
 

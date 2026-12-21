@@ -31,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from penumbra.analysis import balance, insights, lens  # noqa: E402
 from penumbra.analysis.stats import (bootstrap, interval, mafia_rate, paired, villager_accuracy,  # noqa: E402
-                                     wilson)
+                                     wilson, without_replays)
 from penumbra.channels import tensors  # noqa: E402
 from penumbra.channels.interface import CHANNEL_NAMES  # noqa: E402
 
@@ -683,7 +683,7 @@ def build_main(src=None):
         return {"label": "setup", "model": "Qwen3-32B", "plan": plan, "runs": None, "played": None,
                 "sources": sources(MAIN_CONFIG), "batches": []}
     by = defaultdict(list)
-    for g in read_games(log).values():
+    for g in without_replays(list(read_games(log).values())):
         by[checkpoint_cell(g[0])].append(g)
     runs = []
     for cell, gs in sorted(by.items()):

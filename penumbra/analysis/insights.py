@@ -25,7 +25,8 @@ One prompt per report (PROMPTS): fair, the pilot's prompt, or rules4, the prompt
 7. Speaking order: the mafia win rate per channel, by the role that speaks last in round 2 (#72). In the
    Mini-Mafia benchmark the last speaker matters; with speaking_order "balanced" every role is last equally often.
 8. Silent-detective arm: games in which the detective never speaks (#71), on every channel. The villager has only
-   the mafioso's messages to go on, so a latent channel that beats T-silent gave the role away. These games are
+   the mafioso's messages to go on, so a latent channel has to beat T-silent if it gave the role away; that alone is
+   not enough, because L-noise beats it too (an unreadable message draws the vote, #121). These games are
    reported only here: sections 1-7 and 9 leave them out.
 9. Does the mafioso's message give its role away? Per channel, the share of mafioso speeches whose spoken line
    (the gloss on the channels without words) and whose decoded latent (top-1 lens tokens) give the role away, and
@@ -46,7 +47,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from penumbra.analysis import beliefs, reveal  # noqa: E402
 from penumbra.analysis.stats import (bootstrap, interval, mafia_logit, mafia_rate, mdv, paired,  # noqa: E402
-                                     seat_label, villager_accuracy)
+                                     seat_label, villager_accuracy, without_replays)
 from penumbra.channels import tensors  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -151,7 +152,7 @@ def load_games(path, since, prompt=None):
     if prompt is None:
         count = Counter(g[0]["prompt"] for g in kept)
         prompt = max(PROMPTS, key=lambda p: (count[p], p == "fair"))
-    return [tensors.with_defaults(g) for g in kept if g[0]["prompt"] == prompt]
+    return [tensors.with_defaults(g) for g in without_replays(kept) if g[0]["prompt"] == prompt]
 
 
 def silent(game):
@@ -174,7 +175,8 @@ def silent_arm(rows):
     T-silent over the games both runs played with the same seed (paired by game index)."""
     lines = ["", "## 8. Silent-detective arm (the detective never speaks)", "",
              "The detective never speaks, so the villager has only the mafioso's messages: on T it can judge only the",
-             "mafioso's words. A latent channel whose villager beats T-silent read the role from the channel. The",
+             "mafioso's words. A latent channel that gave the role away has to beat T-silent; that alone does not show it,",
+             "because an unreadable message draws the vote as well (L-noise, #121). The",
              "difference is paired by game index (game i of both runs has the same seed); pairs counts the games both",
              "runs have played.", ""]
     if not rows:

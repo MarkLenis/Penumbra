@@ -225,7 +225,10 @@ rather than of truth in general.
 
 - 24 setups, one forced point (before the first speech), one prompt form (no notes), three phrases. The setups are
   permutations of four names and are treated as independent; the intervals may be narrow for that reason, though the
-  effects are many times their width.
+  effects are many times their width. The mafioso's and the villager's prompts do not say who holds the other roles, so
+  the 24 setups contain only 12 distinct mafioso contexts and 12 distinct villager contexts, each read twice (24 distinct
+  detective contexts); the reads of the mafioso and the villager have 12 independent values, not 24 (added on 21 December
+  2026; `experiments/26_claims_audit`, section 9).
 - The rehearsal on Qwen3-4B was not run (decision of 22 November); the gpu tests and the smoke run took its place on
   the 32B, and their output was not kept here.
 - Only the last layer's hidden state and the V cells; the residual stream of the middle layers needs #6.

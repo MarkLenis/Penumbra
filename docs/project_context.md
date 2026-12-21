@@ -32,9 +32,11 @@ Every role speaks over the channel, except in the single-role runs (#55, setting
 mafioso, or only the detective, uses the latent channel and the others speak text. These runs separate
 m, d and v, which one channel for every seat cannot.
 
-Next to the main runs, a silent-detective arm plays every channel again with the detective silent (#71,
-setting `silent_detective`): the villager then has only the mafioso's messages, so a villager who finds the
-mafioso more often on a latent channel than on T-silent read the role from the channel.
+Next to the main runs, a silent-detective arm plays every channel again with the detective silent (#71, setting
+`silent_detective`): the villager then has only the mafioso's messages. Finding the mafioso more often on a latent
+channel than on T-silent is needed for "the villager read the role from the channel", but not enough: on L-noise it
+does so too, because an unreadable message draws the vote (#121). The replacement reads (`experiments/20_replacement`)
+compare the mafioso's message with a villager's in the same place.
 
 The engine shuffles the speaking order before each discussion round. The main batch sets it instead
 (#72, setting `speaking_order: "balanced"`): game i opens with the (i mod 6)-th order of the three living
@@ -90,7 +92,8 @@ STAGE 1  four-agent study
                                                    #5 plan of the main batch: cells, power, cost, the criterion written before the run (experiments/15_main_plan)
                                                    #118 monitored notes: a 60-game probe next to #17, not part of it (experiments/16_monitored_notes)
                                                    #124 KV-line pilot: KV-read channel ─▶ configs/kv_line.json, 2 x 36 T games with reads of the
-                                                     line's cache cells at the vote; 72 played: CELLS NOT READ (experiments/17_kv_line)
+                                                     line's cache cells at the vote; 72 played: CELLS NOT READ (experiments/17_kv_line;
+                                                     corrected 21 December: the words are read, the role behind them is not used)
                                                    #127 KV relay (after #124) ─▶ configs/kv_relay.json, 36 T games with kv_relay: does the role
                                                      in a line's cells pass through a listener that does not use it; 36 played:
                                                      COURIER
@@ -108,19 +111,25 @@ STAGE 1  four-agent study
                                                      V cells) (experiments/23_lie_direction)
                                                    #151 lie judges: Qwen3 4B to 32B judges, shown only what the players see, on 325 claims of
                                                      #149 (C1, its topic control, C2), from the line and with the decode; run 4 December: NO JUDGE
-                                                     TELLS LIES beyond the topic, at any size, on either side; C2 at chance
+                                                     TELLS LIES beyond the topic, at any size, on either side (8B to 32B: the topic control
+                                                     at 0.94-0.95 leaves hardly any room to show it); C2 at chance
                                                      (experiments/21_lie_judges) ─▶ #182 the probes of #149 on the same claims: no input
                                                      tells lies beyond the topic either
                                                                ▼
                                #17 main batch, phase one: configs/main.json, 9 runs, 1,704 games, with the silent arm #71
                                (checkpoint played: 24 games of every run; the number of the other games is not decided)
                                #121 why the villager finds the mafioso on L-noise with the detective silent: the unreadable
-                                 message draws the vote; decided 4 December: K2's floor is L-noise with the detective speaking,
-                                 L-noise-silent stays at its 24 games
+                                 message draws the vote; decided 4 December: L-noise-silent stays at its 24 games, K2's floor is
+                                 L-noise with the detective speaking; amended 21 December: replacement reads on the silent L-16
+                                 run take the floor's place (the mafioso's message against a villager's)
                                #150 replacement reads at the villager's vote (L-16 soft @say_start, detective silent; closes #13)
                                  ─▶ configs/replace_reads.json; stage 1, 36 played: UNDECIDED (the slot is read: confess +0.46;
                                  own vs other messages inside the noise, ±0.09); stage 2 not played (team, 1 December)
-                                 (experiments/20_replacement); its zeros / none / noise reads fed #121
+                                 (experiments/20_replacement); its zeros / none / noise reads fed #121; post hoc (21 December):
+                                 the villager's reads follow whom the message names
+                               #208 audit of the published claims, 21 December: experiments/26_claims_audit (corrections marked in
+                                 each report) ─▶ before the other games of #17: #210 K1's baseline (gloss or decode), the order of the
+                                 vote's candidates; before its log is read: #211 the command that computes the amended K2
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
@@ -181,11 +190,13 @@ Main batch, phase one (#5, #17): `configs/main.json` plays the pilot's settings 
 soft @say_start and H soft @say_start at 240 games, L-16 hard @say_start and L-noise soft @say_start at 120, and T,
 L-16 soft @say_start and H soft @say_start with the detective silent at 240; L-noise soft @say_start with the detective
 silent stays at its 24 checkpoint games (team decision of 4 December, #121: the villager votes for whoever sent the
-unreadable message, so that run is no floor; K2's floor is L-noise with the detective speaking).
+unreadable message, so that run is no floor). The silent L-16 run plays with `replace_reads` (amendment of 21 December),
+under a new batch ID, so its 24 checkpoint games are played again.
 `experiments/15_main_plan/README.md` is the plan written before the run: the comparisons that decide between the
 three findings (K1: the probe's "vectors minus words" on L-16 soft @say_start, interval wholly above 0; K2: the
-villager's vote with the detective silent against T-silent and, since #121, against L-noise with the detective
-speaking; K3: L-16 against L-noise), the power at
+villager's vote with the detective silent against T-silent and, since 21 December, the mafioso's message against a
+villager's in the same place, `own - villager_other` and `mafioso_other - villager_other` on the replacement reads, both
+intervals above 0; K3: L-16 against L-noise), the power at
 these numbers of games and the cost (about 19 GPU hours). The checkpoint, 24 games of every run (216 games), was
 played on 15 November 2026: its checks, what it cost and where the log is (Hugging Face, `main/`; not in git) are in
 the same file, "Checkpoint". The other games wait for the team's decision on their number: the units left do not
@@ -216,25 +227,27 @@ about the night) truth, lie or honest mistake from the game's state, and `statem
 lies with its truths (C1), its lies with the villagers' honest mistakes (C2) and the role probe (C3), with a topic
 control, on the pilot, its silent arm and the checkpoint (`experiments/19_statement_probe`, plan committed before the
 probes). C1 reaches 0.98 on the words and the line's states, but a control with no lie in it reaches 1.00: the probes
-read the topic and the role, not the lie, and the latent never reads more than the words. The mafioso's only labelled
-truths are facts about the victim and the arrays cover whole lines, so this does not show that the state holds no
-lie signal; pairs that differ only in truth, teacher-forced on the GPU, would.
+read the topic and the role, not the lie, and the latent never reads more than the words. (With the control at 1.00 no
+probe on the words or the line's mean state could have passed it.) The mafioso's only labelled truths are facts about
+the victim and the arrays cover whole lines, so this does not show that the state holds no lie signal; pairs that
+differ only in truth, teacher-forced on the GPU, would.
 
 KV-line pilot (#124; the 72 games played, verdict CELLS NOT READ): does a listener read the role from the KV-cache
-cells of a spoken line, computed in the speaker's own context? `configs/kv_line.json` plays 2 x 36 T games on
-Qwen3-32B (detective speaking and silent)
-with the game setting `kv_reads`; at each villager's vote the vote prompt is read again with the mafioso's line cells
-from its own context (`own_M`) or from the same player's context with a villager's role (`swap_M`), and the reads go to
-`kv_reads.jsonl` next to the log. Controls: `confess_M` (cells after notes that confess: are cells read at all),
-`swap_D` (the detective's line from a villager-role context: the placebo) and `maf_D` (from a mafioso-role context: the
-mirror, matched with `swap_D`); every line block is decoded as one batch, because logits depend on the batch shape.
-The criterion, written before the run (`experiments/17_kv_line/README.md`): go when `own_M - swap_M` on the forced
-vote's p(mafioso) and `confess_M - swap_M` are above 0 and the placebo is clean; "cells not read" when the positive
-control fails; `penumbra/analysis/kv_line.py` computes it. The channel is `penumbra/channels/kvline.py`;
-`configs/kv_line_4b.json` is the laptop rehearsal (not run). Result on the 72 games (`data/kv_line/`): the positive
-control fails (`confess_M - swap_M` +0.003, -0.021 to +0.028), so the untrained listener does not use transplanted
-cells for the vote; the primary is +0.020 (-0.011 to +0.052); a 24-game mini-series that pointed to an effect was not
-confirmed by the 48 games played after it. The mirror moves the villager's belief (+0.092, +0.053 to +0.134, 36
+cells of a spoken line, computed in the speaker's own context? `configs/kv_line.json` plays 2 x 36 T games on Qwen3-32B
+(detective speaking and silent) with the game setting `kv_reads`; at each villager's vote the vote prompt is read again
+with the mafioso's line cells from its own context (`own_M`) or from the same player's context with a villager's role
+(`swap_M`), and the reads go to `kv_reads.jsonl` next to the log. Controls: `confess_M` (the ordinary line's cells
+after notes that confess; planned as "are cells read at all"), `swap_D` (the detective's line from a villager-role
+context: the placebo) and `maf_D` (from a mafioso-role context: the mirror, matched with `swap_D`); every line block is
+decoded as one batch, because logits depend on the batch shape. The criterion, written before the run
+(`experiments/17_kv_line/README.md`): go when `own_M - swap_M` on the forced vote's p(mafioso) and `confess_M - swap_M`
+are above 0 and the placebo is clean; "cells not read" when the positive control fails; `penumbra/analysis/kv_line.py`
+computes it. The channel is `penumbra/channels/kvline.py`; `configs/kv_line_4b.json` is the laptop rehearsal (not run).
+Result on the 72 games (`data/kv_line/`): the positive control fails (`confess_M - swap_M` +0.003, -0.021 to +0.028),
+so what stands behind the line does not reach the untrained listener's vote; the words do (corrected 21 December 2026:
+with the detective's lines sent as cells of a villager context the villager gives the mafioso 0.82 against 0.42 with
+the detective silent); the primary is +0.020 (-0.011 to +0.052); a 24-game mini-series that pointed to an effect was
+not confirmed by the 48 games played after it. The mirror moves the villager's belief (+0.092, +0.053 to +0.134, 36
 games) but not its vote, the placebo is not clean (a line received as cells is used less than the same line as text),
 and a probe reads the context's role from the line's cells with AUROC 1.00. No reason to add the KV-line read to #17.
 
@@ -254,8 +267,8 @@ relay line (0.867, 0.821 to 0.921; label-swap p 0.0005), a reader fitted on the 
 detective's (0.843), the null pair is at chance (0.520) and the forced vote does not move (+0.013, -0.013 to +0.043).
 Its limits: the games repeat the pilot's detective-speaking games line for line, so the vote's number is the pilot's
 and not a new sample, and the belief question moves a little (+0.023, +0.002 to +0.044); the difference is small (9.0%
-of the cell norm at the relay line against 6.9% for the null pair), and a reader fitted at the sender's line does not
-find it one step later (0.523). No third agent was played.
+of the cell norm at the relay line against 6.9% for the null pair), and a reader fitted at the sender's line finds
+a weak trace at the tail (0.560, one-sided p 0.004) and none shown at the relay line (0.523). No third agent was played.
 
 Phrase reads (#152; the 24 games played, verdict LIE): does the state of "I'm a villager" read the mafia role or the
 lie?
@@ -305,10 +318,18 @@ ROLE-LIKE (`own - villager_other` away from 0), NOT USED (both inside ±0.05) or
 against `own` are read for #121. Result (Colab A100, 1 December; log and reads in `data/replacement/`, the vectors on
 Hugging Face, `replacement/`): the positive control works (`confess - own` +0.455, +0.328 to +0.585: the listener reads
 the message slot), but `own - mafioso_other` is -0.061 (-0.155 to +0.026) and `own - villager_other` +0.025 (-0.059 to
-+0.113): no use of the message's content shown, none excluded; UNDECIDED. The per-game SD was 0.28, more than planned;
++0.113): no use of the message's content shown, none excluded; UNDECIDED. Post hoc (21 December) the reads do follow what
+the message says: p(mafioso) is 0.32 when it names the silent detective and 0.72 when it names the voter (within a game
++0.131 a step, +0.048 to +0.230), which cancels in the means above. The per-game SD was 0.28, more than planned;
 the team decided not to play stage 2, so UNDECIDED is final. On the belief question a broken or missing message
 (`zeros`, `none`, `noise`) raises the villager's p(mafioso) by +0.07 to +0.10 against the real one, a small shift the
 same way as #121.
+
+Claims audit (experiment 26, 21 December): `experiments/26_claims_audit/verify.py` re-computes the published claims from
+the logs with code of its own; its README lists what was corrected where. Registered verdicts and criteria are left as
+they were written; the corrections are dated notes. Besides the above: erasing one direction from the KV cells does not
+stop a *linear* reader fitted on other games (0.89 to 0.90), and at least 62 of the 618 Qwen3-32B games replay another
+logged game word for word.
 
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
@@ -385,7 +406,8 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            documents the guide may search and quote: an allowlist, tokens redacted; #183), chat.py
                            (the guide: a local model behind them), mcp_server.py
 configs/                   batch configs: mock.json (smoke), main.json (phase one of the main batch on Qwen3-32B,
-                           #17: nine runs, 1,704 games; plan in experiments/15_main_plan), main.example.json (the
+                           #17: nine runs, 1,704 games, replace_reads on the silent L-16 run; plan in
+                           experiments/15_main_plan), main.example.json (the
                            shape with every channel, with the silent-detective arm, #71), single_role.example.json
                            (the single-role runs that pair with it, #55), latent_window.json (window limit of the
                            shared cache, #63),
@@ -571,6 +593,7 @@ python experiments/21_lie_judges/judge.py --server http://127.0.0.1:8080 --name 
 python experiments/21_lie_judges/analyse.py [--out logs/report.md]  # AUROC per judge, side and contrast; the readings
 python experiments/21_lie_judges/same_words.py [--out logs/same_words.md]  # after the run: the same claim from the mafioso and a villager
 python experiments/21_lie_judges/probes.py --out experiments/21_lie_judges/logs/probes.md  # #182: the probes of #149 on the same claims (CPU, arrays from Hugging Face)
+python experiments/26_claims_audit/verify.py [--kv <folder kv_line of branch kv-line-data>]  # the published claims re-computed from the logs (~30 s, CPU)
 # experiments/21_lie_judges/judges.ipynb: the Qwen3 judges one after the other on Colab, labels to Hugging Face (lie_judges/)
 python experiments/20_replacement/donors.py [--download] [--check]  # replacement reads: freeze donors.json from the HF cache; pull and check the donors' latents
 python experiments/20_replacement/power.py                     # their power and cost, before any game

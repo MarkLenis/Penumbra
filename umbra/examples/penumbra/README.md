@@ -61,6 +61,10 @@ UMBRA_KV_LINE=/tmp/penumbra_kv/kv_line pytest -m data tests/test_bench_kv_line.p
 | 18 | `D_erase1_rbf` | `0.898` | `±0.050` | Non-linear residual (`kernel_rbf`) after erasing 1 mean direction on `D` |
 | 19 | `M_erase_from_D_logistic` | `0.985` | `±0.020` | Cross-role mask: 1 direction erased from `D` pairs, `logistic` refit on `M` |
 
+Rows 16 to 18 fit the eraser and the reader on the same games. A linear reader fitted on other games than the eraser still
+reads the role after the same erasure, at AUROC 0.89 (`M`) and 0.90 (`D`): 0.500 in row 16 is not protection
+(`experiments/26_claims_audit`, section 4, 21 December 2026).
+
 ## Finding F1 from the command line
 
 The KV-line run mixes the mafioso's (`M`) and the detective's (`D`) lines and five variants (`own`, `confess`,

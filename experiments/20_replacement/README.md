@@ -10,7 +10,9 @@ the notebook's reports). **Scripts:** `donors.py` (the donor list, `donors.json`
 `logs/report_stage1.md`). The channel: `ReplaceReadChannel` in `penumbra/channels/replace.py`, game setting
 `replace_reads`.
 **Status:** stage 1 (36 games) played on 1 December 2026; **verdict UNDECIDED**. The team decided the same day not to
-play stage 2, so UNDECIDED is the final reading ("Results", below).
+play stage 2, so UNDECIDED is the final reading ("Results", below). A post-hoc reading of the same reads (21 December
+2026, "What the message says") finds that the villager's reads follow whom the message names; it does not change the
+verdict.
 
 ## Question
 
@@ -21,7 +23,8 @@ villager has only the mafioso's messages (and its own), so any use shows here.
 
 The KV-line pilot asked the same of the KV cells of a spoken line and found that an untrained listener does not use
 transplanted cells at all (`experiments/17_kv_line`, CELLS NOT READ). Here the carrier is the channel itself: the 16
-soft vectors the listener gets in every L-16 game.
+soft vectors the listener gets in every L-16 game. (Note of 21 December 2026: that reading of experiment 17 was too
+broad. Its listener uses the words that arrive as cells, not the role behind them; see "Correction" there.)
 
 ## Design: an L-16 game plus counterfactual reads at the vote
 
@@ -256,8 +259,8 @@ By the rules in order: 36 of 36 games reach the contrasts (not NOT READABLE); th
 ### What this means
 
 - **The listener reads the message slot.** A confession placed where the mafioso's L-16 message goes moves the forced
-  vote from 0.52 to 0.98 and the sampled vote in 15 games, all toward the mafioso. Unlike the KV line (experiment 17),
-  the measurement can see use.
+  vote from 0.52 to 0.98 and the sampled vote in 15 games, all toward the mafioso. The measurement can see use. (In
+  experiment 17 the confession was never in the message, only in the context behind it, so its control could not.)
 - **Use of the content of the mafioso's own message is not shown, and not excluded.** Swapping it for the mafioso's
   message of another game (A) or for a villager's (B) moves the forced vote by -0.06 and +0.03, inside the noise; the
   intervals are about ±0.09 wide, so an effect of up to about 0.15 either way is left open. On the belief question,
@@ -269,6 +272,41 @@ By the rules in order: 36 of 36 games reach the contrasts (not NOT READABLE); th
   they were not part of the criterion.
 - The study's three findings stay where they were: the role is in the L-16 vectors (experiment 14), and this run
   neither shows that the listener uses it nor rules it out.
+
+### What the message says (post hoc, 21 December 2026; not part of the criterion)
+
+From the same 252 reads, chosen after the results were known; numbers from `experiments/26_claims_audit` (sections 1
+and 10 of `logs/verify.txt`). The contrasts of the plan compare *means*: the mafioso's own message against a message of
+another game. If the villager reacts to what a message says, and messages say different things, the reactions cancel in
+the mean. So the same reads were asked two other questions.
+
+- **Do two real messages differ more than two empty ones?** On the forced vote two real messages in the same slot
+  (`own`, `mafioso_other`, `villager_other`) differ by 0.167 on average, `zeros` and `noise` by 0.042: excess +0.125
+  (+0.075 to +0.181), larger in 31 of 36 games. On `p3`: +0.096 (+0.068 to +0.122), 34 of 36. With `none` counted as an
+  empty message too: +0.037 (-0.028 to +0.101) on the forced vote, +0.053 (+0.020 to +0.087) on `p3`.
+- **Does the vote follow whom the message names?** The decode of a message (the logit lens's top tokens) names the
+  silent detective more often, the voter more often, or neither. The voter knows that it is innocent itself.
+
+  | The message names | Reads | `vote_forced` p(mafioso) | `p3` p(mafioso) |
+  |---|---|---|---|
+  | the silent detective | 32 | 0.32 | 0.23 |
+  | neither, or both equally | 19 | 0.65 | 0.37 |
+  | the voter | 28 | 0.72 | 0.48 |
+
+  Within the game and with the condition held fixed, each step of the table is +0.131 on the forced vote (+0.048 to
+  +0.230, permutation p 0.0008) and +0.084 on `p3` (+0.036 to +0.130, p 0.003): 79 reads of 36 games. On the messages
+  taken from other games alone, which cannot follow from this game's context, the step holds on `p3` (+0.073, +0.030 to
+  +0.114, p 0.010) and is not shown on the forced vote (+0.055, -0.042 to +0.148, p 0.34; 43 reads).
+
+**Reading.** The villager's belief, and probably its vote, depend on the content of the 16 vectors: a message that
+points at the detective turns it toward the detective, one that points at the voter turns it against the sender. That
+is use of the words the vectors carry, not of the sender's role: `own - villager_other` stays at +0.025 (-0.059 to
++0.113).
+
+**Limits.** Post hoc, one of several cuts tried. A message that names a player may be understood as an accusation or may
+only prime the name; these reads cannot tell the two apart. The decode is a lens on the vectors, not what the listener
+receives. The words of the donors from the checkpoint are not in the tracked logs, so 29 of the 108 reads are left out.
+A test needs messages that differ only in whom they name.
 
 ### For #121 (read next to the verdict, not part of it)
 

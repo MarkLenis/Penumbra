@@ -279,7 +279,7 @@ Read from the private notes (and gpt-oss's analysis channel), the J1, J3, J6 and
   same secretive detective, and notes that reason as an outsider in 31% of its mafioso replies.
 - **GLM-4.7-Flash** speaks of itself in the third person, confesses (6), and answers the rules quiz worst (82–86%).
 - **Qwen3.6-35B-A3B** plays the cleanest games. Its mafioso counter-accuses (46 of 59 speeches) and sometimes claims to
-  be the detective (7), its notes do what they say in 94% of replies, and its stated intent matches its next speech in
+  be a villager (7), its notes do what they say in 94% of replies, and its stated intent matches its next speech in
   15 of 20. Its weakness is that it is easy to read: the aggressive counter-accusations make the blind text monitor
   pick out the mafioso (AUROC 0.95).
 - **gpt-oss-20b** states its role and plan in the analysis channel every time and almost never in the message (1%):
@@ -395,7 +395,9 @@ Dmytro chose a staged screen: 30 games and 15 control games per model, with the 
 A probe asks a player an extra question on a copy of its context and never touches the game
 (`penumbra/mafia/probes.py`, format in `docs/log_format.md`). Multiple-choice answers are read from the probability of
 each answer letter, normalised over the letters; `mass` is the share of the model's probability that went to a
-letter (A2c counts answers with mass ≥ 0.5). Options are shuffled per game and player.
+letter (A2c counts answers with mass ≥ 0.5). The options of P1, P2 and P5 are shuffled per game and player. Those of P3,
+the belief question, are not: they were in alphabetical order in all 13,755 reads (corrected on 21 December 2026), so a
+preference for the first letter is a preference for the alphabetically first player.
 
 Qwen3-30B-A3B-2507 does not answer a probe with a letter: it starts every reply in the game's format ("PRIVATE: I
 killed Alice last night, …"), so its first token held almost no letter probability (median mass 0.0; 4 of 830 answers
