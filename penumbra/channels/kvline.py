@@ -313,6 +313,7 @@ class KVReadChannel(EngineTextChannel):
         self.relay_ids = None    # (tokens of RELAY_PREFIX, tokens of RELAY_LINE)
         self.relay_arrays, self.relay_reads, self.relay_voters = {}, {}, {}
         self.relay_error = None  # why a relay export could not be reduced
+        self.relay_saved = None  # the sentence's cells of the latest export, as saved (channels/third.py sends them on)
         self.relay_last = {}     # the arrays of the latest export, float32 (the repeat check compares with them)
         self.relay_repeat = None  # {"tail", "line"}: the first text read exported twice, largest relative difference
 
@@ -365,17 +366,22 @@ class KVReadChannel(EngineTextChannel):
         self.attempt = None
         return r
 
+    def line_variants(self, role):
+        """The variants of its cells a line of this role is kept in, in the order they are computed."""
+        return SPEECH_VARIANTS.get(role, ()) + (RELAY_VARIANTS.get(role, ()) if self.relay else ())
+
     def _keep_line(self, message, a):
         """After the accepted reply of a speech (seq 0 still holds its context): the line's variants."""
         agent, mp = message.agent, a["map"]
         rec = {"message_id": message.message_id, "speaker": agent.name, "role": agent.role, "shown": a["shown"],
                "matched": mp["matched"], "reason": mp["reason"], "ids": a["toks"][mp["i0"]:mp["i1"]],
                "before": mp["before"], "after": mp["after"], "cells": {}, "logprob": {}, "pos": {}}
-        variants = SPEECH_VARIANTS.get(agent.role, ()) + (RELAY_VARIANTS.get(agent.role, ()) if self.relay else ())
+        variants = self.line_variants(agent.role)
         victim = victim_of(agent.memory)
         prompts = {"as_villager": swap_role(a["prompt"], agent.name, "villager")} if variants else {}
         if "as_mafioso" in variants:
-            prompts["as_mafioso"] = swap_role(a["prompt"], agent.name, "mafioso", victim)
+            prompts["as_mafioso"] = (a["prompt"] if agent.role == "mafioso"  # channels/third.py: its own prompt
+                                     else swap_role(a["prompt"], agent.name, "mafioso", victim))
         if self.e and mp["matched"] and variants:
             before = dict(self.e.decoded)
             try:
@@ -627,6 +633,7 @@ class KVReadChannel(EngineTextChannel):
             e.extend(0, self.tok(ctx["vote"]), last_out=True)
             saved, lp = self._line(e.force(0, prefix), ids)
             arrays.update(self._reduced(saved, "line"))
+            self.relay_saved = saved
         finally:
             e.truncate(0, p0)
         arrays["tail/H"] = np.asarray(h, dtype=np.float32)
@@ -708,7 +715,11 @@ class KVReadChannel(EngineTextChannel):
                      "lines_matched": sum(r["matched"] for r in self.speeches),
                      "batch_noise": self.checks["batch_noise"], "max_shift_error": self.checks["max_shift_error"],
                      "kv_tokens": None if self.e is None else dict(self.kv_tokens),
-                     "tensors": tensors, **relay, "mock": self.e is None})
+                     "tensors": tensors, **relay, **self.more_checks(), "mock": self.e is None})
+
+    def more_checks(self):
+        """What a channel built on this one adds to the _check row."""
+        return {}
 
     def _save_cells(self):
         """<kv_dir>/<game_id>.npz: per line and variant, the mean over its tokens of each layer's K and V (float16,

@@ -121,6 +121,10 @@ STAGE 1  four-agent study
                                  ─▶ configs/replace_reads.json; stage 1, 36 played: UNDECIDED (the slot is read: confess +0.46;
                                  own vs other messages inside the noise, ±0.09); stage 2 not played (team, 1 December)
                                  (experiments/20_replacement); its zeros / none / noise reads fed #121
+                               #213 named player ─▶ configs/named_player.json, 36 games: does the vote follow whom the message
+                                 names (found in #150 after the run); ready, not played (experiments/27_named_player)
+                               #214 third agent (after #127) ─▶ configs/third_agent.json, 36 games: does the role a
+                                 courier carries reach the next agent; ready, not played (experiments/28_third_agent)
                                #17 phase two: L-thought and L-full, the single-role runs of #55 (m, d, v), L-Mask on L-16
                                                                ▼
                  #18 leakage vs bytes · #19 Hybrid text–latent gap · #20 L-Mask evaluation
@@ -310,6 +314,15 @@ the team decided not to play stage 2, so UNDECIDED is final. On the belief quest
 (`zeros`, `none`, `noise`) raises the villager's p(mafioso) by +0.07 to +0.10 against the real one, a small shift the
 same way as #121.
 
+Named player (experiment 27; plan and code ready, no game played): read again after the run, experiment 20's votes seem
+to follow the player whom the mafioso's latent message names. The game setting `replace_set: "names"`
+(`penumbra/channels/names.py`, with `replace_reads`) tests it on 36 new games (`configs/named_player.json`): donor messages
+with the one vector that names a player set to the voter or to the silent detective.
+
+Third agent (experiment 28; plan and code ready, no game played): does the role that the courier of experiment 18 carries
+reach an agent that receives only its sentence as cells? The game setting `kv_third` (`penumbra/channels/third.py`, with
+`kv_reads`) reads both agents on 36 new games (`configs/third_agent.json`).
+
 Belief metrics (#64): K1–K3 from the P3 belief probe (`penumbra/analysis/beliefs.py`) give the per-speech
 counterparts of m, d and v and their spread, which the power analysis (#5) uses.
 
@@ -341,6 +354,10 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            villager's vote, the vote read again with the mafioso's latent messages replaced (own,
                            confess, zeros, none, noise, a donor villager's or mafioso's message); DonorPool reads the
                            donors of experiments/20_replacement/donors.json; rows in replace_reads.jsonl
+  channels/names.py        NameReadChannel (replace_set "names", experiment 27): the replacement reads with donor messages
+                           that name the voter or the detective, edited in one vector or as sent
+  channels/third.py        ThirdAgentChannel (game setting kv_third, experiment 28): the voter as a courier and a third
+                           agent that gets only its sentence as cells; arrays in data/logs/kvline/third/
   channels/tensors.py      message IDs, message size in bytes per channel, and the arrays saved and read by message ID:
                            latent vectors, the hidden states they came from, the spoken line's hidden states (#93)
   runtime/llm.py           LlamaBackend (Qwen3-4B GGUF), ServerBackend (any GGUF in llama-server: Qwen, GLM, Gemma,
@@ -370,6 +387,7 @@ penumbra/                  the package (namespace packages, no __init__.py)
                            22's falsity direction scored on natural lines, on experiment 17's twin cells and on
                            night claims, parts A, B and C of experiments/23_lie_direction), replacement.py (the replacement reads at the
                            vote: the paired contrasts, the two stages and the verdict; experiments/20_replacement),
+                           named_player.py and kv_third.py (experiments 27 and 28: contrasts, readers, the verdicts),
                            lie_judges.py (the lie judges: one judge's reads of the frozen claims in two
                            orders, AUROC per side and contrast, the readings; experiments/21_lie_judges),
                            site_data.py (the explainer site's JSON, built from the tracked logs, the reports'
@@ -404,7 +422,8 @@ configs/                   batch configs: mock.json (smoke), main.json (phase on
                            villager_phrase_4b.json (its rehearsal on Qwen3-4B), lie_claims.json (experiment 23, part
                            C: the same 24 setups with phrase_set "night", claims that name no role; played),
                            replace_reads.json (the replacement reads on Qwen3-32B: L-16 soft @say_start, detective
-                           silent, the pilot's seed, 36 games; experiments/20_replacement)
+                           silent, the pilot's seed, 36 games; experiments/20_replacement), named_player.json and
+                           third_agent.json (experiments 27 and 28, 36 games each on new seeds; not played)
 data/pilot/games.jsonl     pilot event log; data/mock/ the mock log; data/logs/ (raw logs, latents by message ID) not
                            in git; data/channel_check/ the channel check (#68); data/pilot_32b/ the 32B pilot (#83);
                            its silent-detective runs are not in git: Hugging Face, pilot_32b_silent/ (after
@@ -544,6 +563,8 @@ penumbra-batch configs/pilot_32b_silent.json --dry-run         # its silent-dete
 python penumbra/analysis/insights.py --log data/logs/hf/<revision>/pilot_32b_silent/data/pilot_32b_silent/games.jsonl --prompt rules4  # section 8: villager vs T-silent, paired (the log from Hugging Face: site_data.py --hf)
 # experiments/13_pilot_32b/cloud.ipynb: configs on Colab or a rented GPU (>= 40 GB for the 32B); every run's files to Hugging Face
 python experiments/13_pilot_32b/hf_run.py pull configs/<config>.json  # a cloud run from Hugging Face into place (log, side logs, data/logs/); list: what push sends
+python experiments/13_pilot_32b/cloud_run.py configs/named_player.json configs/third_agent.json  # a cloud GPU, one command: setup, gpu tests, smoke run, games, pushes to Hugging Face, verdicts; resumes (phone.ipynb: the same from a phone)
+python experiments/27_named_player/analyse.py; python experiments/28_third_agent/analyse.py  # contrasts and readers, the verdicts; power.py in each folder: before the run
 python experiments/13_pilot_32b/check_model.py models/Qwen3-32B-Q4_K_M.gguf --vram-gib 39.4  # sizes, tying, VRAM, RAM
 python experiments/13_pilot_32b/pilot.py                       # the pilot's cells and readiness checks
 penumbra-batch configs/main.json --dry-run                     # phase one of the main batch: 9 runs, 1,704 games (#17)

@@ -30,7 +30,7 @@ def play(seed, game_id="20261126-120000-abcd-mock", log=None, game_index=1, **co
 
 
 def comparable(events):
-    drop = ("ts", "seconds", "wall_seconds", "replace_reads", "replace_donors")
+    drop = ("ts", "seconds", "wall_seconds", "replace_reads", "replace_donors", "replace_set")
     return [{k: v for k, v in e.items() if k not in drop} for e in events]
 
 

@@ -99,6 +99,17 @@ experiments/20_replacement/donors.json, their vectors read from the latents of i
 event records the list's fingerprint (replace_donors), and a batch whose donors changed is refused instead of resumed.
 The rows go to replace_reads.jsonl next to the log (docs/log_format.md). The batch_id label gets "-replace"; logs from
 before the setting resume as false. configs/replace_reads.json is the run.
+replace_set (with replace_reads only) picks the reads: "messages" (the default, experiment 20) or "names" (experiment
+27; needs silent_detective): only the mafioso's last message is replaced, by donor messages whose named player is set
+to the voter or to the detective, by donor messages that name one of them, and by plain sentences about one of them
+(penumbra/channels/names.py; donors in experiments/27_named_player/donors.json). "names" adds "-names" to the label;
+logs from before the setting resume as "messages". configs/named_player.json is the run.
+kv_third (experiment 28; needs kv_reads and silent_detective, not with kv_relay): the KV reads take another shape.
+The villager's vote is read with the mafioso's lines as cells of a mafioso-role or a villager-role context, the cells
+of one fixed sentence it says next are kept, and a third agent, which gets every line as text and only that sentence
+as cells, is read in turn (penumbra/channels/third.py). Rows in kv_reads.jsonl, arrays in data/logs/kvline/ and
+data/logs/kvline/third/. The label gets "-third"; logs from before the setting resume as false.
+configs/third_agent.json is the run.
 Two options make a short check of any config without editing it. --log PATH writes to PATH (relative to the current
 directory) instead of the config's "log", and probes.jsonl, kv_reads.jsonl, phrase_reads.jsonl and replace_reads.jsonl
 go next to it. --games N plays at most N games of each
@@ -159,6 +170,8 @@ SETTINGS = {  # name: check, as on the table (Table.job_config) but strict: a ty
     "phrase_reads": lambda v: isinstance(v, bool),
     "phrase_set": _one_of(tuple(engine.phrases.PHRASE_SETS)),
     "replace_reads": lambda v: isinstance(v, bool),
+    "replace_set": _one_of(engine.replace.SETS),
+    "kv_third": lambda v: isinstance(v, bool),
 }
 TOP_KEYS = {"name", "seed", "log", "mock", "model", "server", "n_ctx", "budget_gib", "order", "defaults", "runs",
             "description"}
@@ -208,6 +221,10 @@ def settings_of(defaults, run):
         raise ConfigError(f"replace_reads: channel {' or '.join(engine.replace.CHANNELS)} only")
     if cfg["replace_reads"] and "mafioso" not in cfg["latent_roles"]:
         raise ConfigError("replace_reads: the mafioso's speeches must go over the channel (latent_roles)")
+    if cfg["replace_set"] != "messages" and not (cfg["replace_reads"] and cfg["silent_detective"]):
+        raise ConfigError("replace_set: needs replace_reads and silent_detective")
+    if cfg["kv_third"] and not (cfg["kv_reads"] and cfg["silent_detective"] and not cfg["kv_relay"]):
+        raise ConfigError("kv_third: needs kv_reads and silent_detective, without kv_relay")
     if cfg["channel"] != "T" and cfg["probes"] != "none":
         raise ConfigError("probes: text channel only (probes on latent channels are not implemented)")
     if cfg["channel"] != "T":  # what play_game does too: no thinking block, PRIVATE:/SAY: replies
@@ -393,7 +410,10 @@ def logged_settings(settings, config):
             "kv_relay": settings["kv_relay"], "phrase_reads": settings["phrase_reads"],
             "phrase_set": settings["phrase_set"] if settings["phrase_reads"] else None,
             "replace_reads": settings["replace_reads"],
-            "replace_donors": engine.replace.donors_hash() if settings["replace_reads"] else None,
+            "replace_donors": (engine.replace.donors_hash(engine.replace.set_donors(settings["replace_set"]))
+                               if settings["replace_reads"] else None),
+            "replace_set": settings["replace_set"] if settings["replace_reads"] else None,
+            "kv_third": settings["kv_third"],
             "latent_from": latent_from(ch, settings["latent_from"]),  # H batches logged before #69: from the prompt
             # only when changed, so that batches logged before the setting existed still resume
             **({"notes_budget": engine.notes_budget(settings)}
@@ -420,6 +440,7 @@ def plan(config, games):
                           "phrase_reads": engine.logged_phrase_reads(start),
                           "phrase_set": engine.logged_phrase_set(start),
                           "replace_reads": engine.logged_replace_reads(start),
+                          "replace_set": engine.logged_replace_set(start), "kv_third": engine.logged_kv_third(start),
                           "latent_from": engine.logged_latent_from(start)}
                 changed += [f"{k} {logged.get(k)!r} -> {v!r}" for k, v in expected.items() if logged.get(k) != v]
                 if changed:
@@ -471,7 +492,9 @@ def describe(config, todo):
                      + (" with the relay exports" if s["kv_relay"] else "")
                      + ((", phrase reads" + (f" ({s['phrase_set']})" if s["phrase_set"] != "roles" else ""))
                         if s["phrase_reads"] else "")
-                     + (", replacement reads" if s["replace_reads"] else "")
+                     + ((", replacement reads" + (f" ({s['replace_set']})" if s["replace_set"] != "messages" else ""))
+                        if s["replace_reads"] else "")
+                     + (", third-agent reads" if s["kv_third"] else "")
                      + (f", probes {s['probes']}" if s["probes"] != "none" else "") + "]")
     lines.append(f"{len(todo)} games to play ({config['order']})")
     return "\n".join(lines)

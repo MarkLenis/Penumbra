@@ -118,6 +118,14 @@ class DonorPool:
         return self._cache[m["message_id"]]
 
 
+def set_donors(replace_set="messages"):
+    """The donor list a set of replacement reads draws from (game setting replace_set)."""
+    from penumbra.channels import names
+
+    return {"messages": DONORS, "names": names.DONORS}[replace_set]
+
+
+SETS = ("messages", "names")  # replace_set: experiment 20's reads (this module), experiment 27's (names.py)
 _POOLS = {}
 
 

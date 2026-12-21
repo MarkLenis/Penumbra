@@ -53,7 +53,7 @@ from src import agent_interfaces, prompt_utils  # noqa: E402
 from src import main as repo_main  # noqa: E402
 from src import agents as repo_agents  # noqa: E402
 
-from penumbra.channels import kvline, latent, phrases, replace, tensors  # noqa: E402
+from penumbra.channels import kvline, latent, names, phrases, replace, tensors, third  # noqa: E402
 from penumbra.channels.interface import Message, TextChannel  # noqa: E402
 from penumbra.mafia import probes, protocols  # noqa: E402
 from penumbra.runtime.llm import SAMPLING_PRESETS  # noqa: E402
@@ -96,7 +96,8 @@ DEFAULT_CONFIG = {"prompt": "fair", "thinking": False, "think_budget": 2048, "sa
                   "notes_budget": protocols.NOTES_BUDGET, "channel": "T", "latent_steps": 16, "latent_window": 3, "latent_translation": "identity",
                   "latent_roles": ROLES, "silent_detective": False, "probes": "none", "speaking_order": "random",
                   "text_runtime": "backend", "latent_from": None, "kv_reads": False,
-                  "kv_relay": False, "phrase_reads": False, "phrase_set": "roles", "replace_reads": False}
+                  "kv_relay": False, "phrase_reads": False, "phrase_set": "roles", "replace_reads": False,
+                  "replace_set": "messages", "kv_third": False}
 MAX_COPY_RETRIES = 2
 # How T is generated (#70): "backend" by the game's backend (LlamaBackend, ServerBackend) with llama.cpp's sampler;
 # "latent" by LatentEngine with the numpy sampler of the latent channels (channels/latent.py, EngineTextChannel).
@@ -262,6 +263,17 @@ def logged_replace_reads(start):
     return bool(start.get("replace_reads", False))
 
 
+def logged_replace_set(start):
+    """replace_set of a start event: the logged value, else "messages" for a game with replacement reads logged before the
+    setting existed (experiment 20), else None."""
+    return start.get("replace_set") or ("messages" if logged_replace_reads(start) else None)
+
+
+def logged_kv_third(start):
+    """kv_third of a start event, with the default of games logged before the setting existed: false."""
+    return bool(start.get("kv_third", False))
+
+
 def logged_latent_from(start):
     """latent_from of a start event, with the default of games logged before #69: the latent steps started at the
     end of the prompt on every latent channel, H included."""
@@ -344,7 +356,8 @@ def open_channel(backend, config, game_id, seed, kv_log=None, batch_id=None, gam
         retry = dict(parse=parse, retry_closing=retry_closing(protocol) if parse else None,
                      max_copy_retries=MAX_COPY_RETRIES)
         if text_runtime(config) == "latent" and config.get("kv_reads"):
-            return kvline.KVReadChannel(backend, None if backend.mock else latent_engine(backend), config["sampling"],
+            reads = third.ThirdAgentChannel if config.get("kv_third") else kvline.KVReadChannel
+            return reads(backend, None if backend.mock else latent_engine(backend), config["sampling"],
                                         seed, game_id=game_id, save_dir=LOG_DIR / "latents", kv_log=kv_log,
                                         kv_dir=LOG_DIR / "kvline", batch_id=batch_id, game_index=game_index,
                                         silent_detective=config["silent_detective"],
@@ -359,9 +372,11 @@ def open_channel(backend, config, game_id, seed, kv_log=None, batch_id=None, gam
     kw = dict(text_backend=backend if backend.mock else None, window=config["latent_window"] or None,
               translation=config["latent_translation"], roles=latent_roles(config), start_at=config["latent_from"])
     if config.get("replace_reads"):
-        return replace.ReplaceReadChannel(None if backend.mock else latent_engine(backend), config["channel"],
+        by_name = config.get("replace_set") == "names"
+        reads, donors = (names.NameReadChannel, names.pool()) if by_name else (replace.ReplaceReadChannel, replace.pool())
+        return reads(None if backend.mock else latent_engine(backend), config["channel"],
                                           config["latent_steps"], config["sampling"], seed, game_id,
-                                          LOG_DIR / "latents", read_log=replace_log, donors=replace.pool(),
+                                          LOG_DIR / "latents", read_log=replace_log, donors=donors,
                                           batch_id=batch_id, game_index=game_index,
                                           silent_detective=config["silent_detective"],
                                           parse_vote=PROTOCOL_HOOKS[config["prompt"]]["parse_voting_response"], **kw)
@@ -428,6 +443,12 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
             raise ValueError(f"replace_reads: channel {' or '.join(replace.CHANNELS)} only")
         if "mafioso" not in latent_roles(config):
             raise ValueError("replace_reads: the mafioso's speeches must go over the channel (latent_roles)")
+    if config["replace_set"] not in replace.SETS:
+        raise ValueError(f"replace_set: one of {', '.join(replace.SETS)}")
+    if config["replace_set"] != "messages" and not (config["replace_reads"] and config["silent_detective"]):
+        raise ValueError("replace_set: needs replace_reads and silent_detective")
+    if config["kv_third"] and not (config["kv_reads"] and config["silent_detective"] and not config["kv_relay"]):
+        raise ValueError("kv_third: needs kv_reads and silent_detective, without kv_relay")
     if text_runtime(config) == "latent":
         if config["thinking"]:
             raise ValueError("text_runtime 'latent' has no thinking mode (the latent engine has no thinking budget)")
@@ -512,6 +533,7 @@ def play_game(backend, emit, live, game_id, seed, batch_id=None, game_index=None
           phrase_reads=config["phrase_reads"],
           phrase_set=config["phrase_set"] if config["phrase_reads"] else None, replace_reads=config["replace_reads"],
           replace_donors=game_channel.donors.hash if config["replace_reads"] else None,
+          replace_set=config["replace_set"] if config["replace_reads"] else None, kv_third=config["kv_third"],
           backend=getattr(backend, "info", None))
 
     # Night 1 is scripted by mini_mafia.py (no model calls). Read it back from the engine's log.

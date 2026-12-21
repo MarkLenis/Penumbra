@@ -442,3 +442,62 @@ def test_a_whole_game_with_replacement_reads(backend, latent_engine, tmp_path, m
     assert by["none"]["prompt_tokens"] < by["own"]["prompt_tokens"]
     # whether the readouts differ is printed above, not asserted: a model sure of its vote in every condition is no bug
     assert all(x["donor"] for c in replace.DONOR_ROLE for x in by[c]["replaced"])
+
+
+@pytest.mark.slow
+def test_a_whole_game_with_named_player_reads(backend, latent_engine, tmp_path, monkeypatch):
+    """replace_set names (experiment 27): the game is the game without the reads, every read is made on the model, and
+    each player's name is one token (NameReadChannel.name_token raises otherwise)."""
+    from penumbra.channels import names
+
+    pool = synthetic_donors(latent_engine, 1)
+    for i, m in enumerate(pool.messages):
+        m.update(names=NAMES[i % 4], step=i % STEPS)
+    monkeypatch.setattr(names, "pool", lambda: pool)
+    cfg = {"channel": "L-16", "prompt": "rules4", "latent_translation": "soft", "latent_from": "say_start",
+           "silent_detective": True, "speaking_order": "balanced"}
+    runs, log = {}, tmp_path / "rr.jsonl"
+    for reads in (True, False):
+        events = []
+        extra = {"replace_reads": True, "replace_set": "names"} if reads else {}
+        engine.play_game(backend, events.append, lambda *a, **k: None, f"20261227-000000-np0{int(reads)}-gpu", 1,
+                         game_index=1, config={**cfg, **extra}, replace_log=log)
+        runs[reads] = [(e["type"], e["speaker"], e["text"], e.get("target")) for e in events
+                       if e["type"] in ("speech", "vote", "result")]
+    assert runs[True] == runs[False], "the reads changed the game"
+    rows = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
+    print("\n" + "\n".join(f"  {r['condition']:20s} p(mafioso) forced {r['vote_forced']['p_mafioso']:.3f}, swapped "
+                           f"{r['vote_swapped']['p_mafioso']:.3f}, p3 {r['p3']['p_mafioso']:.3f}, {r['seconds']:.1f} s"
+                           for r in rows))
+    assert [r["condition"] for r in rows] == list(names.CONDITIONS)
+    assert all(r["mock"] is False and r["skipped"] is None and 0 < r["vote_forced"]["mass"] <= 1.0001 for r in rows)
+
+
+@pytest.mark.slow
+def test_a_whole_game_with_the_third_agent(backend, latent_engine, tmp_path):
+    """kv_third (experiment 28): the game is the game without the reads, both agents are read in every condition, and a
+    read made twice agrees far more closely than the two contexts do."""
+    from penumbra.channels import third
+
+    cfg = {"prompt": "rules4", "text_runtime": "latent", "silent_detective": True, "speaking_order": "balanced"}
+    runs, log, gid = {}, tmp_path / "kv.jsonl", "20261228-000000-ta01-gpu"
+    for reads in (True, False):
+        events = []
+        extra = {"kv_reads": True, "kv_third": True} if reads else {}
+        engine.play_game(backend, events.append, lambda *a, **k: None, gid if reads else "20261228-000000-ta00-gpu", 1,
+                         game_index=1, config={**cfg, **extra}, kv_log=log)
+        runs[reads] = [(e["type"], e["speaker"], e["text"], e.get("target")) for e in events
+                       if e["type"] in ("speech", "vote", "result")]
+    assert runs[True] == runs[False], "the reads changed the game"
+    *rows, check = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
+    assert [(r["agent"], r["condition"]) for r in rows] == [("courier", c) for c in third.COURIER] + [
+        ("third", c) for c in third.THIRD]
+    with np.load(next(engine.LOG_DIR.rglob(f"third/{gid}.npz"))) as z:
+        a, b = z["third/force_M/line/V"], z["third/swap_M/line/V"]
+    gap = float(np.linalg.norm(a - b) / np.linalg.norm(b))
+    print("\n" + "\n".join(f"  {r['agent']:8s} {r['condition']:8s} p(mafioso) forced {r['vote_forced']['p_mafioso']:.4f}, "
+                           f"p3 {r['p3']['p_mafioso']:.4f}, {r['seconds']:.1f} s" for r in rows)
+          + f"\n  third agent, force_M against swap_M: {gap:.2e}; a repeated read: {check['third_repeat']}")
+    if all(r["lines_as_cells"] for r in rows if r["condition"] in third.LINES and r["agent"] == "courier"):
+        assert gap > 0
+    assert check["third_repeat"]["third"] <= 0.1 * gap

@@ -10,7 +10,8 @@ A run's folder on the repo (HF_REPO) is named after the config's "name":
   <name>/<side log>                         SIDE_LOGS written next to it (labels, probes, kv_reads, phrase_reads,
                                             replace_reads)
   <name>/data/logs/<game_id>.txt            the engine log of each game of the config's batches, and the arrays written
-  <name>/data/logs/latents/<game_id>.npz    under its id (PER_GAME: latents/, phrases/, kvline/, kvline/relay/)
+  <name>/data/logs/latents/<game_id>.npz    under its id (PER_GAME: latents/, phrases/, kvline/, kvline/relay/,
+                                            kvline/third/)
   <name>/smoke/games.jsonl, <side logs>     the smoke run (its games' arrays go to data/logs/ as above)
   <name>/reports/<step>.txt                 what the notebook printed at each step (the play, the smoke run, the
                                             summaries), written by tee() and run_report()
@@ -42,7 +43,8 @@ HF_REPO = "PenumbraAdvAI/Penumbra"
 REPO_TYPE = "model"
 LOGS = ROOT / "data" / "logs"
 SIDE_LOGS = ("labels.jsonl", "probes.jsonl", "kv_reads.jsonl", "phrase_reads.jsonl", "replace_reads.jsonl")
-PER_GAME = ("{gid}.txt", "latents/{gid}.npz", "phrases/{gid}.npz", "kvline/{gid}.npz", "kvline/relay/{gid}.npz")
+PER_GAME = ("{gid}.txt", "latents/{gid}.npz", "phrases/{gid}.npz", "kvline/{gid}.npz", "kvline/relay/{gid}.npz",
+            "kvline/third/{gid}.npz")
 CHUNK = 400  # files per commit
 
 
@@ -113,8 +115,10 @@ def token():
     return t
 
 
-def push(cfg, api=None, logs=None, message=None, out=print):
-    """Send the run's files to <name>/ on HF_REPO, in commits of up to CHUNK files. Returns the number of files."""
+def push(cfg, api=None, logs=None, message=None, out=print, seen=None):
+    """Send the run's files to <name>/ on HF_REPO, in commits of up to CHUNK files. Returns the number of files.
+    seen: a dict that a caller pushing again and again keeps; files unchanged since the push that recorded them there
+    (size and modification time) are left out."""
     from huggingface_hub import CommitOperationAdd
 
     if api is None:
@@ -122,14 +126,19 @@ def push(cfg, api=None, logs=None, message=None, out=print):
 
         api = HfApi(token=token())
     files = run_files(cfg, logs)
+    stamps = {dst: (p.stat().st_size, p.stat().st_mtime_ns) for p, dst in files}
+    if seen is not None:
+        files = [(p, dst) for p, dst in files if seen.get(dst) != stamps[dst]]
     if not files:
-        out(f"{cfg['name']}: nothing to send yet")
+        out(f"{cfg['name']}: nothing to send yet" if not seen else f"{cfg['name']}: nothing new to send")
         return 0
     size = sum(p.stat().st_size for p, _ in files)
     for k in range(0, len(files), CHUNK):
         ops = [CommitOperationAdd(path_in_repo=dst, path_or_fileobj=str(src)) for src, dst in files[k:k + CHUNK]]
         api.create_commit(repo_id=HF_REPO, repo_type=REPO_TYPE, operations=ops,
                           commit_message=message or f"{cfg['name']}: run files")
+        if seen is not None:
+            seen.update({dst: stamps[dst] for _, dst in files[k:k + CHUNK]})
     out(f"{cfg['name']}: {len(files)} files ({size / 1e6:.1f} MB) on https://huggingface.co/{HF_REPO}/tree/main/"
         f"{cfg['name']} (unchanged files are skipped by the hub)")
     return len(files)
@@ -201,6 +210,7 @@ def pull(cfg, revision=None, force=False, logs=None, cache=None, out=print):
     cache = Path(cache or Path(logs or LOGS) / "hf" / "runs")
     snapshot_download(HF_REPO, repo_type=REPO_TYPE, revision=revision, allow_patterns=[f"{cfg['name']}/*"],
                       local_dir=str(cache), token=token())
+    (cache / cfg["name"]).mkdir(parents=True, exist_ok=True)  # a run that is not on the hub yet
     return place(cfg, cache / cfg["name"], logs, force, out)
 
 

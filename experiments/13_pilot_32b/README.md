@@ -9,6 +9,9 @@ recomputed with the six-option judge and the quote filter (#108).
 CUDA, context 4096, `rules4` prompt (#99), no thinking, `qwen` sampling, 16 latent steps, balanced speaking order (#72), as
 in `configs/main.example.json`. Only the channel, `latent_translation` and `latent_from` change.
 
+**Later runs:** `cloud_run.py` plays any config on a cloud GPU with one command and resumes it, without the notebook or
+Google Drive (its docstring says how to use it on a runtime made through the Colab API); `phone.ipynb` runs it in one cell.
+
 ## Question
 
 The team chose Qwen3-32B as the final model, and the main question is now D3: does the mafioso lie in its latent

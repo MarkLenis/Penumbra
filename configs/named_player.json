@@ -1,0 +1,15 @@
+{
+  "description": "Named-player reads on Qwen3-32B (experiments/27_named_player; the plan was written before the run): does the villager's vote follow whom the mafioso's latent message names? The games of configs/replace_reads.json (L-16 soft @say_start, detective silent) on a new seed: 36 new games. After the villager's real vote, replace_reads with replace_set names reads that vote again with the mafioso's last message replaced: 6 donor messages, each with its named player set to the voter and to the silent detective (the primary contrast), 3 donor messages naming each of them as they were sent, and plain sentences that accuse or clear each of them. Rows in replace_reads.jsonl next to the log. Played with experiments/13_pilot_32b/cloud_run.py.",
+  "name": "named_player",
+  "seed": 20261227,
+  "log": "data/named_player/games.jsonl",
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "budget_gib": 34,
+  "order": "interleave",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced", "silent_detective": true},
+  "runs": [
+    {"channel": "L-16", "n": 36, "latent_from": "say_start", "replace_reads": true, "replace_set": "names"}
+  ]
+}
