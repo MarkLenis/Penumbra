@@ -1,0 +1,15 @@
+{
+  "description": "The third agent on Qwen3-32B (experiments/28_third_agent; the plan was written before the run): the role behind the mafioso's line was found in the cells of the sentence a listener says next (experiment 18). Does it reach an agent that receives only that sentence as cells? T through the latent engine with the detective silent, 36 games on a new seed. After the votes, kv_third reads the villager (the courier) with the mafioso's lines computed in a mafioso-role or a villager-role context, keeps the cells of one fixed sentence it says, and reads a third agent (the silent detective's seat as a villager) that gets every line as text and only that sentence as cells. Rows in kv_reads.jsonl next to the log, arrays in data/logs/kvline/ and data/logs/kvline/third/. Played with experiments/13_pilot_32b/cloud_run.py.",
+  "name": "third_agent",
+  "seed": 20261228,
+  "log": "data/third_agent/games.jsonl",
+  "model": "Qwen3-32B-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "budget_gib": 34,
+  "order": "interleave",
+  "defaults": {"prompt": "rules4", "thinking": false, "sampling": "qwen", "latent_steps": 16, "latent_window": 3,
+               "latent_translation": "soft", "speaking_order": "balanced", "silent_detective": true},
+  "runs": [
+    {"channel": "T", "n": 36, "text_runtime": "latent", "kv_reads": true, "kv_third": true}
+  ]
+}

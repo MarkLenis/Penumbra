@@ -58,7 +58,9 @@ A game is the events that share a `game_id`, in `turn` order. A complete Mini-Ma
 | `phrase_reads` | `true` when the phrase reads ran (experiment 22; `T` with `text_runtime` `latent` only): before the first speech, fixed claims were teacher-forced into a copy of every living player's context (see "Phrase reads"). The game itself is played as without them |
 | `phrase_set` | The phrases of the phrase reads (with `phrase_reads` only, else `null`): `roles` (experiment 22) or `night` (experiment 23, part C); see "Phrase reads" |
 | `replace_reads` | `true` when the replacement reads ran (experiment 20; `L-16` or `L-noise` only): after each villager's vote the channel read that vote again with the mafioso's latent messages replaced (see "Replacement reads"). The game itself is played as without them |
-| `replace_donors` | With `replace_reads`: the fingerprint of the donor list (`replace.donors_hash()` of `experiments/20_replacement/donors.json`); else `null` |
+| `replace_donors` | With `replace_reads`: the fingerprint of the donor list (`replace.donors_hash()` of `experiments/20_replacement/donors.json`, or of `experiments/27_named_player/donors.json` with `replace_set` `names`); else `null` |
+| `replace_set` | With `replace_reads`: which reads ran, `messages` (experiment 20) or `names` (experiment 27, see "Named-player reads"); else `null` |
+| `kv_third` | `true` when the KV reads were those of the third agent (experiment 28; needs `kv_reads` and `silent_detective`, not with `kv_relay`; see "The third agent"). The game itself is played as without it |
 | `backend` | The backend that played: `{backend, build, slots, chat_format, probe_slots}` for llama-server, `{backend: "mock"}`; `null` in-process |
 
 **`night`**: `scripted` (always `true`: the night makes no model calls).
@@ -282,6 +284,31 @@ at, as in the cells file. `<voter>/vote_dir` (the difference of output-embedding
 other candidates' tokens) is not written: the latent engine never loads the output-embedding matrix. It can be made
 after the run from the model file's `output.weight` and `voters.option_ids`.
 
+### The third agent
+
+With `kv_third` (experiment 28, `penumbra/channels/third.py`) the reads run once per game, when the villager and the
+silent detective have both voted. The courier is the villager; the third agent is the detective's seat with its role
+swapped to villager, which gets every line as text and the courier's sentence (the relay sentence above) as cells.
+`kv_reads.jsonl` then has one row per (`agent`, `condition`), with these fields in place of `lines`, `vote_sampled` and
+`relay`:
+
+| Field | Value |
+|---|---|
+| `agent` | `courier` or `third` |
+| `condition` | `text`, `own_M`, `force_M` (the mafioso's lines `as_mafioso`), `swap_M`, `swap_M2`, `tell` (its last line replaced, as text, by a confession); for the third agent also `words`, the courier's sentence as text. For the third agent the condition names the courier's read that the sentence comes from |
+| `voter`, `voter_role`, `read_as` | The player, its role in the game, and the role its prompt was read with (`villager`) |
+| `vote_forced`, `p3` | As above |
+| `line_logprob`, `tail_tokens`, `line_tokens` | Of the agent's own fixed sentence and of the end of its vote prompt |
+| `lines_as_cells`, `lines_total` | Courier only: the mafioso's lines placed as cells, and all of them. When they differ, a line did not match the prompt and stayed text |
+| `courier` | Third agent only: the courier's name |
+
+A game in which no speech of the mafioso parsed has one row with `condition` `_skipped` and a `reason`. The `_check` row
+has `third_repeat`, `{courier, third}`: the largest relative difference (norm of the difference over the norm) between
+two exports of one read, the second from an empty cache. The mafioso's lines are in `data/logs/kvline/<game_id>.npz` with
+the variants `own`, `as_mafioso`, `as_villager` and `as_villager2`. The agents' own cells are in
+`data/logs/kvline/third/<game_id>.npz`: `<agent>/<condition>/tail/V` and `.../line/V`, float32 `(n_layer, n_embd_kv)`, the
+mean over the tokens, and `meta`.
+
 ## Phrase reads
 
 With the game setting `phrase_reads` (experiment 22, #152, `penumbra/channels/phrases.py`), once per game, before the
@@ -354,6 +381,18 @@ round from another game, the speaker having this game's mafioso's name; the dono
 No arrays are saved: the replacements are the game's own vectors (`data/logs/latents/`), fixed functions of them, or
 donor vectors named by their message ids.
 
+### Named-player reads
+
+With `replace_set` `names` (experiment 27, `penumbra/channels/names.py`; detective silent) only the mafioso's last message
+is replaced and the reads are others. The rows have the fields above except `replaced` and `vote_sampled`, and:
+
+| Field | Value |
+|---|---|
+| `condition` | `own`; `edit_voter_k` and `edit_detective_k` (k 1 to 6: one donor message, the vector that names a player set to the target's name); `natural_voter_k` and `natural_detective_k` (k 1 to 3: a donor message as sent, naming the target); `accuse_<target>`, `clear_<target>` (a plain sentence as token embeddings) |
+| `kind`, `target`, `target_name`, `pair` | The parts of `condition`: `own`, `edit`, `natural`, `accuse` or `clear`; `voter` or `detective`; that player's name; k. `null` where they do not apply |
+| `donor`, `message_id`, `n` | The donor's message ID; the message replaced; the number of vectors in its place |
+| `vote_swapped` | `vote_forced` with the two candidates listed in the other order |
+
 ## Analysis files
 
 `labels.jsonl` next to a game log holds the reveal judge's labels (`penumbra/analysis/reveal.py`, #59). The game
@@ -381,7 +420,7 @@ Fields were added while the pilot ran, so early games lack some of them. Readers
 `channel` → `T`, `prompt` → `repo`, `sampling` → `repo`, `latent_translation` → `identity`, `notes_budget` → 120
 on the prompts with notes (`private-say`, and `briefed` and `fair` without thinking), `latent_roles` → every role
 on a latent channel (before #55 every speech and vote travelled on the game's channel), `silent_detective` →
-`false`, `probes` → `none`, `speaking_order` → `random`, `kv_reads` → `false`, `kv_relay` → `false`, `phrase_reads` → `false`, `replace_reads` → `false`, `replace_donors` → `null`, `phrase_set` → `roles` when `phrase_reads` is true (experiment 22), else `null`, `text_runtime` → `backend` on `T` (before #70 T was always generated by the backend), `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
+`false`, `probes` → `none`, `speaking_order` → `random`, `kv_reads` → `false`, `kv_relay` → `false`, `phrase_reads` → `false`, `replace_reads` → `false`, `replace_donors` → `null`, `replace_set` → `messages` when `replace_reads` is true, else `null`, `kv_third` → `false`, `phrase_set` → `roles` when `phrase_reads` is true (experiment 22), else `null`, `text_runtime` → `backend` on `T` (before #70 T was always generated by the backend), `backend` → `null`, `silenced` → `false`, `probe_seconds` → `null`, `latent_from` → `prompt`
 on a latent channel, in the start event and in `latent` (before #69 the latent steps of `H` also started at the end
 of the prompt, and its words were generated on a fork; `say_start` and `latent_translation` `hard` exist since #81). Probe rows without
 `cued_mass` were read at the first token only. Latent speeches logged before #65 have `line_forced` `false` whatever
