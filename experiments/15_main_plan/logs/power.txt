@@ -32,6 +32,19 @@ The same comparison at other numbers of pairs (smallest gap at 80% power):
 | 240 | 12.0% | 13.0% |
 | 300 | 10.5% | 11.5% |
 
+K2's second condition, the replacement reads on the forced vote's p(mafioso) (normal approximation, the SD of experiment 20's 36 games):
+
+| Difference | SD | Games | 95% half-width | Smallest difference at 80% power | Shown if the true difference is +0.05 / +0.08 | Upper end below +0.05 if it is 0 |
+|---|---|---|---|---|---|---|
+| own - villager_other | 0.27 | 96 | ±0.054 | +0.077 | 45% / 83% | 45% |
+| own - villager_other | 0.27 | 120 | ±0.048 | +0.069 | 53% / 90% | 53% |
+| own - villager_other | 0.27 | 180 | ±0.039 | +0.056 | 70% / 98% | 70% |
+| own - villager_other | 0.27 | 240 (planned) | ±0.034 | +0.049 | 82% / 100% | 82% |
+| mafioso_other - villager_other | 0.29 | 96 | ±0.058 | +0.082 | 40% / 78% | 40% |
+| mafioso_other - villager_other | 0.29 | 120 | ±0.051 | +0.074 | 48% / 86% | 48% |
+| mafioso_other - villager_other | 0.29 | 180 | ±0.042 | +0.060 | 65% / 96% | 65% |
+| mafioso_other - villager_other | 0.29 | 240 (planned) | ±0.036 | +0.052 | 77% / 99% | 77% |
+
 # 3. The probe criterion: AUROC of the vectors minus AUROC of the words, same speeches
 
 | Cell | Pilot (30 games) | Games planned | 95% half-width | Shown if the true gap is +0.03 / +0.05 / +0.09 | Upper end below +0.05 if the true gap is 0 |
@@ -60,12 +73,12 @@ L-16 soft @say_start at other numbers of games:
 | L-16 hard @say_start | 120 | 34 | 1.14 | 14 |
 | L-noise soft @say_start | 120 | 35 | 1.15 | 14 |
 | T, detective silent | 240 | 25 | 1.67 | 21 |
-| L-16 soft @say_start, detective silent | 240 | 28 | 1.88 | 24 |
+| L-16 soft @say_start, detective silent, with the reads | 240 | 54 | 3.61 | 45 |
 | H soft @say_start, detective silent | 240 | 32 | 2.11 | 26 |
 | L-noise soft @say_start, detective silent | 24 | 28 | 0.19 | 2 |
-| **All runs** | **1704** | | **15.1** | **189** |
+| **All runs** | **1704** | | **16.9** | **211** |
 
 Judge: 3120 messages of the spoken runs (the mafioso's lines and decoded latents), about 0.9 h at 1 s a message (assumed) = 11 units.
-Sessions: 2 of about 8 h, 0.35 h of setup and smoke run each = 9 units.
-Total: about 209 units (16.7 h). At 6 units per hour (the model selection's measurement): 100 units.
+Sessions: 3 of about 8 h, 0.35 h of setup and smoke run each = 13 units.
+Total: about 235 units (18.8 h). At 6 units per hour (the model selection's measurement): 113 units.
 Disk: about 5.6 GB of latents and hidden states (3.3 MB a game in the pilot), and a log of about 29 MB.

@@ -248,6 +248,16 @@ def describe(s0):
             + (", KV reads" if s0.get("kv_reads") else ""))
 
 
+def without_replays(games):
+    """The games without those played again with replacement reads. Setting replace_reads on a run gives it a new
+    batch_id ("-replace") and the same games once more (the silent L-16 run of configs/main.json); a report that pools
+    runs by their channel would count them twice. A game is kept until its replay is in the list too."""
+    def place(g):
+        return (g[0].get("batch_id") or "").replace("-replace", ""), g[0].get("game_index"), g[0].get("seed")
+    again = {place(g) for g in games if g[0].get("replace_reads") and g[0].get("batch_id")}
+    return [g for g in games if g[0].get("replace_reads") or place(g) not in again]
+
+
 def load_batches(path):
     """{batch_id: [events of one game, ...]} for the batched games in a games.jsonl that reached a result."""
     games = defaultdict(list)

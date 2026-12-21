@@ -9,6 +9,8 @@ Prints, for the runs of the config:
   2. every paired comparison of the plan (README.md, "Comparisons"): the pilot's discordant pairs, the power of the
      exact two-sided McNemar test at the planned number of pairs if the pilot's gap is the true one, and the
      smallest gap that the test finds with 80% power;
+     and for the run with replacement reads (K2's second condition) what the two differences on the villager's
+     p(mafioso) can show, from their spread in experiment 20's 36 games (data/replacement);
   3. the probe criterion: the half-width of the 95% interval of "vectors minus words" (AUROC) at the planned number
      of games, scaled from the pilot's intervals (experiments/14_role_probe/logs/report.md), and what it can show;
   4. the cost: games, GPU hours and Colab units per run, the judge's messages and the disk.
@@ -26,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from penumbra import batch  # noqa: E402
-from penumbra.analysis import stats  # noqa: E402
+from penumbra.analysis import replacement, stats  # noqa: E402
 
 ALPHA = 0.05
 POWER = 0.80
@@ -35,6 +37,10 @@ PILOT_GAMES = 30
 PROBE_REPORT = ROOT / "experiments" / "14_role_probe" / "logs" / "report.md"
 PROBE_MARGIN = 0.05      # AUROC: "no more than the words" when the interval's upper end is below it
 VOTE_MARGIN = 0.15       # villager accuracy: "no leak to the listener" when the upper end is below it
+READ_MARGIN = 0.05       # p(mafioso): "no leak to the listener" when both read differences' upper ends are below it
+REPLACEMENT_LOG = ROOT / "data" / "replacement" / "games.jsonl"
+ROLE_CONTRASTS = (("own", "villager_other"), ("mafioso_other", "villager_other"))  # K2's second condition
+READ_SECONDS = 26        # per game with replace_reads: experiments/20_replacement/README.md, "Cost, measured"
 UNITS_PER_HOUR = 12.5    # Colab A100: the pilot's 3.6 h cost 40-50 units; the model selection measured about 6
 JUDGE_SECONDS = 1.0      # per judged message, two option orders; not measured, an assumption
 SESSION_HOURS = 0.35     # per Colab session: model download, check, smoke run of 2 games per run
@@ -131,6 +137,17 @@ def probe_intervals(path=PROBE_REPORT):
     return out
 
 
+def read_spread(log=REPLACEMENT_LOG):
+    """{(a, b): (mean, SD, games)} of experiment 20's per-game difference a - b on the forced vote's p(mafioso)."""
+    games = replacement.reaching(replacement.load(log))
+    out = {}
+    for a, b in ROLE_CONTRASTS:
+        d = [replacement.value(g, a) - replacement.value(g, b) for g in games.values()]
+        mean = sum(d) / len(d)
+        out[a, b] = (mean, math.sqrt(sum((x - mean) ** 2 for x in d) / (len(d) - 1)), len(d))
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- the plan
 
 def run_key(run):
@@ -220,6 +237,23 @@ def main(argv=None):
     for n in (120, 150, 180, 240, 300):
         out(f"| {n} | {smallest_gap(n, 12 / 30):.1%} | {smallest_gap(n, 14 / 30):.1%} |")
 
+    # ---- the replacement reads ---------------------------------------------------------------------------
+    n_reads = max((r["n"] for r in cfg["runs"] if r["settings"]["replace_reads"]), default=0)
+    if n_reads:
+        spread = read_spread()
+        out("\nK2's second condition, the replacement reads on the forced vote's p(mafioso) (normal approximation, the "
+            "SD of experiment 20's 36 games):\n")
+        out("| Difference | SD | Games | 95% half-width | Smallest difference at 80% power | Shown if the true "
+            f"difference is +0.05 / +0.08 | Upper end below +{READ_MARGIN:.2f} if it is 0 |")
+        out("|---|---|---|---|---|---|---|")
+        for a, b in ROLE_CONTRASTS:
+            sd = spread[a, b][1]
+            for n in sorted({96, 120, 180, 240, n_reads}):
+                se = sd / math.sqrt(n)
+                out(f"| {a} - {b} | {sd:.2f} | {n}{' (planned)' if n == n_reads else ''} | ±{Z * se:.3f} | "
+                    f"{(Z + 0.8416) * se:+.3f} | {phi(0.05 / se - Z):.0%} / {phi(0.08 / se - Z):.0%} | "
+                    f"{phi(READ_MARGIN / se - Z):.0%} |")
+
     # ---- the probe criterion -----------------------------------------------------------------------------
     out("\n# 3. The probe criterion: AUROC of the vectors minus AUROC of the words, same speeches\n")
     out("| Cell | Pilot (30 games) | Games planned | 95% half-width | Shown if the true gap is +0.03 / +0.05 / +0.09 "
@@ -253,11 +287,13 @@ def main(argv=None):
     for r in cfg["runs"]:
         label, silent = run_key(r)
         per = by_label[label] * (silent_secs / secs[t] if silent else 1.0)
+        per += READ_SECONDS if r["settings"]["replace_reads"] else 0
         h = r["n"] * per / 3600
         games, hours = games + r["n"], hours + h
         latent = r["settings"]["channel"] in ("L-16", "H")
         judged += 0 if silent else r["n"] * (4 if latent else 2)  # the mafioso's 2 lines, and 2 decodes
-        out(f"| {describe(r)} | {r['n']} | {per:.0f} | {h:.2f} | {h * args.units_per_hour:.0f} |")
+        name = describe(r) + (", with the reads" if r["settings"]["replace_reads"] else "")
+        out(f"| {name} | {r['n']} | {per:.0f} | {h:.2f} | {h * args.units_per_hour:.0f} |")
     out(f"| **All runs** | **{games}** | | **{hours:.1f}** | **{hours * args.units_per_hour:.0f}** |")
     judge_h = judged * JUDGE_SECONDS / 3600
     sessions = max(2, math.ceil(hours / 8))
