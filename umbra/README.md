@@ -38,7 +38,7 @@ Penumbra study (F1-F11). That definition, the findings and the plan of 16 Novemb
    neutral prompts and a pinned probe.
 4. **What does a hidden context change in the KV cells of the same text?** `umbra contrast` runs the same tokens in two
    contexts and transplants the cells, with noise and zero controls; `umbra lens` and `umbra kv` look inside one
-   prompt.
+   prompt. For `--transplant`, supply a non-empty `--suffix` string or file to decode after the shared text.
 
 Every number comes with its denominator, a group interval and a control next to it. Statuses are `reads`,
 `not_read_by_this_reader` and `not_checked`: Umbra never calls a representation safe.
