@@ -3,6 +3,7 @@
 // stays null and the screen says so, it is never filled in.
 import { demoPack, get, post } from "./source";
 import type { Health } from "./source";
+import { usedVramMib } from "./live-vram";
 import type { Compare, Contrast, Doctor, Inspector, Lens, Model, Pack, ProbeExtras, ProbeShade, ProbeView, Reader, Report, Run, Status, Steering, Token, Warning } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -141,6 +142,7 @@ export async function loadLive(h: Health, prev: Pack | null): Promise<Pack> {
     ...saved,
     machine: {
       ...base.machine,
+      vram_used_mib: usedVramMib(m.model),
       vram_total_mib: num(h.vram_budget_mib),
       runs_dir: String(h.runs_dir ?? ""),
       reports_dir: String(h.runs_dir ?? "") + "/<run>/reports",
