@@ -2,6 +2,7 @@
 // reports of umbra/src/umbra/measure/). Field names below are the reports' own; anything a report does not carry
 // stays null and the screen says so, it is never filled in.
 import { demoPack, get, post } from "./source";
+import { steeringWarnings } from "./steeringWarnings";
 import type { Health } from "./source";
 import type { Compare, Contrast, Doctor, Inspector, Lens, Model, Pack, ProbeExtras, ProbeShade, ProbeView, Reader, Report, Run, Status, Steering, Token, Warning } from "./types";
 
@@ -451,7 +452,7 @@ export function steeringView(dir: J, st: J): Steering {
     })),
     pinned_probe: null,
     verdict: String(st.verdict ?? dir.verdict ?? ""),
-    warnings: warns([...(dir.warnings ?? []), ...(st.warnings ?? [])]),
+    warnings: steeringWarnings(dir.warnings, st.warnings, st.cvec ?? {}),
     cvec_path: String(dir.cvec_path ?? ""),
   };
 }
