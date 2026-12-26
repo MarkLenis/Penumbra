@@ -1338,3 +1338,220 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* ---- compact touch layout ---- */
+.uc-mobile-menu,
+.uc-side-backdrop {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .uc {
+    width: 100%;
+    min-width: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .uc-mobile-menu {
+    position: fixed;
+    z-index: 23;
+    top: 6px;
+    left: 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--sh);
+    color: var(--sh-text);
+    font-size: 22px;
+    cursor: pointer;
+  }
+  .uc-side-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    border: 0;
+    background: rgba(25, 27, 42, 0.35);
+  }
+  .uc-side {
+    position: fixed;
+    z-index: 21;
+    inset: 0 auto 0 0;
+    width: min(280px, 84vw);
+    background: var(--sh);
+    box-shadow: 12px 0 32px rgba(25, 27, 42, 0.18);
+    transform: translateX(-105%);
+    transition: transform 160ms ease;
+  }
+  .uc-side.mobile-open {
+    transform: translateX(0);
+  }
+  .uc-main {
+    width: 100%;
+  }
+  .uc-top {
+    min-height: 56px;
+    height: auto;
+    padding: 6px 8px 8px 58px;
+    gap: 8px;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+  .uc-top > span.muted {
+    display: none;
+  }
+  .uc-actions {
+    width: 100%;
+    margin-left: 0;
+    gap: 6px;
+  }
+  .uc-scroll {
+    padding: 18px 14px 32px;
+  }
+  .uc-body {
+    padding: 14px 12px 28px;
+  }
+  .uc-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .uc-split-list {
+    max-height: 30vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .uc-split-body {
+    padding: 16px 12px;
+  }
+  .uc-runrow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .uc-runrow > :last-child {
+    text-align: left !important;
+  }
+  .uc-kv {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 5px;
+  }
+  .uc-grid22 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .uc-grid22 > div {
+    border-left: 0 !important;
+    border-top: 1px solid var(--line);
+  }
+  .uc-grid22 > div:first-child {
+    border-top: 0;
+  }
+  .uc-card {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .uc-btn,
+  .uc-btn.sm,
+  .uc-nav-i,
+  .uc-nav-run,
+  .uc-nav-place,
+  .uc-kbd,
+  .uc-link,
+  .uc-mcp,
+  .uc-pal-i {
+    min-height: 44px;
+  }
+  .uc button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .uc-conn {
+    min-height: 44px;
+  }
+  .uc-edge-label button {
+    min-height: 120px;
+    min-width: 120px;
+    padding: 0 10px;
+  }
+  .uc-crumbs .link,
+  .uc-zoom button {
+    min-width: 44px;
+  }
+  .uc-nav-run,
+  .uc-nav-place {
+    height: 44px;
+  }
+  .uc-chain-hint {
+    top: 58px;
+    left: 12px;
+    max-width: 48%;
+  }
+  .uc-chain-tools {
+    right: 10px;
+    max-width: 48%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .uc-zoom {
+    right: 8px;
+    bottom: 8px;
+  }
+  .uc-tabs {
+    height: auto;
+    min-height: 48px;
+    flex-wrap: wrap;
+    overflow: visible;
+    padding: 0 12px;
+  }
+  .uc-tabs-group,
+  .uc-cmd,
+  .uc-tabs .uc-mcp {
+    display: none;
+  }
+  .uc-tabs .uc-seg {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .uc-tabs .uc-seg-i {
+    justify-content: center;
+    padding: 0 7px;
+  }
+  .uc-audit-summary,
+  .uc-audit-detail-head {
+    align-items: flex-start !important;
+    flex-direction: column;
+    gap: 6px !important;
+  }
+  .uc-audit-summary .nowrap {
+    white-space: normal;
+  }
+  .uc-ag-chip {
+    left: auto !important;
+    right: 8px;
+    transform: none !important;
+    max-width: calc(100% - 24px);
+    height: auto;
+    min-height: 44px;
+    margin-top: -22px;
+    padding: 6px 8px;
+    flex-wrap: wrap;
+    white-space: normal;
+    justify-content: flex-start;
+    font-size: 11px;
+  }
+  .uc-ag-msg {
+    left: 4%;
+    width: 30%;
+    padding: 6px;
+  }
+  .uc-back {
+    padding: 56px 12px 12px;
+    align-items: flex-start;
+  }
+  .uc-modal {
+    width: 100% !important;
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+  }
+}

@@ -5,7 +5,7 @@ import { Glyph, STATUS_SHORT, STATUS_TIP, statusColor, f3 } from "./ui";
 const host = (base: string) => base.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 /** The dark sidebar: pages, the runs of the workspace with their places, the legend of statuses, the service. */
-export function Sidebar() {
+export function Sidebar({ mobileOpen, onNavigate }: { mobileOpen: boolean; onNavigate: () => void }) {
   const { st, set, ws, run: current, setModal, openRun } = useApp();
   const inRun = st.screen === "run" || st.screen === "message";
   const item = (label: string, screen: Screen) => (
@@ -14,7 +14,7 @@ export function Sidebar() {
     </button>
   );
   return (
-    <aside className="uc-side" aria-label="Umbra">
+    <aside className={"uc-side" + (mobileOpen ? " mobile-open" : "")} aria-label="Umbra" onClick={onNavigate}>
       <div className="uc-brand">
         <span className="uc-brand-ring" aria-hidden="true" />
         <span className="uc-brand-name">umbra</span>

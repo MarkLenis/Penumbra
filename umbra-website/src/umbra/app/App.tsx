@@ -23,6 +23,7 @@ import "./chain.css";
 export function UmbraApp() {
   const [st, setSt] = useState<AppState>(readHash);
   const [modal, setModal] = useState<Modal>(null);
+  const [mobileNav, setMobileNav] = useState(false);
   const ws = useWorkspace(st.api, st.src);
 
   const set = useCallback((patch: Partial<AppState>) => setSt((s) => ({ ...s, ...patch })), []);
@@ -38,7 +39,10 @@ export function UmbraApp() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setModal((m) => (m === "palette" ? null : "palette"));
-      } else if (e.key === "Escape") setModal(null);
+      } else if (e.key === "Escape") {
+        setModal(null);
+        setMobileNav(false);
+      }
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
@@ -83,7 +87,17 @@ export function UmbraApp() {
   return (
     <AppContext.Provider value={app}>
       <div className="uc">
-        <Sidebar />
+        <button
+          type="button"
+          className="uc-mobile-menu"
+          aria-label={mobileNav ? "Close navigation" : "Open navigation"}
+          aria-expanded={mobileNav}
+          onClick={() => setMobileNav((open) => !open)}
+        >
+          {mobileNav ? "×" : "☰"}
+        </button>
+        {mobileNav && <button type="button" className="uc-side-backdrop" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}
+        <Sidebar mobileOpen={mobileNav} onNavigate={() => setMobileNav(false)} />
         <main className="uc-main">{screen}</main>
         {modal === "palette" && <Palette />}
         {modal === "import" && <ImportModal />}
