@@ -65,7 +65,7 @@ Audience: engineers, ML engineers, `llama.cpp` users and interpretability resear
   `ctypes`, no C shim. Main capture `cb_eval` + `ggml_backend_tensor_get` (1.66x slower on Qwen3-4B, 1.80x on
   Llama-3.2-3B); `layer_inp` is the fast path (0.99x / 1.16x) and the independent second check in `doctor`. The two
   agree bit for bit.
-- **Package:** `store/` (run format v2), `measure/` (probe, score, erase, sensitivity, compare, direction, contrast,
+- **Package:** `store/` (run format v2), `measure/` (probe, score, erase, sensitivity, compare including captured `logits.last`, direction, contrast,
   steer), `view/` (zero-JS HTML reports, lens, KV), `runtime/` (backends, capture, doctor, KV cells, control
   vectors), `serve/` (HTTP + SSE service, MCP, the client the CLI uses), `cli.py`. The core imports no `llama_cpp`.
 - **One model in memory:** `serve`, `mcp` and the CLI do not each hold a copy; while `umbra serve` runs, the others
