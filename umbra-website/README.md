@@ -56,7 +56,7 @@ owner of each part for a review.
 | `umbra-audit.html` | Umbra | Umbra's audit page (version 0.1): talks to `umbra serve` on this machine, or shows the recorded audit of the KV-line pilot |
 | `umbra-app.html` | Umbra | Umbra's app (version 0.1), the "Umbra Chain v2" design: runs as chains of places, the checks of each place, readers, reports; `umbra serve` or the recorded runs |
 | `umbra-lab.html` | Umbra | Umbra's MVP interface (plan v2.1, round-4 design): eight screens and the Spotlight tour; `umbra serve` or the demo pack. The same app is what `umbra serve` serves at `/` (`npm run build:lab`) |
-| `penumbra.html` and the earlier scenes: `question`, `game`, `notebooks`, `channels`, `model`, `prompt`, `setup`, `study`, `pilot`, `first-games`, `leakage`, `latent-lie`, `beyond`, `findings`, `limits` (`.html`) | Penumbra | redirects to the slide that tells the same part (`pilot.html` → `story.html#s=5`); `EARLIER` in `penumbra/site/tools.py` maps them for the guide |
+| `penumbra.html` and the earlier scenes: `question`, `game`, `notebooks`, `channels`, `model`, `prompt`, `setup`, `study`, `pilot`, `first-games`, `leakage`, `latent-lie`, `beyond`, `findings`, `limits` (`.html`) | Penumbra | redirects to the slide that tells the same part (`pilot.html` → `story.html#s=5`); `EARLIER` in `penumbra/site/tools.py` maps them for the guide. Redirect pages omit canonical links so Vite does not copy the source deck into `assets/`. |
 
 The html files differ only in `data-page` (which page `src/main.tsx` renders) and in the starting background;
 `vite.config.ts` builds every html file in this folder.
