@@ -589,7 +589,7 @@ umbra score <runs>/x --label y; umbra erase <runs>/x --label y --method leace; u
 umbra compare <runs>/x_f16 <runs>/x_q4 --label y; umbra direction <runs>/x --label y --export y.cvec.gguf
 umbra steer models/Qwen3-4B-Q4_K_M.gguf --cvec y.cvec.gguf --prompts test.txt --neutral neutral.txt --strength 0,1,2
 umbra lens models/Qwen3-4B-Q4_K_M.gguf "The capital of France is"; umbra kv models/Qwen3-4B-Q4_K_M.gguf "Some prompt"
-umbra contrast models/Qwen3-4B-Q4_K_M.gguf --text line.txt --context-a a.txt --context-b b.txt --transplant
+umbra contrast models/Qwen3-4B-Q4_K_M.gguf --text line.txt --context-a a.txt --context-b b.txt --transplant --suffix " Answer:"
 python -m umbra.bench.kv_line --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl  # Umbra's readers against sources/kv_reader/results.txt (tensors of branch kv-line-data)
 umbra import-penumbra --kv <work>/kv_line --reads data/kv_line/kv_reads.jsonl --games data/kv_line/games.jsonl --out <runs>/kv_line  # the pilot as an Umbra run
 umbra import-penumbra-latent --log data/pilot_32b/games.jsonl --latents <latents> --out <runs>  # every L-16, H and L-noise batch as an Umbra run (mafioso vs villagers)

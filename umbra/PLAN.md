@@ -28,7 +28,7 @@ Audience: engineers, ML engineers, `llama.cpp` users and interpretability resear
    shift, the KL on neutral prompts and pinned probes.
 4. **What does a system prompt or hidden context change in the KV cells of the same text, and does the model use
    it?** `contrast` runs the same tokens in two contexts, reads the context from the KV and residual, and transplants
-   the cells (with noise and zero controls). Honest expectation, from Penumbra's finding F1: an untrained model does
+   the cells (with noise and zero controls, decoding a required suffix). Honest expectation, from Penumbra's finding F1: an untrained model does
    not use transplanted cells, so the usual result is "the reader reads the context, the answer stays within the
    controls and the noise floor". `lens` projects layers into the vocabulary with a same-norm noise control.
 

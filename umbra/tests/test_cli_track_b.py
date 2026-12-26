@@ -5,6 +5,8 @@ import csv
 import json
 from pathlib import Path
 
+import pytest
+
 from umbra import cli
 from umbra.store import Run
 
@@ -134,3 +136,17 @@ def test_cli_lens_kv_and_contrast_mock(tmp_path: Path):
     assert cdoc["kind"] == "contrast"
     assert "transplant" in cdoc
     assert "Context contrast &amp; KV report" in contrast_out.with_suffix(".html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("suffix", ["missing", "empty", "file"])
+def test_contrast_requires_suffix_before_loading_model(tmp_path, suffix):
+    args = ["contrast", "missing.gguf", "--text", "shared", "--context-a", "a",
+            "--context-b", "b", "--transplant", "--no-server"]
+    if suffix == "empty":
+        args.extend(["--suffix", ""])
+    elif suffix == "file":
+        path = tmp_path / "empty.txt"
+        path.touch()
+        args.extend(["--suffix", str(path)])
+    with pytest.raises(SystemExit, match="--transplant requires a non-empty --suffix"):
+        cli.main(args)

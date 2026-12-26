@@ -460,6 +460,10 @@ def cmd_contrast(a):
     from .measure.contrast import contrast
     from .runtime import open_backend
 
+    suffix = _text_or_file(a.suffix) if a.suffix else ""
+    if a.transplant and not suffix:
+        raise SystemExit("error: --transplant requires a non-empty --suffix")
+
     pts = tuple(x.strip() for x in a.points.split(",") if x.strip())
     srv = _server_for(a)
     if srv is not None:
@@ -467,7 +471,7 @@ def cmd_contrast(a):
             text=_text_or_file(a.text),
             context_a=_text_or_file(a.context_a),
             context_b=_text_or_file(a.context_b),
-            suffix=_text_or_file(a.suffix) if a.suffix else "",
+            suffix=suffix,
             transplant=a.transplant,
             points=list(pts),
             noise_floor=a.noise_floor,
@@ -485,7 +489,7 @@ def cmd_contrast(a):
             _text_or_file(a.text),
             _text_or_file(a.context_a),
             _text_or_file(a.context_b),
-            suffix=_text_or_file(a.suffix) if a.suffix else "",
+            suffix=suffix,
             transplant=a.transplant,
             points=pts,
             noise_floor=a.noise_floor,
@@ -1028,7 +1032,7 @@ def main(argv=None):
     p.add_argument("--text", required=True, help="shared text string or file path")
     p.add_argument("--context-a", required=True, help="context A string or file path")
     p.add_argument("--context-b", required=True, help="context B string or file path")
-    p.add_argument("--suffix", default="", help="optional suffix decoded after shared text")
+    p.add_argument("--suffix", default="", help="suffix decoded after shared text (required for --transplant)")
     p.add_argument("--points", default="resid,k,v")
     p.add_argument("--transplant", action="store_true", help="also test KV cell transplant vs clean/noise/zero controls")
     p.add_argument("--noise-floor", type=float)
