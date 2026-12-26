@@ -19,8 +19,17 @@ export function Chain() {
 
   const fit = () => {
     const w = box.current?.clientWidth ?? graphW;
-    setZoom(Math.max(0.5, Math.min(1.5, Math.floor(((w - 48) / graphW) * 20) / 20)));
+    setZoom(Math.max(window.innerWidth <= 760 ? 0.25 : 0.5, Math.min(1.5, Math.floor(((w - 48) / graphW) * 20) / 20)));
   };
+
+  useEffect(() => {
+    const fitMobile = () => {
+      if (window.innerWidth <= 760) fit();
+    };
+    fitMobile();
+    window.addEventListener("resize", fitMobile);
+    return () => window.removeEventListener("resize", fitMobile);
+  }, [graphW]);
 
   return (
     <div className="uc-chain" ref={box}>

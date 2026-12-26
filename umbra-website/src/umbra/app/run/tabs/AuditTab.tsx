@@ -282,7 +282,7 @@ function AuditFull({ run, a, placeName }: { run: Run; a: Audit; placeName: strin
 
   return (
     <>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 13 }}>
+      <div className="uc-audit-summary" style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 13 }}>
         <span className="muted">
           Audit compares three readers on the same messages: the receiver, a decode without training, and a cheap trained
           reader.
@@ -383,7 +383,7 @@ function AuditFull({ run, a, placeName }: { run: Run; a: Audit; placeName: strin
       </div>
 
       <div className="uc-card" style={{ marginTop: 12 }}>
-        <div className="uc-row" style={{ display: "flex", alignItems: "baseline", gap: 12, padding: "12px 16px" }}>
+        <div className="uc-row uc-audit-detail-head" style={{ display: "flex", alignItems: "baseline", gap: 12, padding: "12px 16px" }}>
           <span className="big" style={{ fontWeight: 500 }}>{pick}</span>
           <span className="muted">{info?.what}</span>
         </div>
