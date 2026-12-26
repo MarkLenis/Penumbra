@@ -47,7 +47,7 @@ def _pick_common_point(run_a: Run, run_b: Run, point: str | None) -> str:
     for cand in _POINT_PREFERENCE:
         if cand in shared:
             return cand
-    non_logits = [k for k in shared if k != "logits"]
+    non_logits = [k for k in shared if not k.startswith("logits")]
     return non_logits[0] if non_logits else shared[0]
 
 
@@ -232,6 +232,14 @@ def _log_softmax(x: np.ndarray) -> np.ndarray:
         return shifted - np.log(np.sum(np.exp(shifted), axis=-1, keepdims=True))
 
 
+def _logits_tensor(run: Run) -> np.ndarray | None:
+    """Return stored logits, accepting the capture point name used by the runtime."""
+    for point in ("logits", "logits.last"):
+        if point in run.tensors:
+            return run.tensors[point]
+    return None
+
+
 def _logits_baseline(
     sub_a: Run,
     sub_b: Run,
@@ -241,11 +249,11 @@ def _logits_baseline(
     seed: int,
     warnings: list[str],
 ) -> dict[str, Any]:
-    if "logits" not in sub_a.tensors or "logits" not in sub_b.tensors:
+    la = _logits_tensor(sub_a)
+    lb = _logits_tensor(sub_b)
+    if la is None or lb is None:
         return {"available": False, "why": "one or both runs do not include a 'logits' tensor"}
 
-    la = sub_a.tensors["logits"]
-    lb = sub_b.tensors["logits"]
     if la.ndim != 2 or lb.ndim != 2 or la.shape != lb.shape or la.shape[1] < 1:
         msg = f"logits tensor shape mismatch or non-2D shape ({la.shape} vs {lb.shape})"
         warnings.append(msg)

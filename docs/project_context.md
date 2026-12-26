@@ -437,7 +437,7 @@ umbra/                     Umbra, the product stage: README.md (what it is, limi
                            their scratch scripts, section 3 of the project explanation); pyproject.toml, src/umbra/ and tests/: v0.2. store/ (run format v2 with
                            .safetensors, SHA-256 verification, BF16 import, v1 compat, --where filters); measure/
                            (stats, binary/multiclass readers, baselines, probe, score, exact LEACE + MeanErase,
-                           sensitivity, compare, direction + .cvec.gguf export, contrast, steer, synthetic); view/
+                           sensitivity, compare including captured logits.last baselines, direction + .cvec.gguf export, contrast, steer, synthetic); view/
                            (self-contained zero-JS HTML5/SVG renderer, logit lens, KV summary); runtime/ (Backend
                            protocol, llama_py.py on llama-cpp-python 0.3.37, mock.py, capture.py, doctor.py, kvcells.py,
                            cvec.py, gpu.py, points.py, chat.py); serve/ (http.py: umbra serve, HTTP + SSE + the built UI;

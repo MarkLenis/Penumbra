@@ -119,6 +119,28 @@ def test_compare_identical_runs():
     assert "nearly identical" in res["verdict"].lower()
 
 
+def test_compare_capture_logits_last_baseline():
+    run_a = _make_run(n_groups=6, per_group=4, seed=29, include_logits=False)
+    logits_a = np.arange(len(run_a) * 32, dtype=np.float32).reshape(len(run_a), 32)
+    logits_b = logits_a.copy()
+    logits_b[:, 0] += 1.0
+    run_a.tensors["logits.last"] = logits_a
+    run_b = Run(
+        records=list(run_a.records),
+        tensors={"resid.last": run_a.tensor("resid.last").copy(), "logits.last": logits_b},
+        manifest=RunManifest(run="captured_b", primary="resid.last"),
+        tokens=list(run_a.tokens or []),
+    )
+
+    res = compare(run_a, run_b, folds=4, boot=100, seed=0)
+
+    assert res["logits"]["available"] is True
+    assert res["logits"]["n"] == len(run_a)
+    assert res["logits"]["vocab_size"] == 32
+    assert res["logits"]["top1_agreement"] == pytest.approx(1.0)
+    assert res["logits"]["kl_divergence"] > 0.0
+
+
 def test_compare_noisy_quantized_run():
     run_a = _make_run(seed=11, run_name="q8_0")
     rng = np.random.default_rng(99)

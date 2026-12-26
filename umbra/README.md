@@ -96,7 +96,7 @@ the v0.1 float32 ones by up to ±0.08; the regression of the 19 KV-line numbers 
 | `measure/score.py` | `score` and `score_records`: out-of-fold per-record predictions, confidence margins, and reader-level status (`reads` needs AUROC ≥ 0.65, a CI above 0.5 and a group permutation p < 0.05; `not_read_by_this_reader`, `not_checked`) |
 | `measure/erase.py` | `LEACE` (exact closed-form thin-SVD erasure, binary and multiclass), `MeanErase` (erases full `(C-1)` centered class-mean subspace), and `erase_report` |
 | `measure/sensitivity.py` | `sensitivity`: minimum detectable linear shift (Cohen's `d`) under group k-fold CV |
-| `measure/compare.py` | `compare`: representation drift (cosine, relative L2), cross-run probe transfer, direction cosine, and logits agreement (top-1, KL) |
+| `measure/compare.py` | `compare`: representation drift (cosine, relative L2), cross-run probe transfer, direction cosine, and logits agreement (top-1, KL); reads captured logits from `logits.last` |
 | `measure/direction.py` | `extract_directions`, `direction`, `export_cvec_gguf`, `read_cvec_gguf`: per-layer concept vectors with explicit `layer_index_convention` (`l_out`, `layer_inp`, `hf_hidden_states`), `n_embd` guard, and GGUF v3 control vector export |
 | `measure/synthetic.py` | `make_run`: general-purpose synthetic v2 `Run` generator (binary/multiclass, paired/unpaired, non-linear, text confounds) |
 | `runtime/` | Path A `llama-cpp-python==0.3.37` runtime (`backend.py`, `llama_py.py`, `points.py`, `kvcells.py`, `cvec.py`, `doctor.py`, `capture.py`, `gpu.py`, `mock.py`, `tiny_gguf.py`): `cb_eval` + `layer_inp` capture, 6-check `doctor` with `max\|Δlogits\|/std(logits)` noise floor, `GpuWatch` VRAM/spill guard, and tiny Qwen3/Llama3 GGUF builders |

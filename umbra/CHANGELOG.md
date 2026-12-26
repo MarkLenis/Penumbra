@@ -5,6 +5,8 @@ nothing is released on PyPI yet.
 
 ## 0.2.0 (in progress, MVP plan v2.1)
 
+- `compare` now computes the logits baseline for captured runs that store their final logits as `logits.last`.
+
 Umbra becomes an open lab for the hidden states and KV cache of GGUF models in `llama.cpp` (`PLAN.md`).
 
 - **Offline core** (PR #161): run format v2 (`.safetensors`, SHA-256 checks, BF16 import, v1 runs still read);
